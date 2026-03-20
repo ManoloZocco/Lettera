@@ -1,0 +1,350 @@
+import { useState, useEffect, useCallback } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import type { Editor } from "@tiptap/react";
+import { X, ChevronDown, ChevronUp, Replace, ReplaceAll } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+interface FindReplaceProps {
+  editor: Editor;
+  visible: boolean;
+  onClose: () => void;
+  showReplace?: boolean;
+}
+
+interface SearchResult {
+  from: number;
+  to: number;
+}
+
+export function FindReplace({
+  editor,
+  visible,
+  onClose,
+  showReplace: initialShowReplace = false,
+}: FindReplaceProps) {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [replaceTerm, setReplaceTerm] = useState("");
+  const [showReplace, setShowReplace] = useState(initialShowReplace);
+  const [caseSensitive, setCaseSensitive] = useState(false);
+  const [wholeWord, setWholeWord] = useState(false);
+  const [useRegex, setUseRegex] = useState(false);
+  const [results, setResults] = useState<SearchResult[]>([]);
+  const [currentIndex, setCurrentIndex] = useState(-1);
+
+  const search = useCallback(() => {
+    if (!searchTerm.trim()) {
+      setResults([]);
+      setCurrentIndex(-1);
+      clearHighlights(editor);
+      return;
+    }
+
+    const doc = editor.state.doc;
+    const text = doc.textContent;
+    const found: SearchResult[] = [];
+
+    try {
+      let pattern: RegExp;
+      if (useRegex) {
+        pattern = new RegExp(
+          searchTerm,
+          caseSensitive ? "g" : "gi"
+        );
+      } else {
+        const escaped = searchTerm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const term = wholeWord ? `\\b${escaped}\\b` : escaped;
+        pattern = new RegExp(term, caseSensitive ? "g" : "gi");
+      }
+
+      let match: RegExpExecArray | null;
+      while ((match = pattern.exec(text)) !== null) {
+        // Convert text offset to ProseMirror position
+        const from = findPosFromTextOffset(doc, match.index);
+        const to = findPosFromTextOffset(doc, match.index + match[0].length);
+        if (from !== null && to !== null) {
+          found.push({ from, to });
+        }
+      }
+    } catch {
+      // Invalid regex
+    }
+
+    setResults(found);
+    if (found.length > 0) {
+      setCurrentIndex(0);
+      scrollToResult(editor, found[0]!);
+    } else {
+      setCurrentIndex(-1);
+    }
+  }, [searchTerm, caseSensitive, wholeWord, useRegex, editor]);
+
+  useEffect(() => {
+    search();
+  }, [search]);
+
+  useEffect(() => {
+    setShowReplace(initialShowReplace);
+  }, [initialShowReplace]);
+
+  const goToNext = () => {
+    if (results.length === 0) return;
+    const next = (currentIndex + 1) % results.length;
+    setCurrentIndex(next);
+    scrollToResult(editor, results[next]!);
+  };
+
+  const goToPrev = () => {
+    if (results.length === 0) return;
+    const prev = (currentIndex - 1 + results.length) % results.length;
+    setCurrentIndex(prev);
+    scrollToResult(editor, results[prev]!);
+  };
+
+  const handleReplace = () => {
+    if (currentIndex < 0 || results.length === 0) return;
+    const result = results[currentIndex]!;
+    editor
+      .chain()
+      .focus()
+      .setTextSelection({ from: result.from, to: result.to })
+      .deleteSelection()
+      .insertContent(replaceTerm)
+      .run();
+    search();
+  };
+
+  const handleReplaceAll = () => {
+    if (results.length === 0) return;
+    // Replace from end to start to preserve positions
+    const sorted = [...results].sort((a, b) => b.from - a.from);
+    const { tr } = editor.state;
+    for (const result of sorted) {
+      tr.replaceWith(
+        result.from,
+        result.to,
+        editor.state.schema.text(replaceTerm)
+      );
+    }
+    editor.view.dispatch(tr);
+    search();
+  };
+
+  const handleClose = () => {
+    clearHighlights(editor);
+    setSearchTerm("");
+    setReplaceTerm("");
+    setResults([]);
+    setCurrentIndex(-1);
+    onClose();
+  };
+
+  // Handle Escape to close
+  useEffect(() => {
+    if (!visible) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [visible]);
+
+  return (
+    <AnimatePresence>
+      {visible && (
+        <motion.div
+          initial={{ opacity: 0, y: -10, scale: 0.95 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -10, scale: 0.95 }}
+          transition={{ type: "spring", stiffness: 400, damping: 30 }}
+          className="absolute top-2 right-4 z-40 bg-background border border-border rounded-lg shadow-lg p-3 min-w-[340px]"
+        >
+          {/* Search row */}
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.shiftKey ? goToPrev() : goToNext();
+                }
+              }}
+              placeholder="Find..."
+              className="flex-1 h-7 px-2 text-sm rounded border border-border bg-background-secondary text-foreground outline-none focus:border-accent"
+              autoFocus
+            />
+            <span className="text-xs text-foreground-secondary min-w-[50px] text-center">
+              {results.length > 0
+                ? `${currentIndex + 1}/${results.length}`
+                : "0/0"}
+            </span>
+            <button
+              onClick={goToPrev}
+              className="p-1 rounded hover:bg-foreground/10 text-foreground-secondary"
+              title="Previous (Shift+Enter)"
+            >
+              <ChevronUp size={14} />
+            </button>
+            <button
+              onClick={goToNext}
+              className="p-1 rounded hover:bg-foreground/10 text-foreground-secondary"
+              title="Next (Enter)"
+            >
+              <ChevronDown size={14} />
+            </button>
+            <button
+              onClick={handleClose}
+              className="p-1 rounded hover:bg-foreground/10 text-foreground-secondary"
+              title="Close (Escape)"
+            >
+              <X size={14} />
+            </button>
+          </div>
+
+          {/* Options */}
+          <div className="flex items-center gap-2 mb-1.5">
+            <OptionButton
+              label="Aa"
+              active={caseSensitive}
+              onClick={() => setCaseSensitive(!caseSensitive)}
+              title="Case sensitive"
+            />
+            <OptionButton
+              label="W"
+              active={wholeWord}
+              onClick={() => setWholeWord(!wholeWord)}
+              title="Whole word"
+            />
+            <OptionButton
+              label=".*"
+              active={useRegex}
+              onClick={() => setUseRegex(!useRegex)}
+              title="Regular expression"
+            />
+            <button
+              onClick={() => setShowReplace(!showReplace)}
+              className="ml-auto text-xs text-foreground-secondary hover:text-foreground"
+            >
+              {showReplace ? "Hide Replace" : "Replace"}
+            </button>
+          </div>
+
+          {/* Replace row */}
+          <AnimatePresence>
+            {showReplace && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                className="overflow-hidden"
+              >
+                <div className="flex items-center gap-1.5 mt-1">
+                  <input
+                    type="text"
+                    value={replaceTerm}
+                    onChange={(e) => setReplaceTerm(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") handleReplace();
+                    }}
+                    placeholder="Replace with..."
+                    className="flex-1 h-7 px-2 text-sm rounded border border-border bg-background-secondary text-foreground outline-none focus:border-accent"
+                  />
+                  <button
+                    onClick={handleReplace}
+                    className="p-1 rounded hover:bg-foreground/10 text-foreground-secondary"
+                    title="Replace"
+                  >
+                    <Replace size={14} />
+                  </button>
+                  <button
+                    onClick={handleReplaceAll}
+                    className="p-1 rounded hover:bg-foreground/10 text-foreground-secondary"
+                    title="Replace All"
+                  >
+                    <ReplaceAll size={14} />
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function OptionButton({
+  label,
+  active,
+  onClick,
+  title,
+}: {
+  label: string;
+  active: boolean;
+  onClick: () => void;
+  title: string;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      title={title}
+      className={cn(
+        "px-1.5 py-0.5 text-xs rounded font-mono transition-colors",
+        active
+          ? "bg-accent/15 text-accent"
+          : "text-foreground-secondary hover:bg-foreground/10"
+      )}
+    >
+      {label}
+    </button>
+  );
+}
+
+function findPosFromTextOffset(
+  doc: import("@tiptap/pm/model").Node,
+  offset: number
+): number | null {
+  let pos = 0;
+  let textSeen = 0;
+
+  function walk(node: import("@tiptap/pm/model").Node, startPos: number): boolean {
+    if (node.isText && node.text) {
+      const end = textSeen + node.text.length;
+      if (offset >= textSeen && offset <= end) {
+        pos = startPos + (offset - textSeen);
+        return true;
+      }
+      textSeen = end;
+    } else if (node.isBlock && textSeen > 0) {
+      // Account for block boundaries as newlines in textContent
+    }
+
+    for (let i = 0; i < node.childCount; i++) {
+      const child = node.child(i);
+      // Calculate actual position within the document
+      let currentPos = startPos;
+      for (let j = 0; j < i; j++) {
+        currentPos += node.child(j).nodeSize;
+      }
+      currentPos += 1; // opening tag
+      if (walk(child, currentPos)) return true;
+    }
+    return false;
+  }
+
+  walk(doc, 0);
+  return pos;
+}
+
+function scrollToResult(editor: Editor, result: SearchResult) {
+  editor
+    .chain()
+    .setTextSelection({ from: result.from, to: result.to })
+    .scrollIntoView()
+    .run();
+}
+
+function clearHighlights(_editor: Editor) {
+  // TipTap handles selection clearing automatically
+}

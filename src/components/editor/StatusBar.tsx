@@ -1,0 +1,145 @@
+import { useState } from "react";
+import type { Editor } from "@tiptap/react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useAppStore } from "@/stores/app-store";
+import { Target, X } from "lucide-react";
+
+interface StatusBarProps {
+  editor: Editor;
+}
+
+export function StatusBar({ editor }: StatusBarProps) {
+  const isUnsaved = useAppStore((s) => s.isUnsaved);
+  const wordCountGoal = useAppStore((s) => s.wordCountGoal);
+  const setWordCountGoal = useAppStore((s) => s.setWordCountGoal);
+  const [showGoalInput, setShowGoalInput] = useState(false);
+  const [goalInput, setGoalInput] = useState("");
+
+  const chars = editor.storage.characterCount.characters();
+  const words = editor.storage.characterCount.words();
+  const readingTime = Math.max(1, Math.ceil(words / 200));
+
+  const progress = wordCountGoal ? Math.min(1, words / wordCountGoal) : 0;
+  const progressPercent = Math.round(progress * 100);
+  const goalReached = wordCountGoal !== null && words >= wordCountGoal;
+
+  const handleSetGoal = () => {
+    const val = parseInt(goalInput, 10);
+    if (val > 0) {
+      setWordCountGoal(val);
+    }
+    setShowGoalInput(false);
+    setGoalInput("");
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 5 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.2, type: "spring", stiffness: 300, damping: 30 }}
+      className="flex items-center justify-between px-4 py-1.5 border-t border-border text-[11px] text-foreground-secondary/60 select-none shrink-0"
+    >
+      <div className="flex items-center gap-3">
+        <span>{words.toLocaleString()} words</span>
+        <span>{chars.toLocaleString()} chars</span>
+        <span>{readingTime} min read</span>
+
+        {/* Word count goal */}
+        <AnimatePresence mode="wait">
+          {wordCountGoal !== null && (
+            <motion.div
+              key="goal-progress"
+              initial={{ opacity: 0, width: 0 }}
+              animate={{ opacity: 1, width: "auto" }}
+              exit={{ opacity: 0, width: 0 }}
+              className="flex items-center gap-1.5 overflow-hidden"
+            >
+              <span className="text-foreground-secondary/40">|</span>
+              <div className="flex items-center gap-1.5">
+                <div className="w-16 h-1.5 rounded-full bg-foreground/5 overflow-hidden">
+                  <motion.div
+                    className={`h-full rounded-full ${
+                      goalReached
+                        ? "bg-green-500"
+                        : "bg-accent"
+                    }`}
+                    initial={{ width: 0 }}
+                    animate={{ width: `${progressPercent}%` }}
+                    transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                  />
+                </div>
+                <span className={goalReached ? "text-green-500" : ""}>
+                  {progressPercent}%
+                </span>
+                <span className="text-foreground-secondary/40">
+                  ({words.toLocaleString()}/{wordCountGoal.toLocaleString()})
+                </span>
+                <button
+                  onClick={() => setWordCountGoal(null)}
+                  className="p-0.5 rounded hover:bg-foreground/10 text-foreground-secondary/40 hover:text-foreground-secondary"
+                  title="Clear goal"
+                >
+                  <X size={10} />
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      <div className="flex items-center gap-3">
+        {/* Goal setter */}
+        <AnimatePresence mode="wait">
+          {showGoalInput ? (
+            <motion.div
+              key="goal-input"
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="flex items-center gap-1"
+            >
+              <input
+                type="number"
+                value={goalInput}
+                onChange={(e) => setGoalInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleSetGoal();
+                  if (e.key === "Escape") {
+                    setShowGoalInput(false);
+                    setGoalInput("");
+                  }
+                }}
+                placeholder="e.g. 1000"
+                className="w-16 h-4 px-1 text-[10px] rounded border border-border bg-background-secondary text-foreground outline-none focus:border-accent"
+                autoFocus
+              />
+              <button
+                onClick={handleSetGoal}
+                className="text-[10px] text-accent hover:text-accent/80"
+              >
+                Set
+              </button>
+            </motion.div>
+          ) : (
+            <motion.button
+              key="goal-button"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowGoalInput(true)}
+              className="flex items-center gap-1 text-foreground-secondary/40 hover:text-foreground-secondary transition-colors"
+              title="Set word count goal"
+            >
+              <Target size={10} />
+              <span>Goal</span>
+            </motion.button>
+          )}
+        </AnimatePresence>
+
+        {isUnsaved && (
+          <span className="text-foreground-secondary/40">Unsaved</span>
+        )}
+      </div>
+    </motion.div>
+  );
+}

@@ -1,0 +1,186 @@
+import { Node, mergeAttributes } from "@tiptap/core";
+import katex from "katex";
+
+export interface MathBlockOptions {
+  HTMLAttributes: Record<string, unknown>;
+}
+
+declare module "@tiptap/core" {
+  interface Commands<ReturnType> {
+    mathBlock: {
+      setMathBlock: () => ReturnType;
+    };
+  }
+}
+
+export const MathBlock = Node.create<MathBlockOptions>({
+  name: "mathBlock",
+  group: "block",
+  content: "text*",
+  marks: "",
+  code: true,
+  defining: true,
+
+  addOptions() {
+    return {
+      HTMLAttributes: {
+        class: "lettera-math-block",
+      },
+    };
+  },
+
+  parseHTML() {
+    return [
+      {
+        tag: "div[data-type='math-block']",
+      },
+    ];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return [
+      "div",
+      mergeAttributes(this.options.HTMLAttributes, HTMLAttributes, {
+        "data-type": "math-block",
+      }),
+      0,
+    ];
+  },
+
+  addCommands() {
+    return {
+      setMathBlock:
+        () =>
+        ({ commands }) => {
+          return commands.setNode(this.name);
+        },
+    };
+  },
+
+  addNodeView() {
+    return ({ node, editor, getPos }) => {
+      const container = document.createElement("div");
+      container.classList.add("lettera-math-block");
+      container.setAttribute("data-type", "math-block");
+
+      const preview = document.createElement("div");
+      preview.classList.add("lettera-math-preview");
+
+      const input = document.createElement("pre");
+      input.classList.add("lettera-math-input");
+      input.setAttribute("contenteditable", "true");
+      input.setAttribute("spellcheck", "false");
+
+      const renderMath = (latex: string) => {
+        if (!latex.trim()) {
+          preview.innerHTML =
+            '<span class="lettera-math-placeholder">Enter LaTeX formula...</span>';
+          preview.classList.add("is-empty");
+          return;
+        }
+        try {
+          preview.innerHTML = katex.renderToString(latex, {
+            displayMode: true,
+            throwOnError: false,
+            strict: false,
+          });
+          preview.classList.remove("is-empty");
+        } catch {
+          preview.innerHTML = `<span class="lettera-math-error">${latex}</span>`;
+          preview.classList.remove("is-empty");
+        }
+      };
+
+      const latex = node.textContent;
+      renderMath(latex);
+      input.textContent = latex;
+
+      // Toggle between preview and edit modes
+      let isEditing = false;
+
+      const showEdit = () => {
+        if (isEditing) return;
+        isEditing = true;
+        container.classList.add("is-editing");
+        input.style.display = "block";
+        preview.style.display = "none";
+        input.focus();
+      };
+
+      const showPreview = () => {
+        if (!isEditing) return;
+        isEditing = false;
+        container.classList.remove("is-editing");
+        input.style.display = "none";
+        preview.style.display = "block";
+        renderMath(input.textContent || "");
+      };
+
+      preview.addEventListener("click", () => {
+        if (!editor.isEditable) return;
+        showEdit();
+      });
+
+      input.addEventListener("blur", showPreview);
+
+      input.addEventListener("input", () => {
+        if (typeof getPos === "function") {
+          const pos = getPos();
+          if (pos == null) return;
+          const text = input.textContent || "";
+          const { tr } = editor.view.state;
+          tr.replaceWith(
+            pos + 1,
+            pos + node.nodeSize - 1,
+            text ? editor.view.state.schema.text(text) : []
+          );
+          editor.view.dispatch(tr);
+        }
+      });
+
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          showPreview();
+          editor.commands.focus();
+        }
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          showPreview();
+          editor.commands.focus();
+        }
+      });
+
+      // Start in preview mode
+      input.style.display = "none";
+
+      container.appendChild(preview);
+      container.appendChild(input);
+
+      return {
+        dom: container,
+        contentDOM: undefined,
+        update: (updatedNode) => {
+          if (updatedNode.type.name !== this.name) return false;
+          const newLatex = updatedNode.textContent;
+          if (!isEditing) {
+            renderMath(newLatex);
+          }
+          return true;
+        },
+        destroy: () => {
+          // Cleanup
+        },
+      };
+    };
+  },
+
+  addInputRules() {
+    return [];
+  },
+
+  addKeyboardShortcuts() {
+    return {
+      "Mod-Shift-m": () => this.editor.commands.setMathBlock(),
+    };
+  },
+});
