@@ -44,3 +44,15 @@ export async function readImageBase64(path: string): Promise<string> {
 export async function writeBinaryFile(path: string, data: Uint8Array): Promise<void> {
   return invoke<void>("write_binary_file", { path, data: Array.from(data) });
 }
+
+export async function createDirectory(path: string): Promise<void> {
+  return invoke<void>("create_directory", { path });
+}
+
+export async function renamePath(oldPath: string, newPath: string): Promise<void> {
+  return invoke<void>("rename_path", { oldPath, newPath });
+}
+
+export async function deletePath(path: string): Promise<void> {
+  return invoke<void>("delete_path", { path });
+}

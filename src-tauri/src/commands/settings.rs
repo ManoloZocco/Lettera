@@ -8,6 +8,10 @@ pub struct AppSettings {
     pub theme_mode: String,
     pub skip_start_screen: bool,
     pub recent_files: Vec<RecentFile>,
+    #[serde(default = "default_font_size")]
+    pub font_size: u32,
+    #[serde(default = "default_spellcheck")]
+    pub spellcheck: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -19,12 +23,17 @@ pub struct RecentFile {
     pub last_opened: String,
 }
 
+fn default_font_size() -> u32 { 18 }
+fn default_spellcheck() -> bool { true }
+
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
             theme_mode: "auto".to_string(),
             skip_start_screen: false,
             recent_files: Vec::new(),
+            font_size: default_font_size(),
+            spellcheck: default_spellcheck(),
         }
     }
 }

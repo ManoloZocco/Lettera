@@ -1,6 +1,6 @@
 import { useAppStore } from "@/stores/app-store";
 import { useTheme, type ThemeMode } from "@/hooks/useTheme";
-import { X, Monitor, Sun, Moon, BookOpen } from "lucide-react";
+import { X, Monitor, Sun, Moon, BookOpen, Minus, Plus } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 
 export function SettingsDialog() {
@@ -46,6 +46,7 @@ export function SettingsDialog() {
             {/* Content */}
             <div className="px-5 py-4 space-y-6">
               <AppearanceSection />
+              <EditorSection />
               <GeneralSection />
               <AboutSection />
             </div>
@@ -86,6 +87,67 @@ function AppearanceSection() {
             <span className="text-xs">{theme.label}</span>
           </button>
         ))}
+      </div>
+    </div>
+  );
+}
+
+function EditorSection() {
+  const fontSize = useAppStore((s) => s.settings.fontSize);
+  const setFontSize = useAppStore((s) => s.setFontSize);
+  const spellcheck = useAppStore((s) => s.settings.spellcheck);
+  const setSpellcheck = useAppStore((s) => s.setSpellcheck);
+
+  const clampedSize = Math.max(12, Math.min(28, fontSize));
+
+  return (
+    <div>
+      <h3 className="text-xs font-medium text-foreground-secondary uppercase tracking-wider mb-3">
+        Editor
+      </h3>
+      <div className="space-y-4">
+        {/* Font size */}
+        <div className="flex items-center justify-between">
+          <span className="text-sm text-foreground">Font size</span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setFontSize(Math.max(12, clampedSize - 1))}
+              className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-foreground-secondary"
+              aria-label="Decrease font size"
+            >
+              <Minus size={14} />
+            </button>
+            <span className="text-sm text-foreground tabular-nums w-8 text-center">
+              {clampedSize}
+            </span>
+            <button
+              onClick={() => setFontSize(Math.min(28, clampedSize + 1))}
+              className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-foreground-secondary"
+              aria-label="Increase font size"
+            >
+              <Plus size={14} />
+            </button>
+          </div>
+        </div>
+
+        {/* Spellcheck */}
+        <label className="flex items-center justify-between cursor-pointer group">
+          <span className="text-sm text-foreground">Spellcheck</span>
+          <button
+            role="switch"
+            aria-checked={spellcheck}
+            onClick={() => setSpellcheck(!spellcheck)}
+            className={`relative w-9 h-5 rounded-full transition-colors ${
+              spellcheck ? "bg-accent" : "bg-foreground/20"
+            }`}
+          >
+            <motion.div
+              animate={{ x: spellcheck ? 18 : 2 }}
+              transition={{ type: "spring", stiffness: 500, damping: 30 }}
+              className="absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-sm"
+            />
+          </button>
+        </label>
       </div>
     </div>
   );

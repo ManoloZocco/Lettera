@@ -26,7 +26,7 @@ import { FootnoteRef, FootnoteContent, FootnoteRenumber } from "./extensions/Foo
 import { ImageDrop } from "./extensions/ImageDrop";
 import "katex/dist/katex.min.css";
 import { useAppStore } from "@/stores/app-store";
-import { useEffect, useCallback, useState } from "react";
+import { useEffect, useCallback, useState, useRef } from "react";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { writeFile } from "@/lib/tauri";
 import { htmlToMarkdown } from "@/lib/markdown";
@@ -34,6 +34,7 @@ import { NEW_FILE, getFileName, stripExtension } from "@/lib/path-utils";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { BubbleToolbar } from "./BubbleToolbar";
 import { FindReplace } from "./FindReplace";
+import { CommandPalette } from "./CommandPalette";
 import { StatusBar } from "./StatusBar";
 
 const lowlight = createLowlight(common);
@@ -46,8 +47,13 @@ interface TipTapEditorProps {
 export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
   const setUnsaved = useAppStore((s) => s.setUnsaved);
   const setEditor = useAppStore((s) => s.setEditor);
+  const typewriterMode = useAppStore((s) => s.typewriterMode);
+  const fontSize = useAppStore((s) => s.settings.fontSize);
+  const spellcheck = useAppStore((s) => s.settings.spellcheck);
   const [findVisible, setFindVisible] = useState(false);
   const [findShowReplace, setFindShowReplace] = useState(false);
+  const [commandPaletteVisible, setCommandPaletteVisible] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const editor = useEditor({
     extensions: [
@@ -113,6 +119,7 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
       attributes: {
         class:
           "prose prose-lg max-w-none focus:outline-none min-h-[calc(100vh-8rem)]",
+        spellcheck: spellcheck ? "true" : "false",
       },
     },
     onUpdate: ({ editor: e }) => {
@@ -134,6 +141,29 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
 
   useAutoSave(getContent);
 
+  // Typewriter mode: scroll cursor to center on every selection change
+  useEffect(() => {
+    if (!editor || !typewriterMode || !scrollRef.current) return;
+
+    const handleSelectionUpdate = () => {
+      const { view } = editor;
+      const { from } = view.state.selection;
+      const coords = view.coordsAtPos(from);
+      const container = scrollRef.current;
+      if (!container) return;
+
+      const containerRect = container.getBoundingClientRect();
+      const cursorRelative = coords.top - containerRect.top;
+      const centerOffset = containerRect.height / 2;
+      const scrollDelta = cursorRelative - centerOffset;
+
+      container.scrollBy({ top: scrollDelta, behavior: "smooth" });
+    };
+
+    editor.on("selectionUpdate", handleSelectionUpdate);
+    return () => { editor.off("selectionUpdate", handleSelectionUpdate); };
+  }, [editor, typewriterMode]);
+
   // Keyboard shortcuts
   useEffect(() => {
     if (!editor) return;
@@ -152,6 +182,11 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
         e.preventDefault();
         setFindShowReplace(true);
         setFindVisible(true);
+      }
+      // Ctrl+K: Command Palette
+      if (mod && e.key === "k") {
+        e.preventDefault();
+        setCommandPaletteVisible((v) => !v);
       }
       // Ctrl+Shift+S: Strikethrough
       if (mod && e.shiftKey && e.key === "S") {
@@ -219,11 +254,17 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
         onClose={() => setFindVisible(false)}
         showReplace={findShowReplace}
       />
+      <CommandPalette
+        editor={editor}
+        visible={commandPaletteVisible}
+        onClose={() => setCommandPaletteVisible(false)}
+      />
       <div
+        ref={scrollRef}
         className="flex-1 overflow-y-auto scrollbar-auto-hide cursor-text"
         onClick={handleEditorClick}
       >
-        <div className="max-w-[65ch] mx-auto px-8 py-12">
+        <div className="max-w-[65ch] mx-auto px-8 py-12" style={{ fontSize: `${fontSize}px` }}>
           <BubbleToolbar editor={editor} />
           <EditorContent editor={editor} />
         </div>

@@ -9,7 +9,7 @@ export function Titlebar() {
 
   return (
     <div
-      className="flex items-center h-titlebar border-b border-border select-none shrink-0"
+      className="titlebar-container flex items-center h-titlebar border-b border-border select-none shrink-0"
       style={{
         backgroundColor: "var(--bg-titlebar)",
         WebkitAppRegion: "drag",

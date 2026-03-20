@@ -12,6 +12,59 @@ function isImageFile(path: string): boolean {
   return IMAGE_EXTENSIONS.has(ext);
 }
 
+/**
+ * Saves image bytes to an assets/ folder next to the current document.
+ * Returns the relative path to use as the image src.
+ * Falls back to base64 if the document hasn't been saved yet.
+ */
+async function saveImageToAssets(
+  file: File,
+  _editor: Editor
+): Promise<string> {
+  try {
+    const { useAppStore } = await import("@/stores/app-store");
+    const { currentFile } = useAppStore.getState();
+    const { NEW_FILE, getFolderPath } = await import("@/lib/path-utils");
+    const { createDirectory, writeBinaryFile } = await import("@/lib/tauri");
+
+    // If no saved file yet, fall back to base64
+    if (!currentFile || currentFile === NEW_FILE) {
+      return fileToBase64(file);
+    }
+
+    const docDir = getFolderPath(currentFile);
+    const sep = currentFile.includes("/") ? "/" : "\\";
+    const assetsDir = docDir + sep + "assets";
+
+    // Ensure assets directory exists
+    await createDirectory(assetsDir);
+
+    // Generate unique filename
+    const timestamp = Date.now();
+    const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
+    const fileName = `${timestamp}-${safeName}`;
+    const filePath = assetsDir + sep + fileName;
+
+    // Convert file to Uint8Array and save
+    const buffer = new Uint8Array(await file.arrayBuffer());
+    await writeBinaryFile(filePath, buffer);
+
+    // Return relative path for the markdown
+    return `assets/${fileName}`;
+  } catch (err) {
+    console.error("Failed to save image to assets, falling back to base64:", err);
+    return fileToBase64(file);
+  }
+}
+
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.readAsDataURL(file);
+  });
+}
+
 export const ImageDrop = Extension.create({
   name: "imageDrop",
 
@@ -45,26 +98,23 @@ export const ImageDrop = Extension.create({
             event.preventDefault();
 
             for (const file of imageFiles) {
-              const reader = new FileReader();
-              reader.onload = () => {
-                const base64 = reader.result as string;
-                const coordinates = view.posAtCoords({
-                  left: event.clientX,
-                  top: event.clientY,
-                });
+              const coordinates = view.posAtCoords({
+                left: event.clientX,
+                top: event.clientY,
+              });
 
+              saveImageToAssets(file, editor).then((src) => {
                 if (coordinates) {
                   editor
                     .chain()
                     .focus()
                     .insertContentAt(coordinates.pos, {
                       type: "image",
-                      attrs: { src: base64 },
+                      attrs: { src },
                     })
                     .run();
                 }
-              };
-              reader.readAsDataURL(file);
+              });
             }
 
             return true;
@@ -80,16 +130,13 @@ export const ImageDrop = Extension.create({
                 const file = item.getAsFile();
                 if (!file) continue;
 
-                const reader = new FileReader();
-                reader.onload = () => {
-                  const base64 = reader.result as string;
+                saveImageToAssets(file, editor).then((src) => {
                   editor
                     .chain()
                     .focus()
-                    .setImage({ src: base64 })
+                    .setImage({ src })
                     .run();
-                };
-                reader.readAsDataURL(file);
+                });
                 return true;
               }
             }

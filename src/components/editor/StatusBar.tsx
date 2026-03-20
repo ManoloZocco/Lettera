@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { Editor } from "@tiptap/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
-import { Target, X } from "lucide-react";
+import { useSessionStats } from "@/hooks/useSessionStats";
+import { Target, X, AlignCenter, Eye, Maximize, Pen } from "lucide-react";
 
 interface StatusBarProps {
   editor: Editor;
@@ -12,8 +13,25 @@ export function StatusBar({ editor }: StatusBarProps) {
   const isUnsaved = useAppStore((s) => s.isUnsaved);
   const wordCountGoal = useAppStore((s) => s.wordCountGoal);
   const setWordCountGoal = useAppStore((s) => s.setWordCountGoal);
+  const typewriterMode = useAppStore((s) => s.typewriterMode);
+  const toggleTypewriterMode = useAppStore((s) => s.toggleTypewriterMode);
+  const focusMode = useAppStore((s) => s.focusMode);
+  const toggleFocusMode = useAppStore((s) => s.toggleFocusMode);
+  const distractionFree = useAppStore((s) => s.distractionFree);
+  const toggleDistractionFree = useAppStore((s) => s.toggleDistractionFree);
   const [showGoalInput, setShowGoalInput] = useState(false);
   const [goalInput, setGoalInput] = useState("");
+  const { getStats } = useSessionStats();
+  const [sessionDisplay, setSessionDisplay] = useState({ wordsWritten: 0, activeMinutes: 0 });
+
+  // Update session stats every 10 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setSessionDisplay(getStats());
+    }, 10_000);
+    setSessionDisplay(getStats());
+    return () => clearInterval(interval);
+  }, [getStats]);
 
   const chars = editor.storage.characterCount.characters();
   const words = editor.storage.characterCount.words();
@@ -37,12 +55,26 @@ export function StatusBar({ editor }: StatusBarProps) {
       initial={{ opacity: 0, y: 5 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.2, type: "spring", stiffness: 300, damping: 30 }}
-      className="flex items-center justify-between px-4 py-1.5 border-t border-border text-[11px] text-foreground-secondary/60 select-none shrink-0"
+      className="statusbar-container flex items-center justify-between px-4 py-1.5 border-t border-border text-[11px] text-foreground-secondary/60 select-none shrink-0"
     >
       <div className="flex items-center gap-3">
         <span>{words.toLocaleString()} words</span>
         <span>{chars.toLocaleString()} chars</span>
         <span>{readingTime} min read</span>
+
+        {/* Session stats */}
+        {sessionDisplay.wordsWritten > 0 && (
+          <>
+            <span className="text-foreground-secondary/20">|</span>
+            <span className="flex items-center gap-1" title="Words written this session">
+              <Pen size={9} />
+              +{sessionDisplay.wordsWritten}
+            </span>
+            {sessionDisplay.activeMinutes > 0 && (
+              <span>{sessionDisplay.activeMinutes}m active</span>
+            )}
+          </>
+        )}
 
         {/* Word count goal */}
         <AnimatePresence mode="wait">
@@ -88,6 +120,45 @@ export function StatusBar({ editor }: StatusBarProps) {
       </div>
 
       <div className="flex items-center gap-3">
+        {/* Writing mode toggles */}
+        <div className="flex items-center gap-1">
+          <button
+            onClick={toggleTypewriterMode}
+            className={`p-0.5 rounded transition-colors ${
+              typewriterMode
+                ? "text-accent"
+                : "text-foreground-secondary/40 hover:text-foreground-secondary"
+            }`}
+            title="Typewriter mode"
+          >
+            <AlignCenter size={12} />
+          </button>
+          <button
+            onClick={toggleFocusMode}
+            className={`p-0.5 rounded transition-colors ${
+              focusMode
+                ? "text-accent"
+                : "text-foreground-secondary/40 hover:text-foreground-secondary"
+            }`}
+            title="Focus mode"
+          >
+            <Eye size={12} />
+          </button>
+          <button
+            onClick={toggleDistractionFree}
+            className={`p-0.5 rounded transition-colors ${
+              distractionFree
+                ? "text-accent"
+                : "text-foreground-secondary/40 hover:text-foreground-secondary"
+            }`}
+            title="Distraction-free"
+          >
+            <Maximize size={12} />
+          </button>
+        </div>
+
+        <span className="text-foreground-secondary/20">|</span>
+
         {/* Goal setter */}
         <AnimatePresence mode="wait">
           {showGoalInput ? (

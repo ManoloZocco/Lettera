@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { subscribeWithSelector } from "zustand/middleware";
 import type { ThemeMode } from "@/hooks/useTheme";
 import type { Editor } from "@tiptap/react";
 import { readFile } from "@/lib/tauri";
@@ -23,6 +24,8 @@ export interface AppSettings {
   themeMode: ThemeMode;
   skipStartScreen: boolean;
   recentFiles: RecentFile[];
+  fontSize: number; // editor font size in px (default 18)
+  spellcheck: boolean;
 }
 
 interface AppState {
@@ -30,6 +33,8 @@ interface AppState {
   settings: AppSettings;
   setThemeMode: (mode: ThemeMode) => void;
   setSkipStartScreen: (skip: boolean) => void;
+  setFontSize: (size: number) => void;
+  setSpellcheck: (enabled: boolean) => void;
   addRecentFile: (file: RecentFile) => void;
   loadSettings: (settings: Partial<AppSettings>) => void;
 
@@ -71,15 +76,25 @@ interface AppState {
   // Settings dialog
   settingsOpen: boolean;
   setSettingsOpen: (open: boolean) => void;
+
+  // Writing modes
+  typewriterMode: boolean;
+  toggleTypewriterMode: () => void;
+  focusMode: boolean;
+  toggleFocusMode: () => void;
+  distractionFree: boolean;
+  toggleDistractionFree: () => void;
 }
 
 const DEFAULT_SETTINGS: AppSettings = {
   themeMode: "auto",
   skipStartScreen: false,
   recentFiles: [],
+  fontSize: 18,
+  spellcheck: true,
 };
 
-export const useAppStore = create<AppState>((set) => ({
+export const useAppStore = create<AppState>()(subscribeWithSelector((set) => ({
   // Settings
   settings: DEFAULT_SETTINGS,
   setThemeMode: (mode) =>
@@ -89,6 +104,14 @@ export const useAppStore = create<AppState>((set) => ({
   setSkipStartScreen: (skip) =>
     set((state) => ({
       settings: { ...state.settings, skipStartScreen: skip },
+    })),
+  setFontSize: (size) =>
+    set((state) => ({
+      settings: { ...state.settings, fontSize: size },
+    })),
+  setSpellcheck: (enabled) =>
+    set((state) => ({
+      settings: { ...state.settings, spellcheck: enabled },
     })),
   addRecentFile: (file) =>
     set((state) => {
@@ -175,4 +198,17 @@ export const useAppStore = create<AppState>((set) => ({
   // Settings dialog
   settingsOpen: false,
   setSettingsOpen: (open) => set({ settingsOpen: open }),
-}));
+
+  // Writing modes
+  typewriterMode: false,
+  toggleTypewriterMode: () => set((state) => ({ typewriterMode: !state.typewriterMode })),
+  focusMode: false,
+  toggleFocusMode: () => set((state) => ({ focusMode: !state.focusMode })),
+  distractionFree: false,
+  toggleDistractionFree: () => set((state) => {
+    const next = !state.distractionFree;
+    // When entering distraction-free, hide sidebar
+    if (next) return { distractionFree: true, sidebarOpen: false };
+    return { distractionFree: false };
+  }),
+})));

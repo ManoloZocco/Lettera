@@ -55,6 +55,9 @@ pub fn run() {
             files::create_file,
             files::read_image_base64,
             files::write_binary_file,
+            files::create_directory,
+            files::rename_path,
+            files::delete_path,
             settings::load_settings,
             settings::save_settings,
         ])

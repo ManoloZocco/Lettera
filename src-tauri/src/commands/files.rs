@@ -147,3 +147,27 @@ pub fn write_binary_file(path: String, data: Vec<u8>) -> Result<(), String> {
     fs::write(&path, &data)
         .map_err(|e| format!("Failed to write binary file {}: {}", path, e))
 }
+
+#[tauri::command]
+pub fn create_directory(path: String) -> Result<(), String> {
+    fs::create_dir_all(&path)
+        .map_err(|e| format!("Failed to create directory {}: {}", path, e))
+}
+
+#[tauri::command]
+pub fn rename_path(old_path: String, new_path: String) -> Result<(), String> {
+    fs::rename(&old_path, &new_path)
+        .map_err(|e| format!("Failed to rename {} to {}: {}", old_path, new_path, e))
+}
+
+#[tauri::command]
+pub fn delete_path(path: String) -> Result<(), String> {
+    let p = Path::new(&path);
+    if p.is_dir() {
+        fs::remove_dir_all(&path)
+            .map_err(|e| format!("Failed to delete directory {}: {}", path, e))
+    } else {
+        fs::remove_file(&path)
+            .map_err(|e| format!("Failed to delete file {}: {}", path, e))
+    }
+}
