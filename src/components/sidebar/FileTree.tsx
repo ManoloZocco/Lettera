@@ -21,10 +21,7 @@ export function FileTree({ entries, depth }: FileTreeProps) {
 function FileTreeItem({ entry, depth }: { entry: FileEntryType; depth: number }) {
   const [expanded, setExpanded] = useState(depth < 1);
   const currentFile = useAppStore((s) => s.currentFile);
-  const setCurrentFile = useAppStore((s) => s.setCurrentFile);
-  const setDocumentTitle = useAppStore((s) => s.setDocumentTitle);
-  const addRecentFile = useAppStore((s) => s.addRecentFile);
-  const currentFolder = useAppStore((s) => s.currentFolder);
+  const openFile = useAppStore((s) => s.openFile);
 
   const isActive = currentFile === entry.path;
   const isMarkdown = !entry.isDirectory && /\.(md|mdx|markdown|txt)$/i.test(entry.name);
@@ -33,14 +30,7 @@ function FileTreeItem({ entry, depth }: { entry: FileEntryType; depth: number })
     if (entry.isDirectory) {
       setExpanded(!expanded);
     } else {
-      setCurrentFile(entry.path);
-      setDocumentTitle(entry.name.replace(/\.[^.]+$/, ""));
-      addRecentFile({
-        name: entry.name,
-        path: entry.path,
-        folderPath: currentFolder ?? "",
-        lastOpened: new Date().toISOString(),
-      });
+      openFile(entry.path);
     }
   };
 

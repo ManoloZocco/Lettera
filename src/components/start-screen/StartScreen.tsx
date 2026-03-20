@@ -4,22 +4,28 @@ import { FilePlus, FolderOpen, FileText, Clock } from "lucide-react";
 
 export function StartScreen() {
   const recentFiles = useAppStore((s) => s.settings.recentFiles);
-  const setCurrentFile = useAppStore((s) => s.setCurrentFile);
-  const setDocumentTitle = useAppStore((s) => s.setDocumentTitle);
+  const openFile = useAppStore((s) => s.openFile);
+  const newFile = useAppStore((s) => s.newFile);
+  const setCurrentFolder = useAppStore((s) => s.setCurrentFolder);
+  const setFileTree = useAppStore((s) => s.setFileTree);
+  const setSidebarOpen = useAppStore((s) => s.setSidebarOpen);
 
   const handleNewDocument = () => {
-    setCurrentFile("__new__");
-    setDocumentTitle("Untitled");
+    newFile();
   };
 
   const handleOpenFile = async () => {
     try {
-      const { openFileDialog } = await import("@/lib/tauri");
-      const path = await openFileDialog();
-      if (path) {
-        setCurrentFile(path);
-        const name = path.split(/[/\\]/).pop() ?? "Untitled";
-        setDocumentTitle(name.replace(/\.[^.]+$/, ""));
+      const { open } = await import("@tauri-apps/plugin-dialog");
+      const selected = await open({
+        multiple: false,
+        filters: [
+          { name: "Markdown", extensions: ["md", "mdx", "markdown", "txt"] },
+          { name: "All Files", extensions: ["*"] },
+        ],
+      });
+      if (selected) {
+        await openFile(selected as string);
       }
     } catch {
       // Dev mode fallback
@@ -27,26 +33,24 @@ export function StartScreen() {
     }
   };
 
-  const setCurrentFolder = useAppStore((s) => s.setCurrentFolder);
-  const setFileTree = useAppStore((s) => s.setFileTree);
-
   const handleOpenFolder = async () => {
     try {
-      const { openFolderDialog, readDirectory } = await import("@/lib/tauri");
-      const path = await openFolderDialog();
-      if (path) {
-        setCurrentFolder(path);
-        const tree = await readDirectory(path);
+      const { open } = await import("@tauri-apps/plugin-dialog");
+      const { readDirectory } = await import("@/lib/tauri");
+      const selected = await open({ directory: true });
+      if (selected) {
+        setCurrentFolder(selected as string);
+        const tree = await readDirectory(selected as string);
         setFileTree(tree);
+        setSidebarOpen(true);
       }
     } catch {
       // Dev mode fallback
     }
   };
 
-  const handleRecentFile = (path: string, name: string) => {
-    setCurrentFile(path);
-    setDocumentTitle(name.replace(/\.[^.]+$/, ""));
+  const handleRecentFile = (path: string) => {
+    openFile(path);
   };
 
   const actions = [
@@ -113,7 +117,7 @@ export function StartScreen() {
               {recentFiles.map((file) => (
                 <button
                   key={file.path}
-                  onClick={() => handleRecentFile(file.path, file.name)}
+                  onClick={() => handleRecentFile(file.path)}
                   className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-left hover:bg-foreground/5 transition-colors group"
                 >
                   <FileText

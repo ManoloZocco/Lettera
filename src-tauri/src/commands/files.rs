@@ -141,3 +141,9 @@ pub fn read_image_base64(path: String) -> Result<String, String> {
 
     Ok(format!("data:{};base64,{}", mime, b64))
 }
+
+#[tauri::command]
+pub fn write_binary_file(path: String, data: Vec<u8>) -> Result<(), String> {
+    fs::write(&path, &data)
+        .map_err(|e| format!("Failed to write binary file {}: {}", path, e))
+}

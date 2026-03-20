@@ -1,5 +1,9 @@
 import { create } from "zustand";
 import type { ThemeMode } from "@/hooks/useTheme";
+import type { Editor } from "@tiptap/react";
+import { readFile } from "@/lib/tauri";
+import { markdownToHtml, isMarkdownContent } from "@/lib/markdown";
+import { NEW_FILE, getFileName, getFolderPath, stripExtension } from "@/lib/path-utils";
 
 export interface FileEntry {
   name: string;
@@ -43,8 +47,18 @@ interface AppState {
   // Current file
   currentFile: string | null;
   setCurrentFile: (path: string | null) => void;
+  fileContent: string | null;
+  setFileContent: (content: string | null) => void;
   isUnsaved: boolean;
   setUnsaved: (unsaved: boolean) => void;
+
+  // Editor reference
+  editor: Editor | null;
+  setEditor: (editor: Editor | null) => void;
+
+  // File operations
+  openFile: (path: string) => Promise<void>;
+  newFile: () => void;
 
   // Document title
   documentTitle: string;
@@ -107,8 +121,48 @@ export const useAppStore = create<AppState>((set) => ({
   // Current file
   currentFile: null,
   setCurrentFile: (path) => set({ currentFile: path }),
+  fileContent: null,
+  setFileContent: (content) => set({ fileContent: content }),
   isUnsaved: false,
   setUnsaved: (unsaved) => set({ isUnsaved: unsaved }),
+
+  // Editor reference
+  editor: null,
+  setEditor: (editor) => set({ editor }),
+
+  // File operations
+  openFile: async (path: string) => {
+    try {
+      const raw = await readFile(path);
+      const content = isMarkdownContent(raw) ? markdownToHtml(raw) : raw;
+      const name = getFileName(path);
+      const folderPath = getFolderPath(path);
+      set({
+        currentFile: path,
+        fileContent: content,
+        documentTitle: stripExtension(name),
+        isUnsaved: false,
+      });
+      const state = useAppStore.getState();
+      state.addRecentFile({
+        name,
+        path,
+        folderPath,
+        lastOpened: new Date().toISOString(),
+      });
+    } catch (err) {
+      console.error("Failed to open file:", err);
+    }
+  },
+
+  newFile: () => {
+    set({
+      currentFile: NEW_FILE,
+      fileContent: "",
+      documentTitle: "Untitled",
+      isUnsaved: false,
+    });
+  },
 
   // Document title
   documentTitle: "Lettera",

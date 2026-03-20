@@ -28,6 +28,10 @@ import "katex/dist/katex.min.css";
 import { useAppStore } from "@/stores/app-store";
 import { useEffect, useCallback, useState } from "react";
 import { useAutoSave } from "@/hooks/useAutoSave";
+import { writeFile } from "@/lib/tauri";
+import { htmlToMarkdown } from "@/lib/markdown";
+import { NEW_FILE, getFileName, stripExtension } from "@/lib/path-utils";
+import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { BubbleToolbar } from "./BubbleToolbar";
 import { FindReplace } from "./FindReplace";
 import { StatusBar } from "./StatusBar";
@@ -41,6 +45,7 @@ interface TipTapEditorProps {
 
 export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
   const setUnsaved = useAppStore((s) => s.setUnsaved);
+  const setEditor = useAppStore((s) => s.setEditor);
   const [findVisible, setFindVisible] = useState(false);
   const [findShowReplace, setFindShowReplace] = useState(false);
 
@@ -116,6 +121,12 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
     },
   });
 
+  // Register editor instance in store
+  useEffect(() => {
+    setEditor(editor);
+    return () => setEditor(null);
+  }, [editor, setEditor]);
+
   // Auto-save
   const getContent = useCallback(() => {
     return editor?.getHTML() ?? "";
@@ -151,6 +162,33 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
       if (mod && e.shiftKey && e.key === "H" && !findVisible) {
         e.preventDefault();
         editor.chain().focus().toggleHighlight().run();
+      }
+      // Ctrl+S: Save
+      if (mod && e.key === "s" && !e.shiftKey) {
+        e.preventDefault();
+        const { currentFile, setUnsaved: storeSetUnsaved, setCurrentFile: storeSetFile, setDocumentTitle: storeSetTitle } = useAppStore.getState();
+        if (currentFile && currentFile !== NEW_FILE) {
+          const markdown = htmlToMarkdown(editor.getHTML());
+          writeFile(currentFile, markdown).then(() => {
+            storeSetUnsaved(false);
+          });
+        } else {
+          // Save As for new files
+          saveDialog({
+            filters: [{ name: "Markdown", extensions: ["md"] }],
+            defaultPath: "untitled.md",
+          }).then((path) => {
+            if (path) {
+              const markdown = htmlToMarkdown(editor.getHTML());
+              writeFile(path, markdown).then(() => {
+                storeSetFile(path);
+                const name = getFileName(path);
+                storeSetTitle(stripExtension(name));
+                storeSetUnsaved(false);
+              });
+            }
+          });
+        }
       }
       // Ctrl+Shift+D: Duplicate line/selection
       if (mod && e.shiftKey && e.key === "D") {

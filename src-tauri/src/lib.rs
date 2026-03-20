@@ -54,6 +54,7 @@ pub fn run() {
             files::write_file,
             files::create_file,
             files::read_image_base64,
+            files::write_binary_file,
             settings::load_settings,
             settings::save_settings,
         ])

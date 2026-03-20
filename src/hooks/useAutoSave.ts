@@ -1,24 +1,26 @@
 import { useEffect, useRef, useCallback } from "react";
 import { useAppStore } from "@/stores/app-store";
+import { writeFile } from "@/lib/tauri";
+import { htmlToMarkdown } from "@/lib/markdown";
+import { NEW_FILE } from "@/lib/path-utils";
 
 export function useAutoSave(getContent: () => string) {
-  const currentFile = useAppStore((s) => s.currentFile);
   const isUnsaved = useAppStore((s) => s.isUnsaved);
-  const setUnsaved = useAppStore((s) => s.setUnsaved);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const save = useCallback(async () => {
-    if (!currentFile || currentFile === "__new__" || !isUnsaved) return;
+    const { isUnsaved: unsaved, currentFile, setUnsaved } = useAppStore.getState();
+    if (!currentFile || currentFile === NEW_FILE || !unsaved) return;
 
     try {
-      const { writeFile } = await import("@/lib/tauri");
-      const content = getContent();
-      await writeFile(currentFile, content);
+      const html = getContent();
+      const markdown = htmlToMarkdown(html);
+      await writeFile(currentFile, markdown);
       setUnsaved(false);
     } catch (err) {
       console.error("Auto-save failed:", err);
     }
-  }, [currentFile, isUnsaved, setUnsaved, getContent]);
+  }, [getContent]);
 
   // Debounced auto-save: 2 seconds after last edit
   useEffect(() => {
@@ -34,24 +36,22 @@ export function useAutoSave(getContent: () => string) {
 
   // Save on window blur (focus loss)
   useEffect(() => {
-    const handleBlur = () => {
-      if (isUnsaved) save();
-    };
+    const handleBlur = () => save();
 
     window.addEventListener("blur", handleBlur);
     return () => window.removeEventListener("blur", handleBlur);
-  }, [isUnsaved, save]);
+  }, [save]);
 
   // Save on visibility change (tab switch)
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.hidden && isUnsaved) save();
+      if (document.hidden) save();
     };
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
     return () =>
       document.removeEventListener("visibilitychange", handleVisibilityChange);
-  }, [isUnsaved, save]);
+  }, [save]);
 
   return { save };
 }
