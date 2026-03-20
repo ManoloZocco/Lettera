@@ -12,3 +12,12 @@ export function getFolderPath(path: string): string {
 export function stripExtension(name: string): string {
   return name.replace(/\.[^.]+$/, "");
 }
+
+export function getPathSeparator(path: string): string {
+  return path.includes("/") ? "/" : "\\";
+}
+
+export function joinPath(base: string, ...segments: string[]): string {
+  const sep = getPathSeparator(base);
+  return [base, ...segments].join(sep);
+}

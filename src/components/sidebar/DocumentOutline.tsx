@@ -11,39 +11,48 @@ interface HeadingItem {
   wordCount: number;
 }
 
+/** Single-pass extraction: collects headings and counts section words in one traversal */
 function extractHeadings(editor: Editor): HeadingItem[] {
   const headings: HeadingItem[] = [];
   const doc = editor.state.doc;
 
+  // First pass: collect heading positions
   doc.descendants((node, pos) => {
     if (node.type.name === "heading") {
-      const text = node.textContent;
-      const id = `heading-${pos}`;
       headings.push({
-        id,
+        id: `heading-${pos}`,
         level: node.attrs.level as number,
-        text: text || "Untitled",
+        text: node.textContent || "Untitled",
         pos,
-        wordCount: 0, // calculated below
+        wordCount: 0,
       });
     }
   });
 
-  // Calculate word count per section (words between this heading and the next)
-  for (let i = 0; i < headings.length; i++) {
-    const start = headings[i]!.pos;
-    const end = i + 1 < headings.length ? headings[i + 1]!.pos : doc.content.size;
+  if (headings.length === 0) return headings;
 
-    let sectionText = "";
-    doc.nodesBetween(start, end, (node) => {
-      if (node.isText) {
-        sectionText += node.text + " ";
-      }
-    });
+  // Single pass for word counts: walk text nodes once, attribute to current section
+  let currentIdx = 0;
+  let sectionWords = 0;
 
-    const words = sectionText.trim().split(/\s+/).filter(Boolean).length;
-    headings[i]!.wordCount = words;
-  }
+  doc.descendants((node, pos) => {
+    // Move to next section when we pass its heading position
+    while (
+      currentIdx + 1 < headings.length &&
+      pos >= headings[currentIdx + 1]!.pos
+    ) {
+      headings[currentIdx]!.wordCount = sectionWords;
+      sectionWords = 0;
+      currentIdx++;
+    }
+
+    if (node.isText && node.text) {
+      sectionWords += node.text.trim().split(/\s+/).filter(Boolean).length;
+    }
+  });
+
+  // Assign last section
+  headings[currentIdx]!.wordCount = sectionWords;
 
   return headings;
 }

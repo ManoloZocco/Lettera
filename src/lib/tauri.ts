@@ -56,3 +56,28 @@ export async function renamePath(oldPath: string, newPath: string): Promise<void
 export async function deletePath(path: string): Promise<void> {
   return invoke<void>("delete_path", { path });
 }
+
+/**
+ * Saves the current editor content to disk as markdown.
+ * Shared by auto-save, close guard, and manual save (Ctrl+S).
+ * Returns true if saved successfully, false otherwise.
+ */
+export async function saveCurrentDocument(): Promise<boolean> {
+  // Dynamic imports to avoid circular dependency with app-store
+  const { useAppStore } = await import("@/stores/app-store");
+  const { htmlToMarkdown } = await import("@/lib/markdown");
+  const { NEW_FILE } = await import("@/lib/path-utils");
+
+  const { isUnsaved, currentFile, editor, setUnsaved } = useAppStore.getState();
+  if (!currentFile || currentFile === NEW_FILE || !isUnsaved || !editor) return false;
+
+  try {
+    const markdown = htmlToMarkdown(editor.getHTML());
+    await writeFile(currentFile, markdown);
+    setUnsaved(false);
+    return true;
+  } catch (err) {
+    console.error("Save failed:", err);
+    return false;
+  }
+}

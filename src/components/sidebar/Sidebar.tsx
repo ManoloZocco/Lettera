@@ -6,8 +6,15 @@ import { SearchFilter } from "./SearchFilter";
 import { DocumentOutline } from "./DocumentOutline";
 import { FolderOpen, Files, ListTree } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { FileEntry } from "@/stores/app-store";
+import type { LucideIcon } from "lucide-react";
 
 type SidebarTab = "files" | "outline";
+
+const SIDEBAR_TABS: { key: SidebarTab; label: string; icon: LucideIcon }[] = [
+  { key: "files", label: "Files", icon: Files },
+  { key: "outline", label: "Outline", icon: ListTree },
+];
 
 export function Sidebar() {
   const sidebarOpen = useAppStore((s) => s.sidebarOpen);
@@ -36,30 +43,21 @@ export function Sidebar() {
         {/* Tab switcher */}
         {(currentFolder || currentFile) && (
           <div className="flex items-center gap-0.5 px-2 pt-2 pb-1">
-            <button
-              onClick={() => setActiveTab("files")}
-              className={cn(
-                "flex items-center gap-1 px-2 py-1 rounded-md text-[11px] transition-colors",
-                activeTab === "files"
-                  ? "bg-foreground/10 text-foreground"
-                  : "text-foreground-secondary/50 hover:text-foreground-secondary"
-              )}
-            >
-              <Files size={12} />
-              Files
-            </button>
-            <button
-              onClick={() => setActiveTab("outline")}
-              className={cn(
-                "flex items-center gap-1 px-2 py-1 rounded-md text-[11px] transition-colors",
-                activeTab === "outline"
-                  ? "bg-foreground/10 text-foreground"
-                  : "text-foreground-secondary/50 hover:text-foreground-secondary"
-              )}
-            >
-              <ListTree size={12} />
-              Outline
-            </button>
+            {SIDEBAR_TABS.map(({ key, label, icon: Icon }) => (
+              <button
+                key={key}
+                onClick={() => setActiveTab(key)}
+                className={cn(
+                  "flex items-center gap-1 px-2 py-1 rounded-md text-[11px] transition-colors",
+                  activeTab === key
+                    ? "bg-foreground/10 text-foreground"
+                    : "text-foreground-secondary/50 hover:text-foreground-secondary"
+                )}
+              >
+                <Icon size={12} />
+                {label}
+              </button>
+            ))}
           </div>
         )}
 
@@ -87,8 +85,8 @@ export function Sidebar() {
   );
 }
 
-function filterTree(entries: import("@/stores/app-store").FileEntry[], query: string): import("@/stores/app-store").FileEntry[] {
-  const result: import("@/stores/app-store").FileEntry[] = [];
+function filterTree(entries: FileEntry[], query: string): FileEntry[] {
+  const result: FileEntry[] = [];
   for (const entry of entries) {
     if (entry.isDirectory && entry.children) {
       const filteredChildren = filterTree(entry.children, query);

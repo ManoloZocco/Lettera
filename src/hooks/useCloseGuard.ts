@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { useAppStore } from "@/stores/app-store";
-import { writeFile } from "@/lib/tauri";
-import { htmlToMarkdown } from "@/lib/markdown";
+import { saveCurrentDocument } from "@/lib/tauri";
 import { NEW_FILE } from "@/lib/path-utils";
 
 /**
@@ -36,13 +35,7 @@ export function useCloseGuard() {
           );
 
           if (shouldSave && currentFile && currentFile !== NEW_FILE) {
-            // Save then close
-            try {
-              const markdown = htmlToMarkdown(editor.getHTML());
-              await writeFile(currentFile, markdown);
-            } catch (err) {
-              console.error("Failed to save before close:", err);
-            }
+            await saveCurrentDocument();
           }
 
           // Close regardless (user chose save or discard, not cancel)

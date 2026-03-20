@@ -2,6 +2,9 @@ import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/core";
 import type { EditorView } from "@tiptap/pm/view";
+import { useAppStore } from "@/stores/app-store";
+import { NEW_FILE, getFolderPath, joinPath } from "@/lib/path-utils";
+import { createDirectory, writeBinaryFile } from "@/lib/tauri";
 
 const IMAGE_EXTENSIONS = new Set([
   "png", "jpg", "jpeg", "gif", "svg", "webp", "bmp", "ico",
@@ -17,15 +20,9 @@ function isImageFile(path: string): boolean {
  * Returns the relative path to use as the image src.
  * Falls back to base64 if the document hasn't been saved yet.
  */
-async function saveImageToAssets(
-  file: File,
-  _editor: Editor
-): Promise<string> {
+async function saveImageToAssets(file: File): Promise<string> {
   try {
-    const { useAppStore } = await import("@/stores/app-store");
     const { currentFile } = useAppStore.getState();
-    const { NEW_FILE, getFolderPath } = await import("@/lib/path-utils");
-    const { createDirectory, writeBinaryFile } = await import("@/lib/tauri");
 
     // If no saved file yet, fall back to base64
     if (!currentFile || currentFile === NEW_FILE) {
@@ -33,8 +30,7 @@ async function saveImageToAssets(
     }
 
     const docDir = getFolderPath(currentFile);
-    const sep = currentFile.includes("/") ? "/" : "\\";
-    const assetsDir = docDir + sep + "assets";
+    const assetsDir = joinPath(docDir, "assets");
 
     // Ensure assets directory exists
     await createDirectory(assetsDir);
@@ -43,7 +39,7 @@ async function saveImageToAssets(
     const timestamp = Date.now();
     const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
     const fileName = `${timestamp}-${safeName}`;
-    const filePath = assetsDir + sep + fileName;
+    const filePath = joinPath(assetsDir, fileName);
 
     // Convert file to Uint8Array and save
     const buffer = new Uint8Array(await file.arrayBuffer());
@@ -103,7 +99,7 @@ export const ImageDrop = Extension.create({
                 top: event.clientY,
               });
 
-              saveImageToAssets(file, editor).then((src) => {
+              saveImageToAssets(file).then((src) => {
                 if (coordinates) {
                   editor
                     .chain()
@@ -130,7 +126,7 @@ export const ImageDrop = Extension.create({
                 const file = item.getAsFile();
                 if (!file) continue;
 
-                saveImageToAssets(file, editor).then((src) => {
+                saveImageToAssets(file).then((src) => {
                   editor
                     .chain()
                     .focus()

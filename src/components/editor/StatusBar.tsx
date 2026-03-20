@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import type { Editor } from "@tiptap/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
@@ -9,25 +9,40 @@ interface StatusBarProps {
   editor: Editor;
 }
 
+const WRITING_MODE_TOGGLES = [
+  { key: "typewriter", icon: AlignCenter, title: "Typewriter mode", stateKey: "typewriterMode", toggleKey: "toggleTypewriterMode" },
+  { key: "focus", icon: Eye, title: "Focus mode", stateKey: "focusMode", toggleKey: "toggleFocusMode" },
+  { key: "distraction", icon: Maximize, title: "Distraction-free", stateKey: "distractionFree", toggleKey: "toggleDistractionFree" },
+] as const;
+
 export function StatusBar({ editor }: StatusBarProps) {
   const isUnsaved = useAppStore((s) => s.isUnsaved);
   const wordCountGoal = useAppStore((s) => s.wordCountGoal);
   const setWordCountGoal = useAppStore((s) => s.setWordCountGoal);
   const typewriterMode = useAppStore((s) => s.typewriterMode);
-  const toggleTypewriterMode = useAppStore((s) => s.toggleTypewriterMode);
   const focusMode = useAppStore((s) => s.focusMode);
-  const toggleFocusMode = useAppStore((s) => s.toggleFocusMode);
   const distractionFree = useAppStore((s) => s.distractionFree);
-  const toggleDistractionFree = useAppStore((s) => s.toggleDistractionFree);
   const [showGoalInput, setShowGoalInput] = useState(false);
   const [goalInput, setGoalInput] = useState("");
   const { getStats } = useSessionStats();
   const [sessionDisplay, setSessionDisplay] = useState({ wordsWritten: 0, activeMinutes: 0 });
+  const prevSessionRef = useRef(sessionDisplay);
 
-  // Update session stats every 10 seconds
+  const modeStates: Record<string, boolean> = {
+    typewriterMode,
+    focusMode,
+    distractionFree,
+  };
+
+  // Update session stats every 10 seconds, with change-detection guard
   useEffect(() => {
     const interval = setInterval(() => {
-      setSessionDisplay(getStats());
+      const next = getStats();
+      const prev = prevSessionRef.current;
+      if (next.wordsWritten !== prev.wordsWritten || next.activeMinutes !== prev.activeMinutes) {
+        prevSessionRef.current = next;
+        setSessionDisplay(next);
+      }
     }, 10_000);
     setSessionDisplay(getStats());
     return () => clearInterval(interval);
@@ -122,39 +137,20 @@ export function StatusBar({ editor }: StatusBarProps) {
       <div className="flex items-center gap-3">
         {/* Writing mode toggles */}
         <div className="flex items-center gap-1">
-          <button
-            onClick={toggleTypewriterMode}
-            className={`p-0.5 rounded transition-colors ${
-              typewriterMode
-                ? "text-accent"
-                : "text-foreground-secondary/40 hover:text-foreground-secondary"
-            }`}
-            title="Typewriter mode"
-          >
-            <AlignCenter size={12} />
-          </button>
-          <button
-            onClick={toggleFocusMode}
-            className={`p-0.5 rounded transition-colors ${
-              focusMode
-                ? "text-accent"
-                : "text-foreground-secondary/40 hover:text-foreground-secondary"
-            }`}
-            title="Focus mode"
-          >
-            <Eye size={12} />
-          </button>
-          <button
-            onClick={toggleDistractionFree}
-            className={`p-0.5 rounded transition-colors ${
-              distractionFree
-                ? "text-accent"
-                : "text-foreground-secondary/40 hover:text-foreground-secondary"
-            }`}
-            title="Distraction-free"
-          >
-            <Maximize size={12} />
-          </button>
+          {WRITING_MODE_TOGGLES.map(({ key, icon: Icon, title, stateKey, toggleKey }) => (
+            <button
+              key={key}
+              onClick={() => (useAppStore.getState()[toggleKey] as () => void)()}
+              className={`p-0.5 rounded transition-colors ${
+                modeStates[stateKey]
+                  ? "text-accent"
+                  : "text-foreground-secondary/40 hover:text-foreground-secondary"
+              }`}
+              title={title}
+            >
+              <Icon size={12} />
+            </button>
+          ))}
         </div>
 
         <span className="text-foreground-secondary/20">|</span>

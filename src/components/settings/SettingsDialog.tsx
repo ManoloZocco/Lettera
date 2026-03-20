@@ -98,8 +98,6 @@ function EditorSection() {
   const spellcheck = useAppStore((s) => s.settings.spellcheck);
   const setSpellcheck = useAppStore((s) => s.setSpellcheck);
 
-  const clampedSize = Math.max(12, Math.min(28, fontSize));
-
   return (
     <div>
       <h3 className="text-xs font-medium text-foreground-secondary uppercase tracking-wider mb-3">
@@ -111,17 +109,17 @@ function EditorSection() {
           <span className="text-sm text-foreground">Font size</span>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setFontSize(Math.max(12, clampedSize - 1))}
+              onClick={() => setFontSize(fontSize - 1)}
               className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-foreground-secondary"
               aria-label="Decrease font size"
             >
               <Minus size={14} />
             </button>
             <span className="text-sm text-foreground tabular-nums w-8 text-center">
-              {clampedSize}
+              {fontSize}
             </span>
             <button
-              onClick={() => setFontSize(Math.min(28, clampedSize + 1))}
+              onClick={() => setFontSize(fontSize + 1)}
               className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-foreground-secondary"
               aria-label="Increase font size"
             >

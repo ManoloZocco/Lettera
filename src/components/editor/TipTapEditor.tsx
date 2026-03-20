@@ -141,27 +141,36 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
 
   useAutoSave(getContent);
 
-  // Typewriter mode: scroll cursor to center on every selection change
+  // Typewriter mode: scroll cursor to center, throttled via rAF
   useEffect(() => {
     if (!editor || !typewriterMode || !scrollRef.current) return;
 
+    let rafId: number | null = null;
+
     const handleSelectionUpdate = () => {
-      const { view } = editor;
-      const { from } = view.state.selection;
-      const coords = view.coordsAtPos(from);
-      const container = scrollRef.current;
-      if (!container) return;
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        const { view } = editor;
+        const { from } = view.state.selection;
+        const coords = view.coordsAtPos(from);
+        const container = scrollRef.current;
+        if (!container) return;
 
-      const containerRect = container.getBoundingClientRect();
-      const cursorRelative = coords.top - containerRect.top;
-      const centerOffset = containerRect.height / 2;
-      const scrollDelta = cursorRelative - centerOffset;
+        const containerRect = container.getBoundingClientRect();
+        const cursorRelative = coords.top - containerRect.top;
+        const centerOffset = containerRect.height / 2;
+        const scrollDelta = cursorRelative - centerOffset;
 
-      container.scrollBy({ top: scrollDelta, behavior: "smooth" });
+        container.scrollBy({ top: scrollDelta, behavior: "instant" });
+      });
     };
 
     editor.on("selectionUpdate", handleSelectionUpdate);
-    return () => { editor.off("selectionUpdate", handleSelectionUpdate); };
+    return () => {
+      editor.off("selectionUpdate", handleSelectionUpdate);
+      if (rafId !== null) cancelAnimationFrame(rafId);
+    };
   }, [editor, typewriterMode]);
 
   // Keyboard shortcuts

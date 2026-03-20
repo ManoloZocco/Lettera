@@ -107,7 +107,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set) => ({
     })),
   setFontSize: (size) =>
     set((state) => ({
-      settings: { ...state.settings, fontSize: size },
+      settings: { ...state.settings, fontSize: Math.max(12, Math.min(28, size)) },
     })),
   setSpellcheck: (enabled) =>
     set((state) => ({
