@@ -1,6 +1,10 @@
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
-import { FilePlus, FolderOpen, FileText, Clock } from "lucide-react";
+import { FilePlus, FolderOpen, FileText, Clock, LayoutTemplate } from "lucide-react";
+import { TemplateSelector } from "@/components/editor/TemplateSelector";
+import { markdownToHtml } from "@/lib/markdown";
+import { NEW_FILE } from "@/lib/path-utils";
 
 export function StartScreen() {
   const recentFiles = useAppStore((s) => s.settings.recentFiles);
@@ -9,6 +13,7 @@ export function StartScreen() {
   const setCurrentFolder = useAppStore((s) => s.setCurrentFolder);
   const setFileTree = useAppStore((s) => s.setFileTree);
   const setSidebarOpen = useAppStore((s) => s.setSidebarOpen);
+  const [templateOpen, setTemplateOpen] = useState(false);
 
   const handleNewDocument = () => {
     newFile();
@@ -53,8 +58,17 @@ export function StartScreen() {
     openFile(path);
   };
 
+  const handleTemplateSelect = (markdown: string) => {
+    const html = markdown ? markdownToHtml(markdown) : "";
+    useAppStore.getState().setCurrentFile(NEW_FILE);
+    useAppStore.getState().setFileContent(html);
+    useAppStore.getState().setDocumentTitle("Untitled");
+    useAppStore.getState().setUnsaved(false);
+  };
+
   const actions = [
     { icon: FilePlus, label: "New Document", onClick: handleNewDocument },
+    { icon: LayoutTemplate, label: "From Template", onClick: () => setTemplateOpen(true) },
     { icon: FileText, label: "Open File", onClick: handleOpenFile },
     { icon: FolderOpen, label: "Open Folder", onClick: handleOpenFolder },
   ];
@@ -138,6 +152,12 @@ export function StartScreen() {
           </motion.div>
         )}
       </div>
+
+      <TemplateSelector
+        visible={templateOpen}
+        onClose={() => setTemplateOpen(false)}
+        onSelect={handleTemplateSelect}
+      />
     </div>
   );
 }

@@ -5,9 +5,13 @@ import {
   Bold, Italic, Underline, Strikethrough, Code, Highlighter,
   Heading1, Heading2, Heading3, List, ListOrdered, Quote,
   Settings, AlignCenter, Eye, Maximize, PanelLeft,
-  FileText, Search, Replace, Minus,
+  FileText, Search, Replace, Minus, Download, Keyboard,
 } from "lucide-react";
 import type { Editor } from "@tiptap/react";
+import { save as saveDialog } from "@tauri-apps/plugin-dialog";
+import { writeFile, writeBinaryFile } from "@/lib/tauri";
+import { htmlToMarkdown } from "@/lib/markdown";
+import { exportHtml, exportPdf, exportDocx } from "@/lib/export";
 
 interface Command {
   id: string;
@@ -49,8 +53,34 @@ const COMMANDS: Command[] = [
   // App actions
   { id: "new-file", label: "New Document", shortcut: "Ctrl+N", icon: <FileText size={14} />, category: "File", action: () => useAppStore.getState().newFile() },
   { id: "settings", label: "Open Settings", icon: <Settings size={14} />, category: "App", action: () => useAppStore.getState().setSettingsOpen(true) },
+  { id: "shortcuts", label: "Keyboard Shortcuts", shortcut: "Ctrl+/", icon: <Keyboard size={14} />, category: "App", action: () => useAppStore.getState().setShortcutsOpen(true) },
   { id: "find", label: "Find", shortcut: "Ctrl+F", icon: <Search size={14} />, category: "Edit", action: () => { /* handled via keyboard event */ } },
   { id: "replace", label: "Find & Replace", shortcut: "Ctrl+H", icon: <Replace size={14} />, category: "Edit", action: () => { /* handled via keyboard event */ } },
+
+  // Export
+  { id: "export-md", label: "Export as Markdown", icon: <Download size={14} />, category: "Export", action: (editor) => {
+    const title = useAppStore.getState().documentTitle;
+    const md = htmlToMarkdown(editor.getHTML());
+    saveDialog({ filters: [{ name: "Markdown", extensions: ["md"] }], defaultPath: `${title}.md` })
+      .then((path) => { if (path) writeFile(path, md); });
+  }},
+  { id: "export-html", label: "Export as HTML", icon: <Download size={14} />, category: "Export", action: (editor) => {
+    const title = useAppStore.getState().documentTitle;
+    const html = exportHtml(editor, title);
+    saveDialog({ filters: [{ name: "HTML", extensions: ["html"] }], defaultPath: `${title}.html` })
+      .then((path) => { if (path) writeFile(path, html); });
+  }},
+  { id: "export-pdf", label: "Export as PDF", icon: <Download size={14} />, category: "Export", action: (editor) => {
+    const title = useAppStore.getState().documentTitle;
+    exportPdf(editor, title);
+  }},
+  { id: "export-docx", label: "Export as Word", icon: <Download size={14} />, category: "Export", action: (editor) => {
+    const title = useAppStore.getState().documentTitle;
+    exportDocx(editor, title).then((buffer) => {
+      saveDialog({ filters: [{ name: "Word Document", extensions: ["docx"] }], defaultPath: `${title}.docx` })
+        .then((path) => { if (path) writeBinaryFile(path, buffer); });
+    });
+  }},
 ];
 
 function fuzzyMatch(text: string, query: string): boolean {

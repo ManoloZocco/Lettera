@@ -3,7 +3,7 @@ import type { Editor } from "@tiptap/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
 import { useSessionStats } from "@/hooks/useSessionStats";
-import { Target, X, AlignCenter, Eye, Maximize, Pen } from "lucide-react";
+import { Target, X, AlignCenter, Eye, Maximize, Pen, Check, Loader2 } from "lucide-react";
 
 interface StatusBarProps {
   editor: Editor;
@@ -17,6 +17,7 @@ const WRITING_MODE_TOGGLES = [
 
 export function StatusBar({ editor }: StatusBarProps) {
   const isUnsaved = useAppStore((s) => s.isUnsaved);
+  const saveState = useAppStore((s) => s.saveState);
   const wordCountGoal = useAppStore((s) => s.wordCountGoal);
   const setWordCountGoal = useAppStore((s) => s.setWordCountGoal);
   const typewriterMode = useAppStore((s) => s.typewriterMode);
@@ -203,9 +204,44 @@ export function StatusBar({ editor }: StatusBarProps) {
           )}
         </AnimatePresence>
 
-        {isUnsaved && (
-          <span className="text-foreground-secondary/40">Unsaved</span>
-        )}
+        {/* Save state indicator */}
+        <AnimatePresence mode="wait">
+          {saveState === "saving" && (
+            <motion.span
+              key="saving"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="flex items-center gap-1 text-foreground-secondary/50"
+            >
+              <Loader2 size={10} className="animate-spin" />
+              Saving
+            </motion.span>
+          )}
+          {saveState === "saved" && (
+            <motion.span
+              key="saved"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="flex items-center gap-1 text-green-500/70"
+            >
+              <Check size={10} />
+              Saved
+            </motion.span>
+          )}
+          {saveState === "idle" && isUnsaved && (
+            <motion.span
+              key="unsaved"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="text-foreground-secondary/40"
+            >
+              Unsaved
+            </motion.span>
+          )}
+        </AnimatePresence>
       </div>
     </motion.div>
   );

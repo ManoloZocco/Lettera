@@ -77,6 +77,14 @@ interface AppState {
   settingsOpen: boolean;
   setSettingsOpen: (open: boolean) => void;
 
+  // Keyboard shortcuts panel
+  shortcutsOpen: boolean;
+  setShortcutsOpen: (open: boolean) => void;
+
+  // Save state indicator
+  saveState: "idle" | "saving" | "saved";
+  setSaveState: (state: "idle" | "saving" | "saved") => void;
+
   // Writing modes
   typewriterMode: boolean;
   toggleTypewriterMode: () => void;
@@ -198,6 +206,14 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set) => ({
   // Settings dialog
   settingsOpen: false,
   setSettingsOpen: (open) => set({ settingsOpen: open }),
+
+  // Keyboard shortcuts panel
+  shortcutsOpen: false,
+  setShortcutsOpen: (open) => set({ shortcutsOpen: open }),
+
+  // Save state indicator
+  saveState: "idle",
+  setSaveState: (state) => set({ saveState: state }),
 
   // Writing modes
   typewriterMode: false,

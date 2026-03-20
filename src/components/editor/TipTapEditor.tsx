@@ -197,6 +197,11 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
         e.preventDefault();
         setCommandPaletteVisible((v) => !v);
       }
+      // Ctrl+/: Keyboard Shortcuts
+      if (mod && e.key === "/") {
+        e.preventDefault();
+        useAppStore.getState().setShortcutsOpen(true);
+      }
       // Ctrl+Shift+S: Strikethrough
       if (mod && e.shiftKey && e.key === "S") {
         e.preventDefault();

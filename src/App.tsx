@@ -9,6 +9,7 @@ import { Sidebar } from "@/components/sidebar/Sidebar";
 import { StartScreen } from "@/components/start-screen/StartScreen";
 import { EditorCanvas } from "@/components/editor/EditorCanvas";
 import { SettingsDialog } from "@/components/settings/SettingsDialog";
+import { ShortcutsPanel } from "@/components/editor/ShortcutsPanel";
 
 export default function App() {
   // Initialize theme system
@@ -76,6 +77,7 @@ export default function App() {
       </div>
 
       <SettingsDialog />
+      <ShortcutsPanel />
     </div>
   );
 }
