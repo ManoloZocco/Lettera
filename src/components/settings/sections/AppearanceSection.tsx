@@ -1,11 +1,10 @@
 import { useTheme, type ThemeMode } from "@/hooks/useTheme";
 import { useAppStore } from "@/stores/app-store";
-import type { AccentColor } from "@/stores/app-store";
-import { THEMES, ACCENT_COLORS } from "@/lib/themes";
+import { ALL_THEME_OPTIONS, ACCENT_COLORS } from "@/lib/themes";
 import { Monitor, Sun, Moon, BookOpen, Snowflake, Eclipse, Ghost, Scroll } from "lucide-react";
 import type { ReactNode } from "react";
 
-const THEME_ICONS: Record<string, ReactNode> = {
+const THEME_ICONS: Record<ThemeMode, ReactNode> = {
   auto: <Monitor size={16} />,
   light: <Sun size={16} />,
   dark: <Moon size={16} />,
@@ -21,11 +20,6 @@ export function AppearanceSection() {
   const accentColor = useAppStore((s) => s.settings.accentColor);
   const setAccentColor = useAppStore((s) => s.setAccentColor);
 
-  const allThemes: { value: ThemeMode; label: string }[] = [
-    { value: "auto", label: "Auto" },
-    ...THEMES.map((t) => ({ value: t.id as ThemeMode, label: t.label })),
-  ];
-
   return (
     <div className="space-y-6">
       {/* Themes */}
@@ -34,7 +28,7 @@ export function AppearanceSection() {
           Theme
         </h3>
         <div className="grid grid-cols-4 gap-2">
-          {allThemes.map((theme) => (
+          {ALL_THEME_OPTIONS.map((theme) => (
             <button
               key={theme.value}
               onClick={() => setThemeMode(theme.value)}
@@ -44,7 +38,7 @@ export function AppearanceSection() {
                   : "border-border text-foreground-secondary hover:bg-foreground/5 hover:text-foreground"
               }`}
             >
-              {THEME_ICONS[theme.value] ?? <Sun size={16} />}
+              {THEME_ICONS[theme.value]}
               <span className="text-xs">{theme.label}</span>
             </button>
           ))}
@@ -60,7 +54,7 @@ export function AppearanceSection() {
           {ACCENT_COLORS.map((color) => (
             <button
               key={color.id}
-              onClick={() => setAccentColor(color.id as AccentColor)}
+              onClick={() => setAccentColor(color.id)}
               className={`w-7 h-7 rounded-full border-2 transition-all ${
                 accentColor === color.id
                   ? "border-foreground scale-110"

@@ -29,7 +29,7 @@ interface TabDef {
   enabled: boolean;
 }
 
-const SETTINGS_TABS: TabDef[] = [
+export const SETTINGS_TABS: TabDef[] = [
   { id: "appearance", label: "Appearance", icon: <Palette size={16} />, enabled: true },
   { id: "editor", label: "Editor", icon: <Type size={16} />, enabled: true },
   { id: "saving", label: "Saving", icon: <Save size={16} />, enabled: false },

@@ -1,5 +1,8 @@
+import type { AccentColor, FontFamily, LineHeight, EditorWidth } from "@/stores/app-store";
+import type { ThemeMode, ResolvedTheme } from "@/hooks/useTheme";
+
 export interface ThemeDefinition {
-  id: string;
+  id: ResolvedTheme;
   label: string;
   variables: Record<string, string>;
 }
@@ -154,8 +157,14 @@ export const THEMES: ThemeDefinition[] = [
   },
 ];
 
+/** Fast theme lookup by id */
+const THEMES_MAP = new Map(THEMES.map((t) => [t.id, t]));
+export function getThemeById(id: ResolvedTheme): ThemeDefinition | undefined {
+  return THEMES_MAP.get(id);
+}
+
 /** Accent color presets — applied as --accent override */
-export const ACCENT_COLORS: { id: string; label: string; value: string; foreground: string }[] = [
+export const ACCENT_COLORS: { id: AccentColor; label: string; value: string; foreground: string }[] = [
   { id: "blue", label: "Blue", value: "#3b82f6", foreground: "#ffffff" },
   { id: "purple", label: "Purple", value: "#8b5cf6", foreground: "#ffffff" },
   { id: "green", label: "Green", value: "#22c55e", foreground: "#ffffff" },
@@ -165,14 +174,14 @@ export const ACCENT_COLORS: { id: string; label: string; value: string; foregrou
 ];
 
 /** Line height numeric values */
-export const LINE_HEIGHT_VALUES: Record<string, number> = {
+export const LINE_HEIGHT_VALUES: Record<LineHeight, number> = {
   compact: 1.4,
   normal: 1.6,
   airy: 1.8,
 };
 
 /** Editor width CSS values */
-export const EDITOR_WIDTH_VALUES: Record<string, string> = {
+export const EDITOR_WIDTH_VALUES: Record<EditorWidth, string> = {
   narrow: "55ch",
   normal: "65ch",
   wide: "80ch",
@@ -180,9 +189,15 @@ export const EDITOR_WIDTH_VALUES: Record<string, string> = {
 };
 
 /** Bundled font families with their CSS stack */
-export const FONT_FAMILIES: { id: string; label: string; css: string }[] = [
+export const FONT_FAMILIES: { id: FontFamily; label: string; css: string }[] = [
   { id: "Literata", label: "Literata", css: "Literata, Georgia, serif" },
   { id: "Inter", label: "Inter", css: "Inter, system-ui, sans-serif" },
   { id: "JetBrains Mono", label: "JetBrains Mono", css: "'JetBrains Mono', Consolas, monospace" },
   { id: "system", label: "System Default", css: "system-ui, -apple-system, sans-serif" },
+];
+
+/** All theme options for the appearance picker (Auto + all themes) */
+export const ALL_THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
+  { value: "auto", label: "Auto" },
+  ...THEMES.map((t) => ({ value: t.id as ThemeMode, label: t.label })),
 ];

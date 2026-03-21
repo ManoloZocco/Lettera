@@ -1,6 +1,6 @@
 import { useEffect, useCallback } from "react";
-import { useAppStore } from "@/stores/app-store";
-import { THEMES, ACCENT_COLORS } from "@/lib/themes";
+import { useAppStore, type AccentColor } from "@/stores/app-store";
+import { getThemeById, ACCENT_COLORS } from "@/lib/themes";
 
 export type ThemeMode = "auto" | "light" | "dark" | "sepia" | "nord" | "solarized-dark" | "dracula" | "paper";
 export type ResolvedTheme = Exclude<ThemeMode, "auto">;
@@ -10,8 +10,8 @@ function resolveTheme(mode: ThemeMode, systemDark: boolean): ResolvedTheme {
   return mode;
 }
 
-function applyThemeVariables(themeId: string, accentColorId: string) {
-  const theme = THEMES.find((t) => t.id === themeId);
+function applyThemeVariables(themeId: ResolvedTheme, accentColorId: AccentColor) {
+  const theme = getThemeById(themeId);
   if (!theme) return;
 
   const root = document.documentElement;
@@ -21,14 +21,13 @@ function applyThemeVariables(themeId: string, accentColorId: string) {
     root.style.setProperty(key, value);
   }
 
-  // Apply accent color override if not the theme's default
-  if (accentColorId !== "blue") {
-    const accent = ACCENT_COLORS.find((a) => a.id === accentColorId);
-    if (accent) {
-      root.style.setProperty("--accent", accent.value);
-      root.style.setProperty("--accent-foreground", accent.foreground);
-      root.style.setProperty("--ring", `color-mix(in srgb, ${accent.value} 50%, transparent)`);
-    }
+  // Apply accent color override (always apply — the theme's default accent
+  // is already in its variables, so a non-default accent simply overrides it)
+  const accent = ACCENT_COLORS.find((a) => a.id === accentColorId);
+  if (accent) {
+    root.style.setProperty("--accent", accent.value);
+    root.style.setProperty("--accent-foreground", accent.foreground);
+    root.style.setProperty("--ring", `color-mix(in srgb, ${accent.value} 50%, transparent)`);
   }
 
   // Set data-theme for any remaining CSS selectors that reference it
@@ -41,7 +40,7 @@ export function useTheme() {
   const setThemeMode = useAppStore((s) => s.setThemeMode);
 
   const applyTheme = useCallback(
-    (mode: ThemeMode, accent: string) => {
+    (mode: ThemeMode, accent: AccentColor) => {
       const systemDark = window.matchMedia(
         "(prefers-color-scheme: dark)"
       ).matches;
@@ -58,12 +57,10 @@ export function useTheme() {
 
   // Listen for system theme changes when in auto mode
   useEffect(() => {
+    if (themeMode !== "auto") return;
+
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-    const handler = () => {
-      if (themeMode === "auto") {
-        applyTheme("auto", accentColor);
-      }
-    };
+    const handler = () => applyTheme("auto", accentColor);
     mediaQuery.addEventListener("change", handler);
     return () => mediaQuery.removeEventListener("change", handler);
   }, [themeMode, accentColor, applyTheme]);

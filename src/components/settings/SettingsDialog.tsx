@@ -1,40 +1,30 @@
-import { useState } from "react";
+import { useState, type ComponentType } from "react";
 import { useAppStore } from "@/stores/app-store";
 import { X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
-import { SettingsTabs, type SettingsTabId } from "./SettingsTabs";
+import { SettingsTabs, SETTINGS_TABS, type SettingsTabId } from "./SettingsTabs";
 import { AppearanceSection } from "./sections/AppearanceSection";
 import { EditorSection } from "./sections/EditorSection";
 import { AboutSection } from "./sections/AboutSection";
 
-const TAB_CONTENT: Record<SettingsTabId, React.ReactNode | null> = {
-  appearance: <AppearanceSection />,
-  editor: <EditorSection />,
-  saving: null,
-  shortcuts: null,
-  snippets: null,
-  statistics: null,
-  language: null,
-  export: null,
-  about: <AboutSection />,
+/** Lazy map — components are only rendered when the tab is active */
+const TAB_COMPONENTS: Partial<Record<SettingsTabId, ComponentType>> = {
+  appearance: AppearanceSection,
+  editor: EditorSection,
+  about: AboutSection,
 };
 
-const TAB_TITLES: Record<SettingsTabId, string> = {
-  appearance: "Appearance",
-  editor: "Editor",
-  saving: "Saving",
-  shortcuts: "Shortcuts",
-  snippets: "Snippets",
-  statistics: "Statistics",
-  language: "Language",
-  export: "Export",
-  about: "About",
-};
+/** Derive titles from the single SETTINGS_TABS definition */
+const TAB_TITLES: Record<SettingsTabId, string> = Object.fromEntries(
+  SETTINGS_TABS.map((t) => [t.id, t.label])
+) as Record<SettingsTabId, string>;
 
 export function SettingsDialog() {
   const settingsOpen = useAppStore((s) => s.settingsOpen);
   const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
   const [activeTab, setActiveTab] = useState<SettingsTabId>("appearance");
+
+  const ActiveSection = TAB_COMPONENTS[activeTab];
 
   return (
     <AnimatePresence>
@@ -78,11 +68,10 @@ export function SettingsDialog() {
             <div className="flex flex-1 min-h-0">
               <SettingsTabs activeTab={activeTab} onTabChange={setActiveTab} />
               <div className="flex-1 overflow-y-auto p-5">
-                {TAB_CONTENT[activeTab] ?? (
-                  <p className="text-sm text-foreground-secondary italic">
-                    Coming soon
-                  </p>
-                )}
+                {ActiveSection
+                  ? <ActiveSection />
+                  : <p className="text-sm text-foreground-secondary italic">Coming soon</p>
+                }
               </div>
             </div>
           </motion.div>
