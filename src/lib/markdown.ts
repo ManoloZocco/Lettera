@@ -72,6 +72,17 @@ turndown.addRule("mathBlock", {
   },
 });
 
+// Math inline
+turndown.addRule("mathInline", {
+  filter: (node) => {
+    return (
+      node.nodeName === "SPAN" &&
+      node.getAttribute("data-type") === "math-inline"
+    );
+  },
+  replacement: (content) => `$${content.trim()}$`,
+});
+
 // Footnote references
 turndown.addRule("footnoteRef", {
   filter: (node) => {
@@ -181,6 +192,30 @@ marked.use({
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       renderer(token: any) {
         return `<div data-type="math-block" class="lettera-math-block">${token.text}</div>\n`;
+      },
+    },
+    // Inline math: $...$
+    {
+      name: "mathInline",
+      level: "inline",
+      start(src: string) {
+        return src.match(/\$/)?.index;
+      },
+      tokenizer(src: string) {
+        // Match $...$ but not $$...$$ (block) and not escaped \$
+        const match = src.match(/^\$([^\$\n]+?)\$/);
+        if (match) {
+          return {
+            type: "mathInline",
+            raw: match[0],
+            text: match[1],
+          };
+        }
+        return undefined;
+      },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      renderer(token: any) {
+        return `<span data-type="math-inline" class="lettera-math-inline">${token.text}</span>`;
       },
     },
     // Highlight: ==text==

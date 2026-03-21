@@ -404,6 +404,13 @@
 .tiptap .katex { color: var(--text-primary); }
 .tiptap .katex .mord { color: var(--text-primary); }
 
+/* Inline math — rendered with KaTeX on load, displayed as styled span in editor */
+.tiptap .lettera-math-inline {
+  font-family: "KaTeX_Math", "Times New Roman", serif;
+  font-style: italic;
+  padding: 0 0.15em;
+}
+
 /* Callout / Admonition blocks */
 .tiptap .lettera-callout {
   border-radius: 8px;
