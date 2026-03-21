@@ -46,6 +46,7 @@ export interface AppSettings {
   autoSaveInterval: number; // debounce ms: 0 = off, 1000/2000/5000/15000/30000/60000
   backupFolder: string; // empty = disabled
   backupInterval: number; // ms: 300000 (5min) / 3600000 (1hr) / 86400000 (daily)
+  syncFolder: string; // empty = disabled; path to cloud folder with Lettera config
 }
 
 // ── Multi-tab types ──────────────────────────────────────
@@ -81,6 +82,7 @@ interface AppState {
   setAutoSaveInterval: (ms: number) => void;
   setBackupFolder: (path: string) => void;
   setBackupInterval: (ms: number) => void;
+  setSyncFolder: (path: string) => void;
   addRecentFile: (file: RecentFile) => void;
   loadSettings: (settings: Partial<AppSettings>) => void;
 
@@ -181,6 +183,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   autoSaveInterval: 2000,
   backupFolder: "",
   backupInterval: 300000,
+  syncFolder: "",
 };
 
 // ── Helper: update active tab fields ─────────────────────
@@ -257,6 +260,10 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   setBackupInterval: (ms) =>
     set((state) => ({
       settings: { ...state.settings, backupInterval: ms },
+    })),
+  setSyncFolder: (path) =>
+    set((state) => ({
+      settings: { ...state.settings, syncFolder: path },
     })),
   addRecentFile: (file) =>
     set((state) => {

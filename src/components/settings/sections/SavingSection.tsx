@@ -25,6 +25,8 @@ export function SavingSection() {
   const setBackupFolder = useAppStore((s) => s.setBackupFolder);
   const backupInterval = useAppStore((s) => s.settings.backupInterval);
   const setBackupInterval = useAppStore((s) => s.setBackupInterval);
+  const syncFolder = useAppStore((s) => s.settings.syncFolder);
+  const setSyncFolder = useAppStore((s) => s.setSyncFolder);
 
   const handlePickFolder = async () => {
     try {
@@ -34,6 +36,17 @@ export function SavingSection() {
       }
     } catch (err) {
       console.error("Folder picker failed:", err);
+    }
+  };
+
+  const handlePickSyncFolder = async () => {
+    try {
+      const selected = await open({ directory: true, multiple: false });
+      if (selected) {
+        setSyncFolder(selected as string);
+      }
+    } catch (err) {
+      console.error("Sync folder picker failed:", err);
     }
   };
 
@@ -113,6 +126,46 @@ export function SavingSection() {
                 Disable backup
               </button>
             </div>
+          )}
+        </div>
+      </div>
+
+      {/* Sync folder */}
+      <div className="space-y-2">
+        <h3 className="text-xs font-medium text-foreground-secondary uppercase tracking-wider">
+          Sync
+        </h3>
+        <p className="text-[11px] text-foreground-secondary/60">
+          Choose a cloud folder (Dropbox, OneDrive, iCloud Drive, Google Drive, etc.)
+          to sync settings, shortcuts, snippets, and writing stats across devices.
+          Changes are saved automatically.
+        </p>
+
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={syncFolder}
+              placeholder="No sync folder selected"
+              className="flex-1 h-8 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-none focus:border-accent"
+              readOnly
+            />
+            <button
+              onClick={handlePickSyncFolder}
+              className="flex items-center gap-1 h-8 px-3 text-xs rounded-md border border-border bg-foreground/5 text-foreground-secondary hover:bg-foreground/10 hover:text-foreground transition-colors"
+            >
+              <FolderOpen size={12} />
+              Browse
+            </button>
+          </div>
+
+          {syncFolder && (
+            <button
+              onClick={() => setSyncFolder("")}
+              className="text-[11px] text-foreground-secondary/40 hover:text-foreground-secondary transition-colors"
+            >
+              Disable sync
+            </button>
           )}
         </div>
       </div>

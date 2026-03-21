@@ -243,3 +243,74 @@ export function formatDuration(seconds: number): string {
   const remMins = mins % 60;
   return remMins > 0 ? `${hrs}h ${remMins}m` : `${hrs}h`;
 }
+
+// ── Cross-device merge ───────────────────────────────────
+
+/**
+ * Merge two WritingStats objects from different devices.
+ * Strategy:
+ * - daily: for same date, take max of wordsWritten/activeSeconds, set-union filesWorkedOn
+ * - monthly: for same month, take max of each aggregate field
+ * - longestStreak: take the max
+ */
+export function mergeWritingStats(
+  local: WritingStats,
+  cloud: WritingStats,
+): WritingStats {
+  // Merge daily records
+  const dailyMap = new Map<string, DailyRecord>();
+
+  for (const record of local.daily) {
+    dailyMap.set(record.date, { ...record });
+  }
+
+  for (const record of cloud.daily) {
+    const existing = dailyMap.get(record.date);
+    if (existing) {
+      dailyMap.set(record.date, {
+        date: record.date,
+        wordsWritten: Math.max(existing.wordsWritten, record.wordsWritten),
+        activeSeconds: Math.max(existing.activeSeconds, record.activeSeconds),
+        filesWorkedOn: [...new Set([...existing.filesWorkedOn, ...record.filesWorkedOn])],
+      });
+    } else {
+      dailyMap.set(record.date, { ...record });
+    }
+  }
+
+  const mergedDaily = [...dailyMap.values()].sort((a, b) =>
+    b.date.localeCompare(a.date)
+  );
+
+  // Merge monthly aggregates
+  const monthlyMap = new Map<string, MonthlyAggregate>();
+
+  for (const agg of local.monthly) {
+    monthlyMap.set(agg.month, { ...agg });
+  }
+
+  for (const agg of cloud.monthly) {
+    const existing = monthlyMap.get(agg.month);
+    if (existing) {
+      monthlyMap.set(agg.month, {
+        month: agg.month,
+        totalWords: Math.max(existing.totalWords, agg.totalWords),
+        totalActiveSeconds: Math.max(existing.totalActiveSeconds, agg.totalActiveSeconds),
+        averageDailyWords: Math.max(existing.averageDailyWords, agg.averageDailyWords),
+        peakDayWords: Math.max(existing.peakDayWords, agg.peakDayWords),
+      });
+    } else {
+      monthlyMap.set(agg.month, { ...agg });
+    }
+  }
+
+  const mergedMonthly = [...monthlyMap.values()].sort((a, b) =>
+    b.month.localeCompare(a.month)
+  );
+
+  return {
+    daily: mergedDaily,
+    monthly: mergedMonthly,
+    longestStreak: Math.max(local.longestStreak, cloud.longestStreak),
+  };
+}

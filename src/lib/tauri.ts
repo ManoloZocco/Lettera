@@ -57,6 +57,10 @@ export async function deletePath(path: string): Promise<void> {
   return invoke<void>("delete_path", { path });
 }
 
+export async function fileExists(path: string): Promise<boolean> {
+  return invoke<boolean>("file_exists", { path });
+}
+
 /** Returns the app config directory path (same dir that stores settings). */
 export async function getConfigDir(): Promise<string> {
   return invoke<string>("get_config_dir");

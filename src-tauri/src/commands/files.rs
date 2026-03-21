@@ -180,3 +180,8 @@ pub fn atomic_write_file(path: String, content: String) -> Result<(), String> {
     fs::rename(&tmp_path, &path)
         .map_err(|e| format!("Failed to rename {} to {}: {}", tmp_path, path, e))
 }
+
+#[tauri::command]
+pub fn file_exists(path: String) -> bool {
+    Path::new(&path).exists()
+}

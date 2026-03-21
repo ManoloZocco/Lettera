@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
-import { FilePlus, FolderOpen, FileText, Clock, LayoutTemplate } from "lucide-react";
+import { FilePlus, FolderOpen, FileText, Clock, LayoutTemplate, CloudCog } from "lucide-react";
 import { TemplateSelector } from "@/components/editor/TemplateSelector";
 import { markdownToHtml } from "@/lib/markdown";
 
@@ -12,6 +12,8 @@ export function StartScreen() {
   const setCurrentFolder = useAppStore((s) => s.setCurrentFolder);
   const setFileTree = useAppStore((s) => s.setFileTree);
   const setSidebarOpen = useAppStore((s) => s.setSidebarOpen);
+  const syncFolder = useAppStore((s) => s.settings.syncFolder);
+  const setSyncFolder = useAppStore((s) => s.setSyncFolder);
   const [templateOpen, setTemplateOpen] = useState(false);
 
   const handleNewDocument = () => {
@@ -63,6 +65,18 @@ export function StartScreen() {
     if (markdown) {
       const html = markdownToHtml(markdown);
       useAppStore.getState().setFileContent(html);
+    }
+  };
+
+  const handleImportSync = async () => {
+    try {
+      const { open } = await import("@tauri-apps/plugin-dialog");
+      const selected = await open({ directory: true, multiple: false });
+      if (selected) {
+        setSyncFolder(selected as string);
+      }
+    } catch (err) {
+      console.error("Sync folder picker failed:", err);
     }
   };
 
@@ -158,6 +172,24 @@ export function StartScreen() {
         onClose={() => setTemplateOpen(false)}
         onSelect={handleTemplateSelect}
       />
+
+      {/* Sync folder prompt — shown when no sync folder is configured */}
+      {!syncFolder && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.5 }}
+          className="absolute bottom-8 left-0 right-0 text-center"
+        >
+          <button
+            onClick={handleImportSync}
+            className="inline-flex items-center gap-1.5 text-xs text-foreground-secondary/40 hover:text-foreground-secondary transition-colors"
+          >
+            <CloudCog size={12} />
+            Already have a Lettera Folder? Select it to import your settings →
+          </button>
+        </motion.div>
+      )}
     </div>
   );
 }

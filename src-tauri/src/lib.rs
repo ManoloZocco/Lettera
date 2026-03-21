@@ -59,6 +59,7 @@ pub fn run() {
             files::rename_path,
             files::delete_path,
             files::atomic_write_file,
+            files::file_exists,
             settings::load_settings,
             settings::save_settings,
             settings::get_config_dir,

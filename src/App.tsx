@@ -1,7 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTheme } from "@/hooks/useTheme";
 import { useCloseGuard } from "@/hooks/useCloseGuard";
 import { useBackup } from "@/hooks/useBackup";
+import { useSync } from "@/hooks/useSync";
 import { useAppStore } from "@/stores/app-store";
 import { loadSettings, saveSettings, loadJsonFile, saveJsonFile, getConfigDir } from "@/lib/tauri";
 import { joinPath } from "@/lib/path-utils";
@@ -63,6 +64,10 @@ export default function App() {
   useBackup();
 
   const configLoadedRef = useRef(false);
+  const [configLoaded, setConfigLoaded] = useState(false);
+
+  // Sync config to/from cloud folder (depends on configLoaded state to re-trigger after local load)
+  useSync(configLoaded);
 
   // Load persisted settings on startup
   useEffect(() => {
@@ -101,6 +106,7 @@ export default function App() {
 
       // Mark loaded AFTER all config is set, so auto-save subscribers don't fire on initial hydration
       configLoadedRef.current = true;
+      setConfigLoaded(true);
     }
     loadConfigFiles();
   }, []);
