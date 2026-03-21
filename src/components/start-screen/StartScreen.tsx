@@ -5,8 +5,7 @@ import { useAppStore } from "@/stores/app-store";
 import { FilePlus, FolderOpen, FileText, Clock, LayoutTemplate, CloudCog, FileUp } from "lucide-react";
 import { TemplateSelector } from "@/components/editor/TemplateSelector";
 import { markdownToHtml } from "@/lib/markdown";
-import { importFile } from "@/lib/import";
-import { toast } from "sonner";
+import { handleImportFlow } from "@/lib/import";
 
 export function StartScreen() {
   const { t } = useTranslation();
@@ -19,61 +18,6 @@ export function StartScreen() {
   const syncFolder = useAppStore((s) => s.settings.syncFolder);
   const setSyncFolder = useAppStore((s) => s.setSyncFolder);
   const [templateOpen, setTemplateOpen] = useState(false);
-  const setImportState = useAppStore((s) => s.setImportState);
-
-  const handleImportFile = async () => {
-    try {
-      const { open } = await import("@tauri-apps/plugin-dialog");
-      const selected = await open({
-        multiple: false,
-        filters: [
-          {
-            name: t("dialog.importFormats"),
-            extensions: ["docx", "rtf", "odt", "html", "htm", "txt"],
-          },
-          { name: t("dialog.allFiles"), extensions: ["*"] },
-        ],
-        title: t("import.dialogTitle"),
-      });
-
-      if (!selected) return;
-
-      setImportState("importing");
-
-      try {
-        const result = await importFile(selected as string);
-        const html = markdownToHtml(result.markdown);
-
-        newFile();
-        const state = useAppStore.getState();
-        state.setFileContent(html);
-        state.setDocumentTitle(result.title);
-
-        if (result.warnings.length > 0) {
-          toast.warning(
-            t("import.warnings", { list: result.warnings.join(", ") }),
-            { duration: 8000 }
-          );
-        } else {
-          toast.success(t("import.success"), { duration: 3000 });
-        }
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        if (msg === "FILE_TOO_LARGE") {
-          toast.error(t("import.fileTooLarge"));
-        } else if (msg === "UNSUPPORTED_FORMAT") {
-          toast.error(t("import.unsupportedFormat"));
-        } else {
-          toast.error(t("import.error"));
-          console.error("Import failed:", err);
-        }
-      } finally {
-        setImportState("idle");
-      }
-    } catch {
-      // Dev mode fallback
-    }
-  };
 
   const handleNewDocument = () => {
     newFile();
@@ -97,6 +41,8 @@ export function StartScreen() {
       handleNewDocument();
     }
   };
+
+  const handleImportFile = () => handleImportFlow(t);
 
   const handleOpenFolder = async () => {
     try {

@@ -278,3 +278,65 @@ export async function importFile(filePath: string): Promise<ImportResult> {
     assetsDir,
   };
 }
+
+// ── Supported import extensions ───────────────────────────
+
+export const IMPORT_EXTENSIONS = ["docx", "rtf", "odt", "html", "htm", "txt"];
+
+// ── Shared import UI flow ─────────────────────────────────
+
+/**
+ * Full import workflow: open file dialog → parse → create new tab → show toast.
+ * Used by both TitlebarActions and StartScreen to avoid duplication.
+ */
+export async function handleImportFlow(
+  t: (key: string, opts?: Record<string, string>) => string,
+): Promise<void> {
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const { markdownToHtml } = await import("@/lib/markdown");
+  const { useAppStore } = await import("@/stores/app-store");
+  const { toast } = await import("sonner");
+
+  const selected = await open({
+    multiple: false,
+    filters: [
+      { name: t("dialog.importFormats"), extensions: IMPORT_EXTENSIONS },
+      { name: t("dialog.allFiles"), extensions: ["*"] },
+    ],
+    title: t("import.dialogTitle"),
+  });
+
+  if (!selected) return;
+
+  useAppStore.getState().setImportState("importing");
+
+  try {
+    const result = await importFile(selected as string);
+    const html = markdownToHtml(result.markdown);
+
+    useAppStore.getState().newFile();
+    useAppStore.getState().setFileContent(html);
+    useAppStore.getState().setDocumentTitle(result.title);
+
+    if (result.warnings.length > 0) {
+      toast.warning(
+        t("import.warnings", { list: result.warnings.join(", ") }),
+        { duration: 8000 },
+      );
+    } else {
+      toast.success(t("import.success"), { duration: 3000 });
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg === "FILE_TOO_LARGE") {
+      toast.error(t("import.fileTooLarge"));
+    } else if (msg === "UNSUPPORTED_FORMAT") {
+      toast.error(t("import.unsupportedFormat"));
+    } else {
+      toast.error(t("import.error"));
+      console.error("Import failed:", err);
+    }
+  } finally {
+    useAppStore.getState().setImportState("idle");
+  }
+}

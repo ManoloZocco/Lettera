@@ -3,12 +3,11 @@ import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
 import { PanelLeft, Settings, Download, Upload, Loader2 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
-import { save as saveDialog, open } from "@tauri-apps/plugin-dialog";
+import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { writeFile, writeBinaryFile } from "@/lib/tauri";
 import { htmlToMarkdown } from "@/lib/markdown";
 import { exportHtml, exportPdf, exportDocx } from "@/lib/export";
-import { importFile } from "@/lib/import";
-import { toast } from "sonner";
+import { handleImportFlow } from "@/lib/import";
 
 interface TitlebarActionsProps {
   side: "left" | "right";
@@ -22,62 +21,9 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
   const documentTitle = useAppStore((s) => s.documentTitle);
   const editor = useAppStore((s) => s.editor);
   const [exportOpen, setExportOpen] = useState(false);
-  const setImportState = useAppStore((s) => s.setImportState);
   const importState = useAppStore((s) => s.importState);
 
-  const handleImport = async () => {
-    try {
-      const selected = await open({
-        multiple: false,
-        filters: [
-          {
-            name: t("dialog.importFormats"),
-            extensions: ["docx", "rtf", "odt", "html", "htm", "txt"],
-          },
-          { name: t("dialog.allFiles"), extensions: ["*"] },
-        ],
-        title: t("import.dialogTitle"),
-      });
-
-      if (!selected) return;
-
-      setImportState("importing");
-
-      try {
-        const result = await importFile(selected as string);
-
-        const { markdownToHtml } = await import("@/lib/markdown");
-        const html = markdownToHtml(result.markdown);
-
-        useAppStore.getState().newFile();
-        useAppStore.getState().setFileContent(html);
-        useAppStore.getState().setDocumentTitle(result.title);
-
-        if (result.warnings.length > 0) {
-          toast.warning(
-            t("import.warnings", { list: result.warnings.join(", ") }),
-            { duration: 8000 }
-          );
-        } else {
-          toast.success(t("import.success"), { duration: 3000 });
-        }
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        if (msg === "FILE_TOO_LARGE") {
-          toast.error(t("import.fileTooLarge"));
-        } else if (msg === "UNSUPPORTED_FORMAT") {
-          toast.error(t("import.unsupportedFormat"));
-        } else {
-          toast.error(t("import.error"));
-          console.error("Import failed:", err);
-        }
-      } finally {
-        setImportState("idle");
-      }
-    } catch (err) {
-      console.error("Import dialog failed:", err);
-    }
-  };
+  const handleImport = () => handleImportFlow(t);
 
   const handleExport = async (format: "html" | "pdf" | "docx" | "md") => {
     setExportOpen(false);
