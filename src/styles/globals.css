@@ -89,11 +89,17 @@
     color: var(--accent-foreground);
   }
 
-  /* Focus ring */
+  /* Focus ring — exclude the editor scroll container and ProseMirror */
   *:focus-visible {
     outline: none;
     box-shadow: 0 0 0 2px var(--ring);
     border-radius: 4px;
+  }
+
+  .overflow-y-auto:focus-visible,
+  .tiptap:focus-visible,
+  .ProseMirror:focus-visible {
+    box-shadow: none;
   }
 
   /* Custom scrollbar */

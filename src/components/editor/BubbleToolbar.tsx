@@ -51,7 +51,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
 
     const editorRect = editorElement.getBoundingClientRect();
     const centerX = (start.left + end.left) / 2 - editorRect.left;
-    const topY = start.top - editorRect.top - 10;
+    const topY = start.top - editorRect.top - 48; // 48px above selection to avoid covering text
 
     setPosition({
       top: topY + editorElement.scrollTop,
