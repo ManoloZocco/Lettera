@@ -1,11 +1,40 @@
+import { useState } from "react";
 import { useAppStore } from "@/stores/app-store";
-import { useTheme, type ThemeMode } from "@/hooks/useTheme";
-import { X, Monitor, Sun, Moon, BookOpen, Minus, Plus } from "lucide-react";
+import { X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
+import { SettingsTabs, type SettingsTabId } from "./SettingsTabs";
+import { AppearanceSection } from "./sections/AppearanceSection";
+import { EditorSection } from "./sections/EditorSection";
+import { AboutSection } from "./sections/AboutSection";
+
+const TAB_CONTENT: Record<SettingsTabId, React.ReactNode | null> = {
+  appearance: <AppearanceSection />,
+  editor: <EditorSection />,
+  saving: null,
+  shortcuts: null,
+  snippets: null,
+  statistics: null,
+  language: null,
+  export: null,
+  about: <AboutSection />,
+};
+
+const TAB_TITLES: Record<SettingsTabId, string> = {
+  appearance: "Appearance",
+  editor: "Editor",
+  saving: "Saving",
+  shortcuts: "Shortcuts",
+  snippets: "Snippets",
+  statistics: "Statistics",
+  language: "Language",
+  export: "Export",
+  about: "About",
+};
 
 export function SettingsDialog() {
   const settingsOpen = useAppStore((s) => s.settingsOpen);
   const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
+  const [activeTab, setActiveTab] = useState<SettingsTabId>("appearance");
 
   return (
     <AnimatePresence>
@@ -29,11 +58,13 @@ export function SettingsDialog() {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
             transition={{ type: "spring", stiffness: 400, damping: 30 }}
-            className="relative z-10 w-full max-w-lg bg-background rounded-xl border border-border shadow-2xl overflow-hidden"
+            className="relative z-10 w-full max-w-2xl h-[480px] bg-background rounded-xl border border-border shadow-2xl overflow-hidden flex flex-col"
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-5 py-3 border-b border-border">
-              <h2 className="text-sm font-medium text-foreground">Settings</h2>
+            <div className="flex items-center justify-between px-5 py-3 border-b border-border shrink-0">
+              <h2 className="text-sm font-medium text-foreground">
+                {TAB_TITLES[activeTab]}
+              </h2>
               <button
                 onClick={() => setSettingsOpen(false)}
                 className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-foreground-secondary hover:text-foreground"
@@ -43,156 +74,20 @@ export function SettingsDialog() {
               </button>
             </div>
 
-            {/* Content */}
-            <div className="px-5 py-4 space-y-6">
-              <AppearanceSection />
-              <EditorSection />
-              <GeneralSection />
-              <AboutSection />
+            {/* Body: tabs + content */}
+            <div className="flex flex-1 min-h-0">
+              <SettingsTabs activeTab={activeTab} onTabChange={setActiveTab} />
+              <div className="flex-1 overflow-y-auto p-5">
+                {TAB_CONTENT[activeTab] ?? (
+                  <p className="text-sm text-foreground-secondary italic">
+                    Coming soon
+                  </p>
+                )}
+              </div>
             </div>
           </motion.div>
         </motion.div>
       )}
     </AnimatePresence>
-  );
-}
-
-function AppearanceSection() {
-  const { themeMode, setThemeMode } = useTheme();
-
-  const themes: { value: ThemeMode; label: string; icon: React.ReactNode }[] = [
-    { value: "auto", label: "Auto", icon: <Monitor size={16} /> },
-    { value: "light", label: "Light", icon: <Sun size={16} /> },
-    { value: "dark", label: "Dark", icon: <Moon size={16} /> },
-    { value: "sepia", label: "Sepia", icon: <BookOpen size={16} /> },
-  ];
-
-  return (
-    <div>
-      <h3 className="text-xs font-medium text-foreground-secondary uppercase tracking-wider mb-3">
-        Appearance
-      </h3>
-      <div className="grid grid-cols-4 gap-2">
-        {themes.map((theme) => (
-          <button
-            key={theme.value}
-            onClick={() => setThemeMode(theme.value)}
-            className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border transition-colors ${
-              themeMode === theme.value
-                ? "border-accent bg-accent/10 text-accent"
-                : "border-border text-foreground-secondary hover:bg-foreground/5 hover:text-foreground"
-            }`}
-          >
-            {theme.icon}
-            <span className="text-xs">{theme.label}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function EditorSection() {
-  const fontSize = useAppStore((s) => s.settings.fontSize);
-  const setFontSize = useAppStore((s) => s.setFontSize);
-  const spellcheck = useAppStore((s) => s.settings.spellcheck);
-  const setSpellcheck = useAppStore((s) => s.setSpellcheck);
-
-  return (
-    <div>
-      <h3 className="text-xs font-medium text-foreground-secondary uppercase tracking-wider mb-3">
-        Editor
-      </h3>
-      <div className="space-y-4">
-        {/* Font size */}
-        <div className="flex items-center justify-between">
-          <span className="text-sm text-foreground">Font size</span>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setFontSize(fontSize - 1)}
-              className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-foreground-secondary"
-              aria-label="Decrease font size"
-            >
-              <Minus size={14} />
-            </button>
-            <span className="text-sm text-foreground tabular-nums w-8 text-center">
-              {fontSize}
-            </span>
-            <button
-              onClick={() => setFontSize(fontSize + 1)}
-              className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-foreground-secondary"
-              aria-label="Increase font size"
-            >
-              <Plus size={14} />
-            </button>
-          </div>
-        </div>
-
-        {/* Spellcheck */}
-        <label className="flex items-center justify-between cursor-pointer group">
-          <span className="text-sm text-foreground">Spellcheck</span>
-          <button
-            role="switch"
-            aria-checked={spellcheck}
-            onClick={() => setSpellcheck(!spellcheck)}
-            className={`relative w-9 h-5 rounded-full transition-colors ${
-              spellcheck ? "bg-accent" : "bg-foreground/20"
-            }`}
-          >
-            <motion.div
-              animate={{ x: spellcheck ? 18 : 2 }}
-              transition={{ type: "spring", stiffness: 500, damping: 30 }}
-              className="absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-sm"
-            />
-          </button>
-        </label>
-      </div>
-    </div>
-  );
-}
-
-function GeneralSection() {
-  const skipStartScreen = useAppStore((s) => s.settings.skipStartScreen);
-  const setSkipStartScreen = useAppStore((s) => s.setSkipStartScreen);
-
-  return (
-    <div>
-      <h3 className="text-xs font-medium text-foreground-secondary uppercase tracking-wider mb-3">
-        General
-      </h3>
-      <label className="flex items-center justify-between cursor-pointer group">
-        <span className="text-sm text-foreground">Skip start screen</span>
-        <button
-          role="switch"
-          aria-checked={skipStartScreen}
-          onClick={() => setSkipStartScreen(!skipStartScreen)}
-          className={`relative w-9 h-5 rounded-full transition-colors ${
-            skipStartScreen ? "bg-accent" : "bg-foreground/20"
-          }`}
-        >
-          <motion.div
-            animate={{ x: skipStartScreen ? 18 : 2 }}
-            transition={{ type: "spring", stiffness: 500, damping: 30 }}
-            className="absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-sm"
-          />
-        </button>
-      </label>
-    </div>
-  );
-}
-
-function AboutSection() {
-  return (
-    <div>
-      <h3 className="text-xs font-medium text-foreground-secondary uppercase tracking-wider mb-3">
-        About
-      </h3>
-      <p className="text-sm text-foreground-secondary">
-        Lettera v0.1.0
-      </p>
-      <p className="text-xs text-foreground-secondary/50 mt-1">
-        A premium markdown editor for those who love to write.
-      </p>
-    </div>
   );
 }

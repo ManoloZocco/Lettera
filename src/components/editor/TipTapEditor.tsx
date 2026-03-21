@@ -26,7 +26,7 @@ import { FootnoteRef, FootnoteContent, FootnoteRenumber } from "./extensions/Foo
 import { ImageDrop } from "./extensions/ImageDrop";
 import "katex/dist/katex.min.css";
 import { useAppStore } from "@/stores/app-store";
-import { useEffect, useCallback, useState, useRef } from "react";
+import { useEffect, useCallback, useState, useRef, useMemo } from "react";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { writeFile } from "@/lib/tauri";
 import { htmlToMarkdown } from "@/lib/markdown";
@@ -36,6 +36,7 @@ import { BubbleToolbar } from "./BubbleToolbar";
 import { FindReplace } from "./FindReplace";
 import { CommandPalette } from "./CommandPalette";
 import { StatusBar } from "./StatusBar";
+import { FONT_FAMILIES, LINE_HEIGHT_VALUES, EDITOR_WIDTH_VALUES } from "@/lib/themes";
 
 const lowlight = createLowlight(common);
 
@@ -50,10 +51,24 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
   const typewriterMode = useAppStore((s) => s.typewriterMode);
   const fontSize = useAppStore((s) => s.settings.fontSize);
   const spellcheck = useAppStore((s) => s.settings.spellcheck);
+  const fontFamily = useAppStore((s) => s.settings.fontFamily);
+  const lineHeight = useAppStore((s) => s.settings.lineHeight);
+  const editorWidth = useAppStore((s) => s.settings.editorWidth);
+  const paragraphIndent = useAppStore((s) => s.settings.paragraphIndent);
   const [findVisible, setFindVisible] = useState(false);
   const [findShowReplace, setFindShowReplace] = useState(false);
   const [commandPaletteVisible, setCommandPaletteVisible] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const editorStyles = useMemo(() => {
+    const font = FONT_FAMILIES.find((f) => f.id === fontFamily);
+    return {
+      fontFamily: font?.css ?? "Literata, Georgia, serif",
+      fontSize: `${fontSize}px`,
+      lineHeight: LINE_HEIGHT_VALUES[lineHeight] ?? 1.6,
+      maxWidth: EDITOR_WIDTH_VALUES[editorWidth] ?? "65ch",
+    };
+  }, [fontFamily, fontSize, lineHeight, editorWidth]);
 
   const editor = useEditor({
     extensions: [
@@ -180,6 +195,17 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
     const handleKeyDown = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
 
+      // Ctrl+N: New tab
+      if (mod && e.key === "n") {
+        e.preventDefault();
+        useAppStore.getState().newFile();
+      }
+      // Ctrl+W: Close current tab
+      if (mod && e.key === "w") {
+        e.preventDefault();
+        const { activeTabId } = useAppStore.getState();
+        if (activeTabId) useAppStore.getState().closeTab(activeTabId);
+      }
       // Ctrl+F: Find
       if (mod && e.key === "f" && !e.shiftKey) {
         e.preventDefault();
@@ -278,7 +304,10 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
         className="flex-1 overflow-y-auto scrollbar-auto-hide cursor-text"
         onClick={handleEditorClick}
       >
-        <div className="max-w-[65ch] mx-auto px-8 py-12" style={{ fontSize: `${fontSize}px` }}>
+        <div
+          className={`mx-auto px-8 py-12 ${paragraphIndent === "first-line" ? "indent-paragraphs" : ""}`}
+          style={editorStyles}
+        >
           <BubbleToolbar editor={editor} />
           <EditorContent editor={editor} />
         </div>
