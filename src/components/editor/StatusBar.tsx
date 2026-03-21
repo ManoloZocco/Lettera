@@ -3,6 +3,7 @@ import type { Editor } from "@tiptap/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
 import { useSessionStats } from "@/hooks/useSessionStats";
+import { getTodayRecord } from "@/lib/writing-stats";
 import { Target, X, AlignCenter, Eye, Maximize, Pen, Check, Loader2 } from "lucide-react";
 
 interface StatusBarProps {
@@ -18,8 +19,9 @@ const WRITING_MODE_TOGGLES = [
 export function StatusBar({ editor }: StatusBarProps) {
   const isUnsaved = useAppStore((s) => s.isUnsaved);
   const saveState = useAppStore((s) => s.saveState);
-  const wordCountGoal = useAppStore((s) => s.wordCountGoal);
-  const setWordCountGoal = useAppStore((s) => s.setWordCountGoal);
+  const dailyWordGoal = useAppStore((s) => s.settings.dailyWordGoal);
+  const setDailyWordGoal = useAppStore((s) => s.setDailyWordGoal);
+  const writingStats = useAppStore((s) => s.writingStats);
   const typewriterMode = useAppStore((s) => s.typewriterMode);
   const focusMode = useAppStore((s) => s.focusMode);
   const distractionFree = useAppStore((s) => s.distractionFree);
@@ -53,14 +55,18 @@ export function StatusBar({ editor }: StatusBarProps) {
   const words = editor.storage.characterCount.words();
   const readingTime = Math.max(1, Math.ceil(words / 200));
 
-  const progress = wordCountGoal ? Math.min(1, words / wordCountGoal) : 0;
+  // Daily goal progress: words already flushed to store + unflushed session words
+  const todayRecord = getTodayRecord(writingStats);
+  const wordsToday = (todayRecord?.wordsWritten ?? 0) + sessionDisplay.wordsWritten;
+  const hasGoal = dailyWordGoal > 0;
+  const progress = hasGoal ? Math.min(1, wordsToday / dailyWordGoal) : 0;
   const progressPercent = Math.round(progress * 100);
-  const goalReached = wordCountGoal !== null && words >= wordCountGoal;
+  const goalReached = hasGoal && wordsToday >= dailyWordGoal;
 
   const handleSetGoal = () => {
     const val = parseInt(goalInput, 10);
     if (val > 0) {
-      setWordCountGoal(val);
+      setDailyWordGoal(val);
     }
     setShowGoalInput(false);
     setGoalInput("");
@@ -92,9 +98,9 @@ export function StatusBar({ editor }: StatusBarProps) {
           </>
         )}
 
-        {/* Word count goal */}
+        {/* Daily word goal progress */}
         <AnimatePresence mode="wait">
-          {wordCountGoal !== null && (
+          {hasGoal && (
             <motion.div
               key="goal-progress"
               initial={{ opacity: 0, width: 0 }}
@@ -120,10 +126,10 @@ export function StatusBar({ editor }: StatusBarProps) {
                   {progressPercent}%
                 </span>
                 <span className="text-foreground-secondary/40">
-                  ({words.toLocaleString()}/{wordCountGoal.toLocaleString()})
+                  ({wordsToday.toLocaleString()}/{dailyWordGoal.toLocaleString()})
                 </span>
                 <button
-                  onClick={() => setWordCountGoal(null)}
+                  onClick={() => setDailyWordGoal(0)}
                   className="p-0.5 rounded hover:bg-foreground/10 text-foreground-secondary/40 hover:text-foreground-secondary"
                   title="Clear goal"
                 >
@@ -196,7 +202,7 @@ export function StatusBar({ editor }: StatusBarProps) {
               exit={{ opacity: 0 }}
               onClick={() => setShowGoalInput(true)}
               className="flex items-center gap-1 text-foreground-secondary/40 hover:text-foreground-secondary transition-colors"
-              title="Set word count goal"
+              title="Set daily word goal"
             >
               <Target size={10} />
               <span>Goal</span>

@@ -6,6 +6,7 @@ import { readFile } from "@/lib/tauri";
 import { markdownToHtml, isMarkdownContent } from "@/lib/markdown";
 import type { KeybindingsMap, ActionId } from "@/lib/keybindings";
 import type { SnippetsList } from "@/lib/snippets";
+import type { WritingStats } from "@/lib/writing-stats";
 import { NEW_FILE, getFileName, getFolderPath, stripExtension } from "@/lib/path-utils";
 
 export interface FileEntry {
@@ -41,6 +42,7 @@ export interface AppSettings {
   accentColor: AccentColor;
   smartTypography: boolean;
   autoCloseBrackets: boolean;
+  dailyWordGoal: number; // 0 = disabled
 }
 
 // ── Multi-tab types ──────────────────────────────────────
@@ -72,6 +74,7 @@ interface AppState {
   setAccentColor: (color: AccentColor) => void;
   setSmartTypography: (enabled: boolean) => void;
   setAutoCloseBrackets: (enabled: boolean) => void;
+  setDailyWordGoal: (goal: number) => void;
   addRecentFile: (file: RecentFile) => void;
   loadSettings: (settings: Partial<AppSettings>) => void;
 
@@ -115,10 +118,6 @@ interface AppState {
   documentTitle: string;
   setDocumentTitle: (title: string) => void;
 
-  // Word count goal
-  wordCountGoal: number | null;
-  setWordCountGoal: (goal: number | null) => void;
-
   // Settings dialog
   settingsOpen: boolean;
   setSettingsOpen: (open: boolean) => void;
@@ -140,6 +139,11 @@ interface AppState {
   addSnippet: (snippet: SnippetsList[number]) => void;
   updateSnippet: (id: string, patch: Partial<SnippetsList[number]>) => void;
   removeSnippet: (id: string) => void;
+
+  // Writing statistics (persisted to writing-stats.json)
+  writingStats: WritingStats;
+  setWritingStats: (stats: WritingStats) => void;
+  updateWritingStats: (updater: (stats: WritingStats) => WritingStats) => void;
 
   // Save state indicator
   saveState: "idle" | "saving" | "saved";
@@ -167,6 +171,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   accentColor: "blue",
   smartTypography: true,
   autoCloseBrackets: false,
+  dailyWordGoal: 0,
 };
 
 // ── Helper: update active tab fields ─────────────────────
@@ -227,6 +232,10 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   setAutoCloseBrackets: (enabled) =>
     set((state) => ({
       settings: { ...state.settings, autoCloseBrackets: enabled },
+    })),
+  setDailyWordGoal: (goal) =>
+    set((state) => ({
+      settings: { ...state.settings, dailyWordGoal: goal },
     })),
   addRecentFile: (file) =>
     set((state) => {
@@ -463,10 +472,6 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       ...updateActiveTab(state, { title }),
     })),
 
-  // Word count goal
-  wordCountGoal: null,
-  setWordCountGoal: (goal) => set({ wordCountGoal: goal }),
-
   // Settings dialog
   settingsOpen: false,
   setSettingsOpen: (open) => set({ settingsOpen: open }),
@@ -503,6 +508,16 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     set((state) => ({
       snippets: state.snippets.filter((s) => s.id !== id),
     })),
+
+  // Writing statistics
+  writingStats: { daily: [], monthly: [], longestStreak: 0 },
+  setWritingStats: (stats) => set({ writingStats: stats }),
+  updateWritingStats: (updater) =>
+    set((state) => {
+      const next = updater(state.writingStats);
+      if (next === state.writingStats) return state;
+      return { writingStats: next };
+    }),
 
   // Save state indicator
   saveState: "idle",

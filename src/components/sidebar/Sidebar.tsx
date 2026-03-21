@@ -4,16 +4,18 @@ import { useAppStore } from "@/stores/app-store";
 import { FileTree } from "./FileTree";
 import { SearchFilter } from "./SearchFilter";
 import { DocumentOutline } from "./DocumentOutline";
-import { FolderOpen, Files, ListTree } from "lucide-react";
+import { StatsPanel } from "./StatsPanel";
+import { FolderOpen, Files, ListTree, BarChart3 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FileEntry } from "@/stores/app-store";
 import type { LucideIcon } from "lucide-react";
 
-type SidebarTab = "files" | "outline";
+type SidebarTab = "files" | "outline" | "stats";
 
 const SIDEBAR_TABS: { key: SidebarTab; label: string; icon: LucideIcon }[] = [
   { key: "files", label: "Files", icon: Files },
   { key: "outline", label: "Outline", icon: ListTree },
+  { key: "stats", label: "Stats", icon: BarChart3 },
 ];
 
 export function Sidebar() {
@@ -61,7 +63,9 @@ export function Sidebar() {
           </div>
         )}
 
-        {showOutline ? (
+        {activeTab === "stats" ? (
+          <StatsPanel />
+        ) : showOutline ? (
           <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2">
             <DocumentOutline editor={editor} />
           </div>

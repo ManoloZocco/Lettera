@@ -7,6 +7,7 @@ import { AppearanceSection } from "./sections/AppearanceSection";
 import { EditorSection } from "./sections/EditorSection";
 import { ShortcutsSection } from "./sections/ShortcutsSection";
 import { SnippetsSection } from "./sections/SnippetsSection";
+import { StatisticsSection } from "./sections/StatisticsSection";
 import { AboutSection } from "./sections/AboutSection";
 
 /** Lazy map — components are only rendered when the tab is active */
@@ -15,6 +16,7 @@ const TAB_COMPONENTS: Partial<Record<SettingsTabId, ComponentType>> = {
   editor: EditorSection,
   shortcuts: ShortcutsSection,
   snippets: SnippetsSection,
+  statistics: StatisticsSection,
   about: AboutSection,
 };
 

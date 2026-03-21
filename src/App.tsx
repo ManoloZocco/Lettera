@@ -6,6 +6,8 @@ import { loadSettings, saveSettings, loadJsonFile, saveJsonFile, getConfigDir } 
 import { joinPath } from "@/lib/path-utils";
 import type { KeybindingsMap } from "@/lib/keybindings";
 import type { SnippetsList } from "@/lib/snippets";
+import type { WritingStats } from "@/lib/writing-stats";
+import { applyRetention } from "@/lib/writing-stats";
 import { cn } from "@/lib/utils";
 import { Titlebar } from "@/components/titlebar/Titlebar";
 import { Sidebar } from "@/components/sidebar/Sidebar";
@@ -63,29 +65,31 @@ export default function App() {
     loadSettings()
       .then((saved) => {
         useAppStore.getState().loadSettings(saved);
-        configLoadedRef.current = true;
       })
       .catch((err) => console.error("Failed to load settings:", err));
   }, []);
 
-  // Load keybindings and snippets from config dir on startup
+  // Load keybindings, snippets, and writing stats from config dir on startup
   useEffect(() => {
     async function loadConfigFiles() {
       try {
         const dir = await getConfigDirCached();
 
-        const keybindings = await loadJsonFile<KeybindingsMap>(
-          joinPath(dir, "keybindings.json")
-        );
+        const [keybindings, snippets, writingStats] = await Promise.all([
+          loadJsonFile<KeybindingsMap>(joinPath(dir, "keybindings.json")),
+          loadJsonFile<SnippetsList>(joinPath(dir, "snippets.json")),
+          loadJsonFile<WritingStats>(joinPath(dir, "writing-stats.json")),
+        ]);
+
         if (keybindings) {
           useAppStore.getState().setKeybindings(keybindings);
         }
-
-        const snippets = await loadJsonFile<SnippetsList>(
-          joinPath(dir, "snippets.json")
-        );
         if (snippets) {
           useAppStore.getState().setSnippets(snippets);
+        }
+        if (writingStats) {
+          // Apply retention on load to aggregate old daily records into monthly
+          useAppStore.getState().setWritingStats(applyRetention(writingStats));
         }
       } catch (err) {
         console.error("Failed to load config files:", err);
@@ -103,6 +107,7 @@ export default function App() {
       subscribeAutoSaveJson((s) => s.settings, "settings-autosave", configLoadedRef),
       subscribeAutoSaveJson((s) => s.keybindings, "keybindings.json", configLoadedRef),
       subscribeAutoSaveJson((s) => s.snippets, "snippets.json", configLoadedRef),
+      subscribeAutoSaveJson((s) => s.writingStats, "writing-stats.json", configLoadedRef),
     ];
     return () => unsubs.forEach((fn) => fn());
   }, []);
