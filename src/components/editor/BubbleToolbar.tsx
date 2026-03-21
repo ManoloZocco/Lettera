@@ -50,8 +50,23 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
     if (!editorElement) return;
 
     const editorRect = editorElement.getBoundingClientRect();
-    const centerX = (start.left + end.left) / 2 - editorRect.left;
-    const topY = start.top - editorRect.top - 48; // 48px above selection to avoid covering text
+    const toolbarHeight = 40; // approximate toolbar height
+    const gap = 8; // space between toolbar and text
+
+    // Always position above the FIRST line of the selection
+    const topAbove = start.top - editorRect.top - toolbarHeight - gap;
+
+    // If not enough room above, position below the LAST line
+    const bottomBelow = end.bottom - editorRect.top + gap;
+    const topY = topAbove > 0 ? topAbove : bottomBelow;
+
+    // Center horizontally: for single-line use midpoint, for multiline use editor center
+    const isMultiline = Math.abs(end.top - start.top) > 4;
+    const contentEl = editor.view.dom.closest("[style]"); // the max-width container
+    const contentRect = contentEl?.getBoundingClientRect() ?? editorRect;
+    const centerX = isMultiline
+      ? (contentRect.left + contentRect.right) / 2 - editorRect.left
+      : (start.left + end.left) / 2 - editorRect.left;
 
     setPosition({
       top: topY + editorElement.scrollTop,
