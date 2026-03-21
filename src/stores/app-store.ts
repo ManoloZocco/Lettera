@@ -160,6 +160,10 @@ interface AppState {
   saveState: "idle" | "saving" | "saved";
   setSaveState: (state: "idle" | "saving" | "saved") => void;
 
+  // Import state indicator
+  importState: "idle" | "importing";
+  setImportState: (state: "idle" | "importing") => void;
+
   // Writing modes
   typewriterMode: boolean;
   toggleTypewriterMode: () => void;
@@ -560,6 +564,10 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   // Save state indicator
   saveState: "idle",
   setSaveState: (state) => set({ saveState: state }),
+
+  // Import state
+  importState: "idle",
+  setImportState: (state) => set({ importState: state }),
 
   // Writing modes
   typewriterMode: false,
