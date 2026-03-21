@@ -195,25 +195,27 @@ export async function parseOdt(data: Uint8Array): Promise<ParseResult> {
   const warnings = new Set<string>();
   const images: ExtractedImage[] = [];
 
-  // Parse styles.xml
-  let styles = new Map<string, StyleInfo>();
-  const stylesFile = zip.file("styles.xml");
-  if (stylesFile) {
-    const stylesXml = await stylesFile.async("string");
-    const parser = new DOMParser();
-    const stylesDoc = parser.parseFromString(stylesXml, "text/xml");
-    styles = parseStyles(stylesDoc.documentElement);
-  }
-
-  // Parse content.xml
+  // Read styles.xml and content.xml in parallel
   const contentFile = zip.file("content.xml");
   if (!contentFile) {
     return { html: "", images: [], warnings: ["ODT file is missing content.xml"] };
   }
 
-  const contentXml = await contentFile.async("string");
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(contentXml, "text/xml");
+  const stylesFile = zip.file("styles.xml");
+  const [contentXml, stylesXml] = await Promise.all([
+    contentFile.async("string"),
+    stylesFile ? stylesFile.async("string") : Promise.resolve(null),
+  ]);
+
+  // Parse styles
+  let styles = new Map<string, StyleInfo>();
+  if (stylesXml) {
+    const stylesDoc = new DOMParser().parseFromString(stylesXml, "text/xml");
+    styles = parseStyles(stylesDoc.documentElement);
+  }
+
+  // Parse content
+  const doc = new DOMParser().parseFromString(contentXml, "text/xml");
 
   // Merge automatic styles from content.xml
   const autoStyles = findByTagName(doc.documentElement, "office:automatic-styles")[0];
@@ -242,10 +244,13 @@ export async function parseOdt(data: Uint8Array): Promise<ParseResult> {
       }
     });
 
-    for (const { name, file } of pictureFiles) {
-      const imageData = await file.async("uint8array");
-      images.push({ filename: name, data: imageData });
-    }
+    const extracted = await Promise.all(
+      pictureFiles.map(async ({ name, file }) => ({
+        filename: name,
+        data: await file.async("uint8array"),
+      })),
+    );
+    images.push(...extracted);
   }
 
   return { html, images, warnings: Array.from(warnings) };

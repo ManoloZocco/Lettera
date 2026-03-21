@@ -1,10 +1,10 @@
 import TurndownService from "turndown";
 import mammoth from "mammoth";
 import { parseRTF, toHTML } from "@jonahschulte/rtf-toolkit";
-import { readFile as readBinaryFile, stat } from "@tauri-apps/plugin-fs";
+import { readFile as readBinaryFile } from "@tauri-apps/plugin-fs";
 import { readFile, writeBinaryFile, createDirectory } from "@/lib/tauri";
 import { parseOdt } from "@/lib/import-odt";
-import { getFileName, getFolderPath, stripExtension, joinPath } from "@/lib/path-utils";
+import { getFileName, getFolderPath, stripExtension, getExtension, joinPath } from "@/lib/path-utils";
 
 // ── Shared types ──────────────────────────────────────────
 
@@ -209,7 +209,7 @@ function replaceImagePlaceholders(
 
 export async function importFile(filePath: string): Promise<ImportResult> {
   const fileName = getFileName(filePath);
-  const ext = fileName.includes(".") ? fileName.split(".").pop()!.toLowerCase() : "";
+  const ext = getExtension(filePath);
   const title = stripExtension(fileName);
 
   const fileInfo = await stat(filePath);
@@ -308,9 +308,7 @@ export async function handleOpenOrImportFlow(
   if (!selected) return;
 
   const filePath = selected as string;
-  const ext = filePath.includes(".")
-    ? filePath.split(".").pop()!.toLowerCase()
-    : "";
+  const ext = getExtension(filePath);
 
   // Markdown files → open directly (existing behaviour)
   if (MD_EXTENSIONS.includes(ext)) {
@@ -328,8 +326,7 @@ export async function handleOpenOrImportFlow(
     const result = await importFile(filePath);
     const html = markdownToHtml(result.markdown);
 
-    const store = useAppStore.getState();
-    store.newFile();
+    useAppStore.getState().newFile();
     useAppStore.getState().setFileContent(html);
     useAppStore.getState().setDocumentTitle(result.title);
 
@@ -354,16 +351,4 @@ export async function handleOpenOrImportFlow(
   } finally {
     useAppStore.getState().setImportState("idle");
   }
-}
-
-// ── Legacy import-only flow (kept for backward compat) ───
-
-/**
- * Import-only workflow: opens a file dialog filtered to importable formats only.
- * @deprecated Use handleOpenOrImportFlow instead.
- */
-export async function handleImportFlow(
-  t: (key: string, opts?: Record<string, string>) => string,
-): Promise<void> {
-  return handleOpenOrImportFlow(t);
 }
