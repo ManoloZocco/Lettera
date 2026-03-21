@@ -1,5 +1,6 @@
 import JSZip from "jszip";
 import type { ExtractedImage, ParseResult } from "@/lib/import";
+import { IMG_PLACEHOLDER_PREFIX } from "@/lib/import";
 
 // ── Style resolution ──────────────────────────────────────
 
@@ -131,7 +132,7 @@ function convertNode(
   if (tag === "draw:image") {
     const href = node.getAttribute("xlink:href") || "";
     if (href.startsWith("Pictures/")) {
-      return `<img src="__IMPORT_IMG__${href.replace("Pictures/", "")}">`;
+      return `<img src="${IMG_PLACEHOLDER_PREFIX}${href.replace("Pictures/", "")}">`;
     }
     return "";
   }

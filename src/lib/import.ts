@@ -2,8 +2,9 @@ import TurndownService from "turndown";
 import mammoth from "mammoth";
 import { parseRTF, toHTML } from "@jonahschulte/rtf-toolkit";
 import { readFile as readBinaryFile, stat } from "@tauri-apps/plugin-fs";
-import { readFile, writeBinaryFile, createDirectory, fileExists } from "@/lib/tauri";
+import { readFile, writeBinaryFile, createDirectory } from "@/lib/tauri";
 import { parseOdt } from "@/lib/import-odt";
+import { getFileName, getFolderPath, stripExtension, joinPath } from "@/lib/path-utils";
 
 // ── Shared types ──────────────────────────────────────────
 
@@ -26,6 +27,7 @@ export interface ImportResult {
 }
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB
+export const IMG_PLACEHOLDER_PREFIX = "__IMPORT_IMG__";
 
 // ── HTML Sanitization ─────────────────────────────────────
 
@@ -132,13 +134,9 @@ async function parseDocx(data: Uint8Array): Promise<ParseResult> {
         const filename = `img${String(imageCounter).padStart(3, "0")}.${ext}`;
 
         return image.read("base64").then((base64Data) => {
-          const binaryString = atob(base64Data);
-          const bytes = new Uint8Array(binaryString.length);
-          for (let i = 0; i < binaryString.length; i++) {
-            bytes[i] = binaryString.charCodeAt(i);
-          }
+          const bytes = Uint8Array.from(atob(base64Data), (c) => c.charCodeAt(0));
           images.push({ filename, data: bytes });
-          return { src: `__IMPORT_IMG__${filename}` };
+          return { src: `${IMG_PLACEHOLDER_PREFIX}${filename}` };
         });
       }),
     }
@@ -168,52 +166,35 @@ async function parseRtf(content: string): Promise<ParseResult> {
   }
 }
 
-// ── Path utilities ────────────────────────────────────────
-
-function getExtension(filePath: string): string {
-  const parts = filePath.split(".");
-  return parts.length > 1 ? parts.pop()!.toLowerCase() : "";
-}
-
-function getBaseName(filePath: string): string {
-  const separator = filePath.includes("\\") ? "\\" : "/";
-  const fileName = filePath.split(separator).pop() || filePath;
-  const dotIndex = fileName.lastIndexOf(".");
-  return dotIndex > 0 ? fileName.substring(0, dotIndex) : fileName;
-}
-
-function getDirectory(filePath: string): string {
-  const separator = filePath.includes("\\") ? "\\" : "/";
-  const parts = filePath.split(separator);
-  parts.pop();
-  return parts.join(separator);
-}
-
 // ── Image handling ────────────────────────────────────────
 
 async function saveImages(
   images: ExtractedImage[],
   sourceFilePath: string,
 ): Promise<{ assetsDir: string; pathMap: Map<string, string> }> {
-  const baseName = getBaseName(sourceFilePath);
-  const dir = getDirectory(sourceFilePath);
-  const separator = sourceFilePath.includes("\\") ? "\\" : "/";
-  const assetsDir = `${dir}${separator}${baseName}_assets`;
+  const baseName = stripExtension(getFileName(sourceFilePath));
+  const dir = getFolderPath(sourceFilePath);
+  const assetsDir = joinPath(dir, `${baseName}_assets`);
   const pathMap = new Map<string, string>();
 
-  const exists = await fileExists(assetsDir);
-  if (!exists) {
+  // Create assets directory (ignore "already exists" errors)
+  try {
     await createDirectory(assetsDir);
+  } catch {
+    // Directory already exists — safe to continue
   }
 
-  for (const image of images) {
-    const imagePath = `${assetsDir}${separator}${image.filename}`;
-    await writeBinaryFile(imagePath, image.data);
-    pathMap.set(
-      `__IMPORT_IMG__${image.filename}`,
-      `${baseName}_assets/${image.filename}`,
-    );
-  }
+  // Save all images in parallel
+  await Promise.all(
+    images.map(async (image) => {
+      const imagePath = joinPath(assetsDir, image.filename);
+      await writeBinaryFile(imagePath, image.data);
+      pathMap.set(
+        `${IMG_PLACEHOLDER_PREFIX}${image.filename}`,
+        `${baseName}_assets/${image.filename}`,
+      );
+    }),
+  );
 
   return { assetsDir, pathMap };
 }
@@ -232,8 +213,9 @@ function replaceImagePlaceholders(
 // ── Main import function ──────────────────────────────────
 
 export async function importFile(filePath: string): Promise<ImportResult> {
-  const ext = getExtension(filePath);
-  const title = getBaseName(filePath);
+  const fileName = getFileName(filePath);
+  const ext = fileName.includes(".") ? fileName.split(".").pop()!.toLowerCase() : "";
+  const title = stripExtension(fileName);
 
   const fileInfo = await stat(filePath);
   if (fileInfo.size > MAX_FILE_SIZE) {
