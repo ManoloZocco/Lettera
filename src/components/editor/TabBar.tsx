@@ -1,7 +1,6 @@
-import { useRef, useCallback } from "react";
+import { useRef, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
-import { useShallow } from "zustand/react/shallow";
 import { X, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NEW_FILE } from "@/lib/path-utils";
@@ -15,10 +14,13 @@ const TRANSPARENT_IMG = (() => {
 
 export function TabBar() {
   const { t } = useTranslation();
-  // Project out content to avoid re-renders on every keystroke
-  const tabs = useAppStore(useShallow((s) =>
-    s.tabs.map(({ id, path, title, isUnsaved }) => ({ id, path, title, isUnsaved }))
-  ));
+  // Select the raw tabs array — project out `content` in useMemo to avoid
+  // re-renders on every keystroke while keeping stable object references.
+  const rawTabs = useAppStore((s) => s.tabs);
+  const tabs = useMemo(
+    () => rawTabs.map(({ id, path, title, isUnsaved }) => ({ id, path, title, isUnsaved })),
+    [rawTabs],
+  );
   const activeTabId = useAppStore((s) => s.activeTabId);
   const switchTab = useAppStore((s) => s.switchTab);
   const closeTab = useAppStore((s) => s.closeTab);

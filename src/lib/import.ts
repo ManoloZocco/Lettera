@@ -123,7 +123,6 @@ function parseHtml(content: string): ParseResult {
 async function parseDocx(data: Uint8Array): Promise<ParseResult> {
   const images: ExtractedImage[] = [];
   let imageCounter = 0;
-  const warnings: string[] = [];
 
   const result = await mammoth.convertToHtml(
     { arrayBuffer: data.buffer as ArrayBuffer },
@@ -142,13 +141,9 @@ async function parseDocx(data: Uint8Array): Promise<ParseResult> {
     }
   );
 
-  if (result.messages && result.messages.length > 0) {
-    for (const msg of result.messages) {
-      if (msg.type === "warning") {
-        warnings.push(msg.message);
-      }
-    }
-  }
+  const warnings = (result.messages ?? [])
+    .filter((msg) => msg.type === "warning")
+    .map((msg) => msg.message);
 
   return { html: result.value, images, warnings };
 }
@@ -314,9 +309,10 @@ export async function handleImportFlow(
     const result = await importFile(selected as string);
     const html = markdownToHtml(result.markdown);
 
-    useAppStore.getState().newFile();
-    useAppStore.getState().setFileContent(html);
-    useAppStore.getState().setDocumentTitle(result.title);
+    const store = useAppStore.getState();
+    store.newFile();
+    store.setFileContent(html);
+    store.setDocumentTitle(result.title);
 
     if (result.warnings.length > 0) {
       toast.warning(

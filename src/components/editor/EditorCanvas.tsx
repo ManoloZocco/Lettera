@@ -8,14 +8,13 @@ export function EditorCanvas() {
   const activeTabId = useAppStore((s) => s.activeTabId);
   const currentFile = useAppStore((s) => s.currentFile);
   const fileContent = useAppStore((s) => s.fileContent);
-  const openFile = useAppStore((s) => s.openFile);
 
   // Load file content when currentFile changes (and content hasn't been loaded yet)
   useEffect(() => {
     if (currentFile && currentFile !== NEW_FILE && fileContent === null) {
-      openFile(currentFile);
+      useAppStore.getState().openFile(currentFile);
     }
-  }, [currentFile, fileContent, openFile]);
+  }, [currentFile, fileContent]);
 
   // Key forces TipTap remount when switching tabs
   const editorKey = activeTabId ?? NEW_FILE;

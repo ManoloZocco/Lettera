@@ -5,8 +5,6 @@ import { useAppStore } from "@/stores/app-store";
 import { FilePlus, FolderOpen, FileText, Clock, LayoutTemplate, CloudCog, FileUp } from "lucide-react";
 import { TemplateSelector } from "@/components/editor/TemplateSelector";
 import { markdownToHtml } from "@/lib/markdown";
-import { handleImportFlow } from "@/lib/import";
-
 export function StartScreen() {
   const { t } = useTranslation();
   const recentFiles = useAppStore((s) => s.settings.recentFiles);
@@ -18,10 +16,6 @@ export function StartScreen() {
   const syncFolder = useAppStore((s) => s.settings.syncFolder);
   const setSyncFolder = useAppStore((s) => s.setSyncFolder);
   const [templateOpen, setTemplateOpen] = useState(false);
-
-  const handleNewDocument = () => {
-    newFile();
-  };
 
   const handleOpenFile = async () => {
     try {
@@ -38,11 +32,14 @@ export function StartScreen() {
       }
     } catch {
       // Dev mode fallback
-      handleNewDocument();
+      newFile();
     }
   };
 
-  const handleImportFile = () => handleImportFlow(t);
+  const handleImportFile = async () => {
+    const { handleImportFlow } = await import("@/lib/import");
+    handleImportFlow(t);
+  };
 
   const handleOpenFolder = async () => {
     try {
@@ -58,10 +55,6 @@ export function StartScreen() {
     } catch {
       // Dev mode fallback
     }
-  };
-
-  const handleRecentFile = (path: string) => {
-    openFile(path);
   };
 
   const handleTemplateSelect = (markdown: string) => {
@@ -86,7 +79,7 @@ export function StartScreen() {
   };
 
   const actions = [
-    { icon: FilePlus, label: t("start.newDocument"), onClick: handleNewDocument },
+    { icon: FilePlus, label: t("start.newDocument"), onClick: newFile },
     { icon: LayoutTemplate, label: t("start.fromTemplate"), onClick: () => setTemplateOpen(true) },
     { icon: FileText, label: t("start.openFile"), onClick: handleOpenFile },
     { icon: FileUp, label: t("start.importFile"), onClick: handleImportFile },
@@ -151,7 +144,7 @@ export function StartScreen() {
               {recentFiles.map((file) => (
                 <button
                   key={file.path}
-                  onClick={() => handleRecentFile(file.path)}
+                  onClick={() => openFile(file.path)}
                   className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-left hover:bg-foreground/5 transition-colors group"
                 >
                   <FileText

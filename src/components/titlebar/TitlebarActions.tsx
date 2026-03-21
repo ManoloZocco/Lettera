@@ -7,7 +7,6 @@ import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { writeFile, writeBinaryFile } from "@/lib/tauri";
 import { htmlToMarkdown } from "@/lib/markdown";
 import { exportHtml, exportPdf, exportDocx } from "@/lib/export";
-import { handleImportFlow } from "@/lib/import";
 
 interface TitlebarActionsProps {
   side: "left" | "right";
@@ -23,36 +22,48 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
   const [exportOpen, setExportOpen] = useState(false);
   const importState = useAppStore((s) => s.importState);
 
-  const handleImport = () => handleImportFlow(t);
+  const handleImport = async () => {
+    const { handleImportFlow } = await import("@/lib/import");
+    handleImportFlow(t);
+  };
 
   const handleExport = async (format: "html" | "pdf" | "docx" | "md") => {
     setExportOpen(false);
     if (!editor) return;
 
     try {
-      if (format === "md") {
-        const md = htmlToMarkdown(editor.getHTML());
-        const path = await saveDialog({
-          filters: [{ name: t("dialog.markdown"), extensions: ["md"] }],
-          defaultPath: `${documentTitle}.md`,
-        });
-        if (path) await writeFile(path, md);
-      } else if (format === "html") {
-        const html = exportHtml(editor, documentTitle);
-        const path = await saveDialog({
-          filters: [{ name: t("dialog.html"), extensions: ["html"] }],
-          defaultPath: `${documentTitle}.html`,
-        });
-        if (path) await writeFile(path, html);
-      } else if (format === "pdf") {
-        await exportPdf(editor, documentTitle);
-      } else if (format === "docx") {
-        const buffer = await exportDocx(editor, documentTitle);
-        const path = await saveDialog({
-          filters: [{ name: t("dialog.wordDocument"), extensions: ["docx"] }],
-          defaultPath: `${documentTitle}.docx`,
-        });
-        if (path) await writeBinaryFile(path, buffer);
+      switch (format) {
+        case "md": {
+          const md = htmlToMarkdown(editor.getHTML());
+          const path = await saveDialog({
+            filters: [{ name: t("dialog.markdown"), extensions: ["md"] }],
+            defaultPath: `${documentTitle}.md`,
+          });
+          if (path) await writeFile(path, md);
+          break;
+        }
+        case "html": {
+          const html = exportHtml(editor, documentTitle);
+          const path = await saveDialog({
+            filters: [{ name: t("dialog.html"), extensions: ["html"] }],
+            defaultPath: `${documentTitle}.html`,
+          });
+          if (path) await writeFile(path, html);
+          break;
+        }
+        case "pdf": {
+          await exportPdf(editor, documentTitle);
+          break;
+        }
+        case "docx": {
+          const buffer = await exportDocx(editor, documentTitle);
+          const path = await saveDialog({
+            filters: [{ name: t("dialog.wordDocument"), extensions: ["docx"] }],
+            defaultPath: `${documentTitle}.docx`,
+          });
+          if (path) await writeBinaryFile(path, buffer);
+          break;
+        }
       }
     } catch (err) {
       console.error(`Export ${format} failed:`, err);

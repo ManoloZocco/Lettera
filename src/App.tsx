@@ -18,6 +18,7 @@ import { StartScreen } from "@/components/start-screen/StartScreen";
 import { EditorCanvas } from "@/components/editor/EditorCanvas";
 import { SettingsDialog } from "@/components/settings/SettingsDialog";
 import { ShortcutsPanel } from "@/components/editor/ShortcutsPanel";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 /** Cached config dir path — resolved once on startup, never changes. */
 let cachedConfigDir: string | null = null;
@@ -176,7 +177,9 @@ export default function App() {
         <Sidebar />
 
         <main className="flex-1 flex flex-col min-w-0" style={{ backgroundColor: "var(--bg-primary)" }}>
-          {showEditor ? <EditorCanvas /> : <StartScreen />}
+          <ErrorBoundary>
+            {showEditor ? <EditorCanvas /> : <StartScreen />}
+          </ErrorBoundary>
         </main>
       </div>
 
