@@ -278,41 +278,60 @@ export async function importFile(filePath: string): Promise<ImportResult> {
 
 export const IMPORT_EXTENSIONS = ["docx", "rtf", "odt", "html", "htm", "txt"];
 
-// ── Shared import UI flow ─────────────────────────────────
+const MD_EXTENSIONS = ["md", "mdx", "markdown"];
+const ALL_SUPPORTED_EXTENSIONS = [...MD_EXTENSIONS, ...IMPORT_EXTENSIONS];
+
+// ── Shared open/import UI flow ───────────────────────────
 
 /**
- * Full import workflow: open file dialog → parse → create new tab → show toast.
- * Used by both TitlebarActions and StartScreen to avoid duplication.
+ * Unified "Open file" workflow: opens a file dialog that accepts ALL supported
+ * formats. If the user picks a Markdown file it is opened normally; any other
+ * format is imported (converted to MD) and opened as a new unsaved tab.
  */
-export async function handleImportFlow(
+export async function handleOpenOrImportFlow(
   t: (key: string, opts?: Record<string, string>) => string,
 ): Promise<void> {
   const { open } = await import("@tauri-apps/plugin-dialog");
-  const { markdownToHtml } = await import("@/lib/markdown");
   const { useAppStore } = await import("@/stores/app-store");
-  const { toast } = await import("sonner");
 
   const selected = await open({
     multiple: false,
     filters: [
+      { name: t("dialog.allSupportedFormats"), extensions: ALL_SUPPORTED_EXTENSIONS },
+      { name: t("dialog.markdown"), extensions: MD_EXTENSIONS },
       { name: t("dialog.importFormats"), extensions: IMPORT_EXTENSIONS },
       { name: t("dialog.allFiles"), extensions: ["*"] },
     ],
-    title: t("import.dialogTitle"),
+    title: t("dialog.openTitle"),
   });
 
   if (!selected) return;
 
+  const filePath = selected as string;
+  const ext = filePath.includes(".")
+    ? filePath.split(".").pop()!.toLowerCase()
+    : "";
+
+  // Markdown files → open directly (existing behaviour)
+  if (MD_EXTENSIONS.includes(ext)) {
+    await useAppStore.getState().openFile(filePath);
+    return;
+  }
+
+  // Everything else → import pipeline
+  const { markdownToHtml } = await import("@/lib/markdown");
+  const { toast } = await import("sonner");
+
   useAppStore.getState().setImportState("importing");
 
   try {
-    const result = await importFile(selected as string);
+    const result = await importFile(filePath);
     const html = markdownToHtml(result.markdown);
 
     const store = useAppStore.getState();
     store.newFile();
-    store.setFileContent(html);
-    store.setDocumentTitle(result.title);
+    useAppStore.getState().setFileContent(html);
+    useAppStore.getState().setDocumentTitle(result.title);
 
     if (result.warnings.length > 0) {
       toast.warning(
@@ -335,4 +354,16 @@ export async function handleImportFlow(
   } finally {
     useAppStore.getState().setImportState("idle");
   }
+}
+
+// ── Legacy import-only flow (kept for backward compat) ───
+
+/**
+ * Import-only workflow: opens a file dialog filtered to importable formats only.
+ * @deprecated Use handleOpenOrImportFlow instead.
+ */
+export async function handleImportFlow(
+  t: (key: string, opts?: Record<string, string>) => string,
+): Promise<void> {
+  return handleOpenOrImportFlow(t);
 }

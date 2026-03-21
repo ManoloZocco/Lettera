@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
-import { FilePlus, FolderOpen, FileText, Clock, LayoutTemplate, CloudCog, FileUp } from "lucide-react";
+import { FilePlus, FolderOpen, FileText, Clock, LayoutTemplate, CloudCog } from "lucide-react";
 import { TemplateSelector } from "@/components/editor/TemplateSelector";
 import { markdownToHtml } from "@/lib/markdown";
 export function StartScreen() {
@@ -19,26 +19,12 @@ export function StartScreen() {
 
   const handleOpenFile = async () => {
     try {
-      const { open } = await import("@tauri-apps/plugin-dialog");
-      const selected = await open({
-        multiple: false,
-        filters: [
-          { name: t("dialog.markdown"), extensions: ["md", "mdx", "markdown", "txt"] },
-          { name: t("dialog.allFiles"), extensions: ["*"] },
-        ],
-      });
-      if (selected) {
-        await openFile(selected as string);
-      }
+      const { handleOpenOrImportFlow } = await import("@/lib/import");
+      await handleOpenOrImportFlow(t);
     } catch {
       // Dev mode fallback
       newFile();
     }
-  };
-
-  const handleImportFile = async () => {
-    const { handleImportFlow } = await import("@/lib/import");
-    handleImportFlow(t);
   };
 
   const handleOpenFolder = async () => {
@@ -82,13 +68,12 @@ export function StartScreen() {
     { icon: FilePlus, label: t("start.newDocument"), onClick: newFile },
     { icon: LayoutTemplate, label: t("start.fromTemplate"), onClick: () => setTemplateOpen(true) },
     { icon: FileText, label: t("start.openFile"), onClick: handleOpenFile },
-    { icon: FileUp, label: t("start.importFile"), onClick: handleImportFile },
     { icon: FolderOpen, label: t("start.openFolder"), onClick: handleOpenFolder },
   ];
 
   return (
     <div className="flex-1 flex items-center justify-center pb-16">
-      <div className="max-w-lg w-full px-8">
+      <div className="max-w-md w-full px-8">
         {/* App name */}
         <motion.h1
           initial={{ opacity: 0, y: 10 }}

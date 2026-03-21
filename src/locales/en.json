@@ -306,18 +306,16 @@
   "dialog.html": "HTML",
   "dialog.wordDocument": "Word Document",
   "dialog.allFiles": "All Files",
+  "dialog.importFormats": "Importable Documents",
+  "dialog.allSupportedFormats": "All Supported Formats",
+  "dialog.openTitle": "Open File",
 
-  "import.button": "Import File",
   "import.importing": "Importing...",
   "import.success": "File imported successfully",
   "import.error": "Could not import the file",
   "import.unsupportedFormat": "Unsupported format",
   "import.fileTooLarge": "File exceeds the 50 MB limit",
   "import.warnings": "Some elements were not imported: {{list}}",
-  "import.dialogTitle": "Select file to import",
-  "dialog.importFormats": "Importable Documents",
 
-  "start.importFile": "Import File",
-
-  "titlebar.import": "Import"
+  "titlebar.open": "Open file"
 }

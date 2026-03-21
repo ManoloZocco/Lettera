@@ -22,9 +22,9 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
   const [exportOpen, setExportOpen] = useState(false);
   const importState = useAppStore((s) => s.importState);
 
-  const handleImport = async () => {
-    const { handleImportFlow } = await import("@/lib/import");
-    handleImportFlow(t);
+  const handleOpen = async () => {
+    const { handleOpenOrImportFlow } = await import("@/lib/import");
+    handleOpenOrImportFlow(t);
   };
 
   const handleExport = async (format: "html" | "pdf" | "docx" | "md") => {
@@ -83,12 +83,12 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
         <PanelLeft size={16} />
       </button>
 
-      {/* Import button */}
+      {/* Open / Import button */}
       <button
-        onClick={handleImport}
+        onClick={handleOpen}
         disabled={importState === "importing"}
         className="p-1.5 rounded-md hover:bg-foreground/10 transition-colors text-foreground-secondary hover:text-foreground disabled:opacity-50"
-        aria-label={t("titlebar.import")}
+        aria-label={t("titlebar.open")}
       >
         {importState === "importing" ? (
           <Loader2 size={16} className="animate-spin" />
