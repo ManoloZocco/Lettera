@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useCallback } from "react";
 import { useAppStore, type FileEntry as FileEntryType } from "@/stores/app-store";
 import { ChevronRight, File, Folder } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -7,13 +7,54 @@ import { FileContextMenu } from "./FileContextMenu";
 interface FileTreeProps {
   entries: FileEntryType[];
   depth: number;
+  parentPath?: string | null;
 }
 
-export function FileTree({ entries, depth }: FileTreeProps) {
+export function FileTree({ entries, depth, parentPath = null }: FileTreeProps) {
+  const reorderFileTree = useAppStore((s) => s.reorderFileTree);
+  const dragState = useRef<{ index: number } | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+
+  const handleDragStart = useCallback((index: number) => {
+    dragState.current = { index };
+  }, []);
+
+  const handleDragOver = useCallback((e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    setDragOverIndex(index);
+  }, []);
+
+  const handleDrop = useCallback(
+    (targetIndex: number) => {
+      if (dragState.current && dragState.current.index !== targetIndex) {
+        reorderFileTree(parentPath ?? null, dragState.current.index, targetIndex);
+      }
+      dragState.current = null;
+      setDragOverIndex(null);
+    },
+    [parentPath, reorderFileTree],
+  );
+
+  const handleDragEnd = useCallback(() => {
+    dragState.current = null;
+    setDragOverIndex(null);
+  }, []);
+
   return (
     <div>
-      {entries.map((entry) => (
-        <FileTreeItem key={entry.path} entry={entry} depth={depth} />
+      {entries.map((entry, index) => (
+        <FileTreeItem
+          key={entry.path}
+          entry={entry}
+          depth={depth}
+          index={index}
+          isDragOver={dragOverIndex === index}
+          onDragStart={handleDragStart}
+          onDragOver={handleDragOver}
+          onDrop={handleDrop}
+          onDragEnd={handleDragEnd}
+        />
       ))}
     </div>
   );
@@ -26,7 +67,21 @@ interface ContextMenuState {
   isDirectory: boolean;
 }
 
-function FileTreeItem({ entry, depth }: { entry: FileEntryType; depth: number }) {
+interface FileTreeItemProps {
+  entry: FileEntryType;
+  depth: number;
+  index: number;
+  isDragOver: boolean;
+  onDragStart: (index: number) => void;
+  onDragOver: (e: React.DragEvent, index: number) => void;
+  onDrop: (index: number) => void;
+  onDragEnd: () => void;
+}
+
+function FileTreeItem({
+  entry, depth, index,
+  isDragOver, onDragStart, onDragOver, onDrop, onDragEnd,
+}: FileTreeItemProps) {
   const [expanded, setExpanded] = useState(depth < 1);
   const currentFile = useAppStore((s) => s.currentFile);
   const openFile = useAppStore((s) => s.openFile);
@@ -56,13 +111,19 @@ function FileTreeItem({ entry, depth }: { entry: FileEntryType; depth: number })
   return (
     <div>
       <button
+        draggable
+        onDragStart={() => onDragStart(index)}
+        onDragOver={(e) => onDragOver(e, index)}
+        onDrop={() => onDrop(index)}
+        onDragEnd={onDragEnd}
         onClick={handleClick}
         onContextMenu={handleContextMenu}
         className={cn(
           "flex items-center gap-1 w-full px-1.5 py-[3px] rounded-md text-xs transition-colors text-left",
           isActive
             ? "bg-accent/15 text-accent"
-            : "text-foreground-secondary hover:bg-foreground/5 hover:text-foreground"
+            : "text-foreground-secondary hover:bg-foreground/5 hover:text-foreground",
+          isDragOver && "ring-1 ring-accent/40 bg-accent/5",
         )}
         style={{ paddingLeft: `${depth * 12 + 6}px` }}
       >
@@ -100,7 +161,7 @@ function FileTreeItem({ entry, depth }: { entry: FileEntryType; depth: number })
       )}
 
       {entry.isDirectory && expanded && entry.children && (
-        <FileTree entries={entry.children} depth={depth + 1} />
+        <FileTree entries={entry.children} depth={depth + 1} parentPath={entry.path} />
       )}
     </div>
   );

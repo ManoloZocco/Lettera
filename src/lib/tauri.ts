@@ -81,3 +81,33 @@ export async function saveCurrentDocument(): Promise<boolean> {
     return false;
   }
 }
+
+/**
+ * Saves all unsaved tabs that have a file path (not NEW_FILE).
+ * Used by the close guard to save all work before quitting.
+ */
+export async function saveAllDocuments(): Promise<void> {
+  const { useAppStore } = await import("@/stores/app-store");
+  const { htmlToMarkdown } = await import("@/lib/markdown");
+  const { NEW_FILE } = await import("@/lib/path-utils");
+
+  const { tabs, activeTabId, switchTab } = useAppStore.getState();
+  const unsavedTabs = tabs.filter((t) => t.isUnsaved && t.path !== NEW_FILE);
+
+  for (const tab of unsavedTabs) {
+    // Switch to the tab so its content is active in the editor
+    if (tab.id !== activeTabId) {
+      switchTab(tab.id);
+    }
+    const { editor, setUnsaved } = useAppStore.getState();
+    if (!editor) continue;
+
+    try {
+      const markdown = htmlToMarkdown(editor.getHTML());
+      await writeFile(tab.path, markdown);
+      setUnsaved(false);
+    } catch (err) {
+      console.error(`Save failed for ${tab.path}:`, err);
+    }
+  }
+}

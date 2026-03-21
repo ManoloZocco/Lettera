@@ -14,7 +14,7 @@ interface TitlebarActionsProps {
 export function TitlebarActions({ side }: TitlebarActionsProps) {
   const toggleSidebar = useAppStore((s) => s.toggleSidebar);
   const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
-  const currentFile = useAppStore((s) => s.currentFile);
+  const hasOpenTabs = useAppStore((s) => s.tabs.length > 0);
   const documentTitle = useAppStore((s) => s.documentTitle);
   const editor = useAppStore((s) => s.editor);
   const [exportOpen, setExportOpen] = useState(false);
@@ -67,7 +67,7 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
       </button>
 
       {/* Export menu */}
-      {currentFile && (
+      {hasOpenTabs && (
         <div className="relative">
           <button
             onClick={() => setExportOpen(!exportOpen)}

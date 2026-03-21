@@ -1,11 +1,10 @@
 import { useEffect } from "react";
 import { useAppStore } from "@/stores/app-store";
-import { saveCurrentDocument } from "@/lib/tauri";
-import { NEW_FILE } from "@/lib/path-utils";
+import { saveAllDocuments } from "@/lib/tauri";
 
 /**
- * Intercepts the window close event. If there are unsaved changes,
- * shows a native confirm dialog before closing.
+ * Intercepts the window close event. If there are unsaved changes
+ * in any tab, shows a native confirm dialog before closing.
  */
 export function useCloseGuard() {
   useEffect(() => {
@@ -18,9 +17,12 @@ export function useCloseGuard() {
         const appWindow = getCurrentWindow();
 
         unlisten = await appWindow.onCloseRequested(async (event) => {
-          const { isUnsaved, currentFile, editor } = useAppStore.getState();
+          const { tabs, editor } = useAppStore.getState();
 
-          if (!isUnsaved || !editor) return; // No unsaved changes — close normally
+          // Check if any tab has unsaved changes
+          const hasUnsaved = tabs.some((t) => t.isUnsaved);
+
+          if (!hasUnsaved || !editor) return; // No unsaved changes — close normally
 
           event.preventDefault();
 
@@ -34,8 +36,8 @@ export function useCloseGuard() {
             }
           );
 
-          if (shouldSave && currentFile && currentFile !== NEW_FILE) {
-            await saveCurrentDocument();
+          if (shouldSave) {
+            await saveAllDocuments();
           }
 
           // Close regardless (user chose save or discard, not cancel)

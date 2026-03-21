@@ -21,7 +21,7 @@ export function Sidebar() {
   const fileTree = useAppStore((s) => s.fileTree);
   const currentFolder = useAppStore((s) => s.currentFolder);
   const editor = useAppStore((s) => s.editor);
-  const currentFile = useAppStore((s) => s.currentFile);
+  const hasOpenTabs = useAppStore((s) => s.tabs.length > 0);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<SidebarTab>("files");
 
@@ -30,7 +30,7 @@ export function Sidebar() {
     return filterTree(fileTree, searchQuery.toLowerCase());
   }, [fileTree, searchQuery]);
 
-  const showOutline = activeTab === "outline" && editor && currentFile;
+  const showOutline = activeTab === "outline" && editor && hasOpenTabs;
 
   return (
     <motion.div
@@ -41,7 +41,7 @@ export function Sidebar() {
     >
       <div className="flex flex-col h-full w-[260px]">
         {/* Tab switcher */}
-        {(currentFolder || currentFile) && (
+        {(currentFolder || hasOpenTabs) && (
           <div className="flex items-center gap-0.5 px-2 pt-2 pb-1">
             {SIDEBAR_TABS.map(({ key, label, icon: Icon }) => (
               <button

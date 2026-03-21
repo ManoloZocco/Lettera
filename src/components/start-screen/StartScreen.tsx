@@ -4,7 +4,6 @@ import { useAppStore } from "@/stores/app-store";
 import { FilePlus, FolderOpen, FileText, Clock, LayoutTemplate } from "lucide-react";
 import { TemplateSelector } from "@/components/editor/TemplateSelector";
 import { markdownToHtml } from "@/lib/markdown";
-import { NEW_FILE } from "@/lib/path-utils";
 
 export function StartScreen() {
   const recentFiles = useAppStore((s) => s.settings.recentFiles);
@@ -59,11 +58,12 @@ export function StartScreen() {
   };
 
   const handleTemplateSelect = (markdown: string) => {
-    const html = markdown ? markdownToHtml(markdown) : "";
-    useAppStore.getState().setCurrentFile(NEW_FILE);
-    useAppStore.getState().setFileContent(html);
-    useAppStore.getState().setDocumentTitle("Untitled");
-    useAppStore.getState().setUnsaved(false);
+    // Create a new tab, then populate it with template content
+    newFile();
+    if (markdown) {
+      const html = markdownToHtml(markdown);
+      useAppStore.getState().setFileContent(html);
+    }
   };
 
   const actions = [

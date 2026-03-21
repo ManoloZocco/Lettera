@@ -51,13 +51,21 @@ export default function App() {
     };
   }, []);
 
-  const currentFile = useAppStore((s) => s.currentFile);
+  const tabCount = useAppStore((s) => s.tabs.length);
   const skipStartScreen = useAppStore((s) => s.settings.skipStartScreen);
   const typewriterMode = useAppStore((s) => s.typewriterMode);
   const focusMode = useAppStore((s) => s.focusMode);
   const distractionFree = useAppStore((s) => s.distractionFree);
+  const newFile = useAppStore((s) => s.newFile);
 
-  const showEditor = currentFile !== null || skipStartScreen;
+  // When skipStartScreen is enabled and no tabs exist, create one
+  useEffect(() => {
+    if (skipStartScreen && tabCount === 0) {
+      newFile();
+    }
+  }, [skipStartScreen, tabCount, newFile]);
+
+  const showEditor = tabCount > 0;
 
   return (
     <div className={cn(
