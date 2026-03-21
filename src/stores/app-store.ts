@@ -4,6 +4,8 @@ import type { ThemeMode } from "@/hooks/useTheme";
 import type { Editor } from "@tiptap/react";
 import { readFile } from "@/lib/tauri";
 import { markdownToHtml, isMarkdownContent } from "@/lib/markdown";
+import type { KeybindingsMap, ActionId } from "@/lib/keybindings";
+import type { SnippetsList } from "@/lib/snippets";
 import { NEW_FILE, getFileName, getFolderPath, stripExtension } from "@/lib/path-utils";
 
 export interface FileEntry {
@@ -124,6 +126,20 @@ interface AppState {
   // Keyboard shortcuts panel
   shortcutsOpen: boolean;
   setShortcutsOpen: (open: boolean) => void;
+
+  // Keybindings (custom keyboard shortcuts — separate from settings)
+  keybindings: KeybindingsMap;
+  setKeybindings: (keybindings: KeybindingsMap) => void;
+  updateKeybinding: (actionId: ActionId, combo: string) => void;
+  resetKeybinding: (actionId: ActionId) => void;
+  resetAllKeybindings: () => void;
+
+  // Snippets (text expansion — separate from settings)
+  snippets: SnippetsList;
+  setSnippets: (snippets: SnippetsList) => void;
+  addSnippet: (snippet: SnippetsList[number]) => void;
+  updateSnippet: (id: string, patch: Partial<SnippetsList[number]>) => void;
+  removeSnippet: (id: string) => void;
 
   // Save state indicator
   saveState: "idle" | "saving" | "saved";
@@ -458,6 +474,35 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   // Keyboard shortcuts panel
   shortcutsOpen: false,
   setShortcutsOpen: (open) => set({ shortcutsOpen: open }),
+
+  // Keybindings
+  keybindings: {},
+  setKeybindings: (keybindings) => set({ keybindings }),
+  updateKeybinding: (actionId, combo) =>
+    set((state) => ({
+      keybindings: { ...state.keybindings, [actionId]: combo },
+    })),
+  resetKeybinding: (actionId) =>
+    set((state) => {
+      const next = { ...state.keybindings };
+      delete next[actionId];
+      return { keybindings: next };
+    }),
+  resetAllKeybindings: () => set({ keybindings: {} }),
+
+  // Snippets
+  snippets: [],
+  setSnippets: (snippets) => set({ snippets }),
+  addSnippet: (snippet) =>
+    set((state) => ({ snippets: [...state.snippets, snippet] })),
+  updateSnippet: (id, patch) =>
+    set((state) => ({
+      snippets: state.snippets.map((s) => (s.id === id ? { ...s, ...patch } : s)),
+    })),
+  removeSnippet: (id) =>
+    set((state) => ({
+      snippets: state.snippets.filter((s) => s.id !== id),
+    })),
 
   // Save state indicator
   saveState: "idle",

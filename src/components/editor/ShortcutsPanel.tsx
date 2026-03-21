@@ -1,64 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
+import { usePlatform } from "@/hooks/usePlatform";
+import { ACTIONS, ACTION_GROUPS, resolveKeybindings, formatKeyCombo } from "@/lib/keybindings";
 import { X } from "lucide-react";
-
-interface ShortcutEntry {
-  keys: string;
-  description: string;
-}
-
-interface ShortcutGroup {
-  title: string;
-  shortcuts: ShortcutEntry[];
-}
-
-const SHORTCUT_GROUPS: ShortcutGroup[] = [
-  {
-    title: "File",
-    shortcuts: [
-      { keys: "Ctrl+N", description: "New document" },
-      { keys: "Ctrl+S", description: "Save" },
-      { keys: "Ctrl+K", description: "Command palette" },
-      { keys: "Ctrl+/", description: "Keyboard shortcuts" },
-    ],
-  },
-  {
-    title: "Edit",
-    shortcuts: [
-      { keys: "Ctrl+Z", description: "Undo" },
-      { keys: "Ctrl+Shift+Z", description: "Redo" },
-      { keys: "Ctrl+F", description: "Find" },
-      { keys: "Ctrl+H", description: "Find & Replace" },
-      { keys: "Ctrl+Shift+D", description: "Duplicate selection" },
-    ],
-  },
-  {
-    title: "Format",
-    shortcuts: [
-      { keys: "Ctrl+B", description: "Bold" },
-      { keys: "Ctrl+I", description: "Italic" },
-      { keys: "Ctrl+U", description: "Underline" },
-      { keys: "Ctrl+Shift+S", description: "Strikethrough" },
-      { keys: "Ctrl+E", description: "Inline code" },
-      { keys: "Ctrl+Shift+H", description: "Highlight" },
-    ],
-  },
-  {
-    title: "Headings",
-    shortcuts: [
-      { keys: "Ctrl+Alt+1", description: "Heading 1" },
-      { keys: "Ctrl+Alt+2", description: "Heading 2" },
-      { keys: "Ctrl+Alt+3", description: "Heading 3" },
-    ],
-  },
-  {
-    title: "View",
-    shortcuts: [
-      { keys: "Ctrl+\\", description: "Toggle sidebar" },
-    ],
-  },
-];
 
 function Kbd({ children }: { children: string }) {
   const parts = children.split("+");
@@ -79,7 +24,11 @@ function Kbd({ children }: { children: string }) {
 export function ShortcutsPanel() {
   const shortcutsOpen = useAppStore((s) => s.shortcutsOpen);
   const setShortcutsOpen = useAppStore((s) => s.setShortcutsOpen);
+  const keybindings = useAppStore((s) => s.keybindings);
+  const platform = usePlatform();
   const panelRef = useRef<HTMLDivElement>(null);
+
+  const resolved = useMemo(() => resolveKeybindings(keybindings), [keybindings]);
 
   useEffect(() => {
     if (!shortcutsOpen) return;
@@ -129,24 +78,33 @@ export function ShortcutsPanel() {
 
             {/* Content */}
             <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
-              {SHORTCUT_GROUPS.map((group) => (
-                <div key={group.title}>
-                  <h3 className="text-xs font-medium text-foreground-secondary uppercase tracking-wider mb-2">
-                    {group.title}
-                  </h3>
-                  <div className="space-y-1">
-                    {group.shortcuts.map((shortcut) => (
-                      <div
-                        key={shortcut.keys}
-                        className="flex items-center justify-between py-1"
-                      >
-                        <span className="text-xs text-foreground-secondary">{shortcut.description}</span>
-                        <Kbd>{shortcut.keys}</Kbd>
-                      </div>
-                    ))}
+              {ACTION_GROUPS.map((group) => {
+                const groupActions = ACTIONS.filter(
+                  (a) => a.group === group && resolved[a.id],
+                );
+                if (groupActions.length === 0) return null;
+
+                return (
+                  <div key={group}>
+                    <h3 className="text-xs font-medium text-foreground-secondary uppercase tracking-wider mb-2">
+                      {group}
+                    </h3>
+                    <div className="space-y-1">
+                      {groupActions.map((action) => (
+                        <div
+                          key={action.id}
+                          className="flex items-center justify-between py-1"
+                        >
+                          <span className="text-xs text-foreground-secondary">
+                            {action.label}
+                          </span>
+                          <Kbd>{formatKeyCombo(resolved[action.id], platform)}</Kbd>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </motion.div>
         </motion.div>

@@ -24,10 +24,13 @@ import { MathBlock } from "./extensions/MathBlock";
 import { Callout } from "./extensions/Callout";
 import { FootnoteRef, FootnoteContent, FootnoteRenumber } from "./extensions/Footnote";
 import { ImageDrop } from "./extensions/ImageDrop";
+import { SnippetExpander } from "./extensions/SnippetExpander";
 import "katex/dist/katex.min.css";
 import { useAppStore } from "@/stores/app-store";
 import { useEffect, useCallback, useState, useRef, useMemo } from "react";
 import { useAutoSave } from "@/hooks/useAutoSave";
+import { useKeybindings } from "@/hooks/useKeybindings";
+import type { ActionId } from "@/lib/keybindings";
 import { writeFile } from "@/lib/tauri";
 import { htmlToMarkdown } from "@/lib/markdown";
 import { NEW_FILE, getFileName, stripExtension } from "@/lib/path-utils";
@@ -128,6 +131,7 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
       FootnoteContent,
       FootnoteRenumber,
       ImageDrop,
+      SnippetExpander,
     ],
     content,
     editorProps: {
@@ -155,6 +159,93 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
   }, [editor]);
 
   useAutoSave(getContent);
+
+  // Action handler for keybindings
+  const handleAction = useCallback(
+    (actionId: ActionId) => {
+      if (!editor) return;
+
+      switch (actionId) {
+        case "file.new":
+          useAppStore.getState().newFile();
+          break;
+        case "file.save": {
+          const { currentFile, setUnsaved: storeSetUnsaved, setCurrentFile: storeSetFile, setDocumentTitle: storeSetTitle } = useAppStore.getState();
+          if (currentFile && currentFile !== NEW_FILE) {
+            const markdown = htmlToMarkdown(editor.getHTML());
+            writeFile(currentFile, markdown).then(() => storeSetUnsaved(false));
+          } else {
+            saveDialog({
+              filters: [{ name: "Markdown", extensions: ["md"] }],
+              defaultPath: "untitled.md",
+            }).then((path) => {
+              if (path) {
+                const markdown = htmlToMarkdown(editor.getHTML());
+                writeFile(path, markdown).then(() => {
+                  storeSetFile(path);
+                  const name = getFileName(path);
+                  storeSetTitle(stripExtension(name));
+                  storeSetUnsaved(false);
+                });
+              }
+            });
+          }
+          break;
+        }
+        case "file.closeTab": {
+          const { activeTabId } = useAppStore.getState();
+          if (activeTabId) useAppStore.getState().closeTab(activeTabId);
+          break;
+        }
+        case "edit.find":
+          setFindShowReplace(false);
+          setFindVisible(true);
+          break;
+        case "edit.findReplace":
+          setFindShowReplace(true);
+          setFindVisible(true);
+          break;
+        case "view.commandPalette":
+          setCommandPaletteVisible((v) => !v);
+          break;
+        case "view.shortcuts":
+          useAppStore.getState().setShortcutsOpen(true);
+          break;
+        case "view.toggleSidebar":
+          useAppStore.getState().toggleSidebar();
+          break;
+        case "format.strikethrough":
+          editor.chain().focus().toggleStrike().run();
+          break;
+        case "format.highlight":
+          if (!findVisible) editor.chain().focus().toggleHighlight().run();
+          break;
+        case "edit.duplicateSelection": {
+          const { from, to } = editor.state.selection;
+          const text = editor.state.doc.textBetween(from, to, "\n");
+          if (text) editor.chain().focus().insertContentAt(to, text).run();
+          break;
+        }
+        case "mode.typewriter":
+          useAppStore.getState().toggleTypewriterMode();
+          break;
+        case "mode.focus":
+          useAppStore.getState().toggleFocusMode();
+          break;
+        case "mode.distractionFree":
+          useAppStore.getState().toggleDistractionFree();
+          break;
+        // TipTap handles these natively via StarterKit keymaps:
+        // edit.undo, edit.redo, format.bold, format.italic, format.underline,
+        // format.code, format.h1, format.h2, format.h3
+        default:
+          break;
+      }
+    },
+    [editor, findVisible],
+  );
+
+  useKeybindings({ editor, onAction: handleAction });
 
   // Typewriter mode: scroll cursor to center, throttled via rAF
   useEffect(() => {
@@ -187,98 +278,6 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
       if (rafId !== null) cancelAnimationFrame(rafId);
     };
   }, [editor, typewriterMode]);
-
-  // Keyboard shortcuts
-  useEffect(() => {
-    if (!editor) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const mod = e.ctrlKey || e.metaKey;
-
-      // Ctrl+N: New tab
-      if (mod && e.key === "n") {
-        e.preventDefault();
-        useAppStore.getState().newFile();
-      }
-      // Ctrl+W: Close current tab
-      if (mod && e.key === "w") {
-        e.preventDefault();
-        const { activeTabId } = useAppStore.getState();
-        if (activeTabId) useAppStore.getState().closeTab(activeTabId);
-      }
-      // Ctrl+F: Find
-      if (mod && e.key === "f" && !e.shiftKey) {
-        e.preventDefault();
-        setFindShowReplace(false);
-        setFindVisible(true);
-      }
-      // Ctrl+H: Find & Replace
-      if (mod && e.key === "h") {
-        e.preventDefault();
-        setFindShowReplace(true);
-        setFindVisible(true);
-      }
-      // Ctrl+K: Command Palette
-      if (mod && e.key === "k") {
-        e.preventDefault();
-        setCommandPaletteVisible((v) => !v);
-      }
-      // Ctrl+/: Keyboard Shortcuts
-      if (mod && e.key === "/") {
-        e.preventDefault();
-        useAppStore.getState().setShortcutsOpen(true);
-      }
-      // Ctrl+Shift+S: Strikethrough
-      if (mod && e.shiftKey && e.key === "S") {
-        e.preventDefault();
-        editor.chain().focus().toggleStrike().run();
-      }
-      // Ctrl+Shift+H: Highlight (only when find is not visible)
-      if (mod && e.shiftKey && e.key === "H" && !findVisible) {
-        e.preventDefault();
-        editor.chain().focus().toggleHighlight().run();
-      }
-      // Ctrl+S: Save
-      if (mod && e.key === "s" && !e.shiftKey) {
-        e.preventDefault();
-        const { currentFile, setUnsaved: storeSetUnsaved, setCurrentFile: storeSetFile, setDocumentTitle: storeSetTitle } = useAppStore.getState();
-        if (currentFile && currentFile !== NEW_FILE) {
-          const markdown = htmlToMarkdown(editor.getHTML());
-          writeFile(currentFile, markdown).then(() => {
-            storeSetUnsaved(false);
-          });
-        } else {
-          // Save As for new files
-          saveDialog({
-            filters: [{ name: "Markdown", extensions: ["md"] }],
-            defaultPath: "untitled.md",
-          }).then((path) => {
-            if (path) {
-              const markdown = htmlToMarkdown(editor.getHTML());
-              writeFile(path, markdown).then(() => {
-                storeSetFile(path);
-                const name = getFileName(path);
-                storeSetTitle(stripExtension(name));
-                storeSetUnsaved(false);
-              });
-            }
-          });
-        }
-      }
-      // Ctrl+Shift+D: Duplicate line/selection
-      if (mod && e.shiftKey && e.key === "D") {
-        e.preventDefault();
-        const { from, to } = editor.state.selection;
-        const text = editor.state.doc.textBetween(from, to, "\n");
-        if (text) {
-          editor.chain().focus().insertContentAt(to, text).run();
-        }
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [editor, findVisible]);
 
   const handleEditorClick = useCallback(() => {
     editor?.chain().focus().run();

@@ -171,3 +171,12 @@ pub fn delete_path(path: String) -> Result<(), String> {
             .map_err(|e| format!("Failed to delete file {}: {}", path, e))
     }
 }
+
+#[tauri::command]
+pub fn atomic_write_file(path: String, content: String) -> Result<(), String> {
+    let tmp_path = format!("{}.tmp", &path);
+    fs::write(&tmp_path, &content)
+        .map_err(|e| format!("Failed to write temp file {}: {}", tmp_path, e))?;
+    fs::rename(&tmp_path, &path)
+        .map_err(|e| format!("Failed to rename {} to {}: {}", tmp_path, path, e))
+}

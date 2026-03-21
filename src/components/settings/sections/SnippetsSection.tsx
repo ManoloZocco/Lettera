@@ -1,0 +1,214 @@
+import { useState, useCallback } from "react";
+import { useAppStore } from "@/stores/app-store";
+import {
+  isValidTrigger,
+  isTriggerUnique,
+  generateSnippetId,
+  MAX_SNIPPETS,
+} from "@/lib/snippets";
+import type { Snippet } from "@/lib/snippets";
+import { Plus, Pencil, Trash2 } from "lucide-react";
+
+type EditMode = { type: "add" } | { type: "edit"; snippet: Snippet } | null;
+
+export function SnippetsSection() {
+  const snippets = useAppStore((s) => s.snippets);
+  const addSnippet = useAppStore((s) => s.addSnippet);
+  const updateSnippet = useAppStore((s) => s.updateSnippet);
+  const removeSnippet = useAppStore((s) => s.removeSnippet);
+
+  const [editMode, setEditMode] = useState<EditMode>(null);
+  const [trigger, setTrigger] = useState("");
+  const [label, setLabel] = useState("");
+  const [content, setContent] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const openAdd = useCallback(() => {
+    if (snippets.length >= MAX_SNIPPETS) {
+      setError(`Maximum ${MAX_SNIPPETS} snippets reached.`);
+      return;
+    }
+    setEditMode({ type: "add" });
+    setTrigger("");
+    setLabel("");
+    setContent("");
+    setError(null);
+  }, [snippets.length]);
+
+  const openEdit = useCallback((snippet: Snippet) => {
+    setEditMode({ type: "edit", snippet });
+    setTrigger(snippet.trigger);
+    setLabel(snippet.label);
+    setContent(snippet.content);
+    setError(null);
+  }, []);
+
+  const cancel = useCallback(() => {
+    setEditMode(null);
+    setError(null);
+  }, []);
+
+  const save = useCallback(() => {
+    if (!isValidTrigger(trigger)) {
+      setError("Trigger must be 1-20 characters with no whitespace.");
+      return;
+    }
+
+    const excludeId = editMode?.type === "edit" ? editMode.snippet.id : undefined;
+    if (!isTriggerUnique(trigger, snippets, excludeId)) {
+      setError("This trigger is already in use.");
+      return;
+    }
+
+    if (!content.trim()) {
+      setError("Content cannot be empty.");
+      return;
+    }
+
+    if (editMode?.type === "add") {
+      addSnippet({
+        id: generateSnippetId(),
+        trigger,
+        label: label || trigger,
+        content,
+      });
+    } else if (editMode?.type === "edit") {
+      updateSnippet(editMode.snippet.id, { trigger, label: label || trigger, content });
+    }
+
+    setEditMode(null);
+    setError(null);
+  }, [trigger, label, content, editMode, snippets, addSnippet, updateSnippet]);
+
+  const handleDelete = useCallback(
+    (id: string) => {
+      removeSnippet(id);
+      if (editMode?.type === "edit" && editMode.snippet.id === id) {
+        setEditMode(null);
+      }
+    },
+    [removeSnippet, editMode],
+  );
+
+  return (
+    <div className="space-y-4">
+      {/* Snippet list */}
+      {snippets.length === 0 && !editMode && (
+        <p className="text-xs text-foreground-secondary/50 text-center py-4">
+          No snippets yet. Add one to get started.
+        </p>
+      )}
+
+      {snippets.map((snippet) => (
+        <div
+          key={snippet.id}
+          className="flex items-center justify-between py-1.5 px-2 rounded-md hover:bg-foreground/5 transition-colors"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <code className="text-[11px] px-1.5 py-0.5 rounded bg-foreground/5 border border-border text-accent font-mono shrink-0">
+              {snippet.trigger}
+            </code>
+            <span className="text-xs text-foreground-secondary truncate">
+              {snippet.label}
+            </span>
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              onClick={() => openEdit(snippet)}
+              className="p-1 rounded-sm hover:bg-foreground/10 text-foreground-secondary/40 hover:text-foreground-secondary transition-colors"
+              aria-label={`Edit ${snippet.label}`}
+            >
+              <Pencil size={12} />
+            </button>
+            <button
+              onClick={() => handleDelete(snippet.id)}
+              className="p-1 rounded-sm hover:bg-foreground/10 text-foreground-secondary/40 hover:text-red-500 transition-colors"
+              aria-label={`Delete ${snippet.label}`}
+            >
+              <Trash2 size={12} />
+            </button>
+          </div>
+        </div>
+      ))}
+
+      {/* Add/Edit form */}
+      {editMode ? (
+        <div className="space-y-3 p-3 rounded-lg border border-border bg-foreground/[0.02]">
+          <h4 className="text-xs font-medium text-foreground">
+            {editMode.type === "add" ? "New Snippet" : "Edit Snippet"}
+          </h4>
+
+          <div className="space-y-2">
+            <div>
+              <label className="text-[11px] text-foreground-secondary block mb-1">
+                Trigger
+              </label>
+              <input
+                type="text"
+                value={trigger}
+                onChange={(e) => setTrigger(e.target.value)}
+                placeholder="e.g. --sig"
+                className="w-full text-xs px-2 py-1.5 rounded-md border border-border bg-background text-foreground placeholder:text-foreground-secondary/30 focus:outline-none focus:border-accent"
+                maxLength={20}
+                autoFocus
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] text-foreground-secondary block mb-1">
+                Label (optional)
+              </label>
+              <input
+                type="text"
+                value={label}
+                onChange={(e) => setLabel(e.target.value)}
+                placeholder="Short description"
+                className="w-full text-xs px-2 py-1.5 rounded-md border border-border bg-background text-foreground placeholder:text-foreground-secondary/30 focus:outline-none focus:border-accent"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] text-foreground-secondary block mb-1">
+                Content (supports markdown)
+              </label>
+              <textarea
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                placeholder="Expanded text..."
+                rows={3}
+                className="w-full text-xs px-2 py-1.5 rounded-md border border-border bg-background text-foreground placeholder:text-foreground-secondary/30 focus:outline-none focus:border-accent resize-none font-mono"
+              />
+            </div>
+          </div>
+
+          {error && (
+            <p className="text-[11px] text-red-500">{error}</p>
+          )}
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={save}
+              className="text-xs px-3 py-1.5 rounded-md bg-accent text-white hover:bg-accent/80 transition-colors"
+            >
+              {editMode.type === "add" ? "Add" : "Save"}
+            </button>
+            <button
+              onClick={cancel}
+              className="text-xs px-3 py-1.5 rounded-md bg-foreground/10 text-foreground-secondary hover:bg-foreground/20 transition-colors"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          onClick={openAdd}
+          className="flex items-center gap-1.5 text-xs text-foreground-secondary/50 hover:text-foreground-secondary transition-colors"
+        >
+          <Plus size={14} />
+          Add snippet
+        </button>
+      )}
+    </div>
+  );
+}

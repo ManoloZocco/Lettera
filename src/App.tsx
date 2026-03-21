@@ -2,7 +2,10 @@ import { useEffect, useRef } from "react";
 import { useTheme } from "@/hooks/useTheme";
 import { useCloseGuard } from "@/hooks/useCloseGuard";
 import { useAppStore } from "@/stores/app-store";
-import { loadSettings, saveSettings } from "@/lib/tauri";
+import { loadSettings, saveSettings, loadJsonFile, saveJsonFile, getConfigDir } from "@/lib/tauri";
+import { joinPath } from "@/lib/path-utils";
+import type { KeybindingsMap } from "@/lib/keybindings";
+import type { SnippetsList } from "@/lib/snippets";
 import { cn } from "@/lib/utils";
 import { Titlebar } from "@/components/titlebar/Titlebar";
 import { Sidebar } from "@/components/sidebar/Sidebar";
@@ -11,6 +14,41 @@ import { EditorCanvas } from "@/components/editor/EditorCanvas";
 import { SettingsDialog } from "@/components/settings/SettingsDialog";
 import { ShortcutsPanel } from "@/components/editor/ShortcutsPanel";
 
+/** Cached config dir path — resolved once on startup, never changes. */
+let cachedConfigDir: string | null = null;
+
+async function getConfigDirCached(): Promise<string> {
+  if (!cachedConfigDir) {
+    cachedConfigDir = await getConfigDir();
+  }
+  return cachedConfigDir;
+}
+
+/**
+ * Creates a debounced Zustand subscriber that auto-saves a store slice
+ * to a JSON file in the config directory.
+ */
+function subscribeAutoSaveJson<T>(
+  selector: (state: ReturnType<typeof useAppStore.getState>) => T,
+  filename: string,
+  guardRef: React.RefObject<boolean>,
+) {
+  let timer: ReturnType<typeof setTimeout>;
+  const unsub = useAppStore.subscribe(selector, (data) => {
+    if (!guardRef.current) return;
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      try {
+        const dir = await getConfigDirCached();
+        await saveJsonFile(joinPath(dir, filename), data);
+      } catch (err) {
+        console.error(`Failed to save ${filename}:`, err);
+      }
+    }, 500);
+  });
+  return () => { clearTimeout(timer); unsub(); };
+}
+
 export default function App() {
   // Initialize theme system
   useTheme();
@@ -18,25 +56,64 @@ export default function App() {
   // Guard against closing with unsaved changes
   useCloseGuard();
 
-  const settingsLoadedRef = useRef(false);
+  const configLoadedRef = useRef(false);
 
   // Load persisted settings on startup
   useEffect(() => {
     loadSettings()
       .then((saved) => {
         useAppStore.getState().loadSettings(saved);
-        settingsLoadedRef.current = true;
+        configLoadedRef.current = true;
       })
       .catch((err) => console.error("Failed to load settings:", err));
   }, []);
 
-  // Auto-save settings whenever they change (debounced, skips initial load)
+  // Load keybindings and snippets from config dir on startup
+  useEffect(() => {
+    async function loadConfigFiles() {
+      try {
+        const dir = await getConfigDirCached();
+
+        const keybindings = await loadJsonFile<KeybindingsMap>(
+          joinPath(dir, "keybindings.json")
+        );
+        if (keybindings) {
+          useAppStore.getState().setKeybindings(keybindings);
+        }
+
+        const snippets = await loadJsonFile<SnippetsList>(
+          joinPath(dir, "snippets.json")
+        );
+        if (snippets) {
+          useAppStore.getState().setSnippets(snippets);
+        }
+      } catch (err) {
+        console.error("Failed to load config files:", err);
+      }
+
+      // Mark loaded AFTER all config is set, so auto-save subscribers don't fire on initial hydration
+      configLoadedRef.current = true;
+    }
+    loadConfigFiles();
+  }, []);
+
+  // Auto-save settings, keybindings, and snippets on change (debounced, skips initial load)
+  useEffect(() => {
+    const unsubs = [
+      subscribeAutoSaveJson((s) => s.settings, "settings-autosave", configLoadedRef),
+      subscribeAutoSaveJson((s) => s.keybindings, "keybindings.json", configLoadedRef),
+      subscribeAutoSaveJson((s) => s.snippets, "snippets.json", configLoadedRef),
+    ];
+    return () => unsubs.forEach((fn) => fn());
+  }, []);
+
+  // Keep the existing settings auto-save via Tauri command (for Rust-side settings)
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const unsub = useAppStore.subscribe(
       (state) => state.settings,
       (settings) => {
-        if (!settingsLoadedRef.current) return;
+        if (!configLoadedRef.current) return;
         clearTimeout(timer);
         timer = setTimeout(() => {
           saveSettings(settings).catch((err) =>

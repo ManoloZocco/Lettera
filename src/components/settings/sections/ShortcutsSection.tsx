@@ -1,0 +1,183 @@
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { useAppStore } from "@/stores/app-store";
+import { usePlatform } from "@/hooks/usePlatform";
+import {
+  ACTIONS,
+  ACTION_GROUPS,
+  resolveKeybindings,
+  formatKeyCombo,
+  eventToKeyCombo,
+  findConflict,
+  getAction,
+} from "@/lib/keybindings";
+import type { ActionId } from "@/lib/keybindings";
+
+export function ShortcutsSection() {
+  const platform = usePlatform();
+  const keybindings = useAppStore((s) => s.keybindings);
+  const updateKeybinding = useAppStore((s) => s.updateKeybinding);
+  const resetKeybinding = useAppStore((s) => s.resetKeybinding);
+  const resetAllKeybindings = useAppStore((s) => s.resetAllKeybindings);
+
+  const resolved = useMemo(() => resolveKeybindings(keybindings), [keybindings]);
+
+  // Which action is currently being edited (listening for keypress)
+  const [editingAction, setEditingAction] = useState<ActionId | null>(null);
+  const [pendingCombo, setPendingCombo] = useState<string | null>(null);
+  const [conflict, setConflict] = useState<ActionId | null>(null);
+
+  // Listen for key combo when editing
+  useEffect(() => {
+    if (!editingAction) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      // Escape cancels editing
+      if (e.key === "Escape") {
+        setEditingAction(null);
+        setPendingCombo(null);
+        setConflict(null);
+        return;
+      }
+
+      const combo = eventToKeyCombo(e);
+      if (!combo) return;
+
+      setPendingCombo(combo);
+
+      // Check for conflicts
+      const conflictAction = findConflict(combo, resolved, editingAction);
+      setConflict(conflictAction);
+    };
+
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
+  }, [editingAction, resolved]);
+
+  const confirmBinding = useCallback(() => {
+    if (!editingAction || !pendingCombo) return;
+
+    // If there's a conflict, swap: assign the old combo of editingAction to the conflicting action
+    if (conflict) {
+      const oldCombo = resolved[editingAction];
+      updateKeybinding(conflict, oldCombo);
+    }
+
+    updateKeybinding(editingAction, pendingCombo);
+    setEditingAction(null);
+    setPendingCombo(null);
+    setConflict(null);
+  }, [editingAction, pendingCombo, conflict, resolved, updateKeybinding]);
+
+  const cancelEditing = useCallback(() => {
+    setEditingAction(null);
+    setPendingCombo(null);
+    setConflict(null);
+  }, []);
+
+  return (
+    <div className="space-y-5">
+      {ACTION_GROUPS.map((group) => {
+        const groupActions = ACTIONS.filter((a) => a.group === group);
+        if (groupActions.length === 0) return null;
+
+        return (
+          <div key={group}>
+            <h3 className="text-xs font-medium text-foreground-secondary uppercase tracking-wider mb-2">
+              {group}
+            </h3>
+            <div className="space-y-0.5">
+              {groupActions.map((action) => {
+                const isEditing = editingAction === action.id;
+                const currentCombo = resolved[action.id];
+                const isCustom = action.id in keybindings;
+
+                return (
+                  <div
+                    key={action.id}
+                    className="flex items-center justify-between py-1.5 px-2 rounded-md hover:bg-foreground/5 transition-colors"
+                  >
+                    <span className="text-xs text-foreground-secondary">
+                      {action.label}
+                    </span>
+
+                    <div className="flex items-center gap-1.5">
+                      {isEditing ? (
+                        <div className="flex items-center gap-1.5">
+                          <kbd className="inline-block min-w-[60px] text-center text-[10px] px-2 py-1 rounded border-2 border-accent bg-accent/10 text-accent font-mono animate-pulse">
+                            {pendingCombo
+                              ? formatKeyCombo(pendingCombo, platform)
+                              : "Press a key..."}
+                          </kbd>
+                          {pendingCombo && (
+                            <>
+                              {conflict && (
+                                <span className="text-[10px] text-orange-500">
+                                  Swap with {getAction(conflict)?.label}?
+                                </span>
+                              )}
+                              <button
+                                onClick={confirmBinding}
+                                className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-white hover:bg-accent/80"
+                              >
+                                OK
+                              </button>
+                            </>
+                          )}
+                          <button
+                            onClick={cancelEditing}
+                            className="text-[10px] px-1.5 py-0.5 rounded bg-foreground/10 text-foreground-secondary hover:bg-foreground/20"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <button
+                            onClick={() => {
+                              setEditingAction(action.id);
+                              setPendingCombo(null);
+                              setConflict(null);
+                            }}
+                            className="inline-block min-w-[60px] text-center text-[10px] px-2 py-1 rounded border border-border bg-foreground/5 text-foreground-secondary/60 font-mono hover:border-accent hover:text-foreground transition-colors cursor-pointer"
+                          >
+                            {currentCombo
+                              ? formatKeyCombo(currentCombo, platform)
+                              : "\u2014"}
+                          </button>
+                          {isCustom && (
+                            <button
+                              onClick={() => resetKeybinding(action.id)}
+                              className="text-[10px] text-foreground-secondary/40 hover:text-foreground-secondary transition-colors"
+                              title="Reset to default"
+                            >
+                              Reset
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+
+      {/* Reset all */}
+      {Object.keys(keybindings).length > 0 && (
+        <div className="pt-2 border-t border-border">
+          <button
+            onClick={resetAllKeybindings}
+            className="text-xs text-foreground-secondary/50 hover:text-foreground-secondary transition-colors"
+          >
+            Reset all to defaults
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

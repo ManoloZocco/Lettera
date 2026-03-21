@@ -57,6 +57,11 @@ export async function deletePath(path: string): Promise<void> {
   return invoke<void>("delete_path", { path });
 }
 
+/** Returns the app config directory path (same dir that stores settings). */
+export async function getConfigDir(): Promise<string> {
+  return invoke<string>("get_config_dir");
+}
+
 /**
  * Saves the current editor content to disk as markdown.
  * Shared by auto-save, close guard, and manual save (Ctrl+S).
@@ -110,4 +115,31 @@ export async function saveAllDocuments(): Promise<void> {
       console.error(`Save failed for ${tab.path}:`, err);
     }
   }
+}
+
+// ── Generic JSON file I/O ─────────────────────────────────
+
+export async function atomicWriteFile(path: string, content: string): Promise<void> {
+  return invoke<void>("atomic_write_file", { path, content });
+}
+
+/**
+ * Reads a JSON file and parses it. Returns `null` if the file doesn't exist
+ * or is malformed (caller should fall back to defaults).
+ */
+export async function loadJsonFile<T>(path: string): Promise<T | null> {
+  try {
+    const raw = await readFile(path);
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Serializes data as pretty JSON and writes atomically (write .tmp → rename).
+ */
+export async function saveJsonFile<T>(path: string, data: T): Promise<void> {
+  const json = JSON.stringify(data, null, 2);
+  await atomicWriteFile(path, json);
 }

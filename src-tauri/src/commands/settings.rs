@@ -38,13 +38,18 @@ impl Default for AppSettings {
     }
 }
 
-fn settings_path() -> PathBuf {
+/// Returns the app config directory, creating it if needed.
+fn app_config_dir() -> PathBuf {
     let config_dir = dirs::config_dir().unwrap_or_else(|| PathBuf::from("."));
     let app_dir = config_dir.join("lettera");
     if !app_dir.exists() {
         let _ = fs::create_dir_all(&app_dir);
     }
-    app_dir.join("lettera-settings.json")
+    app_dir
+}
+
+fn settings_path() -> PathBuf {
+    app_config_dir().join("lettera-settings.json")
 }
 
 #[tauri::command]
@@ -79,4 +84,11 @@ pub fn save_settings(settings: AppSettings) -> Result<(), String> {
         .map_err(|e| format!("Failed to serialize settings: {}", e))?;
     fs::write(&path, json)
         .map_err(|e| format!("Failed to write settings: {}", e))
+}
+
+#[tauri::command]
+pub fn get_config_dir() -> Result<String, String> {
+    app_config_dir().to_str()
+        .map(|s| s.to_string())
+        .ok_or_else(|| "Config dir path is not valid UTF-8".to_string())
 }
