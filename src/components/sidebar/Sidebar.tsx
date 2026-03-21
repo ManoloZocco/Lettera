@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
 import { FileTree } from "./FileTree";
@@ -12,13 +13,14 @@ import type { LucideIcon } from "lucide-react";
 
 type SidebarTab = "files" | "outline" | "stats";
 
-const SIDEBAR_TABS: { key: SidebarTab; label: string; icon: LucideIcon }[] = [
-  { key: "files", label: "Files", icon: Files },
-  { key: "outline", label: "Outline", icon: ListTree },
-  { key: "stats", label: "Stats", icon: BarChart3 },
+const SIDEBAR_TABS: { key: SidebarTab; labelKey: string; icon: LucideIcon }[] = [
+  { key: "files", labelKey: "sidebar.files", icon: Files },
+  { key: "outline", labelKey: "sidebar.outline", icon: ListTree },
+  { key: "stats", labelKey: "sidebar.stats", icon: BarChart3 },
 ];
 
 export function Sidebar() {
+  const { t } = useTranslation();
   const sidebarOpen = useAppStore((s) => s.sidebarOpen);
   const fileTree = useAppStore((s) => s.fileTree);
   const currentFolder = useAppStore((s) => s.currentFolder);
@@ -45,7 +47,7 @@ export function Sidebar() {
         {/* Tab switcher */}
         {(currentFolder || hasOpenTabs) && (
           <div className="flex items-center gap-0.5 px-2 pt-2 pb-1">
-            {SIDEBAR_TABS.map(({ key, label, icon: Icon }) => (
+            {SIDEBAR_TABS.map(({ key, labelKey, icon: Icon }) => (
               <button
                 key={key}
                 onClick={() => setActiveTab(key)}
@@ -57,7 +59,7 @@ export function Sidebar() {
                 )}
               >
                 <Icon size={12} />
-                {label}
+                {t(labelKey)}
               </button>
             ))}
           </div>
@@ -80,7 +82,7 @@ export function Sidebar() {
           <div className="flex-1 flex flex-col items-center justify-center text-foreground-secondary gap-2 px-4">
             <FolderOpen size={32} strokeWidth={1.5} className="opacity-40" />
             <p className="text-xs text-center opacity-60">
-              Open a folder to browse files
+              {t("sidebar.openFolder")}
             </p>
           </div>
         )}

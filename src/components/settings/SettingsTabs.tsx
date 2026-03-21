@@ -1,4 +1,5 @@
 import { type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Palette,
   Type,
@@ -24,21 +25,21 @@ export type SettingsTabId =
 
 interface TabDef {
   id: SettingsTabId;
-  label: string;
+  labelKey: string;
   icon: ReactNode;
   enabled: boolean;
 }
 
 export const SETTINGS_TABS: TabDef[] = [
-  { id: "appearance", label: "Appearance", icon: <Palette size={16} />, enabled: true },
-  { id: "editor", label: "Editor", icon: <Type size={16} />, enabled: true },
-  { id: "saving", label: "Saving", icon: <Save size={16} />, enabled: true },
-  { id: "shortcuts", label: "Shortcuts", icon: <Keyboard size={16} />, enabled: true },
-  { id: "snippets", label: "Snippets", icon: <TextCursorInput size={16} />, enabled: true },
-  { id: "statistics", label: "Statistics", icon: <BarChart3 size={16} />, enabled: true },
-  { id: "language", label: "Language", icon: <Languages size={16} />, enabled: false },
-  { id: "export", label: "Export", icon: <FileOutput size={16} />, enabled: false },
-  { id: "about", label: "About", icon: <Info size={16} />, enabled: true },
+  { id: "appearance", labelKey: "settings.tabs.appearance", icon: <Palette size={16} />, enabled: true },
+  { id: "editor", labelKey: "settings.tabs.editor", icon: <Type size={16} />, enabled: true },
+  { id: "saving", labelKey: "settings.tabs.saving", icon: <Save size={16} />, enabled: true },
+  { id: "shortcuts", labelKey: "settings.tabs.shortcuts", icon: <Keyboard size={16} />, enabled: true },
+  { id: "snippets", labelKey: "settings.tabs.snippets", icon: <TextCursorInput size={16} />, enabled: true },
+  { id: "statistics", labelKey: "settings.tabs.statistics", icon: <BarChart3 size={16} />, enabled: true },
+  { id: "language", labelKey: "settings.tabs.language", icon: <Languages size={16} />, enabled: true },
+  { id: "export", labelKey: "settings.tabs.export", icon: <FileOutput size={16} />, enabled: false },
+  { id: "about", labelKey: "settings.tabs.about", icon: <Info size={16} />, enabled: true },
 ];
 
 interface SettingsTabsProps {
@@ -47,6 +48,8 @@ interface SettingsTabsProps {
 }
 
 export function SettingsTabs({ activeTab, onTabChange }: SettingsTabsProps) {
+  const { t } = useTranslation();
+
   return (
     <nav className="w-44 shrink-0 border-r border-border py-2 px-2 space-y-0.5">
       {SETTINGS_TABS.map((tab) => (
@@ -63,7 +66,7 @@ export function SettingsTabs({ activeTab, onTabChange }: SettingsTabsProps) {
           }`}
         >
           {tab.icon}
-          <span>{tab.label}</span>
+          <span>{t(tab.labelKey)}</span>
         </button>
       ))}
     </nav>

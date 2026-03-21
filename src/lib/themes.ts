@@ -164,13 +164,13 @@ export function getThemeById(id: ResolvedTheme): ThemeDefinition | undefined {
 }
 
 /** Accent color presets — applied as --accent override */
-export const ACCENT_COLORS: { id: AccentColor; label: string; value: string; foreground: string }[] = [
-  { id: "blue", label: "Blue", value: "#3b82f6", foreground: "#ffffff" },
-  { id: "purple", label: "Purple", value: "#8b5cf6", foreground: "#ffffff" },
-  { id: "green", label: "Green", value: "#22c55e", foreground: "#ffffff" },
-  { id: "orange", label: "Orange", value: "#f97316", foreground: "#ffffff" },
-  { id: "rose", label: "Rose", value: "#f43f5e", foreground: "#ffffff" },
-  { id: "teal", label: "Teal", value: "#14b8a6", foreground: "#ffffff" },
+export const ACCENT_COLORS: { id: AccentColor; labelKey: string; value: string; foreground: string }[] = [
+  { id: "blue", labelKey: "themes.accent.blue", value: "#3b82f6", foreground: "#ffffff" },
+  { id: "purple", labelKey: "themes.accent.purple", value: "#8b5cf6", foreground: "#ffffff" },
+  { id: "green", labelKey: "themes.accent.green", value: "#22c55e", foreground: "#ffffff" },
+  { id: "orange", labelKey: "themes.accent.orange", value: "#f97316", foreground: "#ffffff" },
+  { id: "rose", labelKey: "themes.accent.rose", value: "#f43f5e", foreground: "#ffffff" },
+  { id: "teal", labelKey: "themes.accent.teal", value: "#14b8a6", foreground: "#ffffff" },
 ];
 
 /** Line height numeric values */
@@ -189,15 +189,15 @@ export const EDITOR_WIDTH_VALUES: Record<EditorWidth, string> = {
 };
 
 /** Bundled font families with their CSS stack */
-export const FONT_FAMILIES: { id: FontFamily; label: string; css: string }[] = [
+export const FONT_FAMILIES: { id: FontFamily; label: string; labelKey?: string; css: string }[] = [
   { id: "Literata", label: "Literata", css: "Literata, Georgia, serif" },
   { id: "Inter", label: "Inter", css: "Inter, system-ui, sans-serif" },
   { id: "JetBrains Mono", label: "JetBrains Mono", css: "'JetBrains Mono', Consolas, monospace" },
-  { id: "system", label: "System Default", css: "system-ui, -apple-system, sans-serif" },
+  { id: "system", label: "System Default", labelKey: "themes.font.systemDefault", css: "system-ui, -apple-system, sans-serif" },
 ];
 
 /** All theme options for the appearance picker (Auto + all themes) */
-export const ALL_THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
-  { value: "auto", label: "Auto" },
-  ...THEMES.map((t) => ({ value: t.id as ThemeMode, label: t.label })),
+export const ALL_THEME_OPTIONS: { value: ThemeMode; labelKey: string }[] = [
+  { value: "auto", labelKey: "themes.auto" },
+  ...THEMES.map((t) => ({ value: t.id as ThemeMode, labelKey: `themes.${t.id === "solarized-dark" ? "solarized" : t.id}` })),
 ];

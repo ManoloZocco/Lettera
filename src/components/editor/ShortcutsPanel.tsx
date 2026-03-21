@@ -1,4 +1,5 @@
 import { useEffect, useRef, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
 import { usePlatform } from "@/hooks/usePlatform";
@@ -22,6 +23,7 @@ function Kbd({ children }: { children: string }) {
 }
 
 export function ShortcutsPanel() {
+  const { t } = useTranslation();
   const shortcutsOpen = useAppStore((s) => s.shortcutsOpen);
   const setShortcutsOpen = useAppStore((s) => s.setShortcutsOpen);
   const keybindings = useAppStore((s) => s.keybindings);
@@ -66,11 +68,11 @@ export function ShortcutsPanel() {
           >
             {/* Header */}
             <div className="flex items-center justify-between px-5 py-3 border-b border-border shrink-0">
-              <h2 className="text-sm font-medium text-foreground">Keyboard Shortcuts</h2>
+              <h2 className="text-sm font-medium text-foreground">{t("shortcuts.title")}</h2>
               <button
                 onClick={() => setShortcutsOpen(false)}
                 className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-foreground-secondary hover:text-foreground"
-                aria-label="Close"
+                aria-label={t("common.close")}
               >
                 <X size={16} />
               </button>
@@ -78,16 +80,16 @@ export function ShortcutsPanel() {
 
             {/* Content */}
             <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
-              {ACTION_GROUPS.map((group) => {
+              {ACTION_GROUPS.map(({ id, key }) => {
                 const groupActions = ACTIONS.filter(
-                  (a) => a.group === group && resolved[a.id],
+                  (a) => a.groupKey === key && resolved[a.id],
                 );
                 if (groupActions.length === 0) return null;
 
                 return (
-                  <div key={group}>
+                  <div key={id}>
                     <h3 className="text-xs font-medium text-foreground-secondary uppercase tracking-wider mb-2">
-                      {group}
+                      {t(key)}
                     </h3>
                     <div className="space-y-1">
                       {groupActions.map((action) => (
@@ -96,7 +98,7 @@ export function ShortcutsPanel() {
                           className="flex items-center justify-between py-1"
                         >
                           <span className="text-xs text-foreground-secondary">
-                            {action.label}
+                            {t(action.labelKey)}
                           </span>
                           <Kbd>{formatKeyCombo(resolved[action.id], platform)}</Kbd>
                         </div>

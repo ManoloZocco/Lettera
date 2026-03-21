@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import type { Editor } from "@tiptap/react";
 import { List, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -62,6 +63,7 @@ interface DocumentOutlineProps {
 }
 
 export function DocumentOutline({ editor }: DocumentOutlineProps) {
+  const { t } = useTranslation();
   const headings = useMemo(() => {
     return extractHeadings(editor);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -86,7 +88,7 @@ export function DocumentOutline({ editor }: DocumentOutlineProps) {
       <div className="flex flex-col items-center justify-center py-8 text-foreground-secondary/50">
         <List size={20} strokeWidth={1.5} className="mb-2 opacity-50" />
         <p className="text-xs text-center px-4">
-          Add headings to your document to see the outline
+          {t("sidebar.outlineEmpty")}
         </p>
       </div>
     );

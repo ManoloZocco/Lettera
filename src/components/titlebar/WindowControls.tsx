@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { Platform } from "@/hooks/usePlatform";
 
 interface WindowControlsProps {
@@ -54,6 +55,7 @@ function MacControls() {
 }
 
 function WindowsControls() {
+  const { t } = useTranslation();
   const handleAction = async (action: "close" | "minimize" | "maximize") => {
     try {
       const { getCurrentWindow } = await import("@tauri-apps/api/window");
@@ -74,7 +76,7 @@ function WindowsControls() {
       <button
         onClick={() => handleAction("minimize")}
         className="h-full w-[46px] flex items-center justify-center hover:bg-foreground/10 transition-colors"
-        aria-label="Minimize"
+        aria-label={t("window.minimize")}
       >
         <svg width="10" height="1" viewBox="0 0 10 1">
           <rect
@@ -88,7 +90,7 @@ function WindowsControls() {
       <button
         onClick={() => handleAction("maximize")}
         className="h-full w-[46px] flex items-center justify-center hover:bg-foreground/10 transition-colors"
-        aria-label="Maximize"
+        aria-label={t("window.maximize")}
       >
         <svg width="10" height="10" viewBox="0 0 10 10">
           <rect
@@ -106,7 +108,7 @@ function WindowsControls() {
       <button
         onClick={() => handleAction("close")}
         className="h-full w-[46px] flex items-center justify-center hover:bg-[#c42b1c] hover:text-white transition-colors"
-        aria-label="Close"
+        aria-label={t("window.close")}
       >
         <svg width="10" height="10" viewBox="0 0 10 10">
           <path

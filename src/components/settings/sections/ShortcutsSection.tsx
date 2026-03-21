@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
 import { usePlatform } from "@/hooks/usePlatform";
 import {
@@ -13,6 +14,7 @@ import {
 import type { ActionId } from "@/lib/keybindings";
 
 export function ShortcutsSection() {
+  const { t } = useTranslation();
   const platform = usePlatform();
   const keybindings = useAppStore((s) => s.keybindings);
   const updateKeybinding = useAppStore((s) => s.updateKeybinding);
@@ -79,14 +81,14 @@ export function ShortcutsSection() {
 
   return (
     <div className="space-y-5">
-      {ACTION_GROUPS.map((group) => {
-        const groupActions = ACTIONS.filter((a) => a.group === group);
+      {ACTION_GROUPS.map(({ id, key }) => {
+        const groupActions = ACTIONS.filter((a) => a.groupKey === key);
         if (groupActions.length === 0) return null;
 
         return (
-          <div key={group}>
+          <div key={id}>
             <h3 className="text-xs font-medium text-foreground-secondary uppercase tracking-wider mb-2">
-              {group}
+              {t(key)}
             </h3>
             <div className="space-y-0.5">
               {groupActions.map((action) => {
@@ -100,7 +102,7 @@ export function ShortcutsSection() {
                     className="flex items-center justify-between py-1.5 px-2 rounded-md hover:bg-foreground/5 transition-colors"
                   >
                     <span className="text-xs text-foreground-secondary">
-                      {action.label}
+                      {t(action.labelKey)}
                     </span>
 
                     <div className="flex items-center gap-1.5">
@@ -109,20 +111,20 @@ export function ShortcutsSection() {
                           <kbd className="inline-block min-w-[60px] text-center text-[10px] px-2 py-1 rounded border-2 border-accent bg-accent/10 text-accent font-mono animate-pulse">
                             {pendingCombo
                               ? formatKeyCombo(pendingCombo, platform)
-                              : "Press a key..."}
+                              : t("settings.shortcuts.pressKey")}
                           </kbd>
                           {pendingCombo && (
                             <>
                               {conflict && (
                                 <span className="text-[10px] text-orange-500">
-                                  Swap with {getAction(conflict)?.label}?
+                                  {t("settings.shortcuts.swapConflict", { action: conflict ? t(getAction(conflict)?.labelKey ?? "") : "" })}
                                 </span>
                               )}
                               <button
                                 onClick={confirmBinding}
                                 className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-white hover:bg-accent/80"
                               >
-                                OK
+                                {t("common.ok")}
                               </button>
                             </>
                           )}
@@ -130,7 +132,7 @@ export function ShortcutsSection() {
                             onClick={cancelEditing}
                             className="text-[10px] px-1.5 py-0.5 rounded bg-foreground/10 text-foreground-secondary hover:bg-foreground/20"
                           >
-                            Cancel
+                            {t("common.cancel")}
                           </button>
                         </div>
                       ) : (
@@ -153,7 +155,7 @@ export function ShortcutsSection() {
                               className="text-[10px] text-foreground-secondary/40 hover:text-foreground-secondary transition-colors"
                               title="Reset to default"
                             >
-                              Reset
+                              {t("common.reset")}
                             </button>
                           )}
                         </>
@@ -174,7 +176,7 @@ export function ShortcutsSection() {
             onClick={resetAllKeybindings}
             className="text-xs text-foreground-secondary/50 hover:text-foreground-secondary transition-colors"
           >
-            Reset all to defaults
+            {t("settings.shortcuts.resetAll")}
           </button>
         </div>
       )}

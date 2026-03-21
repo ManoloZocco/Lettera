@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
 import { FilePlus, FolderOpen, FileText, Clock, LayoutTemplate, CloudCog } from "lucide-react";
@@ -6,6 +7,7 @@ import { TemplateSelector } from "@/components/editor/TemplateSelector";
 import { markdownToHtml } from "@/lib/markdown";
 
 export function StartScreen() {
+  const { t } = useTranslation();
   const recentFiles = useAppStore((s) => s.settings.recentFiles);
   const openFile = useAppStore((s) => s.openFile);
   const newFile = useAppStore((s) => s.newFile);
@@ -26,8 +28,8 @@ export function StartScreen() {
       const selected = await open({
         multiple: false,
         filters: [
-          { name: "Markdown", extensions: ["md", "mdx", "markdown", "txt"] },
-          { name: "All Files", extensions: ["*"] },
+          { name: t("dialog.markdown"), extensions: ["md", "mdx", "markdown", "txt"] },
+          { name: t("dialog.allFiles"), extensions: ["*"] },
         ],
       });
       if (selected) {
@@ -81,10 +83,10 @@ export function StartScreen() {
   };
 
   const actions = [
-    { icon: FilePlus, label: "New Document", onClick: handleNewDocument },
-    { icon: LayoutTemplate, label: "From Template", onClick: () => setTemplateOpen(true) },
-    { icon: FileText, label: "Open File", onClick: handleOpenFile },
-    { icon: FolderOpen, label: "Open Folder", onClick: handleOpenFolder },
+    { icon: FilePlus, label: t("start.newDocument"), onClick: handleNewDocument },
+    { icon: LayoutTemplate, label: t("start.fromTemplate"), onClick: () => setTemplateOpen(true) },
+    { icon: FileText, label: t("start.openFile"), onClick: handleOpenFile },
+    { icon: FolderOpen, label: t("start.openFolder"), onClick: handleOpenFolder },
   ];
 
   return (
@@ -138,7 +140,7 @@ export function StartScreen() {
             <div className="flex items-center gap-1.5 mb-3">
               <Clock size={12} className="text-foreground-secondary/50" />
               <span className="text-xs text-foreground-secondary/50 uppercase tracking-wider">
-                Recent
+                {t("start.recent")}
               </span>
             </div>
             <div className="space-y-0.5">
@@ -186,7 +188,7 @@ export function StartScreen() {
             className="inline-flex items-center gap-1.5 text-xs text-foreground-secondary/40 hover:text-foreground-secondary transition-colors"
           >
             <CloudCog size={12} />
-            Already have a Lettera Folder? Select it to import your settings →
+            {t("start.syncPrompt")}
           </button>
         </motion.div>
       )}

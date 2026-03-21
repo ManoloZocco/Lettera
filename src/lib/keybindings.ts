@@ -42,8 +42,8 @@ export type ActionId =
 
 export interface ActionDefinition {
   id: ActionId;
-  label: string;
-  group: string;
+  labelKey: string;   // i18n key for the label
+  groupKey: string;   // i18n key for the group
   /** Key combo string using "Mod" for Ctrl/Cmd, e.g. "Mod+S" */
   defaultKey: string;
 }
@@ -54,44 +54,44 @@ export type KeybindingsMap = Partial<Record<ActionId, string>>;
 // ── Action Registry ───────────────────────────────────────
 
 export const ACTION_GROUPS = [
-  "File",
-  "Edit",
-  "Format",
-  "Headings",
-  "View",
-  "Writing Modes",
+  { id: "File", key: "keybindings.group.file" },
+  { id: "Edit", key: "keybindings.group.edit" },
+  { id: "Format", key: "keybindings.group.format" },
+  { id: "Headings", key: "keybindings.group.headings" },
+  { id: "View", key: "keybindings.group.view" },
+  { id: "Writing Modes", key: "keybindings.group.writingModes" },
 ] as const;
 
 export const ACTIONS: ActionDefinition[] = [
   // File
-  { id: "file.new",      label: "New document",  group: "File", defaultKey: "Mod+N" },
-  { id: "file.save",     label: "Save",          group: "File", defaultKey: "Mod+S" },
-  { id: "file.closeTab", label: "Close tab",     group: "File", defaultKey: "Mod+W" },
+  { id: "file.new",      labelKey: "keybindings.action.file.new",      groupKey: "keybindings.group.file", defaultKey: "Mod+N" },
+  { id: "file.save",     labelKey: "keybindings.action.file.save",     groupKey: "keybindings.group.file", defaultKey: "Mod+S" },
+  { id: "file.closeTab", labelKey: "keybindings.action.file.closeTab", groupKey: "keybindings.group.file", defaultKey: "Mod+W" },
   // Edit
-  { id: "edit.undo",              label: "Undo",                group: "Edit", defaultKey: "Mod+Z" },
-  { id: "edit.redo",              label: "Redo",                group: "Edit", defaultKey: "Mod+Shift+Z" },
-  { id: "edit.find",              label: "Find",                group: "Edit", defaultKey: "Mod+F" },
-  { id: "edit.findReplace",       label: "Find & Replace",      group: "Edit", defaultKey: "Mod+H" },
-  { id: "edit.duplicateSelection", label: "Duplicate selection", group: "Edit", defaultKey: "Mod+Shift+D" },
+  { id: "edit.undo",              labelKey: "keybindings.action.edit.undo",              groupKey: "keybindings.group.edit", defaultKey: "Mod+Z" },
+  { id: "edit.redo",              labelKey: "keybindings.action.edit.redo",              groupKey: "keybindings.group.edit", defaultKey: "Mod+Shift+Z" },
+  { id: "edit.find",              labelKey: "keybindings.action.edit.find",              groupKey: "keybindings.group.edit", defaultKey: "Mod+F" },
+  { id: "edit.findReplace",       labelKey: "keybindings.action.edit.findReplace",       groupKey: "keybindings.group.edit", defaultKey: "Mod+H" },
+  { id: "edit.duplicateSelection", labelKey: "keybindings.action.edit.duplicateSelection", groupKey: "keybindings.group.edit", defaultKey: "Mod+Shift+D" },
   // Format
-  { id: "format.bold",          label: "Bold",          group: "Format", defaultKey: "Mod+B" },
-  { id: "format.italic",        label: "Italic",        group: "Format", defaultKey: "Mod+I" },
-  { id: "format.underline",     label: "Underline",     group: "Format", defaultKey: "Mod+U" },
-  { id: "format.strikethrough", label: "Strikethrough", group: "Format", defaultKey: "Mod+Shift+S" },
-  { id: "format.code",          label: "Inline code",   group: "Format", defaultKey: "Mod+E" },
-  { id: "format.highlight",     label: "Highlight",     group: "Format", defaultKey: "Mod+Shift+H" },
+  { id: "format.bold",          labelKey: "keybindings.action.format.bold",          groupKey: "keybindings.group.format", defaultKey: "Mod+B" },
+  { id: "format.italic",        labelKey: "keybindings.action.format.italic",        groupKey: "keybindings.group.format", defaultKey: "Mod+I" },
+  { id: "format.underline",     labelKey: "keybindings.action.format.underline",     groupKey: "keybindings.group.format", defaultKey: "Mod+U" },
+  { id: "format.strikethrough", labelKey: "keybindings.action.format.strikethrough", groupKey: "keybindings.group.format", defaultKey: "Mod+Shift+S" },
+  { id: "format.code",          labelKey: "keybindings.action.format.code",          groupKey: "keybindings.group.format", defaultKey: "Mod+E" },
+  { id: "format.highlight",     labelKey: "keybindings.action.format.highlight",     groupKey: "keybindings.group.format", defaultKey: "Mod+Shift+H" },
   // Headings
-  { id: "format.h1", label: "Heading 1", group: "Headings", defaultKey: "Mod+Alt+1" },
-  { id: "format.h2", label: "Heading 2", group: "Headings", defaultKey: "Mod+Alt+2" },
-  { id: "format.h3", label: "Heading 3", group: "Headings", defaultKey: "Mod+Alt+3" },
+  { id: "format.h1", labelKey: "keybindings.action.headings.h1", groupKey: "keybindings.group.headings", defaultKey: "Mod+Alt+1" },
+  { id: "format.h2", labelKey: "keybindings.action.headings.h2", groupKey: "keybindings.group.headings", defaultKey: "Mod+Alt+2" },
+  { id: "format.h3", labelKey: "keybindings.action.headings.h3", groupKey: "keybindings.group.headings", defaultKey: "Mod+Alt+3" },
   // View
-  { id: "view.toggleSidebar",  label: "Toggle sidebar",     group: "View", defaultKey: "Mod+\\" },
-  { id: "view.commandPalette", label: "Command palette",    group: "View", defaultKey: "Mod+K" },
-  { id: "view.shortcuts",      label: "Keyboard shortcuts", group: "View", defaultKey: "Mod+/" },
+  { id: "view.toggleSidebar",  labelKey: "keybindings.action.view.toggleSidebar",  groupKey: "keybindings.group.view", defaultKey: "Mod+\\" },
+  { id: "view.commandPalette", labelKey: "keybindings.action.view.commandPalette", groupKey: "keybindings.group.view", defaultKey: "Mod+K" },
+  { id: "view.shortcuts",      labelKey: "keybindings.action.view.shortcuts",      groupKey: "keybindings.group.view", defaultKey: "Mod+/" },
   // Writing Modes
-  { id: "mode.typewriter",      label: "Typewriter mode",       group: "Writing Modes", defaultKey: "" },
-  { id: "mode.focus",           label: "Focus mode",            group: "Writing Modes", defaultKey: "" },
-  { id: "mode.distractionFree", label: "Distraction-free mode", group: "Writing Modes", defaultKey: "" },
+  { id: "mode.typewriter",      labelKey: "keybindings.action.writingModes.typewriter",      groupKey: "keybindings.group.writingModes", defaultKey: "" },
+  { id: "mode.focus",           labelKey: "keybindings.action.writingModes.focus",            groupKey: "keybindings.group.writingModes", defaultKey: "" },
+  { id: "mode.distractionFree", labelKey: "keybindings.action.writingModes.distractionFree", groupKey: "keybindings.group.writingModes", defaultKey: "" },
 ];
 
 const ACTIONS_MAP = new Map(ACTIONS.map((a) => [a.id, a]));

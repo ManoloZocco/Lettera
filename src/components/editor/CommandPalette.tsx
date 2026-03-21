@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
 import {
@@ -23,65 +24,65 @@ interface Command {
 }
 
 /** Module-level command definitions — built once, never reconstructed */
-const COMMANDS: Command[] = [
+const COMMANDS_DEF = [
   // Formatting
-  { id: "bold", label: "Bold", shortcut: "Ctrl+B", icon: <Bold size={14} />, category: "Format", action: (e) => e.chain().focus().toggleBold().run() },
-  { id: "italic", label: "Italic", shortcut: "Ctrl+I", icon: <Italic size={14} />, category: "Format", action: (e) => e.chain().focus().toggleItalic().run() },
-  { id: "underline", label: "Underline", shortcut: "Ctrl+U", icon: <Underline size={14} />, category: "Format", action: (e) => e.chain().focus().toggleUnderline().run() },
-  { id: "strike", label: "Strikethrough", shortcut: "Ctrl+Shift+S", icon: <Strikethrough size={14} />, category: "Format", action: (e) => e.chain().focus().toggleStrike().run() },
-  { id: "code", label: "Inline Code", shortcut: "Ctrl+E", icon: <Code size={14} />, category: "Format", action: (e) => e.chain().focus().toggleCode().run() },
-  { id: "highlight", label: "Highlight", shortcut: "Ctrl+Shift+H", icon: <Highlighter size={14} />, category: "Format", action: (e) => e.chain().focus().toggleHighlight().run() },
+  { id: "bold", labelKey: "toolbar.bold", shortcut: "Ctrl+B", icon: <Bold size={14} />, categoryKey: "command.category.format", action: (e: Editor) => e.chain().focus().toggleBold().run() },
+  { id: "italic", labelKey: "toolbar.italic", shortcut: "Ctrl+I", icon: <Italic size={14} />, categoryKey: "command.category.format", action: (e: Editor) => e.chain().focus().toggleItalic().run() },
+  { id: "underline", labelKey: "toolbar.underline", shortcut: "Ctrl+U", icon: <Underline size={14} />, categoryKey: "command.category.format", action: (e: Editor) => e.chain().focus().toggleUnderline().run() },
+  { id: "strike", labelKey: "toolbar.strikethrough", shortcut: "Ctrl+Shift+S", icon: <Strikethrough size={14} />, categoryKey: "command.category.format", action: (e: Editor) => e.chain().focus().toggleStrike().run() },
+  { id: "code", labelKey: "toolbar.code", shortcut: "Ctrl+E", icon: <Code size={14} />, categoryKey: "command.category.format", action: (e: Editor) => e.chain().focus().toggleCode().run() },
+  { id: "highlight", labelKey: "toolbar.highlight", shortcut: "Ctrl+Shift+H", icon: <Highlighter size={14} />, categoryKey: "command.category.format", action: (e: Editor) => e.chain().focus().toggleHighlight().run() },
 
   // Headings
-  { id: "h1", label: "Heading 1", shortcut: "Ctrl+Alt+1", icon: <Heading1 size={14} />, category: "Heading", action: (e) => e.chain().focus().toggleHeading({ level: 1 }).run() },
-  { id: "h2", label: "Heading 2", shortcut: "Ctrl+Alt+2", icon: <Heading2 size={14} />, category: "Heading", action: (e) => e.chain().focus().toggleHeading({ level: 2 }).run() },
-  { id: "h3", label: "Heading 3", shortcut: "Ctrl+Alt+3", icon: <Heading3 size={14} />, category: "Heading", action: (e) => e.chain().focus().toggleHeading({ level: 3 }).run() },
+  { id: "h1", labelKey: "toolbar.h1", shortcut: "Ctrl+Alt+1", icon: <Heading1 size={14} />, categoryKey: "command.category.heading", action: (e: Editor) => e.chain().focus().toggleHeading({ level: 1 }).run() },
+  { id: "h2", labelKey: "toolbar.h2", shortcut: "Ctrl+Alt+2", icon: <Heading2 size={14} />, categoryKey: "command.category.heading", action: (e: Editor) => e.chain().focus().toggleHeading({ level: 2 }).run() },
+  { id: "h3", labelKey: "toolbar.h3", shortcut: "Ctrl+Alt+3", icon: <Heading3 size={14} />, categoryKey: "command.category.heading", action: (e: Editor) => e.chain().focus().toggleHeading({ level: 3 }).run() },
 
   // Blocks
-  { id: "bullet-list", label: "Bullet List", icon: <List size={14} />, category: "Block", action: (e) => e.chain().focus().toggleBulletList().run() },
-  { id: "ordered-list", label: "Numbered List", icon: <ListOrdered size={14} />, category: "Block", action: (e) => e.chain().focus().toggleOrderedList().run() },
-  { id: "blockquote", label: "Blockquote", icon: <Quote size={14} />, category: "Block", action: (e) => e.chain().focus().toggleBlockquote().run() },
-  { id: "hr", label: "Horizontal Rule", icon: <Minus size={14} />, category: "Block", action: (e) => e.chain().focus().setHorizontalRule().run() },
-  { id: "code-block", label: "Code Block", icon: <Code size={14} />, category: "Block", action: (e) => e.chain().focus().toggleCodeBlock().run() },
+  { id: "bullet-list", labelKey: "toolbar.bulletList", icon: <List size={14} />, categoryKey: "command.category.block", action: (e: Editor) => e.chain().focus().toggleBulletList().run() },
+  { id: "ordered-list", labelKey: "toolbar.orderedList", icon: <ListOrdered size={14} />, categoryKey: "command.category.block", action: (e: Editor) => e.chain().focus().toggleOrderedList().run() },
+  { id: "blockquote", labelKey: "toolbar.blockquote", icon: <Quote size={14} />, categoryKey: "command.category.block", action: (e: Editor) => e.chain().focus().toggleBlockquote().run() },
+  { id: "hr", labelKey: "toolbar.horizontalRule", icon: <Minus size={14} />, categoryKey: "command.category.block", action: (e: Editor) => e.chain().focus().setHorizontalRule().run() },
+  { id: "code-block", labelKey: "toolbar.codeBlock", icon: <Code size={14} />, categoryKey: "command.category.block", action: (e: Editor) => e.chain().focus().toggleCodeBlock().run() },
 
   // Writing modes
-  { id: "typewriter", label: "Toggle Typewriter Mode", icon: <AlignCenter size={14} />, category: "View", action: () => useAppStore.getState().toggleTypewriterMode() },
-  { id: "focus", label: "Toggle Focus Mode", icon: <Eye size={14} />, category: "View", action: () => useAppStore.getState().toggleFocusMode() },
-  { id: "distraction-free", label: "Toggle Distraction-Free", icon: <Maximize size={14} />, category: "View", action: () => useAppStore.getState().toggleDistractionFree() },
-  { id: "sidebar", label: "Toggle Sidebar", icon: <PanelLeft size={14} />, category: "View", action: () => useAppStore.getState().toggleSidebar() },
+  { id: "typewriter", labelKey: "command.toggleTypewriter", icon: <AlignCenter size={14} />, categoryKey: "command.category.view", action: () => useAppStore.getState().toggleTypewriterMode() },
+  { id: "focus", labelKey: "command.toggleFocus", icon: <Eye size={14} />, categoryKey: "command.category.view", action: () => useAppStore.getState().toggleFocusMode() },
+  { id: "distraction-free", labelKey: "command.toggleDistractionFree", icon: <Maximize size={14} />, categoryKey: "command.category.view", action: () => useAppStore.getState().toggleDistractionFree() },
+  { id: "sidebar", labelKey: "command.toggleSidebar", icon: <PanelLeft size={14} />, categoryKey: "command.category.view", action: () => useAppStore.getState().toggleSidebar() },
 
   // App actions
-  { id: "new-file", label: "New Document", shortcut: "Ctrl+N", icon: <FileText size={14} />, category: "File", action: () => useAppStore.getState().newFile() },
-  { id: "settings", label: "Open Settings", icon: <Settings size={14} />, category: "App", action: () => useAppStore.getState().setSettingsOpen(true) },
-  { id: "shortcuts", label: "Keyboard Shortcuts", shortcut: "Ctrl+/", icon: <Keyboard size={14} />, category: "App", action: () => useAppStore.getState().setShortcutsOpen(true) },
-  { id: "find", label: "Find", shortcut: "Ctrl+F", icon: <Search size={14} />, category: "Edit", action: () => { /* handled via keyboard event */ } },
-  { id: "replace", label: "Find & Replace", shortcut: "Ctrl+H", icon: <Replace size={14} />, category: "Edit", action: () => { /* handled via keyboard event */ } },
+  { id: "new-file", labelKey: "command.newDocument", shortcut: "Ctrl+N", icon: <FileText size={14} />, categoryKey: "command.category.file", action: () => useAppStore.getState().newFile() },
+  { id: "settings", labelKey: "command.openSettings", icon: <Settings size={14} />, categoryKey: "command.category.app", action: () => useAppStore.getState().setSettingsOpen(true) },
+  { id: "shortcuts", labelKey: "command.keyboardShortcuts", shortcut: "Ctrl+/", icon: <Keyboard size={14} />, categoryKey: "command.category.app", action: () => useAppStore.getState().setShortcutsOpen(true) },
+  { id: "find", labelKey: "command.find", shortcut: "Ctrl+F", icon: <Search size={14} />, categoryKey: "command.category.edit", action: () => { /* handled via keyboard event */ } },
+  { id: "replace", labelKey: "command.findReplace", shortcut: "Ctrl+H", icon: <Replace size={14} />, categoryKey: "command.category.edit", action: () => { /* handled via keyboard event */ } },
 
   // Export
-  { id: "export-md", label: "Export as Markdown", icon: <Download size={14} />, category: "Export", action: (editor) => {
+  { id: "export-md", labelKey: "command.exportMarkdown", icon: <Download size={14} />, categoryKey: "command.category.export", action: (editor: Editor) => {
     const title = useAppStore.getState().documentTitle;
     const md = htmlToMarkdown(editor.getHTML());
     saveDialog({ filters: [{ name: "Markdown", extensions: ["md"] }], defaultPath: `${title}.md` })
       .then((path) => { if (path) writeFile(path, md); });
   }},
-  { id: "export-html", label: "Export as HTML", icon: <Download size={14} />, category: "Export", action: (editor) => {
+  { id: "export-html", labelKey: "command.exportHTML", icon: <Download size={14} />, categoryKey: "command.category.export", action: (editor: Editor) => {
     const title = useAppStore.getState().documentTitle;
     const html = exportHtml(editor, title);
     saveDialog({ filters: [{ name: "HTML", extensions: ["html"] }], defaultPath: `${title}.html` })
       .then((path) => { if (path) writeFile(path, html); });
   }},
-  { id: "export-pdf", label: "Export as PDF", icon: <Download size={14} />, category: "Export", action: (editor) => {
+  { id: "export-pdf", labelKey: "command.exportPDF", icon: <Download size={14} />, categoryKey: "command.category.export", action: (editor: Editor) => {
     const title = useAppStore.getState().documentTitle;
     exportPdf(editor, title);
   }},
-  { id: "export-docx", label: "Export as Word", icon: <Download size={14} />, category: "Export", action: (editor) => {
+  { id: "export-docx", labelKey: "command.exportWord", icon: <Download size={14} />, categoryKey: "command.category.export", action: (editor: Editor) => {
     const title = useAppStore.getState().documentTitle;
     exportDocx(editor, title).then((buffer) => {
       saveDialog({ filters: [{ name: "Word Document", extensions: ["docx"] }], defaultPath: `${title}.docx` })
         .then((path) => { if (path) writeBinaryFile(path, buffer); });
     });
   }},
-];
+] as const;
 
 function fuzzyMatch(text: string, query: string): boolean {
   const lower = text.toLowerCase();
@@ -100,17 +101,29 @@ interface CommandPaletteProps {
 }
 
 export function CommandPalette({ visible, onClose, editor }: CommandPaletteProps) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+
+  const COMMANDS: Command[] = useMemo(() =>
+    COMMANDS_DEF.map((def) => ({
+      id: def.id,
+      label: t(def.labelKey),
+      shortcut: "shortcut" in def ? def.shortcut : undefined,
+      icon: def.icon,
+      category: t(def.categoryKey),
+      action: def.action as (editor: Editor) => void,
+    })),
+  [t]);
 
   const filtered = useMemo(() => {
     if (!query.trim()) return COMMANDS;
     return COMMANDS.filter(
       (cmd) => fuzzyMatch(cmd.label, query) || fuzzyMatch(cmd.category, query)
     );
-  }, [query]);
+  }, [query, COMMANDS]);
 
   // Reset on open
   useEffect(() => {
@@ -188,11 +201,11 @@ export function CommandPalette({ visible, onClose, editor }: CommandPaletteProps
                   setSelectedIndex(0);
                 }}
                 onKeyDown={handleKeyDown}
-                placeholder="Type a command..."
+                placeholder={t("command.placeholder")}
                 className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-foreground-secondary/40"
               />
               <kbd className="text-[10px] text-foreground-secondary/40 bg-foreground/5 px-1.5 py-0.5 rounded border border-border">
-                ESC
+                {t("command.esc")}
               </kbd>
             </div>
 
@@ -200,7 +213,7 @@ export function CommandPalette({ visible, onClose, editor }: CommandPaletteProps
             <div ref={listRef} className="max-h-[300px] overflow-y-auto py-1">
               {filtered.length === 0 ? (
                 <div className="px-4 py-6 text-center text-xs text-foreground-secondary/50">
-                  No commands found
+                  {t("command.empty")}
                 </div>
               ) : (
                 filtered.map((cmd, i) => (

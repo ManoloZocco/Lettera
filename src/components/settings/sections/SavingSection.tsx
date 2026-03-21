@@ -1,24 +1,11 @@
+import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
 import { open } from "@tauri-apps/plugin-dialog";
 import { FolderOpen } from "lucide-react";
 
-const AUTO_SAVE_OPTIONS = [
-  { value: 0, label: "Off" },
-  { value: 1000, label: "1 second" },
-  { value: 2000, label: "2 seconds" },
-  { value: 5000, label: "5 seconds" },
-  { value: 15000, label: "15 seconds" },
-  { value: 30000, label: "30 seconds" },
-  { value: 60000, label: "1 minute" },
-];
-
-const BACKUP_INTERVAL_OPTIONS = [
-  { value: 300000, label: "Every 5 minutes" },
-  { value: 3600000, label: "Every hour" },
-  { value: 86400000, label: "Daily" },
-];
-
 export function SavingSection() {
+  const { t } = useTranslation();
   const autoSaveInterval = useAppStore((s) => s.settings.autoSaveInterval);
   const setAutoSaveInterval = useAppStore((s) => s.setAutoSaveInterval);
   const backupFolder = useAppStore((s) => s.settings.backupFolder);
@@ -27,6 +14,22 @@ export function SavingSection() {
   const setBackupInterval = useAppStore((s) => s.setBackupInterval);
   const syncFolder = useAppStore((s) => s.settings.syncFolder);
   const setSyncFolder = useAppStore((s) => s.setSyncFolder);
+
+  const autoSaveOptions = useMemo(() => [
+    { value: 0, label: t("settings.saving.off") },
+    { value: 1000, label: t("settings.saving.1second") },
+    { value: 2000, label: t("settings.saving.2seconds") },
+    { value: 5000, label: t("settings.saving.5seconds") },
+    { value: 15000, label: t("settings.saving.15seconds") },
+    { value: 30000, label: t("settings.saving.30seconds") },
+    { value: 60000, label: t("settings.saving.1minute") },
+  ], [t]);
+
+  const backupIntervalOptions = useMemo(() => [
+    { value: 300000, label: t("settings.saving.every5minutes") },
+    { value: 3600000, label: t("settings.saving.everyHour") },
+    { value: 86400000, label: t("settings.saving.daily") },
+  ], [t]);
 
   const handlePickFolder = async () => {
     try {
@@ -55,18 +58,17 @@ export function SavingSection() {
       {/* Auto-save interval */}
       <div className="space-y-2">
         <h3 className="text-xs font-medium text-foreground-secondary uppercase tracking-wider">
-          Auto-save
+          {t("settings.saving.autoSave")}
         </h3>
         <p className="text-[11px] text-foreground-secondary/60">
-          Automatically save your work after a period of inactivity. Files are always saved when you
-          switch away from the window, regardless of this setting.
+          {t("settings.saving.autoSaveDesc")}
         </p>
         <select
           value={autoSaveInterval}
           onChange={(e) => setAutoSaveInterval(parseInt(e.target.value, 10))}
           className="h-8 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-none focus:border-accent cursor-pointer"
         >
-          {AUTO_SAVE_OPTIONS.map(({ value, label }) => (
+          {autoSaveOptions.map(({ value, label }) => (
             <option key={value} value={value}>
               {label}
             </option>
@@ -77,11 +79,10 @@ export function SavingSection() {
       {/* Backup folder */}
       <div className="space-y-2">
         <h3 className="text-xs font-medium text-foreground-secondary uppercase tracking-wider">
-          Backup
+          {t("settings.saving.backup")}
         </h3>
         <p className="text-[11px] text-foreground-secondary/60">
-          Periodically back up your open files to a folder. Each backup creates a timestamped
-          snapshot. Old backups are automatically cleaned up (keeps last 50 or 30 days).
+          {t("settings.saving.backupDesc")}
         </p>
 
         <div className="space-y-2">
@@ -89,7 +90,7 @@ export function SavingSection() {
             <input
               type="text"
               value={backupFolder}
-              placeholder="No backup folder selected"
+              placeholder={t("settings.saving.noBackupFolder")}
               className="flex-1 h-8 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-none focus:border-accent"
               readOnly
             />
@@ -98,20 +99,20 @@ export function SavingSection() {
               className="flex items-center gap-1 h-8 px-3 text-xs rounded-md border border-border bg-foreground/5 text-foreground-secondary hover:bg-foreground/10 hover:text-foreground transition-colors"
             >
               <FolderOpen size={12} />
-              Browse
+              {t("common.browse")}
             </button>
           </div>
 
           {backupFolder && (
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2">
-                <span className="text-[11px] text-foreground-secondary/60">Interval:</span>
+                <span className="text-[11px] text-foreground-secondary/60">{t("settings.saving.interval")}</span>
                 <select
                   value={backupInterval}
                   onChange={(e) => setBackupInterval(parseInt(e.target.value, 10))}
                   className="h-7 px-2 text-[11px] rounded-md border border-border bg-background text-foreground outline-none focus:border-accent cursor-pointer"
                 >
-                  {BACKUP_INTERVAL_OPTIONS.map(({ value, label }) => (
+                  {backupIntervalOptions.map(({ value, label }) => (
                     <option key={value} value={value}>
                       {label}
                     </option>
@@ -123,7 +124,7 @@ export function SavingSection() {
                 onClick={() => setBackupFolder("")}
                 className="text-[11px] text-foreground-secondary/40 hover:text-foreground-secondary transition-colors"
               >
-                Disable backup
+                {t("settings.saving.disableBackup")}
               </button>
             </div>
           )}
@@ -133,12 +134,10 @@ export function SavingSection() {
       {/* Sync folder */}
       <div className="space-y-2">
         <h3 className="text-xs font-medium text-foreground-secondary uppercase tracking-wider">
-          Sync
+          {t("settings.saving.sync")}
         </h3>
         <p className="text-[11px] text-foreground-secondary/60">
-          Choose a cloud folder (Dropbox, OneDrive, iCloud Drive, Google Drive, etc.)
-          to sync settings, shortcuts, snippets, and writing stats across devices.
-          Changes are saved automatically.
+          {t("settings.saving.syncDesc")}
         </p>
 
         <div className="space-y-2">
@@ -146,7 +145,7 @@ export function SavingSection() {
             <input
               type="text"
               value={syncFolder}
-              placeholder="No sync folder selected"
+              placeholder={t("settings.saving.noSyncFolder")}
               className="flex-1 h-8 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-none focus:border-accent"
               readOnly
             />
@@ -155,7 +154,7 @@ export function SavingSection() {
               className="flex items-center gap-1 h-8 px-3 text-xs rounded-md border border-border bg-foreground/5 text-foreground-secondary hover:bg-foreground/10 hover:text-foreground transition-colors"
             >
               <FolderOpen size={12} />
-              Browse
+              {t("common.browse")}
             </button>
           </div>
 
@@ -164,7 +163,7 @@ export function SavingSection() {
               onClick={() => setSyncFolder("")}
               className="text-[11px] text-foreground-secondary/40 hover:text-foreground-secondary transition-colors"
             >
-              Disable sync
+              {t("settings.saving.disableSync")}
             </button>
           )}
         </div>

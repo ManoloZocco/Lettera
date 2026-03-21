@@ -1,4 +1,5 @@
 import { useRef, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
 import { useShallow } from "zustand/react/shallow";
 import { X, FileText } from "lucide-react";
@@ -13,6 +14,7 @@ const TRANSPARENT_IMG = (() => {
 })();
 
 export function TabBar() {
+  const { t } = useTranslation();
   // Project out content to avoid re-renders on every keystroke
   const tabs = useAppStore(useShallow((s) =>
     s.tabs.map(({ id, path, title, isUnsaved }) => ({ id, path, title, isUnsaved }))
@@ -96,7 +98,7 @@ export function TabBar() {
               )}
             />
             <span className="truncate flex-1">
-              {isNew ? "Untitled" : tab.title}
+              {isNew ? t("editor.untitled") : tab.title}
             </span>
             {tab.isUnsaved && (
               <span
@@ -116,7 +118,7 @@ export function TabBar() {
                 "opacity-0 group-hover:opacity-100",
                 "hover:bg-foreground/10 text-foreground-secondary/50 hover:text-foreground",
               )}
-              aria-label={`Close ${tab.title}`}
+              aria-label={t("tabs.closeTab", { title: tab.title })}
             >
               <X size={12} />
             </button>
@@ -128,8 +130,8 @@ export function TabBar() {
       <button
         onClick={newFile}
         className="flex items-center justify-center w-7 h-7 rounded-md text-foreground-secondary/40 hover:text-foreground-secondary hover:bg-foreground/5 transition-colors shrink-0 ml-0.5 mb-0.5"
-        aria-label="New tab"
-        title="New tab"
+        aria-label={t("tabs.newTab")}
+        title={t("tabs.newTab")}
       >
         <span className="text-sm leading-none">+</span>
       </button>

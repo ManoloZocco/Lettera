@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import { FilePlus, FolderPlus, Pencil, Trash2 } from "lucide-react";
 import { createFile, createDirectory, renamePath, deletePath, readDirectory } from "@/lib/tauri";
@@ -60,6 +61,7 @@ function InlineInput({
 }
 
 export function FileContextMenu({ x, y, targetPath, isDirectory, onClose }: ContextMenuProps) {
+  const { t } = useTranslation();
   const [renaming, setRenaming] = useState(false);
   const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState<"file" | "folder" | null>(null);
@@ -145,7 +147,7 @@ export function FileContextMenu({ x, y, targetPath, isDirectory, onClose }: Cont
       <InlineInput
         x={x} y={y}
         value={createName}
-        label={creating === "folder" ? "New folder name" : "New file name"}
+        label={creating === "folder" ? t("sidebar.contextMenu.newFolderName") : t("sidebar.contextMenu.newFileName")}
         onChange={setCreateName}
         onSubmit={submitCreate}
         onClose={onClose}
@@ -154,10 +156,10 @@ export function FileContextMenu({ x, y, targetPath, isDirectory, onClose }: Cont
   }
 
   const items = [
-    { label: "New File", icon: <FilePlus size={13} />, onClick: handleNewFile },
-    { label: "New Folder", icon: <FolderPlus size={13} />, onClick: handleNewFolder },
-    { label: "Rename", icon: <Pencil size={13} />, onClick: handleRename },
-    { label: "Delete", icon: <Trash2 size={13} />, onClick: handleDelete, danger: true },
+    { label: t("sidebar.contextMenu.newFile"), icon: <FilePlus size={13} />, onClick: handleNewFile },
+    { label: t("sidebar.contextMenu.newFolder"), icon: <FolderPlus size={13} />, onClick: handleNewFolder },
+    { label: t("sidebar.contextMenu.rename"), icon: <Pencil size={13} />, onClick: handleRename },
+    { label: t("sidebar.contextMenu.delete"), icon: <Trash2 size={13} />, onClick: handleDelete, danger: true },
   ];
 
   return (

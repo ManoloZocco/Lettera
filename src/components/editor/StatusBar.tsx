@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import type { Editor } from "@tiptap/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
@@ -10,13 +11,14 @@ interface StatusBarProps {
   editor: Editor;
 }
 
-const WRITING_MODE_TOGGLES = [
-  { key: "typewriter", icon: AlignCenter, title: "Typewriter mode", stateKey: "typewriterMode", toggleKey: "toggleTypewriterMode" },
-  { key: "focus", icon: Eye, title: "Focus mode", stateKey: "focusMode", toggleKey: "toggleFocusMode" },
-  { key: "distraction", icon: Maximize, title: "Distraction-free", stateKey: "distractionFree", toggleKey: "toggleDistractionFree" },
+const WRITING_MODE_TOGGLES_DEF = [
+  { key: "typewriter", icon: AlignCenter, titleKey: "status.typewriter", stateKey: "typewriterMode", toggleKey: "toggleTypewriterMode" },
+  { key: "focus", icon: Eye, titleKey: "status.focus", stateKey: "focusMode", toggleKey: "toggleFocusMode" },
+  { key: "distraction", icon: Maximize, titleKey: "status.distractionFree", stateKey: "distractionFree", toggleKey: "toggleDistractionFree" },
 ] as const;
 
 export function StatusBar({ editor }: StatusBarProps) {
+  const { t } = useTranslation();
   const isUnsaved = useAppStore((s) => s.isUnsaved);
   const saveState = useAppStore((s) => s.saveState);
   const dailyWordGoal = useAppStore((s) => s.settings.dailyWordGoal);
@@ -30,6 +32,13 @@ export function StatusBar({ editor }: StatusBarProps) {
   const { getStats } = useSessionStats();
   const [sessionDisplay, setSessionDisplay] = useState({ wordsWritten: 0, activeMinutes: 0 });
   const prevSessionRef = useRef(sessionDisplay);
+
+  const WRITING_MODE_TOGGLES = useMemo(() =>
+    WRITING_MODE_TOGGLES_DEF.map((toggle) => ({
+      ...toggle,
+      title: t(toggle.titleKey),
+    })),
+  [t]);
 
   const modeStates: Record<string, boolean> = {
     typewriterMode,
@@ -80,20 +89,20 @@ export function StatusBar({ editor }: StatusBarProps) {
       className="statusbar-container flex items-center justify-between px-4 py-1.5 border-t border-border text-[11px] text-foreground-secondary/60 select-none shrink-0"
     >
       <div className="flex items-center gap-3">
-        <span>{words.toLocaleString()} words</span>
-        <span>{chars.toLocaleString()} chars</span>
-        <span>{readingTime} min read</span>
+        <span>{words.toLocaleString()} {t("common.words")}</span>
+        <span>{chars.toLocaleString()} {t("common.chars")}</span>
+        <span>{readingTime} {t("status.minRead")}</span>
 
         {/* Session stats */}
         {sessionDisplay.wordsWritten > 0 && (
           <>
             <span className="text-foreground-secondary/20">|</span>
-            <span className="flex items-center gap-1" title="Words written this session">
+            <span className="flex items-center gap-1" title={t("status.sessionWords")}>
               <Pen size={9} />
               +{sessionDisplay.wordsWritten}
             </span>
             {sessionDisplay.activeMinutes > 0 && (
-              <span>{sessionDisplay.activeMinutes}m active</span>
+              <span>{sessionDisplay.activeMinutes}{t("status.mActive")}</span>
             )}
           </>
         )}
@@ -131,7 +140,7 @@ export function StatusBar({ editor }: StatusBarProps) {
                 <button
                   onClick={() => setDailyWordGoal(0)}
                   className="p-0.5 rounded hover:bg-foreground/10 text-foreground-secondary/40 hover:text-foreground-secondary"
-                  title="Clear goal"
+                  title={t("status.clearGoal")}
                 >
                   <X size={10} />
                 </button>
@@ -183,7 +192,7 @@ export function StatusBar({ editor }: StatusBarProps) {
                     setGoalInput("");
                   }
                 }}
-                placeholder="e.g. 1000"
+                placeholder={t("status.goalPlaceholder")}
                 className="w-16 h-4 px-1 text-[10px] rounded border border-border bg-background-secondary text-foreground outline-none focus:border-accent"
                 autoFocus
               />
@@ -191,7 +200,7 @@ export function StatusBar({ editor }: StatusBarProps) {
                 onClick={handleSetGoal}
                 className="text-[10px] text-accent hover:text-accent/80"
               >
-                Set
+                {t("common.set")}
               </button>
             </motion.div>
           ) : (
@@ -202,10 +211,10 @@ export function StatusBar({ editor }: StatusBarProps) {
               exit={{ opacity: 0 }}
               onClick={() => setShowGoalInput(true)}
               className="flex items-center gap-1 text-foreground-secondary/40 hover:text-foreground-secondary transition-colors"
-              title="Set daily word goal"
+              title={t("status.setGoal")}
             >
               <Target size={10} />
-              <span>Goal</span>
+              <span>{t("status.goal")}</span>
             </motion.button>
           )}
         </AnimatePresence>
@@ -221,7 +230,7 @@ export function StatusBar({ editor }: StatusBarProps) {
               className="flex items-center gap-1 text-foreground-secondary/50"
             >
               <Loader2 size={10} className="animate-spin" />
-              Saving
+              {t("editor.saving")}
             </motion.span>
           )}
           {saveState === "saved" && (
@@ -233,7 +242,7 @@ export function StatusBar({ editor }: StatusBarProps) {
               className="flex items-center gap-1 text-green-500/70"
             >
               <Check size={10} />
-              Saved
+              {t("editor.saved")}
             </motion.span>
           )}
           {saveState === "idle" && isUnsaved && (
@@ -244,7 +253,7 @@ export function StatusBar({ editor }: StatusBarProps) {
               exit={{ opacity: 0 }}
               className="text-foreground-secondary/40"
             >
-              Unsaved
+              {t("editor.unsaved")}
             </motion.span>
           )}
         </AnimatePresence>

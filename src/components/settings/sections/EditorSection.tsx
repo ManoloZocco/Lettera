@@ -1,28 +1,13 @@
+import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
 import { FONT_FAMILIES } from "@/lib/themes";
 import { Minus, Plus } from "lucide-react";
 import type { FontFamily, LineHeight, EditorWidth, ParagraphIndent } from "@/stores/app-store";
 import { Toggle, SettingRow, SegmentedControl } from "../shared";
 
-const LINE_HEIGHT_OPTIONS: { value: LineHeight; label: string }[] = [
-  { value: "compact", label: "Compact" },
-  { value: "normal", label: "Normal" },
-  { value: "airy", label: "Airy" },
-];
-
-const EDITOR_WIDTH_OPTIONS: { value: EditorWidth; label: string }[] = [
-  { value: "narrow", label: "Narrow" },
-  { value: "normal", label: "Normal" },
-  { value: "wide", label: "Wide" },
-  { value: "full", label: "Full" },
-];
-
-const PARAGRAPH_INDENT_OPTIONS: { value: ParagraphIndent; label: string }[] = [
-  { value: "none", label: "None" },
-  { value: "first-line", label: "First line" },
-];
-
 export function EditorSection() {
+  const { t } = useTranslation();
   const fontFamily = useAppStore((s) => s.settings.fontFamily);
   const fontSize = useAppStore((s) => s.settings.fontSize);
   const lineHeight = useAppStore((s) => s.settings.lineHeight);
@@ -40,10 +25,28 @@ export function EditorSection() {
   const setSmartTypography = useAppStore((s) => s.setSmartTypography);
   const setAutoCloseBrackets = useAppStore((s) => s.setAutoCloseBrackets);
 
+  const lineHeightOptions = useMemo<{ value: LineHeight; label: string }[]>(() => [
+    { value: "compact", label: t("settings.editor.compact") },
+    { value: "normal", label: t("settings.editor.normal") },
+    { value: "airy", label: t("settings.editor.airy") },
+  ], [t]);
+
+  const editorWidthOptions = useMemo<{ value: EditorWidth; label: string }[]>(() => [
+    { value: "narrow", label: t("settings.editor.narrow") },
+    { value: "normal", label: t("settings.editor.normal") },
+    { value: "wide", label: t("settings.editor.wide") },
+    { value: "full", label: t("settings.editor.full") },
+  ], [t]);
+
+  const paragraphIndentOptions = useMemo<{ value: ParagraphIndent; label: string }[]>(() => [
+    { value: "none", label: t("settings.editor.none") },
+    { value: "first-line", label: t("settings.editor.firstLine") },
+  ], [t]);
+
   return (
     <div className="space-y-4">
       {/* Font family */}
-      <SettingRow label="Font family">
+      <SettingRow label={t("settings.editor.fontFamily")}>
         <select
           value={fontFamily}
           onChange={(e) => setFontFamily(e.target.value as FontFamily)}
@@ -51,19 +54,19 @@ export function EditorSection() {
         >
           {FONT_FAMILIES.map((f) => (
             <option key={f.id} value={f.id}>
-              {f.label}
+              {f.labelKey ? t(f.labelKey) : f.label}
             </option>
           ))}
         </select>
       </SettingRow>
 
       {/* Font size */}
-      <SettingRow label="Font size">
+      <SettingRow label={t("settings.editor.fontSize")}>
         <div className="flex items-center gap-2">
           <button
             onClick={() => setFontSize(fontSize - 1)}
             className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-foreground-secondary"
-            aria-label="Decrease font size"
+            aria-label={t("settings.editor.decreaseFontSize")}
           >
             <Minus size={14} />
           </button>
@@ -73,7 +76,7 @@ export function EditorSection() {
           <button
             onClick={() => setFontSize(fontSize + 1)}
             className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-foreground-secondary"
-            aria-label="Increase font size"
+            aria-label={t("settings.editor.increaseFontSize")}
           >
             <Plus size={14} />
           </button>
@@ -81,42 +84,42 @@ export function EditorSection() {
       </SettingRow>
 
       {/* Line height */}
-      <SettingRow label="Line height">
+      <SettingRow label={t("settings.editor.lineHeight")}>
         <SegmentedControl
-          options={LINE_HEIGHT_OPTIONS}
+          options={lineHeightOptions}
           value={lineHeight}
           onChange={setLineHeight}
         />
       </SettingRow>
 
       {/* Editor width */}
-      <SettingRow label="Editor width">
+      <SettingRow label={t("settings.editor.editorWidth")}>
         <SegmentedControl
-          options={EDITOR_WIDTH_OPTIONS}
+          options={editorWidthOptions}
           value={editorWidth}
           onChange={setEditorWidth}
         />
       </SettingRow>
 
       {/* Paragraph indent */}
-      <SettingRow label="Paragraph indent">
+      <SettingRow label={t("settings.editor.paragraphIndent")}>
         <SegmentedControl
-          options={PARAGRAPH_INDENT_OPTIONS}
+          options={paragraphIndentOptions}
           value={paragraphIndent}
           onChange={setParagraphIndent}
         />
       </SettingRow>
 
       {/* Toggles */}
-      <SettingRow label="Spellcheck">
+      <SettingRow label={t("settings.editor.spellcheck")}>
         <Toggle checked={spellcheck} onChange={setSpellcheck} />
       </SettingRow>
 
-      <SettingRow label="Smart typography">
+      <SettingRow label={t("settings.editor.smartTypography")}>
         <Toggle checked={smartTypography} onChange={setSmartTypography} />
       </SettingRow>
 
-      <SettingRow label="Auto-close brackets">
+      <SettingRow label={t("settings.editor.autoCloseBrackets")}>
         <Toggle checked={autoCloseBrackets} onChange={setAutoCloseBrackets} />
       </SettingRow>
     </div>

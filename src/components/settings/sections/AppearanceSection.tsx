@@ -3,6 +3,7 @@ import { useAppStore } from "@/stores/app-store";
 import { ALL_THEME_OPTIONS, ACCENT_COLORS } from "@/lib/themes";
 import { Monitor, Sun, Moon, BookOpen, Snowflake, Eclipse, Ghost, Scroll } from "lucide-react";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 const THEME_ICONS: Record<ThemeMode, ReactNode> = {
   auto: <Monitor size={16} />,
@@ -16,6 +17,7 @@ const THEME_ICONS: Record<ThemeMode, ReactNode> = {
 };
 
 export function AppearanceSection() {
+  const { t } = useTranslation();
   const { themeMode, setThemeMode } = useTheme();
   const accentColor = useAppStore((s) => s.settings.accentColor);
   const setAccentColor = useAppStore((s) => s.setAccentColor);
@@ -25,7 +27,7 @@ export function AppearanceSection() {
       {/* Themes */}
       <div>
         <h3 className="text-xs font-medium text-foreground-secondary uppercase tracking-wider mb-3">
-          Theme
+          {t("settings.appearance.theme")}
         </h3>
         <div className="grid grid-cols-4 gap-2">
           {ALL_THEME_OPTIONS.map((theme) => (
@@ -39,7 +41,7 @@ export function AppearanceSection() {
               }`}
             >
               {THEME_ICONS[theme.value]}
-              <span className="text-xs">{theme.label}</span>
+              <span className="text-xs">{t(theme.labelKey)}</span>
             </button>
           ))}
         </div>
@@ -48,7 +50,7 @@ export function AppearanceSection() {
       {/* Accent color */}
       <div>
         <h3 className="text-xs font-medium text-foreground-secondary uppercase tracking-wider mb-3">
-          Accent Color
+          {t("settings.appearance.accentColor")}
         </h3>
         <div className="flex gap-2">
           {ACCENT_COLORS.map((color) => (
@@ -61,7 +63,7 @@ export function AppearanceSection() {
                   : "border-transparent hover:scale-105"
               }`}
               style={{ backgroundColor: color.value }}
-              title={color.label}
+              title={t(color.labelKey)}
             />
           ))}
         </div>

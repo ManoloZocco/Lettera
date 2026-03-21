@@ -1,4 +1,5 @@
 import { useState, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
 import {
   isValidTrigger,
@@ -12,6 +13,7 @@ import { Plus, Pencil, Trash2 } from "lucide-react";
 type EditMode = { type: "add" } | { type: "edit"; snippet: Snippet } | null;
 
 export function SnippetsSection() {
+  const { t } = useTranslation();
   const snippets = useAppStore((s) => s.snippets);
   const addSnippet = useAppStore((s) => s.addSnippet);
   const updateSnippet = useAppStore((s) => s.updateSnippet);
@@ -25,7 +27,7 @@ export function SnippetsSection() {
 
   const openAdd = useCallback(() => {
     if (snippets.length >= MAX_SNIPPETS) {
-      setError(`Maximum ${MAX_SNIPPETS} snippets reached.`);
+      setError(t("settings.snippets.maxReached", { count: MAX_SNIPPETS }));
       return;
     }
     setEditMode({ type: "add" });
@@ -50,18 +52,18 @@ export function SnippetsSection() {
 
   const save = useCallback(() => {
     if (!isValidTrigger(trigger)) {
-      setError("Trigger must be 1-20 characters with no whitespace.");
+      setError(t("settings.snippets.triggerInvalid"));
       return;
     }
 
     const excludeId = editMode?.type === "edit" ? editMode.snippet.id : undefined;
     if (!isTriggerUnique(trigger, snippets, excludeId)) {
-      setError("This trigger is already in use.");
+      setError(t("settings.snippets.triggerDuplicate"));
       return;
     }
 
     if (!content.trim()) {
-      setError("Content cannot be empty.");
+      setError(t("settings.snippets.contentEmpty"));
       return;
     }
 
@@ -95,7 +97,7 @@ export function SnippetsSection() {
       {/* Snippet list */}
       {snippets.length === 0 && !editMode && (
         <p className="text-xs text-foreground-secondary/50 text-center py-4">
-          No snippets yet. Add one to get started.
+          {t("settings.snippets.empty")}
         </p>
       )}
 
@@ -116,14 +118,14 @@ export function SnippetsSection() {
             <button
               onClick={() => openEdit(snippet)}
               className="p-1 rounded-sm hover:bg-foreground/10 text-foreground-secondary/40 hover:text-foreground-secondary transition-colors"
-              aria-label={`Edit ${snippet.label}`}
+              aria-label={t("settings.snippets.editLabel", { label: snippet.label })}
             >
               <Pencil size={12} />
             </button>
             <button
               onClick={() => handleDelete(snippet.id)}
               className="p-1 rounded-sm hover:bg-foreground/10 text-foreground-secondary/40 hover:text-red-500 transition-colors"
-              aria-label={`Delete ${snippet.label}`}
+              aria-label={t("settings.snippets.deleteLabel", { label: snippet.label })}
             >
               <Trash2 size={12} />
             </button>
@@ -135,19 +137,19 @@ export function SnippetsSection() {
       {editMode ? (
         <div className="space-y-3 p-3 rounded-lg border border-border bg-foreground/[0.02]">
           <h4 className="text-xs font-medium text-foreground">
-            {editMode.type === "add" ? "New Snippet" : "Edit Snippet"}
+            {editMode.type === "add" ? t("settings.snippets.newSnippet") : t("settings.snippets.editSnippet")}
           </h4>
 
           <div className="space-y-2">
             <div>
               <label className="text-[11px] text-foreground-secondary block mb-1">
-                Trigger
+                {t("settings.snippets.trigger")}
               </label>
               <input
                 type="text"
                 value={trigger}
                 onChange={(e) => setTrigger(e.target.value)}
-                placeholder="e.g. --sig"
+                placeholder={t("settings.snippets.triggerPlaceholder")}
                 className="w-full text-xs px-2 py-1.5 rounded-md border border-border bg-background text-foreground placeholder:text-foreground-secondary/30 focus:outline-none focus:border-accent"
                 maxLength={20}
                 autoFocus
@@ -156,25 +158,25 @@ export function SnippetsSection() {
 
             <div>
               <label className="text-[11px] text-foreground-secondary block mb-1">
-                Label (optional)
+                {t("settings.snippets.label")}
               </label>
               <input
                 type="text"
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
-                placeholder="Short description"
+                placeholder={t("settings.snippets.labelPlaceholder")}
                 className="w-full text-xs px-2 py-1.5 rounded-md border border-border bg-background text-foreground placeholder:text-foreground-secondary/30 focus:outline-none focus:border-accent"
               />
             </div>
 
             <div>
               <label className="text-[11px] text-foreground-secondary block mb-1">
-                Content (supports markdown)
+                {t("settings.snippets.content")}
               </label>
               <textarea
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
-                placeholder="Expanded text..."
+                placeholder={t("settings.snippets.contentPlaceholder")}
                 rows={3}
                 className="w-full text-xs px-2 py-1.5 rounded-md border border-border bg-background text-foreground placeholder:text-foreground-secondary/30 focus:outline-none focus:border-accent resize-none font-mono"
               />
@@ -190,13 +192,13 @@ export function SnippetsSection() {
               onClick={save}
               className="text-xs px-3 py-1.5 rounded-md bg-accent text-white hover:bg-accent/80 transition-colors"
             >
-              {editMode.type === "add" ? "Add" : "Save"}
+              {editMode.type === "add" ? t("common.add") : t("common.save")}
             </button>
             <button
               onClick={cancel}
               className="text-xs px-3 py-1.5 rounded-md bg-foreground/10 text-foreground-secondary hover:bg-foreground/20 transition-colors"
             >
-              Cancel
+              {t("common.cancel")}
             </button>
           </div>
         </div>
@@ -206,7 +208,7 @@ export function SnippetsSection() {
           className="flex items-center gap-1.5 text-xs text-foreground-secondary/50 hover:text-foreground-secondary transition-colors"
         >
           <Plus size={14} />
-          Add snippet
+          {t("settings.snippets.addSnippet")}
         </button>
       )}
     </div>

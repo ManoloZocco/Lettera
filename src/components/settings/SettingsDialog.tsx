@@ -1,4 +1,5 @@
 import { useState, type ComponentType } from "react";
+import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
 import { X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -10,6 +11,7 @@ import { SnippetsSection } from "./sections/SnippetsSection";
 import { StatisticsSection } from "./sections/StatisticsSection";
 import { SavingSection } from "./sections/SavingSection";
 import { AboutSection } from "./sections/AboutSection";
+import { LanguageSection } from "./sections/LanguageSection";
 
 /** Lazy map — components are only rendered when the tab is active */
 const TAB_COMPONENTS: Partial<Record<SettingsTabId, ComponentType>> = {
@@ -19,18 +21,16 @@ const TAB_COMPONENTS: Partial<Record<SettingsTabId, ComponentType>> = {
   shortcuts: ShortcutsSection,
   snippets: SnippetsSection,
   statistics: StatisticsSection,
+  language: LanguageSection,
   about: AboutSection,
 };
 
-/** Derive titles from the single SETTINGS_TABS definition */
-const TAB_TITLES: Record<SettingsTabId, string> = Object.fromEntries(
-  SETTINGS_TABS.map((t) => [t.id, t.label])
-) as Record<SettingsTabId, string>;
-
 export function SettingsDialog() {
+  const { t } = useTranslation();
   const settingsOpen = useAppStore((s) => s.settingsOpen);
   const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
   const [activeTab, setActiveTab] = useState<SettingsTabId>("appearance");
+  const activeTabDef = SETTINGS_TABS.find((tab) => tab.id === activeTab);
 
   const ActiveSection = TAB_COMPONENTS[activeTab];
 
@@ -61,12 +61,12 @@ export function SettingsDialog() {
             {/* Header */}
             <div className="flex items-center justify-between px-5 py-3 border-b border-border shrink-0">
               <h2 className="text-sm font-medium text-foreground">
-                {TAB_TITLES[activeTab]}
+                {activeTabDef ? t(activeTabDef.labelKey) : ""}
               </h2>
               <button
                 onClick={() => setSettingsOpen(false)}
                 className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-foreground-secondary hover:text-foreground"
-                aria-label="Close settings"
+                aria-label={t("settings.close")}
               >
                 <X size={16} />
               </button>
@@ -78,7 +78,7 @@ export function SettingsDialog() {
               <div className="flex-1 overflow-y-auto p-5">
                 {ActiveSection
                   ? <ActiveSection />
-                  : <p className="text-sm text-foreground-secondary italic">Coming soon</p>
+                  : <p className="text-sm text-foreground-secondary italic">{t("settings.comingSoon")}</p>
                 }
               </div>
             </div>

@@ -8,6 +8,7 @@ import type { KeybindingsMap, ActionId } from "@/lib/keybindings";
 import type { SnippetsList } from "@/lib/snippets";
 import type { WritingStats } from "@/lib/writing-stats";
 import { NEW_FILE, getFileName, getFolderPath, stripExtension } from "@/lib/path-utils";
+import i18n from "@/i18n";
 
 export interface FileEntry {
   name: string;
@@ -47,6 +48,7 @@ export interface AppSettings {
   backupFolder: string; // empty = disabled
   backupInterval: number; // ms: 300000 (5min) / 3600000 (1hr) / 86400000 (daily)
   syncFolder: string; // empty = disabled; path to cloud folder with Lettera config
+  language: string; // "it" | "en" | any ISO 639-1 code
 }
 
 // ── Multi-tab types ──────────────────────────────────────
@@ -83,6 +85,7 @@ interface AppState {
   setBackupFolder: (path: string) => void;
   setBackupInterval: (ms: number) => void;
   setSyncFolder: (path: string) => void;
+  setLanguage: (lang: string) => void;
   addRecentFile: (file: RecentFile) => void;
   loadSettings: (settings: Partial<AppSettings>) => void;
 
@@ -184,6 +187,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   backupFolder: "",
   backupInterval: 300000,
   syncFolder: "",
+  language: "it",
 };
 
 // ── Helper: update active tab fields ─────────────────────
@@ -265,6 +269,12 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     set((state) => ({
       settings: { ...state.settings, syncFolder: path },
     })),
+  setLanguage: (lang) => {
+    set((state) => ({
+      settings: { ...state.settings, language: lang },
+    }));
+    i18n.changeLanguage(lang);
+  },
   addRecentFile: (file) =>
     set((state) => {
       const filtered = state.settings.recentFiles.filter(

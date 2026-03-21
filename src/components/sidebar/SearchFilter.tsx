@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
 
 interface SearchFilterProps {
@@ -6,6 +7,7 @@ interface SearchFilterProps {
 }
 
 export function SearchFilter({ value, onChange }: SearchFilterProps) {
+  const { t } = useTranslation();
   return (
     <div className="px-2 pt-2 pb-1">
       <div className="relative">
@@ -15,7 +17,7 @@ export function SearchFilter({ value, onChange }: SearchFilterProps) {
         />
         <input
           type="text"
-          placeholder="Filter files..."
+          placeholder={t("sidebar.filterPlaceholder")}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           className="w-full h-7 pl-7 pr-2 text-xs rounded-md bg-foreground/5 border border-transparent focus:border-accent/30 focus:bg-foreground/[0.03] text-foreground placeholder:text-foreground-secondary/40 outline-none transition-colors"

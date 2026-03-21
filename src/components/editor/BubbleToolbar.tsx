@@ -1,5 +1,6 @@
 import type { Editor } from "@tiptap/react";
 import { useEffect, useRef, useState, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Bold,
   Italic,
@@ -25,6 +26,7 @@ interface BubbleToolbarProps {
 }
 
 export function BubbleToolbar({ editor }: BubbleToolbarProps) {
+  const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const [showLinkInput, setShowLinkInput] = useState(false);
@@ -94,88 +96,88 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       icon: Bold,
       action: () => editor.chain().focus().toggleBold().run(),
       isActive: editor.isActive("bold"),
-      title: "Bold",
+      title: t("toolbar.bold"),
     },
     {
       icon: Italic,
       action: () => editor.chain().focus().toggleItalic().run(),
       isActive: editor.isActive("italic"),
-      title: "Italic",
+      title: t("toolbar.italic"),
     },
     {
       icon: Underline,
       action: () => editor.chain().focus().toggleUnderline().run(),
       isActive: editor.isActive("underline"),
-      title: "Underline",
+      title: t("toolbar.underline"),
     },
     {
       icon: Strikethrough,
       action: () => editor.chain().focus().toggleStrike().run(),
       isActive: editor.isActive("strike"),
-      title: "Strikethrough",
+      title: t("toolbar.strikethrough"),
     },
     {
       icon: Code,
       action: () => editor.chain().focus().toggleCode().run(),
       isActive: editor.isActive("code"),
-      title: "Code",
+      title: t("toolbar.code"),
     },
     {
       icon: Highlighter,
       action: () => editor.chain().focus().toggleHighlight().run(),
       isActive: editor.isActive("highlight"),
-      title: "Highlight",
+      title: t("toolbar.highlight"),
     },
     { type: "separator" as const },
     {
       icon: Heading1,
       action: () => editor.chain().focus().toggleHeading({ level: 1 }).run(),
       isActive: editor.isActive("heading", { level: 1 }),
-      title: "Heading 1",
+      title: t("toolbar.h1"),
     },
     {
       icon: Heading2,
       action: () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
       isActive: editor.isActive("heading", { level: 2 }),
-      title: "Heading 2",
+      title: t("toolbar.h2"),
     },
     {
       icon: Heading3,
       action: () => editor.chain().focus().toggleHeading({ level: 3 }).run(),
       isActive: editor.isActive("heading", { level: 3 }),
-      title: "Heading 3",
+      title: t("toolbar.h3"),
     },
     { type: "separator" as const },
     {
       icon: List,
       action: () => editor.chain().focus().toggleBulletList().run(),
       isActive: editor.isActive("bulletList"),
-      title: "Bullet List",
+      title: t("toolbar.bulletList"),
     },
     {
       icon: ListOrdered,
       action: () => editor.chain().focus().toggleOrderedList().run(),
       isActive: editor.isActive("orderedList"),
-      title: "Ordered List",
+      title: t("toolbar.orderedList"),
     },
     {
       icon: Quote,
       action: () => editor.chain().focus().toggleBlockquote().run(),
       isActive: editor.isActive("blockquote"),
-      title: "Blockquote",
+      title: t("toolbar.blockquote"),
     },
     { type: "separator" as const },
     {
       icon: Superscript,
       action: () => editor.chain().focus().toggleSuperscript().run(),
       isActive: editor.isActive("superscript"),
-      title: "Superscript",
+      title: t("toolbar.superscript"),
     },
     {
       icon: Subscript,
       action: () => editor.chain().focus().toggleSubscript().run(),
       isActive: editor.isActive("subscript"),
-      title: "Subscript",
+      title: t("toolbar.subscript"),
     },
     {
       icon: Link,
@@ -185,7 +187,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
         setShowLinkInput(true);
       },
       isActive: editor.isActive("link"),
-      title: "Link",
+      title: t("toolbar.link"),
     },
   ];
 
@@ -226,7 +228,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
                 onClick={handleSetLink}
                 className="h-6 px-2 text-xs rounded bg-accent text-accent-foreground hover:opacity-90"
               >
-                Set
+                {t("common.set")}
               </button>
             </div>
           ) : (

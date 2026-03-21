@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Editor } from "@tiptap/react";
 import { X, ChevronDown, ChevronUp, Replace, ReplaceAll } from "lucide-react";
@@ -22,6 +23,7 @@ export function FindReplace({
   onClose,
   showReplace: initialShowReplace = false,
 }: FindReplaceProps) {
+  const { t } = useTranslation();
   const [searchTerm, setSearchTerm] = useState("");
   const [replaceTerm, setReplaceTerm] = useState("");
   const [showReplace, setShowReplace] = useState(initialShowReplace);
@@ -169,7 +171,7 @@ export function FindReplace({
                   e.shiftKey ? goToPrev() : goToNext();
                 }
               }}
-              placeholder="Find..."
+              placeholder={t("find.placeholder")}
               className="flex-1 h-7 px-2 text-sm rounded border border-border bg-background-secondary text-foreground outline-none focus:border-accent"
               autoFocus
             />
@@ -181,21 +183,21 @@ export function FindReplace({
             <button
               onClick={goToPrev}
               className="p-1 rounded hover:bg-foreground/10 text-foreground-secondary"
-              title="Previous (Shift+Enter)"
+              title={t("find.previous")}
             >
               <ChevronUp size={14} />
             </button>
             <button
               onClick={goToNext}
               className="p-1 rounded hover:bg-foreground/10 text-foreground-secondary"
-              title="Next (Enter)"
+              title={t("find.next")}
             >
               <ChevronDown size={14} />
             </button>
             <button
               onClick={handleClose}
               className="p-1 rounded hover:bg-foreground/10 text-foreground-secondary"
-              title="Close (Escape)"
+              title={t("find.close")}
             >
               <X size={14} />
             </button>
@@ -207,25 +209,25 @@ export function FindReplace({
               label="Aa"
               active={caseSensitive}
               onClick={() => setCaseSensitive(!caseSensitive)}
-              title="Case sensitive"
+              title={t("find.caseSensitive")}
             />
             <OptionButton
               label="W"
               active={wholeWord}
               onClick={() => setWholeWord(!wholeWord)}
-              title="Whole word"
+              title={t("find.wholeWord")}
             />
             <OptionButton
               label=".*"
               active={useRegex}
               onClick={() => setUseRegex(!useRegex)}
-              title="Regular expression"
+              title={t("find.regex")}
             />
             <button
               onClick={() => setShowReplace(!showReplace)}
               className="ml-auto text-xs text-foreground-secondary hover:text-foreground"
             >
-              {showReplace ? "Hide Replace" : "Replace"}
+              {showReplace ? t("find.hideReplace") : t("find.replace")}
             </button>
           </div>
 
@@ -247,20 +249,20 @@ export function FindReplace({
                     onKeyDown={(e) => {
                       if (e.key === "Enter") handleReplace();
                     }}
-                    placeholder="Replace with..."
+                    placeholder={t("find.replacePlaceholder")}
                     className="flex-1 h-7 px-2 text-sm rounded border border-border bg-background-secondary text-foreground outline-none focus:border-accent"
                   />
                   <button
                     onClick={handleReplace}
                     className="p-1 rounded hover:bg-foreground/10 text-foreground-secondary"
-                    title="Replace"
+                    title={t("find.replace")}
                   >
                     <Replace size={14} />
                   </button>
                   <button
                     onClick={handleReplaceAll}
                     className="p-1 rounded hover:bg-foreground/10 text-foreground-secondary"
-                    title="Replace All"
+                    title={t("find.replaceAll")}
                   >
                     <ReplaceAll size={14} />
                   </button>

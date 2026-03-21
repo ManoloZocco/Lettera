@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
 import {
@@ -13,10 +14,10 @@ import { Flame, Calendar, TrendingUp } from "lucide-react";
 
 type ViewMode = "daily" | "weekly" | "monthly";
 
-const VIEW_TABS: { key: ViewMode; label: string }[] = [
-  { key: "daily", label: "Today" },
-  { key: "weekly", label: "Week" },
-  { key: "monthly", label: "Month" },
+const VIEW_TABS: { key: ViewMode; labelKey: string }[] = [
+  { key: "daily", labelKey: "stats.today" },
+  { key: "weekly", labelKey: "stats.week" },
+  { key: "monthly", labelKey: "stats.month" },
 ];
 
 /** Map a word count to a color intensity level (0-4) for the contribution grid */
@@ -38,6 +39,7 @@ const INTENSITY_CLASSES = [
 ];
 
 export function StatsPanel() {
+  const { t } = useTranslation();
   const writingStats = useAppStore((s) => s.writingStats);
   const dailyWordGoal = useAppStore((s) => s.settings.dailyWordGoal);
   const [viewMode, setViewMode] = useState<ViewMode>("daily");
@@ -67,7 +69,7 @@ export function StatsPanel() {
     <div className="flex flex-col h-full">
       {/* View mode tabs */}
       <div className="flex items-center gap-0.5 px-3 py-2 border-b border-border">
-        {VIEW_TABS.map(({ key, label }) => (
+        {VIEW_TABS.map(({ key, labelKey }) => (
           <button
             key={key}
             onClick={() => setViewMode(key)}
@@ -77,7 +79,7 @@ export function StatsPanel() {
                 : "text-foreground-secondary/50 hover:text-foreground-secondary"
             }`}
           >
-            {label}
+            {t(labelKey)}
           </button>
         ))}
       </div>
@@ -90,7 +92,7 @@ export function StatsPanel() {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] uppercase tracking-wider text-foreground-secondary/50">
-                  Words today
+                  {t("stats.wordsToday")}
                 </span>
                 <span className="text-sm font-medium text-foreground tabular-nums">
                   {(todayRecord?.wordsWritten ?? 0).toLocaleString()}
@@ -115,7 +117,7 @@ export function StatsPanel() {
                   </div>
                   <div className="flex justify-between text-[10px] text-foreground-secondary/40">
                     <span>0</span>
-                    <span>{dailyWordGoal.toLocaleString()} goal</span>
+                    <span>{t("stats.goalLabel", { count: dailyWordGoal.toLocaleString() })}</span>
                   </div>
                 </div>
               )}
@@ -124,7 +126,7 @@ export function StatsPanel() {
             {/* Active time */}
             <div className="flex items-center justify-between">
               <span className="text-[10px] uppercase tracking-wider text-foreground-secondary/50">
-                Active time
+                {t("stats.activeTime")}
               </span>
               <span className="text-xs text-foreground-secondary">
                 {formatDuration(todayRecord?.activeSeconds ?? 0)}
@@ -135,7 +137,7 @@ export function StatsPanel() {
             {todayRecord && todayRecord.filesWorkedOn.length > 0 && (
               <div className="space-y-1">
                 <span className="text-[10px] uppercase tracking-wider text-foreground-secondary/50">
-                  Files
+                  {t("stats.files")}
                 </span>
                 <div className="space-y-0.5">
                   {todayRecord.filesWorkedOn.map((f) => (
@@ -158,10 +160,10 @@ export function StatsPanel() {
           <>
             <div className="flex items-center justify-between">
               <span className="text-[10px] uppercase tracking-wider text-foreground-secondary/50">
-                This week
+                {t("stats.thisWeek")}
               </span>
               <span className="text-sm font-medium text-foreground tabular-nums">
-                {weeklyTotal.toLocaleString()} words
+                {weeklyTotal.toLocaleString()} {t("common.words")}
               </span>
             </div>
 
@@ -176,7 +178,7 @@ export function StatsPanel() {
                   <div
                     key={date}
                     className="flex-1 flex flex-col items-center gap-0.5"
-                    title={`${dayLabel}: ${words.toLocaleString()} words`}
+                    title={t("stats.wordsOnDay", { day: dayLabel, count: words.toLocaleString() })}
                   >
                     <span className="text-[8px] text-foreground-secondary/40 tabular-nums">
                       {words > 0 ? words.toLocaleString() : ""}
@@ -204,10 +206,10 @@ export function StatsPanel() {
           <>
             <div className="flex items-center justify-between">
               <span className="text-[10px] uppercase tracking-wider text-foreground-secondary/50">
-                Last 30 days
+                {t("stats.last30Days")}
               </span>
               <span className="text-sm font-medium text-foreground tabular-nums">
-                {monthlyTotal.toLocaleString()} words
+                {monthlyTotal.toLocaleString()} {t("common.words")}
               </span>
             </div>
 
@@ -223,7 +225,7 @@ export function StatsPanel() {
                   <div
                     key={date}
                     className={`aspect-square rounded-sm ${INTENSITY_CLASSES[level]} cursor-default`}
-                    title={`${dayLabel}: ${words.toLocaleString()} words`}
+                    title={t("stats.wordsOnDay", { day: dayLabel, count: words.toLocaleString() })}
                   />
                 );
               })}
@@ -231,14 +233,14 @@ export function StatsPanel() {
 
             {/* Legend */}
             <div className="flex items-center gap-1 justify-end">
-              <span className="text-[8px] text-foreground-secondary/30">Less</span>
+              <span className="text-[8px] text-foreground-secondary/30">{t("stats.less")}</span>
               {INTENSITY_CLASSES.map((cls, i) => (
                 <div
                   key={i}
                   className={`w-2.5 h-2.5 rounded-sm ${cls}`}
                 />
               ))}
-              <span className="text-[8px] text-foreground-secondary/30">More</span>
+              <span className="text-[8px] text-foreground-secondary/30">{t("stats.more")}</span>
             </div>
           </>
         )}
@@ -249,7 +251,7 @@ export function StatsPanel() {
             <div className="flex items-center gap-1.5">
               <Flame size={12} className="text-orange-500" />
               <span className="text-[10px] uppercase tracking-wider text-foreground-secondary/50">
-                Streaks
+                {t("stats.streaks")}
               </span>
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -257,13 +259,13 @@ export function StatsPanel() {
                 <span className="text-lg font-medium text-foreground tabular-nums">
                   {currentStreak}
                 </span>
-                <span className="text-[9px] text-foreground-secondary/50">Current</span>
+                <span className="text-[9px] text-foreground-secondary/50">{t("stats.current")}</span>
               </div>
               <div className="flex flex-col items-center p-2 rounded-lg bg-foreground/5">
                 <span className="text-lg font-medium text-foreground tabular-nums">
                   {writingStats.longestStreak}
                 </span>
-                <span className="text-[9px] text-foreground-secondary/50">Longest</span>
+                <span className="text-[9px] text-foreground-secondary/50">{t("stats.longest")}</span>
               </div>
             </div>
           </div>
@@ -274,7 +276,7 @@ export function StatsPanel() {
           <div className="flex items-center justify-between">
             <span className="text-[10px] text-foreground-secondary/40 flex items-center gap-1">
               <Calendar size={10} />
-              Days tracked
+              {t("stats.daysTracked")}
             </span>
             <span className="text-[10px] text-foreground-secondary/60 tabular-nums">
               {writingStats.daily.length}
@@ -283,7 +285,7 @@ export function StatsPanel() {
           <div className="flex items-center justify-between">
             <span className="text-[10px] text-foreground-secondary/40 flex items-center gap-1">
               <TrendingUp size={10} />
-              All-time words
+              {t("stats.allTimeWords")}
             </span>
             <span className="text-[10px] text-foreground-secondary/60 tabular-nums">
               {allTimeWords.toLocaleString()}

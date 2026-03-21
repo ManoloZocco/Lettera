@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
 import { PanelLeft, Settings, Download } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -12,6 +13,7 @@ interface TitlebarActionsProps {
 }
 
 export function TitlebarActions({ side }: TitlebarActionsProps) {
+  const { t } = useTranslation();
   const toggleSidebar = useAppStore((s) => s.toggleSidebar);
   const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
   const hasOpenTabs = useAppStore((s) => s.tabs.length > 0);
@@ -27,14 +29,14 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
       if (format === "md") {
         const md = htmlToMarkdown(editor.getHTML());
         const path = await saveDialog({
-          filters: [{ name: "Markdown", extensions: ["md"] }],
+          filters: [{ name: t("dialog.markdown"), extensions: ["md"] }],
           defaultPath: `${documentTitle}.md`,
         });
         if (path) await writeFile(path, md);
       } else if (format === "html") {
         const html = exportHtml(editor, documentTitle);
         const path = await saveDialog({
-          filters: [{ name: "HTML", extensions: ["html"] }],
+          filters: [{ name: t("dialog.html"), extensions: ["html"] }],
           defaultPath: `${documentTitle}.html`,
         });
         if (path) await writeFile(path, html);
@@ -43,7 +45,7 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
       } else if (format === "docx") {
         const buffer = await exportDocx(editor, documentTitle);
         const path = await saveDialog({
-          filters: [{ name: "Word Document", extensions: ["docx"] }],
+          filters: [{ name: t("dialog.wordDocument"), extensions: ["docx"] }],
           defaultPath: `${documentTitle}.docx`,
         });
         if (path) await writeBinaryFile(path, buffer);
@@ -61,7 +63,7 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
       <button
         onClick={toggleSidebar}
         className="p-1.5 rounded-md hover:bg-foreground/10 transition-colors text-foreground-secondary hover:text-foreground"
-        aria-label="Toggle sidebar"
+        aria-label={t("titlebar.toggleSidebar")}
       >
         <PanelLeft size={16} />
       </button>
@@ -72,7 +74,7 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
           <button
             onClick={() => setExportOpen(!exportOpen)}
             className="p-1.5 rounded-md hover:bg-foreground/10 transition-colors text-foreground-secondary hover:text-foreground"
-            aria-label="Export"
+            aria-label={t("titlebar.export")}
           >
             <Download size={16} />
           </button>
@@ -91,10 +93,10 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
                   className="absolute top-full left-0 mt-1 z-50 min-w-[140px] bg-background border border-border rounded-lg shadow-lg py-1"
                 >
                   {[
-                    { label: "Markdown (.md)", format: "md" as const },
-                    { label: "HTML (.html)", format: "html" as const },
-                    { label: "PDF (.pdf)", format: "pdf" as const },
-                    { label: "Word (.docx)", format: "docx" as const },
+                    { label: t("titlebar.exportMarkdown"), format: "md" as const },
+                    { label: t("titlebar.exportHTML"), format: "html" as const },
+                    { label: t("titlebar.exportPDF"), format: "pdf" as const },
+                    { label: t("titlebar.exportWord"), format: "docx" as const },
                   ].map((item) => (
                     <button
                       key={item.format}
@@ -114,7 +116,7 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
       <button
         onClick={() => setSettingsOpen(true)}
         className="p-1.5 rounded-md hover:bg-foreground/10 transition-colors text-foreground-secondary hover:text-foreground"
-        aria-label="Settings"
+        aria-label={t("titlebar.settings")}
       >
         <Settings size={16} />
       </button>

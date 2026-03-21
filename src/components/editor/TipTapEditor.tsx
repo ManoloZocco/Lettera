@@ -28,6 +28,7 @@ import { SnippetExpander } from "./extensions/SnippetExpander";
 import "katex/dist/katex.min.css";
 import { useAppStore } from "@/stores/app-store";
 import { useEffect, useCallback, useState, useRef, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { useKeybindings } from "@/hooks/useKeybindings";
 import type { ActionId } from "@/lib/keybindings";
@@ -49,6 +50,7 @@ interface TipTapEditorProps {
 }
 
 export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
+  const { t } = useTranslation();
   const setUnsaved = useAppStore((s) => s.setUnsaved);
   const setEditor = useAppStore((s) => s.setEditor);
   const typewriterMode = useAppStore((s) => s.typewriterMode);
@@ -84,7 +86,7 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
         },
       }),
       Placeholder.configure({
-        placeholder: "Start writing...",
+        placeholder: t("editor.placeholder"),
         emptyEditorClass: "is-editor-empty",
       }),
       Typography,
@@ -176,7 +178,7 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
             writeFile(currentFile, markdown).then(() => storeSetUnsaved(false));
           } else {
             saveDialog({
-              filters: [{ name: "Markdown", extensions: ["md"] }],
+              filters: [{ name: t("dialog.markdown"), extensions: ["md"] }],
               defaultPath: "untitled.md",
             }).then((path) => {
               if (path) {
