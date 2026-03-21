@@ -43,6 +43,9 @@ export interface AppSettings {
   smartTypography: boolean;
   autoCloseBrackets: boolean;
   dailyWordGoal: number; // 0 = disabled
+  autoSaveInterval: number; // debounce ms: 0 = off, 1000/2000/5000/15000/30000/60000
+  backupFolder: string; // empty = disabled
+  backupInterval: number; // ms: 300000 (5min) / 3600000 (1hr) / 86400000 (daily)
 }
 
 // ── Multi-tab types ──────────────────────────────────────
@@ -75,6 +78,9 @@ interface AppState {
   setSmartTypography: (enabled: boolean) => void;
   setAutoCloseBrackets: (enabled: boolean) => void;
   setDailyWordGoal: (goal: number) => void;
+  setAutoSaveInterval: (ms: number) => void;
+  setBackupFolder: (path: string) => void;
+  setBackupInterval: (ms: number) => void;
   addRecentFile: (file: RecentFile) => void;
   loadSettings: (settings: Partial<AppSettings>) => void;
 
@@ -172,6 +178,9 @@ const DEFAULT_SETTINGS: AppSettings = {
   smartTypography: true,
   autoCloseBrackets: false,
   dailyWordGoal: 0,
+  autoSaveInterval: 2000,
+  backupFolder: "",
+  backupInterval: 300000,
 };
 
 // ── Helper: update active tab fields ─────────────────────
@@ -236,6 +245,18 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   setDailyWordGoal: (goal) =>
     set((state) => ({
       settings: { ...state.settings, dailyWordGoal: goal },
+    })),
+  setAutoSaveInterval: (ms) =>
+    set((state) => ({
+      settings: { ...state.settings, autoSaveInterval: ms },
+    })),
+  setBackupFolder: (path) =>
+    set((state) => ({
+      settings: { ...state.settings, backupFolder: path },
+    })),
+  setBackupInterval: (ms) =>
+    set((state) => ({
+      settings: { ...state.settings, backupInterval: ms },
     })),
   addRecentFile: (file) =>
     set((state) => {

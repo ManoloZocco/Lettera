@@ -1,11 +1,12 @@
 import { useEffect, useRef, useCallback } from "react";
 import { useAppStore } from "@/stores/app-store";
-import { writeFile } from "@/lib/tauri";
+import { atomicWriteFile } from "@/lib/tauri";
 import { htmlToMarkdown } from "@/lib/markdown";
 import { NEW_FILE } from "@/lib/path-utils";
 
 export function useAutoSave(getContent: () => string) {
   const isUnsaved = useAppStore((s) => s.isUnsaved);
+  const autoSaveInterval = useAppStore((s) => s.settings.autoSaveInterval);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -17,7 +18,7 @@ export function useAutoSave(getContent: () => string) {
       setSaveState("saving");
       const html = getContent();
       const markdown = htmlToMarkdown(html);
-      await writeFile(currentFile, markdown);
+      await atomicWriteFile(currentFile, markdown);
       setUnsaved(false);
       setSaveState("saved");
 
@@ -32,19 +33,19 @@ export function useAutoSave(getContent: () => string) {
     }
   }, [getContent]);
 
-  // Debounced auto-save: 2 seconds after last edit
+  // Debounced auto-save: configurable interval after last edit (0 = disabled)
   useEffect(() => {
-    if (!isUnsaved) return;
+    if (!isUnsaved || autoSaveInterval <= 0) return;
 
     if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(save, 2000);
+    timerRef.current = setTimeout(save, autoSaveInterval);
 
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [isUnsaved, save]);
+  }, [isUnsaved, save, autoSaveInterval]);
 
-  // Save on window blur (focus loss)
+  // Save on window blur (focus loss) — always active regardless of interval setting
   useEffect(() => {
     const handleBlur = () => save();
 
@@ -52,7 +53,7 @@ export function useAutoSave(getContent: () => string) {
     return () => window.removeEventListener("blur", handleBlur);
   }, [save]);
 
-  // Save on visibility change (tab switch)
+  // Save on visibility change (tab switch) — always active
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (document.hidden) save();
@@ -62,6 +63,13 @@ export function useAutoSave(getContent: () => string) {
     return () =>
       document.removeEventListener("visibilitychange", handleVisibilityChange);
   }, [save]);
+
+  // Clean up flash timer on unmount
+  useEffect(() => {
+    return () => {
+      if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+    };
+  }, []);
 
   return { save };
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useTheme } from "@/hooks/useTheme";
 import { useCloseGuard } from "@/hooks/useCloseGuard";
+import { useBackup } from "@/hooks/useBackup";
 import { useAppStore } from "@/stores/app-store";
 import { loadSettings, saveSettings, loadJsonFile, saveJsonFile, getConfigDir } from "@/lib/tauri";
 import { joinPath } from "@/lib/path-utils";
@@ -57,6 +58,9 @@ export default function App() {
 
   // Guard against closing with unsaved changes
   useCloseGuard();
+
+  // Periodic backup to user-configured folder
+  useBackup();
 
   const configLoadedRef = useRef(false);
 
