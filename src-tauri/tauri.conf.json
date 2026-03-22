@@ -10,6 +10,7 @@
     "beforeBuildCommand": "npm run build"
   },
   "app": {
+    "macOSPrivateApi": true,
     "windows": [
       {
         "title": "Lettera",
@@ -17,8 +18,10 @@
         "height": 800,
         "minWidth": 800,
         "minHeight": 500,
-        "decorations": false,
-        "transparent": false,
+        "decorations": true,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "transparent": true,
         "resizable": true,
         "fullscreen": false,
         "center": true

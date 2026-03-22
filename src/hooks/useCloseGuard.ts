@@ -22,7 +22,11 @@ export function useCloseGuard() {
           // Check if any tab has unsaved changes
           const hasUnsaved = tabs.some((t) => t.isUnsaved);
 
-          if (!hasUnsaved || !editor) return; // No unsaved changes — close normally
+          if (!hasUnsaved || !editor) {
+            // No unsaved changes — close immediately
+            await appWindow.destroy();
+            return;
+          }
 
           event.preventDefault();
 
