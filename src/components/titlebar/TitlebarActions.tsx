@@ -142,13 +142,15 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
         </div>
       )}
 
-      <button
-        onClick={() => setSettingsOpen(true)}
-        className="p-1.5 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-foreground"
-        aria-label={t("titlebar.settings")}
-      >
-        <Settings size={16} />
-      </button>
+      {hasOpenTabs && (
+        <button
+          onClick={() => setSettingsOpen(true)}
+          className="p-1.5 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-foreground"
+          aria-label={t("titlebar.settings")}
+        >
+          <Settings size={16} />
+        </button>
+      )}
     </div>
   );
 }

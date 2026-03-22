@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
@@ -10,11 +10,211 @@ import {
   LayoutTemplate,
   Download,
   Search,
-  FolderOpenDot,
+  FolderOpen as FolderIcon,
+  Settings,
 } from "lucide-react";
 import { TemplateSelector } from "@/components/editor/TemplateSelector";
 import { markdownToHtml } from "@/lib/markdown";
 import { getExtension } from "@/lib/path-utils";
+
+/* ── Morphing title animation system ──────────────────────────── */
+/*
+ * Instead of swapping DOM nodes, each letter is always a <span>.
+ * We generate a CSSProperties object per letter and let
+ * CSS `transition: all 500ms` handle the smooth morphing.
+ * Superscript/subscript are simulated with translateY.
+ * Colors are theme-aware: different palettes for dark/light mode.
+ */
+
+// Text colors: must be visible against the theme background
+const LIGHT_TEXT_COLORS = [
+  "#D94560", "#C9379D", "#7B3FBF", "#2E7DB5", "#1A8F6E",
+  "#B87514", "#C04E2F", "#8854CC", "#3B7A57", "#A0522D",
+  "#6C5EB5", "#D0694E", "#2980B9", "#8E44AD", "#D4812A",
+];
+const DARK_TEXT_COLORS = [
+  "#FF8FA3", "#FFB3D9", "#C4A0FF", "#7EC8E3", "#7EE8B8",
+  "#FFD580", "#FFA07A", "#B89AFF", "#87CEAB", "#FFB199",
+  "#A899E6", "#FF9E7A", "#64B5F6", "#CE93D8", "#FFCC80",
+];
+
+// Highlight (background) colors: text on top must remain readable
+const LIGHT_HIGHLIGHT_COLORS = [
+  "#FFE0E5", "#FFE8D0", "#FFFFF0", "#D4FFE0", "#D0EEFF",
+  "#F0D8F5", "#FFE8D8", "#DDE0F5", "#CCF0E2", "#FFF0D0",
+];
+const DARK_HIGHLIGHT_COLORS = [
+  "#5C2030", "#5C3A1E", "#3A3A10", "#1E4D30", "#1E3A50",
+  "#3D2850", "#4D2820", "#2A2D50", "#244D3A", "#504020",
+];
+
+function isDarkMode(): boolean {
+  const theme = document.documentElement.getAttribute("data-theme") ?? "";
+  return theme.includes("dark");
+}
+
+function getTextColor(): string {
+  const palette = isDarkMode() ? DARK_HIGHLIGHT_COLORS : LIGHT_HIGHLIGHT_COLORS;
+  return randomPick(palette);
+}
+
+function getHighlightColor(): string {
+  const palette = isDarkMode() ? DARK_TEXT_COLORS : LIGHT_TEXT_COLORS;
+  return randomPick(palette);
+}
+
+const TITLE = "Lettera";
+const LETTERS = TITLE.split("");
+
+const TRANSITION_CSS = "color 500ms ease, background-color 500ms ease, transform 500ms ease, font-size 500ms ease, font-weight 500ms ease, opacity 500ms ease, letter-spacing 500ms ease, text-decoration-color 500ms ease, padding 500ms ease";
+
+function randomPick<T>(arr: T[]): T {
+  return arr[Math.floor(Math.random() * arr.length)]!;
+}
+
+function randomInt(min: number, max: number) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+/** Base / neutral style for a letter */
+function neutralStyle(): React.CSSProperties {
+  return {
+    display: "inline-block",
+    color: "inherit",
+    backgroundColor: "transparent",
+    transform: "translateY(0) rotate(0deg)",
+    fontSize: "100%",
+    fontWeight: "normal",
+    fontStyle: "normal",
+    opacity: 1,
+    letterSpacing: "0px",
+    padding: "0",
+    borderRadius: "0",
+    textDecoration: "none",
+    textDecorationColor: "transparent",
+    transition: TRANSITION_CSS,
+  };
+}
+
+type LetterStyles = React.CSSProperties[];
+
+/** Generate a complete set of target styles for all letters */
+function generateTargetStyles(): LetterStyles {
+  const scope = Math.random() < 0.35 ? "whole" : "letters";
+
+  if (scope === "whole") {
+    const wholeEffects = [
+      "highlight", "underline", "strikethrough", "bold", "italic",
+      "color", "letterSpacing", "neutral",
+    ];
+    const effect = randomPick(wholeEffects);
+
+    // Start with neutral styles for all letters
+    const styles = LETTERS.map(() => ({ ...neutralStyle() }));
+
+    // Apply the whole-word effect to each letter
+    for (const s of styles) {
+      switch (effect) {
+        case "highlight":
+          s.backgroundColor = getHighlightColor();
+          s.borderRadius = "4px";
+          s.padding = "0 2px";
+          break;
+        case "underline":
+          s.textDecoration = "underline";
+          s.textDecorationColor = getTextColor();
+          break;
+        case "strikethrough":
+          s.textDecoration = "line-through";
+          s.textDecorationColor = getTextColor();
+          break;
+        case "bold":
+          s.fontWeight = "bold";
+          break;
+        case "italic":
+          s.fontStyle = "italic";
+          break;
+        case "color":
+          s.color = getTextColor();
+          break;
+        case "letterSpacing":
+          s.letterSpacing = `${randomInt(3, 8)}px`;
+          break;
+        case "neutral":
+          // All letters stay neutral — a calm moment
+          break;
+      }
+    }
+    return styles;
+  }
+
+  // Per-letter mode: each letter independently gets random treatment
+  const numAffected = randomInt(1, LETTERS.length);
+  const indices = new Set<number>();
+  while (indices.size < numAffected) {
+    indices.add(randomInt(0, LETTERS.length - 1));
+  }
+
+  return LETTERS.map((_letter, i) => {
+    const s = { ...neutralStyle() };
+
+    if (!indices.has(i)) return s;
+
+    const letterEffects = [
+      "color", "bold", "italic", "superscript", "subscript",
+      "highlight", "bigger", "smaller", "opacity", "rotate", "underline",
+    ];
+    const effect = randomPick(letterEffects);
+
+    switch (effect) {
+      case "color":
+        s.color = getTextColor();
+        break;
+      case "bold":
+        s.fontWeight = "bold";
+        break;
+      case "italic":
+        s.fontStyle = "italic";
+        break;
+      case "superscript":
+        s.transform = `translateY(-12px) rotate(0deg)`;
+        s.fontSize = "75%";
+        if (Math.random() > 0.5) s.color = getTextColor();
+        break;
+      case "subscript":
+        s.transform = `translateY(12px) rotate(0deg)`;
+        s.fontSize = "75%";
+        if (Math.random() > 0.5) s.color = getTextColor();
+        break;
+      case "highlight":
+        s.backgroundColor = getHighlightColor();
+        s.borderRadius = "3px";
+        s.padding = "0 2px";
+        break;
+      case "bigger":
+        s.fontSize = `${randomInt(110, 140)}%`;
+        break;
+      case "smaller":
+        s.fontSize = `${randomInt(60, 85)}%`;
+        break;
+      case "opacity":
+        s.opacity = Math.random() * 0.4 + 0.3;
+        break;
+      case "rotate":
+        s.transform = `translateY(0) rotate(${randomInt(-15, 15)}deg)`;
+        if (Math.random() > 0.5) s.color = getTextColor();
+        break;
+      case "underline":
+        s.textDecoration = "underline";
+        s.textDecorationColor = getTextColor();
+        break;
+    }
+
+    return s;
+  });
+}
+
+/* ── Time-ago formatter ───────────────────────────────────────── */
 
 function formatTimeAgo(isoDate: string, t: (key: string, opts?: Record<string, unknown>) => string): string {
   const now = Date.now();
@@ -34,6 +234,8 @@ function formatTimeAgo(isoDate: string, t: (key: string, opts?: Record<string, u
   return t("start.timeAgo.weeksAgoPlural", { count: weeks });
 }
 
+/* ── StartScreen component ────────────────────────────────────── */
+
 export function StartScreen() {
   const { t } = useTranslation();
   const recentFiles = useAppStore((s) => s.settings.recentFiles);
@@ -44,8 +246,20 @@ export function StartScreen() {
   const setSidebarOpen = useAppStore((s) => s.setSidebarOpen);
   const syncFolder = useAppStore((s) => s.settings.syncFolder);
   const setSyncFolder = useAppStore((s) => s.setSyncFolder);
+  const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
   const [templateOpen, setTemplateOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+
+  // Morphing title — style objects update, CSS transitions handle the rest
+  const [letterStyles, setLetterStyles] = useState<LetterStyles>(() => generateTargetStyles());
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setLetterStyles(generateTargetStyles());
+    }, 2500); // Longer interval to let the 500ms morph play out
+    return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const filteredFiles = useMemo(() => {
     if (!searchQuery.trim()) return recentFiles;
@@ -56,15 +270,6 @@ export function StartScreen() {
         f.folderPath.toLowerCase().includes(q),
     );
   }, [recentFiles, searchQuery]);
-
-  const handleOpenFile = async () => {
-    try {
-      const { handleOpenOrImportFlow } = await import("@/lib/import");
-      await handleOpenOrImportFlow(t);
-    } catch {
-      newFile();
-    }
-  };
 
   const handleImportFile = async () => {
     try {
@@ -119,6 +324,12 @@ export function StartScreen() {
       onClick: newFile,
     },
     {
+      icon: Download,
+      label: t("start.import"),
+      desc: t("start.importDesc"),
+      onClick: handleImportFile,
+    },
+    {
       icon: FolderOpen,
       label: t("start.openFolder"),
       desc: t("start.openFolderDesc"),
@@ -130,142 +341,140 @@ export function StartScreen() {
       desc: t("start.fromTemplateDesc"),
       onClick: () => setTemplateOpen(true),
     },
-    {
-      icon: Download,
-      label: t("start.import"),
-      desc: t("start.importDesc"),
-      onClick: handleImportFile,
-    },
   ];
 
   return (
-    <div className="flex-1 flex flex-col items-center overflow-y-auto pb-16">
-      <div className="max-w-2xl w-full px-8 pt-12">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.05, type: "spring", stiffness: 300, damping: 30 }}
-          className="mb-8"
-        >
-          <h1 className="text-3xl font-bold text-foreground mb-1">
-            Lettera
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {t("start.subtitle")}
-          </p>
-        </motion.div>
-
-        {/* Action cards */}
-        <div className="grid grid-cols-4 gap-3 mb-10">
-          {actions.map((action, i) => (
-            <motion.button
-              key={action.label}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{
-                delay: 0.1 + i * 0.05,
-                type: "spring",
-                stiffness: 300,
-                damping: 30,
-              }}
-              onClick={action.onClick}
-              className="flex flex-col items-start gap-3 p-4 rounded-xl border border-border/60 bg-card hover:border-foreground/20 hover:bg-accent/40 transition-all duration-200 group text-left cursor-pointer"
+    <div className="size-full flex flex-col">
+      {/* Main scrollable content */}
+      <div className="flex-1 overflow-y-auto">
+        <div className="max-w-2xl mx-auto px-6 pt-16 pb-12">
+          {/* Header — centered, Literata font, morphing title */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.05, type: "spring", stiffness: 300, damping: 30 }}
+            className="mb-12"
+          >
+            <h1
+              className="mb-1 text-center text-foreground"
+              style={{ fontSize: "48px", fontFamily: "Literata, Georgia, serif", lineHeight: "1.2", height: "58px", overflow: "visible" }}
             >
-              <div className="p-2 rounded-lg bg-accent/60">
+              {LETTERS.map((letter, i) => (
+                <span key={i} style={letterStyles[i]}>
+                  {letter}
+                </span>
+              ))}
+            </h1>
+            <p className="text-muted-foreground text-center mt-3">
+              {t("start.subtitle")}
+            </p>
+          </motion.div>
+
+          {/* Action cards — aligned with Figma: no icon bg, gap-6, p-5 */}
+          <div className="grid grid-cols-4 gap-4 mb-16">
+            {actions.map((action, i) => (
+              <motion.button
+                key={action.label}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  delay: 0.1 + i * 0.05,
+                  type: "spring",
+                  stiffness: 300,
+                  damping: 30,
+                }}
+                onClick={action.onClick}
+                className="flex flex-col items-start gap-6 p-5 rounded-xl border border-border/60 hover:border-border hover:bg-accent/30 transition-all text-left cursor-pointer group"
+              >
                 <action.icon
                   size={20}
                   strokeWidth={1.5}
-                  className="text-foreground/70 group-hover:text-foreground transition-colors"
+                  className="text-muted-foreground group-hover:text-foreground transition-colors"
                 />
-              </div>
-              <div className="text-left">
-                <span className="text-sm font-medium text-foreground block">
-                  {action.label}
-                </span>
-                <span className="text-xs text-muted-foreground mt-0.5 leading-tight block">
-                  {action.desc}
-                </span>
-              </div>
-            </motion.button>
-          ))}
-        </div>
+                <div>
+                  <span className="text-sm font-medium text-foreground block">
+                    {action.label}
+                  </span>
+                  <span className="text-xs text-muted-foreground mt-0.5 leading-snug block">
+                    {action.desc}
+                  </span>
+                </div>
+              </motion.button>
+            ))}
+          </div>
 
-        {/* Recent files */}
-        {recentFiles.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.3 }}
-          >
-            {/* Recent header + search */}
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <Clock size={16} className="text-muted-foreground" />
-                <span className="text-sm font-medium text-muted-foreground">
-                  {t("start.recent")}
-                </span>
+          {/* Recent files */}
+          {recentFiles.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.3 }}
+            >
+              {/* Recent header + search */}
+              <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <Clock size={16} />
+                  <span className="text-sm">{t("start.recent")}</span>
+                </div>
+                <div className="relative">
+                  <Search
+                    size={16}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                  />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={t("start.searchPlaceholder")}
+                    className="pl-9 pr-4 py-2 rounded-lg bg-muted/40 border border-border/40 text-sm w-48 focus:outline-none focus:border-border placeholder:text-muted-foreground/60 transition-all"
+                  />
+                </div>
               </div>
-              <div className="relative">
-                <Search
-                  size={14}
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-                />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={t("start.searchPlaceholder")}
-                  className="pl-8 pr-3 py-1.5 text-xs rounded-lg border border-border/50 bg-accent/40 text-foreground placeholder:text-muted-foreground/60 focus:outline-hidden focus:ring-1 focus:ring-foreground/20 w-48 transition-all"
-                />
-              </div>
-            </div>
 
-            {/* File list */}
-            <div className="space-y-0.5">
-              {filteredFiles.map((file) => {
-                const ext = getExtension(file.path).toUpperCase();
-                return (
-                  <button
-                    key={file.path}
-                    onClick={() => openFile(file.path)}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left hover:bg-accent/50 transition-colors cursor-pointer group"
-                  >
-                    <div className="p-1.5 rounded-md bg-accent/60 shrink-0">
+              {/* File list — divide-y style */}
+              <div className="flex flex-col divide-y divide-border/40">
+                {filteredFiles.map((file) => {
+                  const ext = getExtension(file.path).toUpperCase();
+                  return (
+                    <button
+                      key={file.path}
+                      onClick={() => openFile(file.path)}
+                      className="flex items-center gap-4 py-4 px-2 hover:bg-accent/20 rounded-lg cursor-pointer transition-colors -mx-2 text-left w-[calc(100%+16px)]"
+                    >
                       <FileText
-                        size={16}
-                        className="text-foreground/50 group-hover:text-foreground/70 transition-colors"
+                        size={20}
+                        className="text-muted-foreground/60 shrink-0"
                       />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-foreground truncate">
-                        {file.name.replace(/\.[^.]+$/, "")}
-                      </p>
-                      <p className="text-xs text-muted-foreground/50 truncate">
-                        {file.folderPath}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {ext && (
-                        <span className="px-1.5 py-0.5 rounded text-muted-foreground/70 bg-accent/60 uppercase tracking-wider" style={{ fontSize: "0.6rem" }}>
-                          .{ext}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-foreground truncate">
+                          {file.name.replace(/\.[^.]+$/, "")}
+                        </p>
+                        <p className="text-xs text-muted-foreground/60 truncate mt-0.5">
+                          {file.folderPath}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3 shrink-0">
+                        {ext && (
+                          <span className="text-[10px] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded uppercase tracking-wider">
+                            .{ext}
+                          </span>
+                        )}
+                        <span className="text-xs text-muted-foreground/60 w-16 text-right whitespace-nowrap">
+                          {formatTimeAgo(file.lastOpened, t)}
                         </span>
-                      )}
-                      <span className="text-xs text-muted-foreground/60 whitespace-nowrap">
-                        {formatTimeAgo(file.lastOpened, t)}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-              {filteredFiles.length === 0 && searchQuery && (
-                <p className="text-xs text-muted-foreground/40 text-center py-4">
-                  —
-                </p>
-              )}
-            </div>
-          </motion.div>
-        )}
+                      </div>
+                    </button>
+                  );
+                })}
+                {filteredFiles.length === 0 && searchQuery && (
+                  <p className="text-xs text-muted-foreground/40 text-center py-4">
+                    —
+                  </p>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </div>
       </div>
 
       <TemplateSelector
@@ -274,23 +483,35 @@ export function StartScreen() {
         onSelect={handleTemplateSelect}
       />
 
-      {/* Sync folder prompt */}
-      {!syncFolder && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.5 }}
-          className="absolute bottom-8 left-0 right-0 text-center"
-        >
+      {/* Footer bar */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.5 }}
+        className="flex items-center justify-between py-5 px-5 text-xs text-muted-foreground/50 border-t border-border/30"
+      >
+        <div className="flex items-center gap-2">
           <button
-            onClick={handleImportSync}
-            className="inline-flex items-center gap-2 text-xs text-muted-foreground/60 hover:text-muted-foreground transition-colors cursor-pointer"
+            onClick={() => setSettingsOpen(true)}
+            className="hover:text-muted-foreground transition-colors cursor-pointer"
+            aria-label={t("titlebar.settings")}
           >
-            <FolderOpen size={14} />
-            {t("start.syncPrompt")}
+            <Settings size={16} />
           </button>
-        </motion.div>
-      )}
+        </div>
+        <div className="flex items-center gap-2">
+          {!syncFolder && (
+            <button
+              onClick={handleImportSync}
+              className="inline-flex items-center gap-2 hover:text-muted-foreground transition-colors cursor-pointer"
+            >
+              <FolderIcon size={14} />
+              <span>{t("start.syncPrompt")}</span>
+            </button>
+          )}
+        </div>
+        <div className="w-[120px]" />
+      </motion.div>
     </div>
   );
 }
