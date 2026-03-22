@@ -230,7 +230,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
                   }
                 }}
                 placeholder="https://..."
-                className="h-6 w-48 px-2 text-xs rounded border border-border bg-secondary text-foreground outline-none focus:border-primary"
+                className="h-6 w-48 px-2 text-xs rounded border border-border bg-secondary text-foreground outline-hidden focus:border-primary"
                 autoFocus
               />
               <button

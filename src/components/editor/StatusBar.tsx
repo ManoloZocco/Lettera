@@ -193,7 +193,7 @@ export function StatusBar({ editor }: StatusBarProps) {
                   }
                 }}
                 placeholder={t("status.goalPlaceholder")}
-                className="w-16 h-4 px-1 text-[10px] rounded border border-border bg-secondary text-foreground outline-none focus:border-primary"
+                className="w-16 h-4 px-1 text-[10px] rounded border border-border bg-secondary text-foreground outline-hidden focus:border-primary"
                 autoFocus
               />
               <button

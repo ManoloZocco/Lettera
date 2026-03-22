@@ -216,7 +216,7 @@ export function StartScreen() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={t("start.searchPlaceholder")}
-                  className="pl-8 pr-3 py-1.5 text-xs rounded-lg border border-border/50 bg-accent/40 text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-foreground/20 w-48 transition-all"
+                  className="pl-8 pr-3 py-1.5 text-xs rounded-lg border border-border/50 bg-accent/40 text-foreground placeholder:text-muted-foreground/60 focus:outline-hidden focus:ring-1 focus:ring-foreground/20 w-48 transition-all"
                 />
               </div>
             </div>

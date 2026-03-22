@@ -172,7 +172,7 @@ export function FindReplace({
                 }
               }}
               placeholder={t("find.placeholder")}
-              className="flex-1 h-7 px-2 text-sm rounded border border-border bg-secondary text-foreground outline-none focus:border-primary"
+              className="flex-1 h-7 px-2 text-sm rounded border border-border bg-secondary text-foreground outline-hidden focus:border-primary"
               autoFocus
             />
             <span className="text-xs text-muted-foreground min-w-[50px] text-center">
@@ -250,7 +250,7 @@ export function FindReplace({
                       if (e.key === "Enter") handleReplace();
                     }}
                     placeholder={t("find.replacePlaceholder")}
-                    className="flex-1 h-7 px-2 text-sm rounded border border-border bg-secondary text-foreground outline-none focus:border-primary"
+                    className="flex-1 h-7 px-2 text-sm rounded border border-border bg-secondary text-foreground outline-hidden focus:border-primary"
                   />
                   <button
                     onClick={handleReplace}

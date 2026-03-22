@@ -66,7 +66,7 @@ export function SavingSection() {
         <select
           value={autoSaveInterval}
           onChange={(e) => setAutoSaveInterval(parseInt(e.target.value, 10))}
-          className="h-8 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-none focus:border-primary cursor-pointer"
+          className="h-8 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-hidden focus:border-primary cursor-pointer"
         >
           {autoSaveOptions.map(({ value, label }) => (
             <option key={value} value={value}>
@@ -91,7 +91,7 @@ export function SavingSection() {
               type="text"
               value={backupFolder}
               placeholder={t("settings.saving.noBackupFolder")}
-              className="flex-1 h-8 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-none focus:border-primary"
+              className="flex-1 h-8 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-hidden focus:border-primary"
               readOnly
             />
             <button
@@ -110,7 +110,7 @@ export function SavingSection() {
                 <select
                   value={backupInterval}
                   onChange={(e) => setBackupInterval(parseInt(e.target.value, 10))}
-                  className="h-7 px-2 text-[11px] rounded-md border border-border bg-background text-foreground outline-none focus:border-primary cursor-pointer"
+                  className="h-7 px-2 text-[11px] rounded-md border border-border bg-background text-foreground outline-hidden focus:border-primary cursor-pointer"
                 >
                   {backupIntervalOptions.map(({ value, label }) => (
                     <option key={value} value={value}>
@@ -146,7 +146,7 @@ export function SavingSection() {
               type="text"
               value={syncFolder}
               placeholder={t("settings.saving.noSyncFolder")}
-              className="flex-1 h-8 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-none focus:border-primary"
+              className="flex-1 h-8 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-hidden focus:border-primary"
               readOnly
             />
             <button

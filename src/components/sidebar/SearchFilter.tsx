@@ -20,7 +20,7 @@ export function SearchFilter({ value, onChange }: SearchFilterProps) {
           placeholder={t("sidebar.filterPlaceholder")}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full h-7 pl-7 pr-2 text-xs rounded-md bg-foreground/5 border border-transparent focus:border-primary/30 focus:bg-foreground/[0.03] text-foreground placeholder:text-muted-foreground/40 outline-none transition-colors"
+          className="w-full h-7 pl-7 pr-2 text-xs rounded-md bg-foreground/5 border border-transparent focus:border-primary/30 focus:bg-foreground/[0.03] text-foreground placeholder:text-muted-foreground/40 outline-hidden transition-colors"
         />
       </div>
     </div>

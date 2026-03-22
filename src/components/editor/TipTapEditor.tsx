@@ -139,7 +139,7 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
     editorProps: {
       attributes: {
         class:
-          "prose prose-lg max-w-none focus:outline-none min-h-[calc(100vh-8rem)]",
+          "prose prose-lg max-w-none focus:outline-hidden min-h-[calc(100vh-8rem)]",
         spellcheck: spellcheck ? "true" : "false",
       },
     },

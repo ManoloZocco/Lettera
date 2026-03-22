@@ -202,7 +202,7 @@ export function CommandPalette({ visible, onClose, editor }: CommandPaletteProps
                 }}
                 onKeyDown={handleKeyDown}
                 placeholder={t("command.placeholder")}
-                className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground/40"
+                className="flex-1 bg-transparent text-sm text-foreground outline-hidden placeholder:text-muted-foreground/40"
               />
               <kbd className="text-[10px] text-muted-foreground/40 bg-foreground/5 px-1.5 py-0.5 rounded border border-border">
                 {t("command.esc")}
