@@ -1,6 +1,6 @@
 import { useTheme, type ThemeMode } from "@/hooks/useTheme";
 import { useAppStore } from "@/stores/app-store";
-import { ALL_THEME_OPTIONS, ACCENT_COLORS } from "@/lib/themes";
+import { ALL_THEME_OPTIONS, PRIMARY_COLORS } from "@/lib/themes";
 import { Monitor, Sun, Moon, BookOpen, Snowflake, Eclipse, Ghost, Scroll } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -26,7 +26,7 @@ export function AppearanceSection() {
     <div className="space-y-6">
       {/* Themes */}
       <div>
-        <h3 className="text-xs font-medium text-foreground-secondary uppercase tracking-wider mb-3">
+        <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3">
           {t("settings.appearance.theme")}
         </h3>
         <div className="grid grid-cols-4 gap-2">
@@ -36,8 +36,8 @@ export function AppearanceSection() {
               onClick={() => setThemeMode(theme.value)}
               className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border transition-colors ${
                 themeMode === theme.value
-                  ? "border-accent bg-accent/10 text-accent"
-                  : "border-border text-foreground-secondary hover:bg-foreground/5 hover:text-foreground"
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "border-border text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
               }`}
             >
               {THEME_ICONS[theme.value]}
@@ -49,11 +49,11 @@ export function AppearanceSection() {
 
       {/* Accent color */}
       <div>
-        <h3 className="text-xs font-medium text-foreground-secondary uppercase tracking-wider mb-3">
+        <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3">
           {t("settings.appearance.accentColor")}
         </h3>
         <div className="flex gap-2">
-          {ACCENT_COLORS.map((color) => (
+          {PRIMARY_COLORS.map((color) => (
             <button
               key={color.id}
               onClick={() => setAccentColor(color.id)}

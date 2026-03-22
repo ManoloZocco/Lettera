@@ -6,7 +6,7 @@ export function DocumentTitle() {
   const isUnsaved = useAppStore((s) => s.isUnsaved);
 
   return (
-    <div className="flex items-center gap-1.5 text-sm text-foreground-secondary">
+    <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
       <span className="truncate max-w-[200px]">{documentTitle}</span>
       <AnimatePresence>
         {isUnsaved && (

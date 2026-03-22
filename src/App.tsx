@@ -176,7 +176,7 @@ export default function App() {
       <div className="flex flex-1 min-h-0">
         <Sidebar />
 
-        <main className="flex-1 flex flex-col min-w-0" style={{ backgroundColor: "var(--bg-primary)" }}>
+        <main className="flex-1 flex flex-col min-w-0" style={{ backgroundColor: "var(--background)" }}>
           <ErrorBoundary>
             {showEditor ? <EditorCanvas /> : <StartScreen />}
           </ErrorBoundary>

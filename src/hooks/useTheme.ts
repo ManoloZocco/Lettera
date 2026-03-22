@@ -1,6 +1,6 @@
 import { useEffect, useCallback } from "react";
 import { useAppStore, type AccentColor } from "@/stores/app-store";
-import { getThemeById, ACCENT_COLORS } from "@/lib/themes";
+import { getThemeById, PRIMARY_COLORS } from "@/lib/themes";
 
 export type ThemeMode = "auto" | "light" | "dark" | "sepia" | "nord" | "solarized-dark" | "dracula" | "paper";
 export type ResolvedTheme = Exclude<ThemeMode, "auto">;
@@ -21,13 +21,13 @@ function applyThemeVariables(themeId: ResolvedTheme, accentColorId: AccentColor)
     root.style.setProperty(key, value);
   }
 
-  // Apply accent color override (always apply — the theme's default accent
-  // is already in its variables, so a non-default accent simply overrides it)
-  const accent = ACCENT_COLORS.find((a) => a.id === accentColorId);
-  if (accent) {
-    root.style.setProperty("--accent", accent.value);
-    root.style.setProperty("--accent-foreground", accent.foreground);
-    root.style.setProperty("--ring", `color-mix(in srgb, ${accent.value} 50%, transparent)`);
+  // Apply primary color override (always apply — the theme's default primary
+  // is already in its variables, so a non-default primary simply overrides it)
+  const primaryColor = PRIMARY_COLORS.find((a) => a.id === accentColorId);
+  if (primaryColor) {
+    root.style.setProperty("--primary", primaryColor.value);
+    root.style.setProperty("--primary-foreground", primaryColor.foreground);
+    root.style.setProperty("--ring", `color-mix(in srgb, ${primaryColor.value} 50%, transparent)`);
   }
 
   // Set data-theme for any remaining CSS selectors that reference it

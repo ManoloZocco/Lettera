@@ -121,9 +121,9 @@ function FileTreeItem({
         className={cn(
           "flex items-center gap-1 w-full px-1.5 py-[3px] rounded-md text-xs transition-colors text-left",
           isActive
-            ? "bg-accent/15 text-accent"
-            : "text-foreground-secondary hover:bg-foreground/5 hover:text-foreground",
-          isDragOver && "ring-1 ring-accent/40 bg-accent/5",
+            ? "bg-primary/15 text-primary"
+            : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
+          isDragOver && "ring-1 ring-primary/40 bg-primary/5",
         )}
         style={{ paddingLeft: `${depth * 12 + 6}px` }}
       >

@@ -57,16 +57,16 @@ export function SavingSection() {
     <div className="space-y-6">
       {/* Auto-save interval */}
       <div className="space-y-2">
-        <h3 className="text-xs font-medium text-foreground-secondary uppercase tracking-wider">
+        <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
           {t("settings.saving.autoSave")}
         </h3>
-        <p className="text-[11px] text-foreground-secondary/60">
+        <p className="text-[11px] text-muted-foreground/60">
           {t("settings.saving.autoSaveDesc")}
         </p>
         <select
           value={autoSaveInterval}
           onChange={(e) => setAutoSaveInterval(parseInt(e.target.value, 10))}
-          className="h-8 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-none focus:border-accent cursor-pointer"
+          className="h-8 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-none focus:border-primary cursor-pointer"
         >
           {autoSaveOptions.map(({ value, label }) => (
             <option key={value} value={value}>
@@ -78,10 +78,10 @@ export function SavingSection() {
 
       {/* Backup folder */}
       <div className="space-y-2">
-        <h3 className="text-xs font-medium text-foreground-secondary uppercase tracking-wider">
+        <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
           {t("settings.saving.backup")}
         </h3>
-        <p className="text-[11px] text-foreground-secondary/60">
+        <p className="text-[11px] text-muted-foreground/60">
           {t("settings.saving.backupDesc")}
         </p>
 
@@ -91,12 +91,12 @@ export function SavingSection() {
               type="text"
               value={backupFolder}
               placeholder={t("settings.saving.noBackupFolder")}
-              className="flex-1 h-8 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-none focus:border-accent"
+              className="flex-1 h-8 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-none focus:border-primary"
               readOnly
             />
             <button
               onClick={handlePickFolder}
-              className="flex items-center gap-1 h-8 px-3 text-xs rounded-md border border-border bg-foreground/5 text-foreground-secondary hover:bg-foreground/10 hover:text-foreground transition-colors"
+              className="flex items-center gap-1 h-8 px-3 text-xs rounded-md border border-border bg-foreground/5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground transition-colors"
             >
               <FolderOpen size={12} />
               {t("common.browse")}
@@ -106,11 +106,11 @@ export function SavingSection() {
           {backupFolder && (
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2">
-                <span className="text-[11px] text-foreground-secondary/60">{t("settings.saving.interval")}</span>
+                <span className="text-[11px] text-muted-foreground/60">{t("settings.saving.interval")}</span>
                 <select
                   value={backupInterval}
                   onChange={(e) => setBackupInterval(parseInt(e.target.value, 10))}
-                  className="h-7 px-2 text-[11px] rounded-md border border-border bg-background text-foreground outline-none focus:border-accent cursor-pointer"
+                  className="h-7 px-2 text-[11px] rounded-md border border-border bg-background text-foreground outline-none focus:border-primary cursor-pointer"
                 >
                   {backupIntervalOptions.map(({ value, label }) => (
                     <option key={value} value={value}>
@@ -122,7 +122,7 @@ export function SavingSection() {
 
               <button
                 onClick={() => setBackupFolder("")}
-                className="text-[11px] text-foreground-secondary/40 hover:text-foreground-secondary transition-colors"
+                className="text-[11px] text-muted-foreground/40 hover:text-muted-foreground transition-colors"
               >
                 {t("settings.saving.disableBackup")}
               </button>
@@ -133,10 +133,10 @@ export function SavingSection() {
 
       {/* Sync folder */}
       <div className="space-y-2">
-        <h3 className="text-xs font-medium text-foreground-secondary uppercase tracking-wider">
+        <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
           {t("settings.saving.sync")}
         </h3>
-        <p className="text-[11px] text-foreground-secondary/60">
+        <p className="text-[11px] text-muted-foreground/60">
           {t("settings.saving.syncDesc")}
         </p>
 
@@ -146,12 +146,12 @@ export function SavingSection() {
               type="text"
               value={syncFolder}
               placeholder={t("settings.saving.noSyncFolder")}
-              className="flex-1 h-8 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-none focus:border-accent"
+              className="flex-1 h-8 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-none focus:border-primary"
               readOnly
             />
             <button
               onClick={handlePickSyncFolder}
-              className="flex items-center gap-1 h-8 px-3 text-xs rounded-md border border-border bg-foreground/5 text-foreground-secondary hover:bg-foreground/10 hover:text-foreground transition-colors"
+              className="flex items-center gap-1 h-8 px-3 text-xs rounded-md border border-border bg-foreground/5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground transition-colors"
             >
               <FolderOpen size={12} />
               {t("common.browse")}
@@ -161,7 +161,7 @@ export function SavingSection() {
           {syncFolder && (
             <button
               onClick={() => setSyncFolder("")}
-              className="text-[11px] text-foreground-secondary/40 hover:text-foreground-secondary transition-colors"
+              className="text-[11px] text-muted-foreground/40 hover:text-muted-foreground transition-colors"
             >
               {t("settings.saving.disableSync")}
             </button>

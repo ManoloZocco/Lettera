@@ -41,7 +41,7 @@ export function Sidebar() {
       animate={{ width: sidebarOpen ? 260 : 0 }}
       transition={{ type: "spring", stiffness: 300, damping: 30 }}
       className="sidebar-container shrink-0 overflow-hidden border-r border-border"
-      style={{ backgroundColor: "var(--bg-sidebar)" }}
+      style={{ backgroundColor: "var(--sidebar)" }}
     >
       <div className="flex flex-col h-full w-[260px]">
         {/* Tab switcher */}
@@ -55,7 +55,7 @@ export function Sidebar() {
                   "flex items-center gap-1 px-2 py-1 rounded-md text-[11px] transition-colors",
                   activeTab === key
                     ? "bg-foreground/10 text-foreground"
-                    : "text-foreground-secondary/50 hover:text-foreground-secondary"
+                    : "text-muted-foreground/50 hover:text-muted-foreground"
                 )}
               >
                 <Icon size={12} />
@@ -79,7 +79,7 @@ export function Sidebar() {
             </div>
           </>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center text-foreground-secondary gap-2 px-4">
+          <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-2 px-4">
             <FolderOpen size={32} strokeWidth={1.5} className="opacity-40" />
             <p className="text-xs text-center opacity-60">
               {t("sidebar.openFolder")}

@@ -19,10 +19,10 @@ export function LanguageSection() {
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-xs font-medium text-foreground-secondary uppercase tracking-wider mb-1">
+        <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
           {t("settings.language.title")}
         </h3>
-        <p className="text-[11px] text-foreground-secondary/60 mb-4">
+        <p className="text-[11px] text-muted-foreground/60 mb-4">
           {t("settings.language.description")}
         </p>
 
@@ -33,8 +33,8 @@ export function LanguageSection() {
               onClick={() => handleChange(lang.code)}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${
                 language === lang.code
-                  ? "bg-accent/10 text-accent font-medium"
-                  : "text-foreground-secondary hover:bg-foreground/5 hover:text-foreground"
+                  ? "bg-primary/10 text-primary font-medium"
+                  : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
               }`}
             >
               {lang.name}
@@ -45,10 +45,10 @@ export function LanguageSection() {
 
       {/* Community translations info */}
       <div>
-        <h3 className="text-xs font-medium text-foreground-secondary uppercase tracking-wider mb-1">
+        <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
           {t("settings.language.community")}
         </h3>
-        <p className="text-[11px] text-foreground-secondary/60">
+        <p className="text-[11px] text-muted-foreground/60">
           {syncFolder
             ? t("settings.language.communityDesc")
             : t("settings.language.noSyncFolder")}

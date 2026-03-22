@@ -70,7 +70,7 @@ export function TabBar() {
   return (
     <div
       className="tab-bar flex items-end gap-0 px-1 pt-1 shrink-0 overflow-x-auto scrollbar-none border-b border-border select-none"
-      style={{ backgroundColor: "var(--bg-titlebar)" }}
+      style={{ backgroundColor: "var(--sidebar)" }}
     >
       {tabs.map((tab, index) => {
         const isActive = tab.id === activeTabId;
@@ -89,14 +89,14 @@ export function TabBar() {
               "group relative flex items-center gap-1.5 pl-3 pr-1 py-1.5 rounded-t-lg text-xs cursor-pointer transition-colors max-w-[180px] min-w-[100px]",
               isActive
                 ? "bg-background text-foreground border-x border-t border-border"
-                : "text-foreground-secondary/60 hover:text-foreground-secondary hover:bg-foreground/5",
+                : "text-muted-foreground/60 hover:text-muted-foreground hover:bg-foreground/5",
             )}
           >
             <FileText
               size={12}
               className={cn(
                 "shrink-0",
-                isActive ? "text-accent" : "text-foreground-secondary/40",
+                isActive ? "text-primary" : "text-muted-foreground/40",
               )}
             />
             <span className="truncate flex-1">
@@ -118,7 +118,7 @@ export function TabBar() {
               className={cn(
                 "p-0.5 rounded-sm shrink-0 transition-colors",
                 "opacity-0 group-hover:opacity-100",
-                "hover:bg-foreground/10 text-foreground-secondary/50 hover:text-foreground",
+                "hover:bg-foreground/10 text-muted-foreground/50 hover:text-foreground",
               )}
               aria-label={t("tabs.closeTab", { title: tab.title })}
             >
@@ -131,7 +131,7 @@ export function TabBar() {
       {/* New tab button */}
       <button
         onClick={newFile}
-        className="flex items-center justify-center w-7 h-7 rounded-md text-foreground-secondary/40 hover:text-foreground-secondary hover:bg-foreground/5 transition-colors shrink-0 ml-0.5 mb-0.5"
+        className="flex items-center justify-center w-7 h-7 rounded-md text-muted-foreground/40 hover:text-muted-foreground hover:bg-foreground/5 transition-colors shrink-0 ml-0.5 mb-0.5"
         aria-label={t("tabs.newTab")}
         title={t("tabs.newTab")}
       >

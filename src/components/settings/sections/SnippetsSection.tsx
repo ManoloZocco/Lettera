@@ -96,7 +96,7 @@ export function SnippetsSection() {
     <div className="space-y-4">
       {/* Snippet list */}
       {snippets.length === 0 && !editMode && (
-        <p className="text-xs text-foreground-secondary/50 text-center py-4">
+        <p className="text-xs text-muted-foreground/50 text-center py-4">
           {t("settings.snippets.empty")}
         </p>
       )}
@@ -107,24 +107,24 @@ export function SnippetsSection() {
           className="flex items-center justify-between py-1.5 px-2 rounded-md hover:bg-foreground/5 transition-colors"
         >
           <div className="flex items-center gap-2 min-w-0">
-            <code className="text-[11px] px-1.5 py-0.5 rounded bg-foreground/5 border border-border text-accent font-mono shrink-0">
+            <code className="text-[11px] px-1.5 py-0.5 rounded bg-foreground/5 border border-border text-primary font-mono shrink-0">
               {snippet.trigger}
             </code>
-            <span className="text-xs text-foreground-secondary truncate">
+            <span className="text-xs text-muted-foreground truncate">
               {snippet.label}
             </span>
           </div>
           <div className="flex items-center gap-1 shrink-0">
             <button
               onClick={() => openEdit(snippet)}
-              className="p-1 rounded-sm hover:bg-foreground/10 text-foreground-secondary/40 hover:text-foreground-secondary transition-colors"
+              className="p-1 rounded-sm hover:bg-foreground/10 text-muted-foreground/40 hover:text-muted-foreground transition-colors"
               aria-label={t("settings.snippets.editLabel", { label: snippet.label })}
             >
               <Pencil size={12} />
             </button>
             <button
               onClick={() => handleDelete(snippet.id)}
-              className="p-1 rounded-sm hover:bg-foreground/10 text-foreground-secondary/40 hover:text-red-500 transition-colors"
+              className="p-1 rounded-sm hover:bg-foreground/10 text-muted-foreground/40 hover:text-red-500 transition-colors"
               aria-label={t("settings.snippets.deleteLabel", { label: snippet.label })}
             >
               <Trash2 size={12} />
@@ -142,7 +142,7 @@ export function SnippetsSection() {
 
           <div className="space-y-2">
             <div>
-              <label className="text-[11px] text-foreground-secondary block mb-1">
+              <label className="text-[11px] text-muted-foreground block mb-1">
                 {t("settings.snippets.trigger")}
               </label>
               <input
@@ -150,14 +150,14 @@ export function SnippetsSection() {
                 value={trigger}
                 onChange={(e) => setTrigger(e.target.value)}
                 placeholder={t("settings.snippets.triggerPlaceholder")}
-                className="w-full text-xs px-2 py-1.5 rounded-md border border-border bg-background text-foreground placeholder:text-foreground-secondary/30 focus:outline-none focus:border-accent"
+                className="w-full text-xs px-2 py-1.5 rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground/30 focus:outline-none focus:border-primary"
                 maxLength={20}
                 autoFocus
               />
             </div>
 
             <div>
-              <label className="text-[11px] text-foreground-secondary block mb-1">
+              <label className="text-[11px] text-muted-foreground block mb-1">
                 {t("settings.snippets.label")}
               </label>
               <input
@@ -165,12 +165,12 @@ export function SnippetsSection() {
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
                 placeholder={t("settings.snippets.labelPlaceholder")}
-                className="w-full text-xs px-2 py-1.5 rounded-md border border-border bg-background text-foreground placeholder:text-foreground-secondary/30 focus:outline-none focus:border-accent"
+                className="w-full text-xs px-2 py-1.5 rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground/30 focus:outline-none focus:border-primary"
               />
             </div>
 
             <div>
-              <label className="text-[11px] text-foreground-secondary block mb-1">
+              <label className="text-[11px] text-muted-foreground block mb-1">
                 {t("settings.snippets.content")}
               </label>
               <textarea
@@ -178,7 +178,7 @@ export function SnippetsSection() {
                 onChange={(e) => setContent(e.target.value)}
                 placeholder={t("settings.snippets.contentPlaceholder")}
                 rows={3}
-                className="w-full text-xs px-2 py-1.5 rounded-md border border-border bg-background text-foreground placeholder:text-foreground-secondary/30 focus:outline-none focus:border-accent resize-none font-mono"
+                className="w-full text-xs px-2 py-1.5 rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground/30 focus:outline-none focus:border-primary resize-none font-mono"
               />
             </div>
           </div>
@@ -190,13 +190,13 @@ export function SnippetsSection() {
           <div className="flex items-center gap-2">
             <button
               onClick={save}
-              className="text-xs px-3 py-1.5 rounded-md bg-accent text-white hover:bg-accent/80 transition-colors"
+              className="text-xs px-3 py-1.5 rounded-md bg-accent text-white hover:bg-primary/80 transition-colors"
             >
               {editMode.type === "add" ? t("common.add") : t("common.save")}
             </button>
             <button
               onClick={cancel}
-              className="text-xs px-3 py-1.5 rounded-md bg-foreground/10 text-foreground-secondary hover:bg-foreground/20 transition-colors"
+              className="text-xs px-3 py-1.5 rounded-md bg-foreground/10 text-muted-foreground hover:bg-foreground/20 transition-colors"
             >
               {t("common.cancel")}
             </button>
@@ -205,7 +205,7 @@ export function SnippetsSection() {
       ) : (
         <button
           onClick={openAdd}
-          className="flex items-center gap-1.5 text-xs text-foreground-secondary/50 hover:text-foreground-secondary transition-colors"
+          className="flex items-center gap-1.5 text-xs text-muted-foreground/50 hover:text-muted-foreground transition-colors"
         >
           <Plus size={14} />
           {t("settings.snippets.addSnippet")}

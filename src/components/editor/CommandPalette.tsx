@@ -191,7 +191,7 @@ export function CommandPalette({ visible, onClose, editor }: CommandPaletteProps
           >
             {/* Search input */}
             <div className="flex items-center gap-2 px-4 py-3 border-b border-border">
-              <Search size={14} className="text-foreground-secondary/50 shrink-0" />
+              <Search size={14} className="text-muted-foreground/50 shrink-0" />
               <input
                 ref={inputRef}
                 type="text"
@@ -202,9 +202,9 @@ export function CommandPalette({ visible, onClose, editor }: CommandPaletteProps
                 }}
                 onKeyDown={handleKeyDown}
                 placeholder={t("command.placeholder")}
-                className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-foreground-secondary/40"
+                className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground/40"
               />
-              <kbd className="text-[10px] text-foreground-secondary/40 bg-foreground/5 px-1.5 py-0.5 rounded border border-border">
+              <kbd className="text-[10px] text-muted-foreground/40 bg-foreground/5 px-1.5 py-0.5 rounded border border-border">
                 {t("command.esc")}
               </kbd>
             </div>
@@ -212,7 +212,7 @@ export function CommandPalette({ visible, onClose, editor }: CommandPaletteProps
             {/* Results */}
             <div ref={listRef} className="max-h-[300px] overflow-y-auto py-1">
               {filtered.length === 0 ? (
-                <div className="px-4 py-6 text-center text-xs text-foreground-secondary/50">
+                <div className="px-4 py-6 text-center text-xs text-muted-foreground/50">
                   {t("command.empty")}
                 </div>
               ) : (
@@ -225,15 +225,15 @@ export function CommandPalette({ visible, onClose, editor }: CommandPaletteProps
                     }}
                     className={`w-full flex items-center gap-3 px-4 py-2 text-left transition-colors ${
                       i === selectedIndex
-                        ? "bg-accent/10 text-accent"
-                        : "text-foreground-secondary hover:bg-foreground/5"
+                        ? "bg-primary/10 text-primary"
+                        : "text-muted-foreground hover:bg-foreground/5"
                     }`}
                   >
                     <span className="shrink-0 opacity-60">{cmd.icon}</span>
                     <span className="flex-1 text-xs">{cmd.label}</span>
-                    <span className="text-[10px] text-foreground-secondary/40">{cmd.category}</span>
+                    <span className="text-[10px] text-muted-foreground/40">{cmd.category}</span>
                     {cmd.shortcut && (
-                      <kbd className="text-[10px] text-foreground-secondary/30 bg-foreground/5 px-1.5 py-0.5 rounded border border-border">
+                      <kbd className="text-[10px] text-muted-foreground/30 bg-foreground/5 px-1.5 py-0.5 rounded border border-border">
                         {cmd.shortcut}
                       </kbd>
                     )}

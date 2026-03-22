@@ -16,8 +16,8 @@ export function AboutSection() {
 
       {/* About info */}
       <div className="pt-4 border-t border-border">
-        <p className="text-sm text-foreground-secondary">{t("app.version")}</p>
-        <p className="text-xs text-foreground-secondary/50 mt-1">
+        <p className="text-sm text-muted-foreground">{t("app.version")}</p>
+        <p className="text-xs text-muted-foreground/50 mt-1">
           {t("app.tagline")}
         </p>
       </div>

@@ -65,7 +65,7 @@ export function EditorSection() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setFontSize(fontSize - 1)}
-            className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-foreground-secondary"
+            className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground"
             aria-label={t("settings.editor.decreaseFontSize")}
           >
             <Minus size={14} />
@@ -75,7 +75,7 @@ export function EditorSection() {
           </span>
           <button
             onClick={() => setFontSize(fontSize + 1)}
-            className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-foreground-secondary"
+            className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground"
             aria-label={t("settings.editor.increaseFontSize")}
           >
             <Plus size={14} />

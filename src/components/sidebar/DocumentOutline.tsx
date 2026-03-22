@@ -85,7 +85,7 @@ export function DocumentOutline({ editor }: DocumentOutlineProps) {
 
   if (headings.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-8 text-foreground-secondary/50">
+      <div className="flex flex-col items-center justify-center py-8 text-muted-foreground/50">
         <List size={20} strokeWidth={1.5} className="mb-2 opacity-50" />
         <p className="text-xs text-center px-4">
           {t("sidebar.outlineEmpty")}
@@ -102,13 +102,13 @@ export function DocumentOutline({ editor }: DocumentOutlineProps) {
           onClick={() => scrollToHeading(heading.pos)}
           className={cn(
             "w-full flex items-center gap-1.5 px-2 py-1 rounded-md text-left text-xs transition-colors",
-            "text-foreground-secondary hover:bg-foreground/5 hover:text-foreground group"
+            "text-muted-foreground hover:bg-foreground/5 hover:text-foreground group"
           )}
           style={{ paddingLeft: `${(heading.level - 1) * 12 + 8}px` }}
         >
           <ChevronRight size={10} className="shrink-0 opacity-40" />
           <span className="flex-1 truncate">{heading.text}</span>
-          <span className="text-[10px] text-foreground-secondary/30 group-hover:text-foreground-secondary/50 tabular-nums">
+          <span className="text-[10px] text-muted-foreground/30 group-hover:text-muted-foreground/50 tabular-nums">
             {heading.wordCount}w
           </span>
         </button>

@@ -77,7 +77,7 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
     >
       <button
         onClick={toggleSidebar}
-        className="p-1.5 rounded-md hover:bg-foreground/10 transition-colors text-foreground-secondary hover:text-foreground"
+        className="p-1.5 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-foreground"
         aria-label={t("titlebar.toggleSidebar")}
       >
         <PanelLeft size={16} />
@@ -87,7 +87,7 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
       <button
         onClick={handleOpen}
         disabled={importState === "importing"}
-        className="p-1.5 rounded-md hover:bg-foreground/10 transition-colors text-foreground-secondary hover:text-foreground disabled:opacity-50"
+        className="p-1.5 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-foreground disabled:opacity-50"
         aria-label={t("titlebar.open")}
       >
         {importState === "importing" ? (
@@ -102,7 +102,7 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
         <div className="relative">
           <button
             onClick={() => setExportOpen(!exportOpen)}
-            className="p-1.5 rounded-md hover:bg-foreground/10 transition-colors text-foreground-secondary hover:text-foreground"
+            className="p-1.5 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-foreground"
             aria-label={t("titlebar.export")}
           >
             <Download size={16} />
@@ -130,7 +130,7 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
                     <button
                       key={item.format}
                       onClick={() => handleExport(item.format)}
-                      className="w-full text-left px-3 py-1.5 text-xs text-foreground-secondary hover:bg-foreground/5 hover:text-foreground transition-colors"
+                      className="w-full text-left px-3 py-1.5 text-xs text-muted-foreground hover:bg-foreground/5 hover:text-foreground transition-colors"
                     >
                       {item.label}
                     </button>
@@ -144,7 +144,7 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
 
       <button
         onClick={() => setSettingsOpen(true)}
-        className="p-1.5 rounded-md hover:bg-foreground/10 transition-colors text-foreground-secondary hover:text-foreground"
+        className="p-1.5 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-foreground"
         aria-label={t("titlebar.settings")}
       >
         <Settings size={16} />

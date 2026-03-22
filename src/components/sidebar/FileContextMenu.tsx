@@ -43,7 +43,7 @@ function InlineInput({
         onClick={(e) => e.stopPropagation()}
       >
         {label && (
-          <p className="text-[10px] text-foreground-secondary mb-1">{label}</p>
+          <p className="text-[10px] text-muted-foreground mb-1">{label}</p>
         )}
         <input
           ref={inputRef}
@@ -53,7 +53,7 @@ function InlineInput({
             if (e.key === "Enter") onSubmit();
             if (e.key === "Escape") onClose();
           }}
-          className="w-40 px-2 py-1 text-xs rounded border border-border bg-background-secondary text-foreground outline-none focus:border-accent"
+          className="w-40 px-2 py-1 text-xs rounded border border-border bg-secondary text-foreground outline-none focus:border-primary"
         />
       </div>
     </div>
@@ -179,7 +179,7 @@ export function FileContextMenu({ x, y, targetPath, isDirectory, onClose }: Cont
             className={`w-full flex items-center gap-2 px-3 py-1.5 text-xs transition-colors text-left ${
               item.danger
                 ? "text-red-500 hover:bg-red-500/10"
-                : "text-foreground-secondary hover:bg-foreground/5 hover:text-foreground"
+                : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
             }`}
           >
             {item.icon}

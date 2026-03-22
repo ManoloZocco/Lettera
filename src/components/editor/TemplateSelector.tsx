@@ -103,7 +103,7 @@ export function TemplateSelector({ visible, onClose, onSelect }: TemplateSelecto
               <h2 className="text-sm font-medium text-foreground">{t("templates.title")}</h2>
               <button
                 onClick={onClose}
-                className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-foreground-secondary hover:text-foreground"
+                className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-foreground"
                 aria-label={t("common.close")}
               >
                 <X size={16} />
@@ -116,17 +116,17 @@ export function TemplateSelector({ visible, onClose, onSelect }: TemplateSelecto
                 <button
                   key={template.id}
                   onClick={() => handleSelect(template)}
-                  className="flex items-start gap-3 p-3 rounded-lg border border-border hover:bg-foreground/5 hover:border-accent/30 transition-colors text-left group"
+                  className="flex items-start gap-3 p-3 rounded-lg border border-border hover:bg-foreground/5 hover:border-primary/30 transition-colors text-left group"
                 >
                   <template.icon
                     size={18}
-                    className="shrink-0 mt-0.5 text-foreground-secondary/50 group-hover:text-accent transition-colors"
+                    className="shrink-0 mt-0.5 text-muted-foreground/50 group-hover:text-primary transition-colors"
                   />
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-foreground truncate">
                       {template.label}
                     </p>
-                    <p className="text-[10px] text-foreground-secondary/50 mt-0.5 line-clamp-2">
+                    <p className="text-[10px] text-muted-foreground/50 mt-0.5 line-clamp-2">
                       {template.description}
                     </p>
                   </div>

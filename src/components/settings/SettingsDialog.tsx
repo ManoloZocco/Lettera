@@ -65,7 +65,7 @@ export function SettingsDialog() {
               </h2>
               <button
                 onClick={() => setSettingsOpen(false)}
-                className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-foreground-secondary hover:text-foreground"
+                className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-foreground"
                 aria-label={t("settings.close")}
               >
                 <X size={16} />
@@ -78,7 +78,7 @@ export function SettingsDialog() {
               <div className="flex-1 overflow-y-auto p-5">
                 {ActiveSection
                   ? <ActiveSection />
-                  : <p className="text-sm text-foreground-secondary italic">{t("settings.comingSoon")}</p>
+                  : <p className="text-sm text-muted-foreground italic">{t("settings.comingSoon")}</p>
                 }
               </div>
             </div>

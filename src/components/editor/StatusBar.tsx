@@ -86,7 +86,7 @@ export function StatusBar({ editor }: StatusBarProps) {
       initial={{ opacity: 0, y: 5 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.2, type: "spring", stiffness: 300, damping: 30 }}
-      className="statusbar-container flex items-center justify-between px-4 py-1.5 border-t border-border text-[11px] text-foreground-secondary/60 select-none shrink-0"
+      className="statusbar-container flex items-center justify-between px-4 py-1.5 border-t border-border text-[11px] text-muted-foreground/60 select-none shrink-0"
     >
       <div className="flex items-center gap-3">
         <span>{words.toLocaleString()} {t("common.words")}</span>
@@ -96,7 +96,7 @@ export function StatusBar({ editor }: StatusBarProps) {
         {/* Session stats */}
         {sessionDisplay.wordsWritten > 0 && (
           <>
-            <span className="text-foreground-secondary/20">|</span>
+            <span className="text-muted-foreground/20">|</span>
             <span className="flex items-center gap-1" title={t("status.sessionWords")}>
               <Pen size={9} />
               +{sessionDisplay.wordsWritten}
@@ -117,14 +117,14 @@ export function StatusBar({ editor }: StatusBarProps) {
               exit={{ opacity: 0, width: 0 }}
               className="flex items-center gap-1.5 overflow-hidden"
             >
-              <span className="text-foreground-secondary/40">|</span>
+              <span className="text-muted-foreground/40">|</span>
               <div className="flex items-center gap-1.5">
                 <div className="w-16 h-1.5 rounded-full bg-foreground/5 overflow-hidden">
                   <motion.div
                     className={`h-full rounded-full ${
                       goalReached
                         ? "bg-green-500"
-                        : "bg-accent"
+                        : "bg-primary"
                     }`}
                     initial={{ width: 0 }}
                     animate={{ width: `${progressPercent}%` }}
@@ -134,12 +134,12 @@ export function StatusBar({ editor }: StatusBarProps) {
                 <span className={goalReached ? "text-green-500" : ""}>
                   {progressPercent}%
                 </span>
-                <span className="text-foreground-secondary/40">
+                <span className="text-muted-foreground/40">
                   ({wordsToday.toLocaleString()}/{dailyWordGoal.toLocaleString()})
                 </span>
                 <button
                   onClick={() => setDailyWordGoal(0)}
-                  className="p-0.5 rounded hover:bg-foreground/10 text-foreground-secondary/40 hover:text-foreground-secondary"
+                  className="p-0.5 rounded hover:bg-foreground/10 text-muted-foreground/40 hover:text-muted-foreground"
                   title={t("status.clearGoal")}
                 >
                   <X size={10} />
@@ -159,8 +159,8 @@ export function StatusBar({ editor }: StatusBarProps) {
               onClick={() => (useAppStore.getState()[toggleKey] as () => void)()}
               className={`p-0.5 rounded transition-colors ${
                 modeStates[stateKey]
-                  ? "text-accent"
-                  : "text-foreground-secondary/40 hover:text-foreground-secondary"
+                  ? "text-primary"
+                  : "text-muted-foreground/40 hover:text-muted-foreground"
               }`}
               title={title}
             >
@@ -169,7 +169,7 @@ export function StatusBar({ editor }: StatusBarProps) {
           ))}
         </div>
 
-        <span className="text-foreground-secondary/20">|</span>
+        <span className="text-muted-foreground/20">|</span>
 
         {/* Goal setter */}
         <AnimatePresence mode="wait">
@@ -193,12 +193,12 @@ export function StatusBar({ editor }: StatusBarProps) {
                   }
                 }}
                 placeholder={t("status.goalPlaceholder")}
-                className="w-16 h-4 px-1 text-[10px] rounded border border-border bg-background-secondary text-foreground outline-none focus:border-accent"
+                className="w-16 h-4 px-1 text-[10px] rounded border border-border bg-secondary text-foreground outline-none focus:border-primary"
                 autoFocus
               />
               <button
                 onClick={handleSetGoal}
-                className="text-[10px] text-accent hover:text-accent/80"
+                className="text-[10px] text-primary hover:text-primary/80"
               >
                 {t("common.set")}
               </button>
@@ -210,7 +210,7 @@ export function StatusBar({ editor }: StatusBarProps) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setShowGoalInput(true)}
-              className="flex items-center gap-1 text-foreground-secondary/40 hover:text-foreground-secondary transition-colors"
+              className="flex items-center gap-1 text-muted-foreground/40 hover:text-muted-foreground transition-colors"
               title={t("status.setGoal")}
             >
               <Target size={10} />
@@ -227,7 +227,7 @@ export function StatusBar({ editor }: StatusBarProps) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="flex items-center gap-1 text-foreground-secondary/50"
+              className="flex items-center gap-1 text-muted-foreground/50"
             >
               <Loader2 size={10} className="animate-spin" />
               {t("editor.saving")}
@@ -251,7 +251,7 @@ export function StatusBar({ editor }: StatusBarProps) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="text-foreground-secondary/40"
+              className="text-muted-foreground/40"
             >
               {t("editor.unsaved")}
             </motion.span>

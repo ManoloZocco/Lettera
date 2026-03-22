@@ -12,8 +12,8 @@ function Kbd({ children }: { children: string }) {
     <span className="flex items-center gap-0.5">
       {parts.map((part, i) => (
         <span key={i}>
-          {i > 0 && <span className="text-foreground-secondary/20 mx-0.5">+</span>}
-          <kbd className="inline-block min-w-[20px] text-center text-[10px] px-1.5 py-0.5 rounded border border-border bg-foreground/5 text-foreground-secondary/60 font-mono">
+          {i > 0 && <span className="text-muted-foreground/20 mx-0.5">+</span>}
+          <kbd className="inline-block min-w-[20px] text-center text-[10px] px-1.5 py-0.5 rounded border border-border bg-foreground/5 text-muted-foreground/60 font-mono">
             {part}
           </kbd>
         </span>
@@ -71,7 +71,7 @@ export function ShortcutsPanel() {
               <h2 className="text-sm font-medium text-foreground">{t("shortcuts.title")}</h2>
               <button
                 onClick={() => setShortcutsOpen(false)}
-                className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-foreground-secondary hover:text-foreground"
+                className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-foreground"
                 aria-label={t("common.close")}
               >
                 <X size={16} />
@@ -88,7 +88,7 @@ export function ShortcutsPanel() {
 
                 return (
                   <div key={id}>
-                    <h3 className="text-xs font-medium text-foreground-secondary uppercase tracking-wider mb-2">
+                    <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
                       {t(key)}
                     </h3>
                     <div className="space-y-1">
@@ -97,7 +97,7 @@ export function ShortcutsPanel() {
                           key={action.id}
                           className="flex items-center justify-between py-1"
                         >
-                          <span className="text-xs text-foreground-secondary">
+                          <span className="text-xs text-muted-foreground">
                             {t(action.labelKey)}
                           </span>
                           <Kbd>{formatKeyCombo(resolved[action.id], platform)}</Kbd>

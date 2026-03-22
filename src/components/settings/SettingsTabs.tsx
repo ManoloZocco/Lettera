@@ -59,10 +59,10 @@ export function SettingsTabs({ activeTab, onTabChange }: SettingsTabsProps) {
           disabled={!tab.enabled}
           className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors ${
             activeTab === tab.id
-              ? "bg-accent/10 text-accent font-medium"
+              ? "bg-primary/10 text-primary font-medium"
               : tab.enabled
-                ? "text-foreground-secondary hover:bg-foreground/5 hover:text-foreground"
-                : "text-foreground-secondary/40 cursor-not-allowed"
+                ? "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
+                : "text-muted-foreground/40 cursor-not-allowed"
           }`}
         >
           {tab.icon}

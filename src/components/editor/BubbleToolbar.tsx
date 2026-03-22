@@ -230,12 +230,12 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
                   }
                 }}
                 placeholder="https://..."
-                className="h-6 w-48 px-2 text-xs rounded border border-border bg-background-secondary text-foreground outline-none focus:border-accent"
+                className="h-6 w-48 px-2 text-xs rounded border border-border bg-secondary text-foreground outline-none focus:border-primary"
                 autoFocus
               />
               <button
                 onClick={handleSetLink}
-                className="h-6 px-2 text-xs rounded bg-accent text-accent-foreground hover:opacity-90"
+                className="h-6 px-2 text-xs rounded bg-primary text-primary-foreground hover:opacity-90"
               >
                 {t("common.set")}
               </button>
@@ -267,8 +267,8 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
                   className={cn(
                     "p-1.5 rounded-md transition-colors",
                     b.isActive
-                      ? "bg-accent/15 text-accent"
-                      : "text-foreground-secondary hover:bg-foreground/10 hover:text-foreground"
+                      ? "bg-primary/15 text-primary"
+                      : "text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
                   )}
                 >
                   <b.icon size={14} />

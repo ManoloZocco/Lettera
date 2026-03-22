@@ -172,31 +172,31 @@ export function FindReplace({
                 }
               }}
               placeholder={t("find.placeholder")}
-              className="flex-1 h-7 px-2 text-sm rounded border border-border bg-background-secondary text-foreground outline-none focus:border-accent"
+              className="flex-1 h-7 px-2 text-sm rounded border border-border bg-secondary text-foreground outline-none focus:border-primary"
               autoFocus
             />
-            <span className="text-xs text-foreground-secondary min-w-[50px] text-center">
+            <span className="text-xs text-muted-foreground min-w-[50px] text-center">
               {results.length > 0
                 ? `${currentIndex + 1}/${results.length}`
                 : "0/0"}
             </span>
             <button
               onClick={goToPrev}
-              className="p-1 rounded hover:bg-foreground/10 text-foreground-secondary"
+              className="p-1 rounded hover:bg-foreground/10 text-muted-foreground"
               title={t("find.previous")}
             >
               <ChevronUp size={14} />
             </button>
             <button
               onClick={goToNext}
-              className="p-1 rounded hover:bg-foreground/10 text-foreground-secondary"
+              className="p-1 rounded hover:bg-foreground/10 text-muted-foreground"
               title={t("find.next")}
             >
               <ChevronDown size={14} />
             </button>
             <button
               onClick={handleClose}
-              className="p-1 rounded hover:bg-foreground/10 text-foreground-secondary"
+              className="p-1 rounded hover:bg-foreground/10 text-muted-foreground"
               title={t("find.close")}
             >
               <X size={14} />
@@ -225,7 +225,7 @@ export function FindReplace({
             />
             <button
               onClick={() => setShowReplace(!showReplace)}
-              className="ml-auto text-xs text-foreground-secondary hover:text-foreground"
+              className="ml-auto text-xs text-muted-foreground hover:text-foreground"
             >
               {showReplace ? t("find.hideReplace") : t("find.replace")}
             </button>
@@ -250,18 +250,18 @@ export function FindReplace({
                       if (e.key === "Enter") handleReplace();
                     }}
                     placeholder={t("find.replacePlaceholder")}
-                    className="flex-1 h-7 px-2 text-sm rounded border border-border bg-background-secondary text-foreground outline-none focus:border-accent"
+                    className="flex-1 h-7 px-2 text-sm rounded border border-border bg-secondary text-foreground outline-none focus:border-primary"
                   />
                   <button
                     onClick={handleReplace}
-                    className="p-1 rounded hover:bg-foreground/10 text-foreground-secondary"
+                    className="p-1 rounded hover:bg-foreground/10 text-muted-foreground"
                     title={t("find.replace")}
                   >
                     <Replace size={14} />
                   </button>
                   <button
                     onClick={handleReplaceAll}
-                    className="p-1 rounded hover:bg-foreground/10 text-foreground-secondary"
+                    className="p-1 rounded hover:bg-foreground/10 text-muted-foreground"
                     title={t("find.replaceAll")}
                   >
                     <ReplaceAll size={14} />
@@ -294,8 +294,8 @@ function OptionButton({
       className={cn(
         "px-1.5 py-0.5 text-xs rounded font-mono transition-colors",
         active
-          ? "bg-accent/15 text-accent"
-          : "text-foreground-secondary hover:bg-foreground/10"
+          ? "bg-primary/15 text-primary"
+          : "text-muted-foreground hover:bg-foreground/10"
       )}
     >
       {label}

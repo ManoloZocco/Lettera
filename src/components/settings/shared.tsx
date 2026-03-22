@@ -49,7 +49,7 @@ export function SegmentedControl<T extends string>({
           className={`px-3 py-1 text-xs rounded-md transition-colors ${
             value === opt.value
               ? "bg-accent text-accent-foreground font-medium"
-              : "text-foreground-secondary hover:text-foreground"
+              : "text-muted-foreground hover:text-foreground"
           }`}
         >
           {opt.label}
