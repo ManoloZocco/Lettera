@@ -1,0 +1,34 @@
+/* Dracula theme */
+[data-theme="dracula"] {
+  --background: #282A36;
+  --foreground: #F8F8F2;
+  --card: #282A36;
+  --card-foreground: #F8F8F2;
+  --popover: #282A36;
+  --popover-foreground: #F8F8F2;
+  --primary: #BD93F9;
+  --primary-foreground: #282A36;
+  --secondary: #343746;
+  --secondary-foreground: #F8F8F2;
+  --muted: #44475A;
+  --muted-foreground: #6272A4;
+  --accent: #343746;
+  --accent-foreground: #F8F8F2;
+  --destructive: #FF5555;
+  --destructive-foreground: #F8F8F2;
+  --border: #44475A;
+  --input: transparent;
+  --input-background: #343746;
+  --switch-background: rgba(68, 71, 90, 0.8);
+  --ring: rgba(189, 147, 249, 0.5);
+  --sidebar: rgba(52, 55, 70, 0.85);
+  --sidebar-foreground: #F8F8F2;
+  --sidebar-primary: #BD93F9;
+  --sidebar-primary-foreground: #282A36;
+  --sidebar-accent: #343746;
+  --sidebar-accent-foreground: #F8F8F2;
+  --sidebar-border: #44475A;
+  --sidebar-ring: rgba(189, 147, 249, 0.5);
+  --scrollbar-thumb: rgba(248, 248, 242, 0.15);
+  --scrollbar-thumb-hover: rgba(248, 248, 242, 0.30);
+}
