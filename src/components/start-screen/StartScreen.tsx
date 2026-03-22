@@ -170,9 +170,9 @@ export function StartScreen() {
                 damping: 30,
               }}
               onClick={action.onClick}
-              className="flex flex-col items-start gap-3 p-4 rounded-xl border border-border/60 bg-background hover:border-foreground/20 hover:bg-muted/40 transition-all duration-200 group text-left cursor-pointer"
+              className="flex flex-col items-start gap-3 p-4 rounded-xl border border-border/60 bg-card hover:border-foreground/20 hover:bg-accent/40 transition-all duration-200 group text-left cursor-pointer"
             >
-              <div className="p-2 rounded-lg bg-muted/60">
+              <div className="p-2 rounded-lg bg-accent/60">
                 <action.icon
                   size={20}
                   strokeWidth={1.5}
@@ -183,7 +183,7 @@ export function StartScreen() {
                 <span className="text-sm font-medium text-foreground block">
                   {action.label}
                 </span>
-                <span className="text-xs text-muted-foreground/60 mt-0.5 leading-tight block">
+                <span className="text-xs text-muted-foreground mt-0.5 leading-tight block">
                   {action.desc}
                 </span>
               </div>
@@ -216,7 +216,7 @@ export function StartScreen() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={t("start.searchPlaceholder")}
-                  className="pl-8 pr-3 py-1.5 text-xs rounded-lg border border-border/50 bg-muted/40 text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-foreground/20 w-48 transition-all"
+                  className="pl-8 pr-3 py-1.5 text-xs rounded-lg border border-border/50 bg-accent/40 text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-foreground/20 w-48 transition-all"
                 />
               </div>
             </div>
@@ -229,9 +229,9 @@ export function StartScreen() {
                   <button
                     key={file.path}
                     onClick={() => openFile(file.path)}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left hover:bg-muted/50 transition-colors cursor-pointer group"
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left hover:bg-accent/50 transition-colors cursor-pointer group"
                   >
-                    <div className="p-1.5 rounded-md bg-muted/60 shrink-0">
+                    <div className="p-1.5 rounded-md bg-accent/60 shrink-0">
                       <FileText
                         size={16}
                         className="text-foreground/50 group-hover:text-foreground/70 transition-colors"
@@ -247,7 +247,7 @@ export function StartScreen() {
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {ext && (
-                        <span className="px-1.5 py-0.5 rounded text-muted-foreground/70 bg-muted/60 uppercase tracking-wider" style={{ fontSize: "0.6rem" }}>
+                        <span className="px-1.5 py-0.5 rounded text-muted-foreground/70 bg-accent/60 uppercase tracking-wider" style={{ fontSize: "0.6rem" }}>
                           .{ext}
                         </span>
                       )}
@@ -284,7 +284,7 @@ export function StartScreen() {
         >
           <button
             onClick={handleImportSync}
-            className="inline-flex items-center gap-2 text-xs text-muted-foreground/40 hover:text-muted-foreground transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 text-xs text-muted-foreground/60 hover:text-muted-foreground transition-colors cursor-pointer"
           >
             <FolderOpen size={14} />
             {t("start.syncPrompt")}
