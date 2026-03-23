@@ -11,7 +11,6 @@ import {
   Download,
   Search,
   FolderOpen as FolderIcon,
-  Settings,
 } from "lucide-react";
 import { TemplateSelector } from "@/components/editor/TemplateSelector";
 import { markdownToHtml } from "@/lib/markdown";
@@ -246,7 +245,7 @@ export function StartScreen() {
   const setSidebarOpen = useAppStore((s) => s.setSidebarOpen);
   const syncFolder = useAppStore((s) => s.settings.syncFolder);
   const setSyncFolder = useAppStore((s) => s.setSyncFolder);
-  const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
+
   const [templateOpen, setTemplateOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -483,35 +482,23 @@ export function StartScreen() {
         onSelect={handleTemplateSelect}
       />
 
-      {/* Footer bar */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.5 }}
-        className="flex items-center justify-between py-5 px-5 text-xs text-muted-foreground/50 border-t border-border/30"
-      >
-        <div className="flex items-center gap-2">
+      {/* Footer bar — only shown when sync prompt is needed */}
+      {!syncFolder && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.5 }}
+          className="flex items-center justify-center py-5 px-5 text-xs text-muted-foreground/50 border-t border-border/30"
+        >
           <button
-            onClick={() => setSettingsOpen(true)}
-            className="hover:text-muted-foreground transition-colors cursor-pointer"
-            aria-label={t("titlebar.settings")}
+            onClick={handleImportSync}
+            className="inline-flex items-center gap-2 hover:text-muted-foreground transition-colors cursor-pointer"
           >
-            <Settings size={16} />
+            <FolderIcon size={14} />
+            <span>{t("start.syncPrompt")}</span>
           </button>
-        </div>
-        <div className="flex items-center gap-2">
-          {!syncFolder && (
-            <button
-              onClick={handleImportSync}
-              className="inline-flex items-center gap-2 hover:text-muted-foreground transition-colors cursor-pointer"
-            >
-              <FolderIcon size={14} />
-              <span>{t("start.syncPrompt")}</span>
-            </button>
-          )}
-        </div>
-        <div className="w-[120px]" />
-      </motion.div>
+        </motion.div>
+      )}
     </div>
   );
 }
