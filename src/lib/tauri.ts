@@ -41,6 +41,10 @@ export async function readImageBase64(path: string): Promise<string> {
   return invoke<string>("read_image_base64", { path });
 }
 
+export async function getFileSize(path: string): Promise<number> {
+  return invoke<number>("get_file_size", { path });
+}
+
 export async function writeBinaryFile(path: string, data: Uint8Array): Promise<void> {
   return invoke<void>("write_binary_file", { path, data: Array.from(data) });
 }

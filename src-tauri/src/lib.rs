@@ -60,6 +60,7 @@ pub fn run() {
             files::delete_path,
             files::atomic_write_file,
             files::file_exists,
+            files::get_file_size,
             settings::load_settings,
             settings::save_settings,
             settings::get_config_dir,

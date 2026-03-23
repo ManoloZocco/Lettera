@@ -132,6 +132,7 @@ pub fn read_image_base64(path: String) -> Result<String, String> {
         "webp" => "image/webp",
         "bmp" => "image/bmp",
         "ico" => "image/x-icon",
+        "avif" => "image/avif",
         _ => return Err(format!("Unsupported image format: {}", ext)),
     };
 
@@ -184,4 +185,11 @@ pub fn atomic_write_file(path: String, content: String) -> Result<(), String> {
 #[tauri::command]
 pub fn file_exists(path: String) -> bool {
     Path::new(&path).exists()
+}
+
+#[tauri::command]
+pub fn get_file_size(path: String) -> Result<u64, String> {
+    let metadata = fs::metadata(&path)
+        .map_err(|e| format!("Failed to get file size for {}: {}", path, e))?;
+    Ok(metadata.len())
 }
