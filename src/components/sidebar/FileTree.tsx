@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback } from "react";
 import { useAppStore, type FileEntry as FileEntryType } from "@/stores/app-store";
-import { ChevronRight, File, Folder } from "lucide-react";
+import { ChevronRight, Folder } from "lucide-react";
+import { getFileIcon, isOpenable } from "@/lib/file-icons";
 import { cn } from "@/lib/utils";
 import { FileContextMenu } from "./FileContextMenu";
 
@@ -88,7 +89,7 @@ function FileTreeItem({
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
 
   const isActive = currentFile === entry.path;
-  const isMarkdown = !entry.isDirectory && /\.(md|mdx|markdown|txt)$/i.test(entry.name);
+  const openable = !entry.isDirectory && isOpenable(entry.name);
 
   const handleClick = () => {
     if (entry.isDirectory) {
@@ -140,11 +141,11 @@ function FileTreeItem({
           </>
         ) : (
           <>
-            <span className="w-3" /> {/* Spacer to align with folders */}
-            <File
-              size={14}
-              className={cn("shrink-0", !isMarkdown && "opacity-50")}
-            />
+            <span className="w-3 shrink-0" /> {/* Spacer to align with chevron */}
+            {(() => {
+              const Icon = getFileIcon(entry.name);
+              return <Icon size={14} className={cn("shrink-0", !openable && "opacity-50")} />;
+            })()}
           </>
         )}
         <span className="truncate">{entry.name}</span>
