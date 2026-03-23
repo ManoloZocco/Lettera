@@ -39,7 +39,6 @@ export function Titlebar() {
   const closeTab = useAppStore((s) => s.closeTab);
   const reorderTabs = useAppStore((s) => s.reorderTabs);
   const newFile = useAppStore((s) => s.newFile);
-  const documentTitle = useAppStore((s) => s.documentTitle);
   const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
 
   const hasOpenTabs = tabs.length > 0;
@@ -108,48 +107,7 @@ export function Titlebar() {
     [],
   );
 
-  // ── No tabs: simple "Lettera" branding centered ────────
-  if (!hasOpenTabs) {
-    return (
-      <div
-        className="titlebar-container flex items-center h-titlebar border-b border-border select-none shrink-0"
-        style={{
-          backgroundColor: "var(--sidebar)",
-          pointerEvents: isMac ? "none" : undefined,
-        }}
-      >
-        {isMac ? (
-          <>
-            <div className="w-[74px] shrink-0" />
-            <div
-              onMouseDown={handleMouseDown}
-              className="flex-1 flex items-center"
-              style={{ pointerEvents: "auto" }}
-            >
-              <TitlebarActions side="left" />
-              <div className="flex-1 flex justify-center">
-                <DocumentTitle />
-              </div>
-              <div className="w-[74px] shrink-0" />
-            </div>
-          </>
-        ) : (
-          <div
-            onMouseDown={handleMouseDown}
-            className="flex-1 flex items-center"
-          >
-            <TitlebarActions side="left" />
-            <div className="flex-1 flex justify-center">
-              <DocumentTitle />
-            </div>
-            <WindowControls />
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  // ── Tabs open: unified bar ─────────────────────────────
+  // ── Unified titlebar with fixed slots ────────────────────
   return (
     <div
       className="titlebar-container flex items-center h-titlebar border-b border-border/50 select-none shrink-0"
@@ -165,92 +123,93 @@ export function Titlebar() {
         className="flex-1 flex items-center gap-1"
         style={{ pointerEvents: isMac ? "auto" : undefined }}
       >
-        {/* Toolbar icons (sidebar toggle + export) */}
+        {/* SLOT LEFT — always present */}
         <TitlebarActions side="left" />
 
-        {/* Divider */}
-        <div className="w-px h-4 bg-border/50 mx-1 shrink-0" />
+        {hasOpenTabs ? (
+          <>
+            {/* Divider */}
+            <div className="w-px h-4 bg-border/50 mx-1 shrink-0" />
 
-        {/* Inline tabs */}
-        <div className="flex items-center gap-0.5 flex-1 min-w-0 overflow-x-auto scrollbar-none">
-          {tabs.map((tab, index) => {
-            const isActive = tab.id === activeTabId;
-            const isNew = tab.path === NEW_FILE;
+            {/* SLOT CENTER — tab bar */}
+            <div className="flex items-center gap-0.5 flex-1 min-w-0 overflow-x-auto scrollbar-none">
+              {tabs.map((tab, index) => {
+                const isActive = tab.id === activeTabId;
+                const isNew = tab.path === NEW_FILE;
 
-            return (
-              <div
-                key={tab.id}
-                draggable
-                onDragStart={(e) => handleDragStart(e, tab.id, index)}
-                onDragOver={(e) => handleDragOver(e, index)}
-                onDragEnd={handleDragEnd}
-                onMouseDown={(e) => handleMiddleClick(e, tab.id)}
-                onClick={() => switchTab(tab.id)}
-                className={cn(
-                  "group flex items-center gap-2 px-3 py-1.5 rounded-md text-xs cursor-pointer transition-colors shrink-0",
-                  isActive
-                    ? "bg-foreground/[0.07] text-foreground"
-                    : "text-muted-foreground hover:bg-foreground/[0.04]",
-                )}
-              >
-                <FileText
-                  size={12}
-                  className={cn(
-                    "shrink-0 opacity-50",
-                    isActive && "text-primary opacity-70",
-                  )}
-                />
-                <span className="truncate max-w-[120px]">
-                  {isNew ? t("editor.untitled") : tab.title}
-                </span>
-                {tab.isUnsaved && (
-                  <span
+                return (
+                  <div
+                    key={tab.id}
+                    draggable
+                    onDragStart={(e) => handleDragStart(e, tab.id, index)}
+                    onDragOver={(e) => handleDragOver(e, index)}
+                    onDragEnd={handleDragEnd}
+                    onMouseDown={(e) => handleMiddleClick(e, tab.id)}
+                    onClick={() => switchTab(tab.id)}
                     className={cn(
-                      "w-1.5 h-1.5 rounded-full shrink-0",
+                      "group flex items-center gap-2 px-3 py-1.5 rounded-md text-xs cursor-pointer transition-colors min-w-0 max-w-[200px]",
                       isActive
-                        ? "bg-foreground-secondary/50"
-                        : "bg-foreground-secondary/30",
+                        ? "bg-foreground/[0.07] text-foreground"
+                        : "text-muted-foreground hover:bg-foreground/[0.04]",
                     )}
-                  />
-                )}
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    closeTab(tab.id);
-                  }}
-                  className={cn(
-                    "p-0.5 rounded-sm shrink-0 transition-all",
-                    "opacity-0 group-hover:opacity-100",
-                    "hover:bg-foreground/10 text-muted-foreground/50 hover:text-foreground",
-                  )}
-                  aria-label={t("tabs.closeTab", { title: tab.title })}
-                >
-                  <X size={12} />
-                </button>
-              </div>
-            );
-          })}
+                  >
+                    <FileText
+                      size={12}
+                      className={cn(
+                        "shrink-0 opacity-50",
+                        isActive && "text-primary opacity-70",
+                      )}
+                    />
+                    <span className="truncate max-w-[120px]">
+                      {isNew ? t("editor.untitled") : tab.title}
+                    </span>
+                    {tab.isUnsaved && (
+                      <span
+                        className={cn(
+                          "w-1.5 h-1.5 rounded-full shrink-0",
+                          isActive
+                            ? "bg-foreground-secondary/50"
+                            : "bg-foreground-secondary/30",
+                        )}
+                      />
+                    )}
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        closeTab(tab.id);
+                      }}
+                      className={cn(
+                        "p-0.5 rounded-sm shrink-0 transition-all",
+                        "opacity-0 group-hover:opacity-100",
+                        "hover:bg-foreground/10 text-muted-foreground/50 hover:text-foreground",
+                      )}
+                      aria-label={t("tabs.closeTab", { title: tab.title })}
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                );
+              })}
 
-          {/* New tab button */}
-          <button
-            onClick={newFile}
-            className="p-1.5 rounded-md text-muted-foreground/50 hover:text-muted-foreground hover:bg-foreground/[0.04] transition-colors shrink-0"
-            aria-label={t("tabs.newTab")}
-            title={t("tabs.newTab")}
-          >
-            <Plus size={14} />
-          </button>
-        </div>
+              {/* New tab button */}
+              <button
+                onClick={newFile}
+                className="p-1.5 rounded-md text-muted-foreground/50 hover:text-muted-foreground hover:bg-foreground/[0.04] transition-colors shrink-0"
+                aria-label={t("tabs.newTab")}
+                title={t("tabs.newTab")}
+              >
+                <Plus size={14} />
+              </button>
+            </div>
+          </>
+        ) : (
+          /* SLOT CENTER — branding */
+          <div className="flex-1 flex justify-center">
+            <DocumentTitle />
+          </div>
+        )}
 
-        {/* Document title (right-aligned) */}
-        <span
-          className="text-xs text-muted-foreground shrink-0 ml-auto pl-4"
-          style={{ fontFamily: "Literata, Georgia, serif" }}
-        >
-          {documentTitle}
-        </span>
-
-        {/* Settings */}
+        {/* SLOT RIGHT — settings, always present */}
         <button
           onClick={() => setSettingsOpen(true)}
           className="p-1.5 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-foreground shrink-0 mr-1"
