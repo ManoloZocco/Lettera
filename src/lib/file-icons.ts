@@ -1,0 +1,42 @@
+import {
+  File,
+  FileText,
+  FileImage,
+  FileCode,
+  FileSpreadsheet,
+  type LucideIcon,
+} from "lucide-react";
+import { getExtension } from "@/lib/path-utils";
+
+const IMAGE_EXTENSIONS = new Set([
+  "jpg", "jpeg", "png", "gif", "webp", "avif", "svg", "bmp", "ico",
+]);
+
+const MARKDOWN_EXTENSIONS = new Set(["md", "mdx", "markdown", "txt"]);
+
+const CODE_EXTENSIONS = new Set([
+  "html", "htm", "xml", "json", "css", "js", "ts", "tsx", "jsx",
+]);
+
+const SPREADSHEET_EXTENSIONS = new Set(["csv", "xlsx", "xls"]);
+
+const DOC_EXTENSIONS = new Set(["docx", "doc", "odt", "rtf", "pdf"]);
+
+export function getFileIcon(filename: string): LucideIcon {
+  const ext = getExtension(filename);
+  if (MARKDOWN_EXTENSIONS.has(ext)) return FileText;
+  if (IMAGE_EXTENSIONS.has(ext)) return FileImage;
+  if (DOC_EXTENSIONS.has(ext)) return FileText;
+  if (CODE_EXTENSIONS.has(ext)) return FileCode;
+  if (SPREADSHEET_EXTENSIONS.has(ext)) return FileSpreadsheet;
+  return File;
+}
+
+export function isImageFile(filename: string): boolean {
+  return IMAGE_EXTENSIONS.has(getExtension(filename));
+}
+
+export function isOpenable(filename: string): boolean {
+  const ext = getExtension(filename);
+  return MARKDOWN_EXTENSIONS.has(ext) || IMAGE_EXTENSIONS.has(ext);
+}
