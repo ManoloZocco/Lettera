@@ -135,6 +135,7 @@
   "titlebar.exportHTML": "HTML (.html)",
   "titlebar.exportPDF": "PDF (.pdf)",
   "titlebar.exportWord": "Word (.docx)",
+  "titlebar.closeDocument": "Chiudi documento",
 
   "window.minimize": "Riduci a icona",
   "window.maximize": "Ingrandisci",

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
-import { PanelLeft, Settings, Download, Upload, Loader2 } from "lucide-react";
+import { PanelLeft, Download } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { writeFile, writeBinaryFile } from "@/lib/tauri";
@@ -15,17 +15,10 @@ interface TitlebarActionsProps {
 export function TitlebarActions({ side }: TitlebarActionsProps) {
   const { t } = useTranslation();
   const toggleSidebar = useAppStore((s) => s.toggleSidebar);
-  const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
   const hasOpenTabs = useAppStore((s) => s.tabs.length > 0);
   const documentTitle = useAppStore((s) => s.documentTitle);
   const editor = useAppStore((s) => s.editor);
   const [exportOpen, setExportOpen] = useState(false);
-  const importState = useAppStore((s) => s.importState);
-
-  const handleOpen = async () => {
-    const { handleOpenOrImportFlow } = await import("@/lib/import");
-    handleOpenOrImportFlow(t);
-  };
 
   const handleExport = async (format: "html" | "pdf" | "docx" | "md") => {
     setExportOpen(false);
@@ -58,7 +51,9 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
         case "docx": {
           const buffer = await exportDocx(editor, documentTitle);
           const path = await saveDialog({
-            filters: [{ name: t("dialog.wordDocument"), extensions: ["docx"] }],
+            filters: [
+              { name: t("dialog.wordDocument"), extensions: ["docx"] },
+            ],
             defaultPath: `${documentTitle}.docx`,
           });
           if (path) await writeBinaryFile(path, buffer);
@@ -81,20 +76,6 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
         aria-label={t("titlebar.toggleSidebar")}
       >
         <PanelLeft size={16} />
-      </button>
-
-      {/* Open / Import button */}
-      <button
-        onClick={handleOpen}
-        disabled={importState === "importing"}
-        className="p-1.5 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-foreground disabled:opacity-50"
-        aria-label={t("titlebar.open")}
-      >
-        {importState === "importing" ? (
-          <Loader2 size={16} className="animate-spin" />
-        ) : (
-          <Upload size={16} />
-        )}
       </button>
 
       {/* Export menu */}
@@ -122,10 +103,22 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
                   className="absolute top-full left-0 mt-1 z-50 min-w-[140px] bg-background border border-border rounded-lg shadow-lg py-1"
                 >
                   {[
-                    { label: t("titlebar.exportMarkdown"), format: "md" as const },
-                    { label: t("titlebar.exportHTML"), format: "html" as const },
-                    { label: t("titlebar.exportPDF"), format: "pdf" as const },
-                    { label: t("titlebar.exportWord"), format: "docx" as const },
+                    {
+                      label: t("titlebar.exportMarkdown"),
+                      format: "md" as const,
+                    },
+                    {
+                      label: t("titlebar.exportHTML"),
+                      format: "html" as const,
+                    },
+                    {
+                      label: t("titlebar.exportPDF"),
+                      format: "pdf" as const,
+                    },
+                    {
+                      label: t("titlebar.exportWord"),
+                      format: "docx" as const,
+                    },
                   ].map((item) => (
                     <button
                       key={item.format}
@@ -140,16 +133,6 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
             )}
           </AnimatePresence>
         </div>
-      )}
-
-      {hasOpenTabs && (
-        <button
-          onClick={() => setSettingsOpen(true)}
-          className="p-1.5 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-foreground"
-          aria-label={t("titlebar.settings")}
-        >
-          <Settings size={16} />
-        </button>
       )}
     </div>
   );

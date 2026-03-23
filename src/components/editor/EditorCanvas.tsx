@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import { useAppStore } from "@/stores/app-store";
 import { NEW_FILE } from "@/lib/path-utils";
 import { TipTapEditor } from "./TipTapEditor";
-import { TabBar } from "./TabBar";
 
 export function EditorCanvas() {
   const activeTabId = useAppStore((s) => s.activeTabId);
@@ -19,10 +18,6 @@ export function EditorCanvas() {
   // Key forces TipTap remount when switching tabs
   const editorKey = activeTabId ?? NEW_FILE;
 
-  return (
-    <>
-      <TabBar />
-      <TipTapEditor key={editorKey} content={fileContent ?? ""} />
-    </>
-  );
+  return <TipTapEditor key={editorKey} content={fileContent ?? ""} />;
 }
+

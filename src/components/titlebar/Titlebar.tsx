@@ -1,19 +1,97 @@
-import { useCallback } from "react";
+import { useCallback, useRef, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { usePlatform } from "@/hooks/usePlatform";
+import { useAppStore } from "@/stores/app-store";
 import { WindowControls } from "./WindowControls";
-import { DocumentTitle } from "./DocumentTitle";
 import { TitlebarActions } from "./TitlebarActions";
+import { DocumentTitle } from "./DocumentTitle";
+import { FileText, X, Plus, Settings } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { NEW_FILE } from "@/lib/path-utils";
+
+/** Transparent 1×1 GIF used as drag image */
+const TRANSPARENT_IMG = (() => {
+  const img = new Image();
+  img.src =
+    "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+  return img;
+})();
 
 export function Titlebar() {
+  const { t } = useTranslation();
   const platform = usePlatform();
   const isMac = platform === "macos";
 
+  // ── Tab state ──────────────────────────────────────────
+  const rawTabs = useAppStore((s) => s.tabs);
+  const tabs = useMemo(
+    () =>
+      rawTabs.map(({ id, path, title, isUnsaved }) => ({
+        id,
+        path,
+        title,
+        isUnsaved,
+      })),
+    [rawTabs],
+  );
+  const activeTabId = useAppStore((s) => s.activeTabId);
+  const switchTab = useAppStore((s) => s.switchTab);
+  const closeTab = useAppStore((s) => s.closeTab);
+  const reorderTabs = useAppStore((s) => s.reorderTabs);
+  const newFile = useAppStore((s) => s.newFile);
+  const documentTitle = useAppStore((s) => s.documentTitle);
+  const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
+
+  const hasOpenTabs = tabs.length > 0;
+
+  // ── Tab reorder drag state ─────────────────────────────
+  const dragRef = useRef<{
+    tabId: string;
+    startX: number;
+    index: number;
+  } | null>(null);
+
+  const handleMiddleClick = useCallback(
+    (e: React.MouseEvent, tabId: string) => {
+      if (e.button === 1) {
+        e.preventDefault();
+        closeTab(tabId);
+      }
+    },
+    [closeTab],
+  );
+
+  const handleDragStart = useCallback(
+    (e: React.DragEvent, tabId: string, index: number) => {
+      dragRef.current = { tabId, startX: e.clientX, index };
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setDragImage(TRANSPARENT_IMG, 0, 0);
+    },
+    [],
+  );
+
+  const handleDragOver = useCallback(
+    (e: React.DragEvent, index: number) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      if (dragRef.current && dragRef.current.index !== index) {
+        reorderTabs(dragRef.current.index, index);
+        dragRef.current.index = index;
+      }
+    },
+    [reorderTabs],
+  );
+
+  const handleDragEnd = useCallback(() => {
+    dragRef.current = null;
+  }, []);
+
+  // ── Window dragging ────────────────────────────────────
   const handleMouseDown = useCallback(
     async (e: React.MouseEvent<HTMLDivElement>) => {
-      // Don't drag when clicking interactive elements (buttons, inputs, links)
       const target = e.target as HTMLElement;
       if (target.closest("button, a, input, select, [role='button']")) return;
-      if (e.buttons !== 1) return; // Left button only
+      if (e.buttons !== 1) return;
 
       try {
         const { getCurrentWindow } = await import("@tauri-apps/api/window");
@@ -30,42 +108,159 @@ export function Titlebar() {
     [],
   );
 
-  return (
-    <div
-      className="titlebar-container flex items-center h-titlebar border-b border-border select-none shrink-0"
-      style={{
-        backgroundColor: "var(--sidebar)",
-        /* On macOS, let clicks pass through to native traffic lights underneath.
-           Child elements opt back in with pointer-events: auto. */
-        pointerEvents: isMac ? "none" : undefined,
-      }}
-    >
-      {isMac ? (
-        <>
-          {/* 70px reserved for native traffic lights — no element here, clicks pass through */}
-          <div className="w-[70px] shrink-0" />
-          {/* Drag region: covers everything after the traffic lights */}
+  // ── No tabs: simple "Lettera" branding centered ────────
+  if (!hasOpenTabs) {
+    return (
+      <div
+        className="titlebar-container flex items-center h-titlebar border-b border-border select-none shrink-0"
+        style={{
+          backgroundColor: "var(--sidebar)",
+          pointerEvents: isMac ? "none" : undefined,
+        }}
+      >
+        {isMac ? (
+          <>
+            <div className="w-[74px] shrink-0" />
+            <div
+              onMouseDown={handleMouseDown}
+              className="flex-1 flex items-center"
+              style={{ pointerEvents: "auto" }}
+            >
+              <TitlebarActions side="left" />
+              <div className="flex-1 flex justify-center">
+                <DocumentTitle />
+              </div>
+              <div className="w-[74px] shrink-0" />
+            </div>
+          </>
+        ) : (
           <div
             onMouseDown={handleMouseDown}
             className="flex-1 flex items-center"
-            style={{ pointerEvents: "auto" }}
           >
             <TitlebarActions side="left" />
             <div className="flex-1 flex justify-center">
               <DocumentTitle />
             </div>
-            <div className="w-[70px] shrink-0" /> {/* Balance right side */}
+            <WindowControls />
           </div>
-        </>
-      ) : (
-        <div onMouseDown={handleMouseDown} className="flex-1 flex items-center">
-          <TitlebarActions side="left" />
-          <div className="flex-1 flex justify-center">
-            <DocumentTitle />
-          </div>
-          <WindowControls />
+        )}
+      </div>
+    );
+  }
+
+  // ── Tabs open: unified bar ─────────────────────────────
+  return (
+    <div
+      className="titlebar-container flex items-center h-titlebar border-b border-border/50 select-none shrink-0"
+      style={{
+        backgroundColor: "var(--sidebar)",
+        pointerEvents: isMac ? "none" : undefined,
+      }}
+    >
+      {isMac && <div className="w-[74px] shrink-0" />}
+
+      <div
+        onMouseDown={handleMouseDown}
+        className="flex-1 flex items-center gap-1"
+        style={{ pointerEvents: isMac ? "auto" : undefined }}
+      >
+        {/* Toolbar icons (sidebar toggle + export) */}
+        <TitlebarActions side="left" />
+
+        {/* Divider */}
+        <div className="w-px h-4 bg-border/50 mx-1 shrink-0" />
+
+        {/* Inline tabs */}
+        <div className="flex items-center gap-0.5 flex-1 min-w-0 overflow-x-auto scrollbar-none">
+          {tabs.map((tab, index) => {
+            const isActive = tab.id === activeTabId;
+            const isNew = tab.path === NEW_FILE;
+
+            return (
+              <div
+                key={tab.id}
+                draggable
+                onDragStart={(e) => handleDragStart(e, tab.id, index)}
+                onDragOver={(e) => handleDragOver(e, index)}
+                onDragEnd={handleDragEnd}
+                onMouseDown={(e) => handleMiddleClick(e, tab.id)}
+                onClick={() => switchTab(tab.id)}
+                className={cn(
+                  "group flex items-center gap-2 px-3 py-1.5 rounded-md text-xs cursor-pointer transition-colors shrink-0",
+                  isActive
+                    ? "bg-foreground/[0.07] text-foreground"
+                    : "text-muted-foreground hover:bg-foreground/[0.04]",
+                )}
+              >
+                <FileText
+                  size={12}
+                  className={cn(
+                    "shrink-0 opacity-50",
+                    isActive && "text-primary opacity-70",
+                  )}
+                />
+                <span className="truncate max-w-[120px]">
+                  {isNew ? t("editor.untitled") : tab.title}
+                </span>
+                {tab.isUnsaved && (
+                  <span
+                    className={cn(
+                      "w-1.5 h-1.5 rounded-full shrink-0",
+                      isActive
+                        ? "bg-foreground-secondary/50"
+                        : "bg-foreground-secondary/30",
+                    )}
+                  />
+                )}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    closeTab(tab.id);
+                  }}
+                  className={cn(
+                    "p-0.5 rounded-sm shrink-0 transition-all",
+                    "opacity-0 group-hover:opacity-100",
+                    "hover:bg-foreground/10 text-muted-foreground/50 hover:text-foreground",
+                  )}
+                  aria-label={t("tabs.closeTab", { title: tab.title })}
+                >
+                  <X size={12} />
+                </button>
+              </div>
+            );
+          })}
+
+          {/* New tab button */}
+          <button
+            onClick={newFile}
+            className="p-1.5 rounded-md text-muted-foreground/50 hover:text-muted-foreground hover:bg-foreground/[0.04] transition-colors shrink-0"
+            aria-label={t("tabs.newTab")}
+            title={t("tabs.newTab")}
+          >
+            <Plus size={14} />
+          </button>
         </div>
-      )}
+
+        {/* Document title (right-aligned) */}
+        <span
+          className="text-xs text-muted-foreground shrink-0 ml-auto pl-4"
+          style={{ fontFamily: "Literata, Georgia, serif" }}
+        >
+          {documentTitle}
+        </span>
+
+        {/* Settings */}
+        <button
+          onClick={() => setSettingsOpen(true)}
+          className="p-1.5 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-foreground shrink-0 mr-1"
+          aria-label={t("titlebar.settings")}
+        >
+          <Settings size={16} />
+        </button>
+      </div>
+
+      {!isMac && <WindowControls />}
     </div>
   );
 }
