@@ -2,12 +2,13 @@ import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 import type { ThemeMode } from "@/hooks/useTheme";
 import type { Editor } from "@tiptap/react";
-import { readFile } from "@/lib/tauri";
+import { readFile, readImageBase64 } from "@/lib/tauri";
 import { markdownToHtml, isMarkdownContent } from "@/lib/markdown";
 import type { KeybindingsMap, ActionId } from "@/lib/keybindings";
 import type { SnippetsList } from "@/lib/snippets";
 import type { WritingStats } from "@/lib/writing-stats";
 import { NEW_FILE, getFileName, getFolderPath, stripExtension } from "@/lib/path-utils";
+import { isImageFile } from "@/lib/file-icons";
 import i18n from "@/i18n";
 
 export interface FileEntry {
@@ -452,12 +453,26 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       return;
     }
 
+    const name = getFileName(path);
+    const folderPath = getFolderPath(path);
+    const title = stripExtension(name);
+
     try {
-      const raw = await readFile(path);
-      const content = isMarkdownContent(raw) ? markdownToHtml(raw) : raw;
-      const name = getFileName(path);
-      const folderPath = getFolderPath(path);
-      const title = stripExtension(name);
+      let content: string;
+
+      if (isImageFile(name)) {
+        // Image files: load as base64 data URI with sentinel prefix
+        try {
+          const dataUri = await readImageBase64(path);
+          content = `__IMAGE__:${dataUri}`;
+        } catch {
+          content = "__IMAGE_ERROR__";
+        }
+      } else {
+        // Text files: read as string, convert markdown to HTML
+        const raw = await readFile(path);
+        content = isMarkdownContent(raw) ? markdownToHtml(raw) : raw;
+      }
 
       const newTab: Tab = {
         id: generateTabId(),
