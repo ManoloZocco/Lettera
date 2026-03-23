@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useAppStore } from "@/stores/app-store";
 import { NEW_FILE } from "@/lib/path-utils";
 import { TipTapEditor } from "./TipTapEditor";
+import { ImageViewer } from "./ImageViewer";
 
 export function EditorCanvas() {
   const activeTabId = useAppStore((s) => s.activeTabId);
@@ -15,9 +16,15 @@ export function EditorCanvas() {
     }
   }, [currentFile, fileContent]);
 
-  // Key forces TipTap remount when switching tabs
+  const content = fileContent ?? "";
+  const isImage = content.startsWith("__IMAGE__:") || content === "__IMAGE_ERROR__";
+
+  // Key forces remount when switching tabs
   const editorKey = activeTabId ?? NEW_FILE;
 
-  return <TipTapEditor key={editorKey} content={fileContent ?? ""} />;
-}
+  if (isImage) {
+    return <ImageViewer key={editorKey} content={content} filePath={currentFile ?? ""} />;
+  }
 
+  return <TipTapEditor key={editorKey} content={content} />;
+}
