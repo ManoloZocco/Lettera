@@ -3,12 +3,13 @@ import { subscribeWithSelector } from "zustand/middleware";
 import type { ThemeMode } from "@/hooks/useTheme";
 import type { Editor } from "@tiptap/react";
 import { readFile, readImageBase64 } from "@/lib/tauri";
-import { markdownToHtml, isMarkdownContent } from "@/lib/markdown";
+import { markdownToHtml, isMarkdownContent, resolveImagePaths } from "@/lib/markdown";
 import type { KeybindingsMap, ActionId } from "@/lib/keybindings";
 import type { SnippetsList } from "@/lib/snippets";
 import type { WritingStats } from "@/lib/writing-stats";
 import { NEW_FILE, getFileName, getFolderPath, stripExtension } from "@/lib/path-utils";
 import { isImageFile } from "@/lib/file-icons";
+import type { CardSettings, CardPreset } from "@/components/card-mode/types";
 import i18n from "@/i18n";
 
 export interface FileEntry {
@@ -56,9 +57,10 @@ export interface AppSettings {
 export interface Tab {
   id: string;
   path: string;        // file path or NEW_FILE sentinel
-  content: string;     // HTML content for TipTap
+  content: string;     // HTML content for TipTap, or raw markdown for Card Mode
   title: string;       // display title (filename without extension)
   isUnsaved: boolean;
+  isCardMode?: boolean; // true if file has cardMode: true in frontmatter
 }
 
 let nextTabId = 1;
@@ -172,6 +174,14 @@ interface AppState {
   toggleFocusMode: () => void;
   distractionFree: boolean;
   toggleDistractionFree: () => void;
+
+  // Card Mode
+  activeCardSettings: CardSettings | null;
+  setActiveCardSettings: (settings: CardSettings | null) => void;
+  cardPresets: CardPreset[];
+  addCardPreset: (preset: CardPreset) => void;
+  removeCardPreset: (id: string) => void;
+  updateCardPreset: (id: string, preset: Partial<CardPreset>) => void;
 }
 
 const DEFAULT_SETTINGS: AppSettings = {
@@ -469,9 +479,48 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
           content = "__IMAGE_ERROR__";
         }
       } else {
-        // Text files: read as string, convert markdown to HTML
+        // Text files: read as string
         const raw = await readFile(path);
-        content = isMarkdownContent(raw) ? markdownToHtml(raw) : raw;
+
+        // Check for Card Mode frontmatter BEFORE converting to HTML
+        const { isCardModeDocument } = await import("@/components/card-mode/useCardDocument");
+
+        if (isCardModeDocument(raw)) {
+          // Store raw markdown — CardModeView will parse it
+          const existingTab = get().tabs.find((t) => t.path === path);
+          if (existingTab) {
+            set((s) => ({
+              tabs: s.tabs.map((t) =>
+                t.id === existingTab.id ? { ...t, content: raw, isCardMode: true, isUnsaved: false } : t
+              ),
+              activeTabId: existingTab.id,
+            }));
+          } else {
+            const newTab: Tab = {
+              id: generateTabId(),
+              path,
+              content: raw,
+              title: stripExtension(getFileName(path)),
+              isUnsaved: false,
+              isCardMode: true,
+            };
+            set((s) => ({
+              tabs: [...s.tabs, newTab],
+              activeTabId: newTab.id,
+            }));
+          }
+          get().addRecentFile({
+            name: getFileName(path),
+            path,
+            folderPath: getFolderPath(path),
+            lastOpened: new Date().toISOString(),
+          });
+          return;
+        }
+
+        // Normal markdown/text: convert to HTML
+        const html = isMarkdownContent(raw) ? markdownToHtml(raw) : raw;
+        content = resolveImagePaths(html, folderPath);
       }
 
       const newTab: Tab = {
@@ -595,4 +644,14 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     if (next) return { distractionFree: true, sidebarOpen: false };
     return { distractionFree: false };
   }),
+
+  // Card Mode
+  activeCardSettings: null,
+  setActiveCardSettings: (settings) => set({ activeCardSettings: settings }),
+  cardPresets: [],
+  addCardPreset: (preset) => set((s) => ({ cardPresets: [...s.cardPresets, preset] })),
+  removeCardPreset: (id) => set((s) => ({ cardPresets: s.cardPresets.filter((p) => p.id !== id) })),
+  updateCardPreset: (id, updates) => set((s) => ({
+    cardPresets: s.cardPresets.map((p) => p.id === id ? { ...p, ...updates } : p),
+  })),
 })));

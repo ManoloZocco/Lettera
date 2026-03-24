@@ -81,8 +81,12 @@ export async function saveCurrentDocument(): Promise<boolean> {
   const { htmlToMarkdown } = await import("@/lib/markdown");
   const { NEW_FILE } = await import("@/lib/path-utils");
 
-  const { isUnsaved, currentFile, editor, setUnsaved } = useAppStore.getState();
+  const { isUnsaved, currentFile, editor, setUnsaved, tabs, activeTabId } = useAppStore.getState();
   if (!currentFile || currentFile === NEW_FILE || !isUnsaved || !editor) return false;
+
+  // Skip Card Mode tabs — they manage their own save pipeline
+  const activeTab = tabs.find((t) => t.id === activeTabId);
+  if (activeTab?.isCardMode) return false;
 
   try {
     const markdown = htmlToMarkdown(editor.getHTML());
@@ -108,6 +112,9 @@ export async function saveAllDocuments(): Promise<void> {
   const unsavedTabs = tabs.filter((t) => t.isUnsaved && t.path !== NEW_FILE);
 
   for (const tab of unsavedTabs) {
+    // Skip Card Mode tabs — they manage their own save pipeline
+    if (tab.isCardMode) continue;
+
     // Switch to the tab so its content is active in the editor
     if (tab.id !== activeTabId) {
       switchTab(tab.id);
