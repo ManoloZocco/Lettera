@@ -3,6 +3,7 @@ import { useAppStore } from "@/stores/app-store";
 import { NEW_FILE } from "@/lib/path-utils";
 import { TipTapEditor } from "./TipTapEditor";
 import { ImageViewer } from "./ImageViewer";
+import { CardModeView } from "../card-mode/CardModeView";
 
 export function EditorCanvas() {
   const activeTabId = useAppStore((s) => s.activeTabId);
@@ -16,6 +17,10 @@ export function EditorCanvas() {
     }
   }, [currentFile, fileContent]);
 
+  const isCardMode = useAppStore((s) =>
+    s.tabs.find((t) => t.id === s.activeTabId)?.isCardMode ?? false
+  );
+
   const content = fileContent ?? "";
   const isImage = content.startsWith("__IMAGE__:") || content === "__IMAGE_ERROR__";
 
@@ -24,6 +29,10 @@ export function EditorCanvas() {
 
   if (isImage) {
     return <ImageViewer key={editorKey} content={content} filePath={currentFile ?? ""} />;
+  }
+
+  if (isCardMode) {
+    return <CardModeView key={editorKey} content={content} filePath={currentFile ?? ""} />;
   }
 
   return <TipTapEditor key={editorKey} content={content} />;
