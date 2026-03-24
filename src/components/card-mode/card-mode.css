@@ -1,0 +1,106 @@
+/* Card Mode — slide styling */
+
+.card-slide {
+  position: relative;
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  transition: box-shadow 0.2s;
+}
+
+.card-slide:focus-within {
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.15);
+}
+
+.card-slide-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.card-zone-header,
+.card-zone-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  font-size: 11px;
+  opacity: 0.7;
+  min-height: 20px;
+}
+
+.card-zone-text {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+.card-zone-text .tiptap {
+  height: 100%;
+  outline: none;
+  overflow: hidden;
+}
+
+.card-zone-text .tiptap p {
+  margin: 0;
+}
+
+.card-font-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  font-size: 9px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.08);
+  color: rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  z-index: 10;
+}
+
+.card-slide-actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  opacity: 0;
+  transition: opacity 0.15s;
+  z-index: 20;
+}
+
+.card-slide:hover .card-slide-actions {
+  opacity: 1;
+}
+
+.card-drag-handle {
+  position: absolute;
+  top: 50%;
+  left: -24px;
+  transform: translateY(-50%);
+  opacity: 0;
+  cursor: grab;
+  transition: opacity 0.15s;
+}
+
+.card-slide:hover .card-drag-handle {
+  opacity: 0.4;
+}
+
+.card-drag-handle:hover {
+  opacity: 0.8 !important;
+}
+
+/* Export mode: hide chrome */
+.card-slide-export .card-slide-actions,
+.card-slide-export .card-drag-handle,
+.card-slide-export .card-font-badge {
+  display: none !important;
+}
+
+.card-slide-export {
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
