@@ -76,6 +76,7 @@ interface CardSlideProps {
   onFocus: (id: string, editor: Editor) => void;
   onBlur: () => void;
   onOverridesChange: (id: string, overrides: SlideOverrides) => void;
+  onDelete?: (id: string) => void;
 }
 
 // ---------------------------------------------------------------------------

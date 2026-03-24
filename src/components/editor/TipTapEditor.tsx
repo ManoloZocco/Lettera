@@ -5,7 +5,7 @@ import Typography from "@tiptap/extension-typography";
 import Underline from "@tiptap/extension-underline";
 import Highlight from "@tiptap/extension-highlight";
 import Link from "@tiptap/extension-link";
-import Image from "@tiptap/extension-image";
+import { ImageWithRelativeSrc } from "./extensions/ImageWithRelativeSrc";
 import Superscript from "@tiptap/extension-superscript";
 import Subscript from "@tiptap/extension-subscript";
 import TextAlign from "@tiptap/extension-text-align";
@@ -98,7 +98,7 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
           class: "lettera-link",
         },
       }),
-      Image.configure({
+      ImageWithRelativeSrc.configure({
         inline: false,
         allowBase64: true,
       }),

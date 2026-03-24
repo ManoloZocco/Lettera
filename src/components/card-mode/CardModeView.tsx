@@ -102,7 +102,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
   const [focusedSlideId, setFocusedSlideId] = useState<string | null>(null);
 
   // Structural undo history (snapshots of slides array)
-  const [structuralHistory, setStructuralHistory] = useState<SlideData[][]>([]);
+  const [_structuralHistory, setStructuralHistory] = useState<SlideData[][]>([]);
 
   // Refs for latest values (used in save without stale closures)
   const slidesRef = useRef<SlideData[]>(slides);
@@ -592,6 +592,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
                       onFocus={handleFocus}
                       onBlur={handleBlur}
                       onOverridesChange={handleOverridesChange}
+                      onDelete={deleteCard}
                     />
                   </SortableItem>
                 ))}

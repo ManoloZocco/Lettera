@@ -1,0 +1,384 @@
+import { useCallback, useRef, useState } from "react";
+import { NodeViewWrapper } from "@tiptap/react";
+import type { NodeViewProps } from "@tiptap/react";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
+import { MoreHorizontal, ImageOff } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { CropOverlay } from "./CropOverlay";
+import { useAppStore } from "@/stores/app-store";
+import { NEW_FILE, getFolderPath, joinPath } from "@/lib/path-utils";
+import { createDirectory, writeBinaryFile } from "@/lib/tauri";
+import { toLocalFileUrl } from "@/lib/local-file-url";
+
+export function ImageNodeView({ node, updateAttributes, deleteNode, selected }: NodeViewProps) {
+  const { t } = useTranslation();
+  const { src, alt, width, widthPreset, caption, relativeSrc } = node.attrs;
+  const imgRef = useRef<HTMLImageElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [imageError, setImageError] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [editingCaption, setEditingCaption] = useState(false);
+  const [editingAlt, setEditingAlt] = useState(false);
+  const [resizing, setResizing] = useState(false);
+  const [cropping, setCropping] = useState(false);
+  const captionRef = useRef<HTMLTextAreaElement>(null);
+  const altRef = useRef<HTMLInputElement>(null);
+
+  // Only show controls when the node is actually selected in ProseMirror
+  const isSelected = selected;
+  // Keep menu button and handles visible while menu is open
+  const showControls = isSelected || menuOpen;
+
+  // Compute width style
+  const widthStyle = getWidthStyle(width, widthPreset);
+
+  const handleDelete = useCallback(() => {
+    deleteNode();
+  }, [deleteNode]);
+
+  const handleEditCaption = useCallback(() => {
+    setEditingCaption(true);
+    setMenuOpen(false);
+    setTimeout(() => captionRef.current?.focus(), 50);
+  }, []);
+
+  const handleEditAlt = useCallback(() => {
+    setEditingAlt(true);
+    setMenuOpen(false);
+    setTimeout(() => altRef.current?.focus(), 50);
+  }, []);
+
+  const handleSetWidth = useCallback(
+    (preset: "wide" | "full" | null) => {
+      updateAttributes({ widthPreset: preset, width: null });
+      setMenuOpen(false);
+    },
+    [updateAttributes]
+  );
+
+  const handleCaptionChange = useCallback(
+    (value: string) => {
+      updateAttributes({ caption: value || null });
+    },
+    [updateAttributes]
+  );
+
+  const handleCaptionBlur = useCallback(() => {
+    setEditingCaption(false);
+  }, []);
+
+  const handleAltChange = useCallback(
+    (value: string) => {
+      updateAttributes({ alt: value });
+    },
+    [updateAttributes]
+  );
+
+  const handleAltBlur = useCallback(() => {
+    setEditingAlt(false);
+  }, []);
+
+  const handleAltKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setEditingAlt(false);
+      }
+    },
+    []
+  );
+
+  const handleCaptionKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setEditingCaption(false);
+      }
+      // Allow Enter for newlines in textarea (no special handling needed)
+    },
+    []
+  );
+
+  // Auto-resize textarea height
+  const handleCaptionInput = useCallback(
+    (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+      handleCaptionChange(e.target.value);
+      // Auto-resize
+      const el = e.target;
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
+    },
+    [handleCaptionChange]
+  );
+
+  // --- Resize drag logic ---
+  const handleResizeStart = useCallback(
+    (side: "left" | "right", e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const wrapper = containerRef.current?.parentElement;
+      if (!wrapper) return;
+
+      const editorEl = wrapper.closest(".ProseMirror");
+      if (!editorEl) return;
+
+      const editorWidth = editorEl.clientWidth;
+      const startX = e.clientX;
+      const startWidthPx = containerRef.current!.offsetWidth;
+
+      setResizing(true);
+
+      const onMouseMove = (ev: MouseEvent) => {
+        const dx = ev.clientX - startX;
+        const delta = side === "right" ? dx : -dx;
+        const newWidthPx = startWidthPx + delta * 2;
+        const newPercent = Math.round(Math.min(150, Math.max(10, (newWidthPx / editorWidth) * 100)));
+        updateAttributes({ width: newPercent, widthPreset: null });
+      };
+
+      const onMouseUp = () => {
+        setResizing(false);
+        document.removeEventListener("mousemove", onMouseMove);
+        document.removeEventListener("mouseup", onMouseUp);
+      };
+
+      document.addEventListener("mousemove", onMouseMove);
+      document.addEventListener("mouseup", onMouseUp);
+    },
+    [updateAttributes]
+  );
+
+  // --- Crop logic ---
+  const handleStartCrop = useCallback(() => {
+    setCropping(true);
+    setMenuOpen(false);
+  }, []);
+
+  const handleCropApply = useCallback(
+    async (blob: Blob) => {
+      try {
+        const { currentFile } = useAppStore.getState();
+        if (!currentFile || currentFile === NEW_FILE) {
+          // Can't save crop without a saved document
+          setCropping(false);
+          return;
+        }
+
+        const docDir = getFolderPath(currentFile);
+        const assetsDir = joinPath(docDir, "assets");
+        await createDirectory(assetsDir);
+
+        // Generate filename from original
+        const originalName = (relativeSrc || "image.png").split("/").pop() || "image.png";
+        const timestamp = Date.now();
+        const fileName = `${timestamp}-cropped-${originalName}`;
+        const filePath = joinPath(assetsDir, fileName);
+        const relPath = `assets/${fileName}`;
+
+        // Write cropped image to disk
+        const buffer = new Uint8Array(await blob.arrayBuffer());
+        await writeBinaryFile(filePath, buffer);
+
+        // Update node with new src
+        const newSrc = toLocalFileUrl(filePath);
+        updateAttributes({ src: newSrc, relativeSrc: relPath });
+      } catch (err) {
+        console.error("Crop failed:", err);
+      }
+      setCropping(false);
+    },
+    [relativeSrc, updateAttributes]
+  );
+
+  const handleCropCancel = useCallback(() => {
+    setCropping(false);
+  }, []);
+
+  return (
+    <NodeViewWrapper
+      className="relative my-4 flex flex-col items-center"
+      data-drag-handle
+    >
+      {/* Crop mode — replaces normal image display */}
+      {cropping && !imageError ? (
+        <div style={widthStyle}>
+          <CropOverlay
+            imgSrc={src}
+            onApply={handleCropApply}
+            onCancel={handleCropCancel}
+          />
+        </div>
+      ) : (
+        <>
+          {/* Image container */}
+          <div
+            ref={containerRef}
+            className={`relative inline-block transition-all ${
+              showControls
+                ? "ring-2 ring-[var(--accent,#f97316)] rounded-lg"
+                : ""
+            } ${resizing ? "select-none" : ""}`}
+            style={widthStyle}
+          >
+            {/* The image or broken placeholder */}
+            {imageError ? (
+              <div className="flex items-center justify-center bg-gray-100 dark:bg-gray-800 rounded-lg min-h-[120px] w-full">
+                <ImageOff className="w-10 h-10 text-gray-400" />
+              </div>
+            ) : (
+              <img
+                ref={imgRef}
+                src={src}
+                alt={alt || ""}
+                className="block w-full rounded-lg"
+                draggable={false}
+                onError={() => setImageError(true)}
+              />
+            )}
+
+        {/* Selection controls — only when node is selected */}
+        {showControls && !imageError && (
+          <>
+            {/* Resize handle left */}
+            <div
+              className="absolute left-1.5 top-1/2 -translate-y-1/2 w-1.5 h-12 bg-[var(--accent,#f97316)]/70 hover:bg-[var(--accent,#f97316)] rounded-full cursor-col-resize transition-colors"
+              onMouseDown={(e) => handleResizeStart("left", e)}
+            />
+
+            {/* Resize handle right */}
+            <div
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 w-1.5 h-12 bg-[var(--accent,#f97316)]/70 hover:bg-[var(--accent,#f97316)] rounded-full cursor-col-resize transition-colors"
+              onMouseDown={(e) => handleResizeStart("right", e)}
+            />
+          </>
+        )}
+
+        {/* Menu button — only when node is selected */}
+        {showControls && (
+          <div className="absolute top-2 right-2 z-10">
+            <DropdownMenu.Root open={menuOpen} onOpenChange={setMenuOpen}>
+              <DropdownMenu.Trigger asChild>
+                <button
+                  className="flex items-center justify-center w-8 h-8 rounded-md bg-gray-900/70 hover:bg-gray-900/90 text-white backdrop-blur-sm transition-colors"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <MoreHorizontal className="w-4 h-4" />
+                </button>
+              </DropdownMenu.Trigger>
+
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content
+                  className="min-w-[180px] bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 py-1.5 z-50"
+                  sideOffset={5}
+                  align="end"
+                >
+                  <DropdownMenu.Item
+                    className="px-4 py-2.5 text-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 outline-none"
+                    onSelect={handleStartCrop}
+                  >
+                    {t("image.editImage", "Edit image")}
+                  </DropdownMenu.Item>
+
+                  <DropdownMenu.Item
+                    className="px-4 py-2.5 text-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 outline-none"
+                    onSelect={handleEditCaption}
+                  >
+                    {t("image.editCaption", "Edit caption")}
+                  </DropdownMenu.Item>
+
+                  <DropdownMenu.Item
+                    className="px-4 py-2.5 text-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 outline-none"
+                    onSelect={handleEditAlt}
+                  >
+                    {t("image.editAlt", "Edit alt text")}
+                  </DropdownMenu.Item>
+
+                  <DropdownMenu.Separator className="h-px bg-gray-200 dark:bg-gray-700 my-1" />
+
+                  <DropdownMenu.Item
+                    className={`px-4 py-2.5 text-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 outline-none ${
+                      widthPreset === "wide" ? "font-semibold" : ""
+                    }`}
+                    onSelect={() =>
+                      handleSetWidth(widthPreset === "wide" ? null : "wide")
+                    }
+                  >
+                    {t("image.wideWidth", "Wide width")}
+                  </DropdownMenu.Item>
+
+                  <DropdownMenu.Item
+                    className={`px-4 py-2.5 text-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 outline-none ${
+                      widthPreset === "full" ? "font-semibold" : ""
+                    }`}
+                    onSelect={() =>
+                      handleSetWidth(widthPreset === "full" ? null : "full")
+                    }
+                  >
+                    {t("image.fullWidth", "Full width")}
+                  </DropdownMenu.Item>
+
+                  <DropdownMenu.Separator className="h-px bg-gray-200 dark:bg-gray-700 my-1" />
+
+                  <DropdownMenu.Item
+                    className="px-4 py-2.5 text-sm cursor-pointer hover:bg-red-50 dark:hover:bg-red-900/20 text-red-500 outline-none"
+                    onSelect={handleDelete}
+                  >
+                    {t("image.delete", "Delete image")}
+                  </DropdownMenu.Item>
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
+          </div>
+        )}
+      </div>
+
+      {/* Alt text inline input */}
+      {editingAlt && (
+        <div className="mt-2 w-full max-w-md">
+          <input
+            ref={altRef}
+            type="text"
+            value={alt || ""}
+            onChange={(e) => handleAltChange(e.target.value)}
+            onBlur={handleAltBlur}
+            onKeyDown={handleAltKeyDown}
+            placeholder={t("image.altPlaceholder", "Describe this image...")}
+            className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 outline-none focus:ring-1 focus:ring-[var(--accent,#f97316)]"
+          />
+        </div>
+      )}
+
+      {/* Caption field — multiline textarea */}
+      {(editingCaption || caption) && (
+        <textarea
+          ref={captionRef}
+          value={caption || ""}
+          onChange={handleCaptionInput}
+          onFocus={() => setEditingCaption(true)}
+          onBlur={handleCaptionBlur}
+          onKeyDown={handleCaptionKeyDown}
+          placeholder={t("image.captionPlaceholder", "Add a caption...")}
+          rows={1}
+          className="mt-2 w-full text-center text-sm text-gray-500 dark:text-gray-400 bg-transparent border-none outline-none resize-none overflow-hidden placeholder:text-gray-400 dark:placeholder:text-gray-500"
+        />
+      )}
+        </>
+      )}
+    </NodeViewWrapper>
+  );
+}
+
+function getWidthStyle(
+  width: number | null,
+  widthPreset: string | null
+): React.CSSProperties {
+  if (widthPreset === "full") {
+    return { width: "100%", maxWidth: "none" };
+  }
+  if (widthPreset === "wide") {
+    return { width: "120%", maxWidth: "none", marginLeft: "-10%", marginRight: "-10%" };
+  }
+  if (width != null) {
+    return { width: `${width}%`, maxWidth: "none" };
+  }
+  return { maxWidth: "100%" };
+}

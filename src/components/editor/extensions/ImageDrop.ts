@@ -5,6 +5,7 @@ import type { EditorView } from "@tiptap/pm/view";
 import { useAppStore } from "@/stores/app-store";
 import { NEW_FILE, getFolderPath, joinPath } from "@/lib/path-utils";
 import { createDirectory, writeBinaryFile } from "@/lib/tauri";
+import { toLocalFileUrl } from "@/lib/local-file-url";
 
 const IMAGE_EXTENSIONS = new Set([
   "png", "jpg", "jpeg", "gif", "svg", "webp", "bmp", "ico",
@@ -15,18 +16,25 @@ function isImageFile(path: string): boolean {
   return IMAGE_EXTENSIONS.has(ext);
 }
 
+interface ImageInsert {
+  /** localfile:// URL for rendering in the webview */
+  src: string;
+  /** Relative path for markdown serialization (null if unsaved doc) */
+  relativeSrc: string | null;
+}
+
 /**
- * Saves image bytes to an assets/ folder next to the current document.
- * Returns the relative path to use as the image src.
+ * Saves image bytes to an assets/ folder next to the current document,
+ * then returns a localfile:// URL for display and the relative path for markdown.
  * Falls back to base64 if the document hasn't been saved yet.
  */
-async function saveImageToAssets(file: File): Promise<string> {
+async function saveImageToAssets(file: File): Promise<ImageInsert> {
   try {
     const { currentFile } = useAppStore.getState();
 
-    // If no saved file yet, fall back to base64
+    // If no saved file yet, fall back to base64 only
     if (!currentFile || currentFile === NEW_FILE) {
-      return fileToBase64(file);
+      return { src: await fileToBase64(file), relativeSrc: null };
     }
 
     const docDir = getFolderPath(currentFile);
@@ -40,16 +48,19 @@ async function saveImageToAssets(file: File): Promise<string> {
     const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
     const fileName = `${timestamp}-${safeName}`;
     const filePath = joinPath(assetsDir, fileName);
+    const relativePath = `assets/${fileName}`;
 
-    // Convert file to Uint8Array and save
+    // Convert file to Uint8Array and save to disk
     const buffer = new Uint8Array(await file.arrayBuffer());
     await writeBinaryFile(filePath, buffer);
 
-    // Return relative path for the markdown
-    return `assets/${fileName}`;
+    // Use localfile:// protocol for zero-copy rendering from disk
+    const localUrl = toLocalFileUrl(filePath);
+
+    return { src: localUrl, relativeSrc: relativePath };
   } catch (err) {
     console.error("Failed to save image to assets, falling back to base64:", err);
-    return fileToBase64(file);
+    return { src: await fileToBase64(file), relativeSrc: null };
   }
 }
 
@@ -99,14 +110,14 @@ export const ImageDrop = Extension.create({
                 top: event.clientY,
               });
 
-              saveImageToAssets(file).then((src) => {
+              saveImageToAssets(file).then(({ src, relativeSrc }) => {
                 if (coordinates) {
                   editor
                     .chain()
                     .focus()
                     .insertContentAt(coordinates.pos, {
                       type: "image",
-                      attrs: { src },
+                      attrs: { src, relativeSrc },
                     })
                     .run();
                 }
@@ -126,11 +137,11 @@ export const ImageDrop = Extension.create({
                 const file = item.getAsFile();
                 if (!file) continue;
 
-                saveImageToAssets(file).then((src) => {
+                saveImageToAssets(file).then(({ src, relativeSrc }) => {
                   editor
                     .chain()
                     .focus()
-                    .setImage({ src })
+                    .setImage({ src, relativeSrc } as any)
                     .run();
                 });
                 return true;
@@ -152,8 +163,8 @@ async function insertImageFromPath(
   event: DragEvent
 ) {
   try {
-    const { readImageBase64 } = await import("@/lib/tauri");
-    const base64 = await readImageBase64(path);
+    // Use localfile:// protocol directly — no need to read bytes
+    const localUrl = toLocalFileUrl(path);
     const coordinates = view.posAtCoords({
       left: event.clientX,
       top: event.clientY,
@@ -165,7 +176,7 @@ async function insertImageFromPath(
         .focus()
         .insertContentAt(coordinates.pos, {
           type: "image",
-          attrs: { src: base64 },
+          attrs: { src: localUrl },
         })
         .run();
     }

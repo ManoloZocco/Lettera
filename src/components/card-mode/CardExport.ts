@@ -47,7 +47,7 @@ export async function exportCardAsImage(
       dataUrl = await toPng(clone, captureOptions);
     }
 
-    const byteString = atob(dataUrl.split(",")[1]);
+    const byteString = atob(dataUrl.split(",")[1] ?? "");
     const mimeType = options.format === "jpeg" ? "image/jpeg" : "image/png";
     const ab = new ArrayBuffer(byteString.length);
     const ia = new Uint8Array(ab);
@@ -68,7 +68,9 @@ export async function exportAllCards(
   const ext = options.format === "jpeg" ? "jpg" : "png";
   const results: { name: string; blob: Blob }[] = [];
   for (let i = 0; i < elements.length; i++) {
-    const blob = await exportCardAsImage(elements[i], aspectRatio, options);
+    const el = elements[i];
+    if (!el) continue;
+    const blob = await exportCardAsImage(el, aspectRatio, options);
     results.push({ name: `slide-${String(i + 1).padStart(2, "0")}.${ext}`, blob });
   }
   return results;

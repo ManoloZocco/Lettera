@@ -1,5 +1,6 @@
 import TurndownService from "turndown";
 import { marked } from "marked";
+import { toLocalFileUrl } from "@/lib/local-file-url";
 
 // --- HTML → Markdown (for saving) ---
 
@@ -132,6 +133,34 @@ turndown.addRule("subscript", {
 turndown.addRule("underline", {
   filter: "u",
   replacement: (content) => `<u>${content}</u>`,
+});
+
+// Images: serialize with relative src + metadata as JSON comment
+turndown.addRule("imageWithMetadata", {
+  filter: "img",
+  replacement: (_content, node) => {
+    const el = node as HTMLElement;
+    const src = el.getAttribute("data-relative-src") || el.getAttribute("src") || "";
+    const alt = el.getAttribute("alt") || "";
+    const title = el.getAttribute("title");
+
+    // Build base markdown image
+    const imgMd = title
+      ? `![${alt}](${src} "${title}")`
+      : `![${alt}](${src})`;
+
+    // Collect metadata for JSON comment
+    const meta: Record<string, string | number> = {};
+    const w = el.getAttribute("data-width");
+    if (w) meta.width = Number(w);
+    const wp = el.getAttribute("data-width-preset");
+    if (wp) meta.widthPreset = wp;
+    const cap = el.getAttribute("data-caption");
+    if (cap) meta.caption = cap;
+
+    if (Object.keys(meta).length === 0) return imgMd;
+    return `${imgMd}<!-- img:${JSON.stringify(meta)} -->`;
+  },
 });
 
 export function htmlToMarkdown(html: string): string {
@@ -304,4 +333,56 @@ export function isMarkdownContent(content: string): boolean {
   // If it starts with HTML tags, it's likely HTML from a previous save
   const trimmed = content.trimStart();
   return !trimmed.startsWith("<");
+}
+
+// --- Image path resolution (for loading) ---
+
+/**
+ * Resolves relative image paths in HTML to localfile:// URLs for webview rendering.
+ * Adds data-relative-src to preserve the original relative path for round-trip.
+ * Parses <!-- img:{...} --> metadata comments and applies as data attributes.
+ *
+ * @param html - The HTML string from markdownToHtml
+ * @param docDir - The absolute directory of the current document
+ */
+export function resolveImagePaths(html: string, docDir: string): string {
+  const sep = docDir.includes("/") ? "/" : "\\";
+
+  // Step 1: Parse <!-- img:{...} --> comments and merge into preceding <img> tags
+  let result = html.replace(
+    /(<img\s[^>]*>)\s*<!--\s*img:(.*?)-->/g,
+    (_match, imgTag: string, jsonStr: string) => {
+      try {
+        const meta = JSON.parse(jsonStr.trim());
+        let attrs = "";
+        if (meta.width != null) attrs += ` data-width="${meta.width}"`;
+        if (meta.widthPreset) attrs += ` data-width-preset="${meta.widthPreset}"`;
+        if (meta.caption) attrs += ` data-caption="${meta.caption.replace(/"/g, "&quot;")}"`;
+        // Insert attrs before the closing >
+        return imgTag.replace(/>$/, `${attrs}>`);
+      } catch {
+        // Invalid JSON — return original img without modification
+        return imgTag;
+      }
+    }
+  );
+
+  // Step 2: Resolve relative src paths to localfile:// URLs
+  result = result.replace(
+    /<img(\s[^>]*?)src="([^"]+)"([^>]*?)>/g,
+    (_match, before: string, src: string, after: string) => {
+      // Skip absolute URLs / data URIs / already-resolved protocol URLs
+      if (/^(https?:|data:|blob:|asset:|localfile:)/.test(src)) {
+        return `<img${before}src="${src}"${after}>`;
+      }
+
+      // Resolve relative path to absolute, then to localfile:// URL
+      const absolutePath = [docDir, ...src.split("/")].join(sep);
+      const localUrl = toLocalFileUrl(absolutePath);
+
+      return `<img${before}src="${localUrl}" data-relative-src="${src}"${after}>`;
+    }
+  );
+
+  return result;
 }
