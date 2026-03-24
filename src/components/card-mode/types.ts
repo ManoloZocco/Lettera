@@ -1,0 +1,152 @@
+export type AspectRatio = "1:1" | "3:4" | "4:5" | "9:16";
+export type SpacingLevel = "compact" | "normal" | "wide";
+export type TextAlignment = "left" | "center" | "right" | "justify";
+export type GradientDirection =
+  | "to bottom" | "to top" | "to right" | "to left"
+  | "to bottom-right" | "to bottom-left" | "to top-right" | "to top-left";
+export type PageNumberFormat = "current" | "current/total";
+export type PageNumberPosition = "top-left" | "top-right" | "bottom-left" | "bottom-right";
+export type ExportFormat = "png" | "jpeg";
+export type ExportResolution = "1x" | "2x";
+
+export interface CardBackground {
+  type: "solid" | "gradient";
+  color: string;
+  gradient?: {
+    from: string;
+    to: string;
+    direction: GradientDirection;
+  };
+}
+
+export interface CardSafeMargins {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+}
+
+export interface CardSettings {
+  cardMode: true;
+  aspectRatio: AspectRatio;
+  background: CardBackground;
+  fonts: {
+    title: string;
+    body: string;
+    footer: string;
+  };
+  fontSize: number;     // in px, independent from global editor fontSize
+  fontSizeMin: number;  // in px, minimum before overflow
+  spacing: {
+    lineHeight: SpacingLevel;
+    paragraphGap: SpacingLevel;
+  };
+  alignment: TextAlignment;
+  pageNumber: {
+    enabled: boolean;
+    format: PageNumberFormat;
+    position: PageNumberPosition;
+  };
+  header: {
+    enabled: boolean;
+    text: string;
+    font: string;
+  };
+  footer: {
+    enabled: boolean;
+    text: string;
+    font: string;
+  };
+  safeMargins: CardSafeMargins;
+}
+
+export interface SlideOverrides {
+  title?: string;
+  alignment?: TextAlignment;
+  hideHeader?: boolean;
+  hideFooter?: boolean;
+  bodyFont?: string;
+}
+
+export interface SlideData {
+  id: string;
+  content: string; // HTML content for TipTap
+  overrides?: SlideOverrides;
+}
+
+export interface CardDocument {
+  settings: CardSettings;
+  slides: SlideData[];
+}
+
+export interface CardPreset {
+  id: string;
+  name: string;
+  settings: Omit<CardSettings, "cardMode">;
+}
+
+export interface ExportOptions {
+  format: ExportFormat;
+  resolution: ExportResolution;
+  scope: "current" | "all";
+  zip: boolean;
+  jpegQuality: number; // 0-1, only for JPEG
+}
+
+// Aspect ratio pixel sizes for export
+export const ASPECT_RATIO_SIZES: Record<AspectRatio, { width: number; height: number }> = {
+  "1:1": { width: 1080, height: 1080 },
+  "3:4": { width: 1080, height: 1440 },
+  "4:5": { width: 1080, height: 1350 },
+  "9:16": { width: 1080, height: 1920 },
+};
+
+// Default safe margins per aspect ratio
+export const DEFAULT_MARGINS: Record<AspectRatio, CardSafeMargins> = {
+  "1:1": { top: 60, bottom: 60, left: 60, right: 60 },
+  "3:4": { top: 80, bottom: 80, left: 70, right: 70 },
+  "4:5": { top: 100, bottom: 100, left: 70, right: 70 },
+  "9:16": { top: 250, bottom: 250, left: 80, right: 80 },
+};
+
+// Spacing value maps
+export const LINE_HEIGHT_VALUES: Record<SpacingLevel, number> = {
+  compact: 1.2,
+  normal: 1.5,
+  wide: 1.8,
+};
+
+export const PARAGRAPH_GAP_VALUES: Record<SpacingLevel, number> = {
+  compact: 8,
+  normal: 16,
+  wide: 28,
+};
+
+export const DEFAULT_CARD_SETTINGS: CardSettings = {
+  cardMode: true,
+  aspectRatio: "9:16",
+  background: { type: "solid", color: "#ffffff" },
+  fonts: { title: "Inter", body: "Inter", footer: "Inter" },
+  fontSize: 18,
+  fontSizeMin: 7,
+  spacing: { lineHeight: "normal", paragraphGap: "normal" },
+  alignment: "left",
+  pageNumber: { enabled: false, format: "current/total", position: "bottom-right" },
+  header: { enabled: false, text: "", font: "Inter" },
+  footer: { enabled: false, text: "", font: "Inter" },
+  safeMargins: { top: 250, bottom: 250, left: 80, right: 80 },
+};
+
+// Background color presets
+export const BACKGROUND_PRESETS = [
+  { name: "White", color: "#ffffff" },
+  { name: "Black", color: "#000000" },
+  { name: "Dark Gray", color: "#1a1a1a" },
+  { name: "Light Gray", color: "#f5f5f5" },
+  { name: "Cream", color: "#faf8f0" },
+  { name: "Pastel Blue", color: "#e8f0fe" },
+  { name: "Pastel Pink", color: "#fde8ef" },
+  { name: "Pastel Green", color: "#e6f4ea" },
+  { name: "Pastel Yellow", color: "#fef7e0" },
+  { name: "Pastel Purple", color: "#f3e8fd" },
+];
