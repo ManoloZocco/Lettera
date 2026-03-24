@@ -6,13 +6,15 @@ import {
   Bold, Italic, Underline, Strikethrough, Code, Highlighter,
   Heading1, Heading2, Heading3, List, ListOrdered, Quote,
   Settings, AlignCenter, Eye, Maximize, PanelLeft,
-  FileText, Search, Replace, Minus, Download, Keyboard,
+  FileText, Search, Replace, Minus, Download, Keyboard, LayoutTemplate,
 } from "lucide-react";
 import type { Editor } from "@tiptap/react";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { writeFile, writeBinaryFile } from "@/lib/tauri";
-import { htmlToMarkdown } from "@/lib/markdown";
+import { htmlToMarkdown, markdownToHtml } from "@/lib/markdown";
 import { exportHtml, exportPdf, exportDocx } from "@/lib/export";
+import { DEFAULT_CARD_SETTINGS } from "@/components/card-mode/types";
+import { serializeCardDocument, parseCardDocument } from "@/components/card-mode/useCardDocument";
 
 interface Command {
   id: string;
@@ -50,6 +52,45 @@ const COMMANDS_DEF = [
   { id: "focus", labelKey: "command.toggleFocus", icon: <Eye size={14} />, categoryKey: "command.category.view", action: () => useAppStore.getState().toggleFocusMode() },
   { id: "distraction-free", labelKey: "command.toggleDistractionFree", icon: <Maximize size={14} />, categoryKey: "command.category.view", action: () => useAppStore.getState().toggleDistractionFree() },
   { id: "sidebar", labelKey: "command.toggleSidebar", icon: <PanelLeft size={14} />, categoryKey: "command.category.view", action: () => useAppStore.getState().toggleSidebar() },
+  { id: "card-mode", labelKey: "cardMode.toggle", icon: <LayoutTemplate size={14} />, categoryKey: "command.category.view", action: (editor: Editor) => {
+    const store = useAppStore.getState();
+    const { tabs, activeTabId } = store;
+    const tab = tabs.find((t) => t.id === activeTabId);
+    if (!tab || !tab.content || tab.content.startsWith("__IMAGE__")) return;
+
+    if (tab.isCardMode) {
+      // Deactivate: raw markdown → parse body (strip frontmatter) → HTML
+      const doc = parseCardDocument(tab.content);
+      const bodyMd = doc.slides.map((s) => {
+        // slides already have HTML content from parseCardDocument
+        return htmlToMarkdown(s.content);
+      }).join("\n\n");
+      const html = markdownToHtml(bodyMd);
+      store.setFileContent(html);
+      useAppStore.setState((s) => ({
+        tabs: s.tabs.map((t) =>
+          t.id === activeTabId ? { ...t, content: html, isCardMode: false } : t
+        ),
+      }));
+      // Sync editor content
+      if (editor) {
+        editor.commands.setContent(html);
+      }
+    } else {
+      // Activate: current HTML → wrap as single card document with default settings
+      const html = editor ? editor.getHTML() : tab.content;
+      const doc = {
+        settings: DEFAULT_CARD_SETTINGS,
+        slides: [{ id: crypto.randomUUID(), content: html }],
+      };
+      const raw = serializeCardDocument(doc);
+      useAppStore.setState((s) => ({
+        tabs: s.tabs.map((t) =>
+          t.id === activeTabId ? { ...t, content: raw, isCardMode: true } : t
+        ),
+      }));
+    }
+  }},
 
   // App actions
   { id: "new-file", labelKey: "command.newDocument", shortcut: "Ctrl+N", icon: <FileText size={14} />, categoryKey: "command.category.file", action: () => useAppStore.getState().newFile() },
