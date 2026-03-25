@@ -21,11 +21,16 @@ export function EditorCanvas() {
     s.tabs.find((t) => t.id === s.activeTabId)?.isCardMode ?? false
   );
 
-  const content = fileContent ?? "";
+  const tabContent = useAppStore((s) => {
+    const tab = s.tabs.find((t) => t.id === s.activeTabId);
+    return tab?.isCardMode ? (tab.content ?? "") : "";
+  });
+
+  const content = isCardMode ? tabContent : (fileContent ?? "");
   const isImage = content.startsWith("__IMAGE__:") || content === "__IMAGE_ERROR__";
 
-  // Key forces remount when switching tabs
-  const editorKey = activeTabId ?? NEW_FILE;
+  // Key forces remount when switching tabs or toggling card mode
+  const editorKey = `${activeTabId ?? NEW_FILE}-${isCardMode ? "card" : "editor"}`;
 
   if (isImage) {
     return <ImageViewer key={editorKey} content={content} filePath={currentFile ?? ""} />;

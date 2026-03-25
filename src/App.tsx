@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import "@/i18n"; // Initialize i18n — actual language changes go through the store
+import { installGlobalErrorHandlers } from "@/lib/crash-reporter";
 import { useTheme } from "@/hooks/useTheme";
 import { useCloseGuard } from "@/hooks/useCloseGuard";
 import { useBackup } from "@/hooks/useBackup";
@@ -54,6 +55,9 @@ function subscribeAutoSaveJson<T>(
   });
   return () => { clearTimeout(timer); unsub(); };
 }
+
+// Install crash reporting handlers once at module load (before React renders)
+installGlobalErrorHandlers();
 
 export default function App() {
   // Initialize theme system

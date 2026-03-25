@@ -1,5 +1,6 @@
 mod commands;
 
+use commands::diagnostics;
 use commands::files;
 use commands::settings;
 use tauri::Manager;
@@ -7,6 +8,24 @@ use tauri::http::Response;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Panic hook: log panic info before crashing
+    std::panic::set_hook(Box::new(|info| {
+        let payload = if let Some(s) = info.payload().downcast_ref::<&str>() {
+            s.to_string()
+        } else if let Some(s) = info.payload().downcast_ref::<String>() {
+            s.clone()
+        } else {
+            "unknown panic".to_string()
+        };
+        let location = info
+            .location()
+            .map(|l| format!("{}:{}:{}", l.file(), l.line(), l.column()))
+            .unwrap_or_else(|| "unknown location".to_string());
+
+        log::error!("[PANIC] {} at {}", payload, location);
+        eprintln!("[PANIC] {} at {}", payload, location);
+    }));
+
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
@@ -72,13 +91,20 @@ pub fn run() {
             }
         })
         .setup(|app| {
-            if cfg!(debug_assertions) {
-                app.handle().plugin(
-                    tauri_plugin_log::Builder::default()
-                        .level(log::LevelFilter::Info)
-                        .build(),
-                )?;
-            }
+            // Logging always enabled — Warn in production, Debug in dev
+            let log_level = if cfg!(debug_assertions) {
+                log::LevelFilter::Debug
+            } else {
+                log::LevelFilter::Warn
+            };
+
+            app.handle().plugin(
+                tauri_plugin_log::Builder::default()
+                    .level(log_level)
+                    .max_file_size(2_000_000) // 2 MB per file
+                    .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepAll)
+                    .build(),
+            )?;
 
             // Apply native window effects
             let window = app
@@ -124,6 +150,8 @@ pub fn run() {
             settings::load_settings,
             settings::save_settings,
             settings::get_config_dir,
+            diagnostics::read_crash_logs,
+            diagnostics::get_system_info,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -7,6 +7,7 @@ import {
   Heading1, Heading2, Heading3, List, ListOrdered, Quote,
   Settings, AlignCenter, Eye, Maximize, PanelLeft,
   FileText, Search, Replace, Minus, Download, Keyboard, LayoutTemplate,
+  Bug,
 } from "lucide-react";
 import type { Editor } from "@tiptap/react";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
@@ -15,6 +16,7 @@ import { htmlToMarkdown, markdownToHtml } from "@/lib/markdown";
 import { exportHtml, exportPdf, exportDocx } from "@/lib/export";
 import { DEFAULT_CARD_SETTINGS } from "@/components/card-mode/types";
 import { serializeCardDocument, parseCardDocument } from "@/components/card-mode/useCardDocument";
+import { buildCrashReport, formatCrashReportForClipboard } from "@/lib/crash-reporter";
 
 interface Command {
   id: string;
@@ -56,7 +58,11 @@ const COMMANDS_DEF = [
     const store = useAppStore.getState();
     const { tabs, activeTabId } = store;
     const tab = tabs.find((t) => t.id === activeTabId);
-    if (!tab || !tab.content || tab.content.startsWith("__IMAGE__")) return;
+    if (!tab) return;
+
+    // For activation, get content from the live editor (tab.content may be stale)
+    const currentContent = tab.isCardMode ? tab.content : (editor ? editor.getHTML() : tab.content);
+    if (!currentContent || currentContent.startsWith("__IMAGE__")) return;
 
     if (tab.isCardMode) {
       // Deactivate: raw markdown → parse body (strip frontmatter) → HTML
@@ -66,6 +72,7 @@ const COMMANDS_DEF = [
         return htmlToMarkdown(s.content);
       }).join("\n\n");
       const html = markdownToHtml(bodyMd);
+      store.setActiveCardSettings(null);
       store.setFileContent(html);
       useAppStore.setState((s) => ({
         tabs: s.tabs.map((t) =>
@@ -84,6 +91,9 @@ const COMMANDS_DEF = [
         slides: [{ id: crypto.randomUUID(), content: html }],
       };
       const raw = serializeCardDocument(doc);
+      // Set activeCardSettings AND update tab atomically so CardModeView
+      // never sees null settings on first render
+      store.setActiveCardSettings(DEFAULT_CARD_SETTINGS);
       useAppStore.setState((s) => ({
         tabs: s.tabs.map((t) =>
           t.id === activeTabId ? { ...t, content: raw, isCardMode: true } : t
@@ -96,6 +106,12 @@ const COMMANDS_DEF = [
   { id: "new-file", labelKey: "command.newDocument", shortcut: "Ctrl+N", icon: <FileText size={14} />, categoryKey: "command.category.file", action: () => useAppStore.getState().newFile() },
   { id: "settings", labelKey: "command.openSettings", icon: <Settings size={14} />, categoryKey: "command.category.app", action: () => useAppStore.getState().setSettingsOpen(true) },
   { id: "shortcuts", labelKey: "command.keyboardShortcuts", shortcut: "Ctrl+/", icon: <Keyboard size={14} />, categoryKey: "command.category.app", action: () => useAppStore.getState().setShortcutsOpen(true) },
+  { id: "crash-report", labelKey: "command.copyCrashReport", icon: <Bug size={14} />, categoryKey: "command.category.app", action: () => {
+    buildCrashReport().then((report) => {
+      const text = formatCrashReportForClipboard(report);
+      navigator.clipboard.writeText(text);
+    });
+  }},
   { id: "find", labelKey: "command.find", shortcut: "Ctrl+F", icon: <Search size={14} />, categoryKey: "command.category.edit", action: () => { /* handled via keyboard event */ } },
   { id: "replace", labelKey: "command.findReplace", shortcut: "Ctrl+H", icon: <Replace size={14} />, categoryKey: "command.category.edit", action: () => { /* handled via keyboard event */ } },
 

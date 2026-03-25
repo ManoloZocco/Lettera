@@ -6,8 +6,7 @@ import { FileTree } from "./FileTree";
 import { SearchFilter } from "./SearchFilter";
 import { DocumentOutline } from "./DocumentOutline";
 import { StatsPanel } from "./StatsPanel";
-import { CardSettingsPanel } from "@/components/card-mode/CardSettingsPanel";
-import { FolderOpen, Files, ListTree, BarChart3, FolderSearch } from "lucide-react";
+import { FolderOpen, Files, ListTree, BarChart3 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FileEntry } from "@/stores/app-store";
 import type { LucideIcon } from "lucide-react";
@@ -29,9 +28,6 @@ export function Sidebar() {
   const setFileTree = useAppStore((s) => s.setFileTree);
   const editor = useAppStore((s) => s.editor);
   const hasOpenTabs = useAppStore((s) => s.tabs.length > 0);
-  const isCardMode = useAppStore((s) =>
-    s.tabs.find((t) => t.id === s.activeTabId)?.isCardMode ?? false
-  );
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<SidebarTab>("files");
 
@@ -56,21 +52,6 @@ export function Sidebar() {
   }, [fileTree, searchQuery]);
 
   const showOutline = activeTab === "outline" && editor && hasOpenTabs;
-
-  if (isCardMode) {
-    return (
-      <motion.div
-        animate={{ width: sidebarOpen ? 260 : 0 }}
-        transition={{ type: "spring", stiffness: 300, damping: 30 }}
-        className="sidebar-container shrink-0 overflow-hidden border-r border-border"
-        style={{ backgroundColor: "var(--sidebar)" }}
-      >
-        <div className="flex flex-col h-full w-[260px]">
-          <CardSettingsPanel />
-        </div>
-      </motion.div>
-    );
-  }
 
   return (
     <motion.div
