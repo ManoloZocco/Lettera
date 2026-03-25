@@ -1,9 +1,58 @@
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, BorderStyle, ShadingType } from "docx";
 import type { Editor } from "@tiptap/react";
+import type { ExportPdfLineSpacing, PdfMargins } from "@/stores/app-store";
+
+export interface PdfExportDefaults {
+  margins: PdfMargins;
+  fontSizePt: number; // 10-14
+  lineSpacing: ExportPdfLineSpacing;
+}
+
+function marginsToCss(margins: PdfMargins): string {
+  switch (margins) {
+    case "narrow":
+      return "0.7in";
+    case "wide":
+      return "1.3in";
+    case "normal":
+    default:
+      return "1in";
+  }
+}
+
+function lineSpacingToNumber(lineSpacing: ExportPdfLineSpacing): number {
+  switch (lineSpacing) {
+    case "single":
+      return 1;
+    case "double":
+      return 2;
+    case "onePointFive":
+    default:
+      return 1.5;
+  }
+}
 
 // --- HTML Export ---
 
-export function exportHtml(editor: Editor, title: string): string {
+export function exportHtml(editor: Editor, title: string, pdfDefaults?: PdfExportDefaults): string {
+  const marginCss = pdfDefaults ? marginsToCss(pdfDefaults.margins) : "1in";
+  const lineSpacing = pdfDefaults ? lineSpacingToNumber(pdfDefaults.lineSpacing) : 1.7;
+  const printCss = pdfDefaults
+    ? `
+    @page { margin: ${marginCss}; }
+    @media print {
+      body {
+        margin: 0 !important;
+        padding: 0 !important;
+        max-width: none !important;
+        font-size: ${pdfDefaults.fontSizePt}pt !important;
+        line-height: ${lineSpacing} !important;
+        color: #1a1a1a !important;
+      }
+    }
+  `
+    : "";
+
   const html = editor.getHTML();
   return `<!DOCTYPE html>
 <html lang="en">
@@ -34,6 +83,7 @@ export function exportHtml(editor: Editor, title: string): string {
     mark { background-color: rgba(255, 213, 79, 0.4); border-radius: 2px; padding: 0.05em 0.1em; }
     hr { border: none; border-top: 1px solid #e5e7eb; margin: 2rem 0; }
     a { color: #3b82f6; }
+    ${printCss}
   </style>
 </head>
 <body>
@@ -44,8 +94,8 @@ ${html}
 
 // --- PDF Export (via browser print) ---
 
-export async function exportPdf(editor: Editor, title: string): Promise<void> {
-  const htmlContent = exportHtml(editor, title);
+export async function exportPdf(editor: Editor, title: string, pdfDefaults?: PdfExportDefaults): Promise<void> {
+  const htmlContent = exportHtml(editor, title, pdfDefaults);
 
   // Create a hidden iframe for printing
   const iframe = document.createElement("iframe");

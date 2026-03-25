@@ -12,6 +12,8 @@ export interface DailyRecord {
   wordsWritten: number;
   /** Total active writing time in seconds */
   activeSeconds: number;
+  /** Completed Pomodoro work sessions */
+  pomodorosCompleted: number;
   /** File paths worked on (set-union across sessions) */
   filesWorkedOn: string[];
 }
@@ -21,6 +23,7 @@ export interface MonthlyAggregate {
   month: string;
   totalWords: number;
   totalActiveSeconds: number;
+  totalPomodoros: number;
   averageDailyWords: number;
   peakDayWords: number;
 }
@@ -64,6 +67,7 @@ export function upsertDailyRecord(
   wordsToAdd: number,
   secondsToAdd: number,
   files: string[],
+  pomodorosToAdd: number = 0,
 ): WritingStats {
   const existing = stats.daily.find((r) => r.date === date);
 
@@ -72,6 +76,7 @@ export function upsertDailyRecord(
       ...existing,
       wordsWritten: existing.wordsWritten + wordsToAdd,
       activeSeconds: existing.activeSeconds + secondsToAdd,
+      pomodorosCompleted: (existing.pomodorosCompleted ?? 0) + pomodorosToAdd,
       filesWorkedOn: [...new Set([...existing.filesWorkedOn, ...files])],
     };
     return {
@@ -84,6 +89,7 @@ export function upsertDailyRecord(
     date,
     wordsWritten: wordsToAdd,
     activeSeconds: secondsToAdd,
+    pomodorosCompleted: pomodorosToAdd,
     filesWorkedOn: files,
   };
 
@@ -198,12 +204,14 @@ export function applyRetention(stats: WritingStats): WritingStats {
 
     const totalWords = records.reduce((s, r) => s + r.wordsWritten, 0);
     const totalActiveSeconds = records.reduce((s, r) => s + r.activeSeconds, 0);
+    const totalPomodoros = records.reduce((s, r) => s + (r.pomodorosCompleted ?? 0), 0);
     const peakDayWords = Math.max(...records.map((r) => r.wordsWritten));
 
     newAggregates.push({
       month,
       totalWords,
       totalActiveSeconds,
+      totalPomodoros,
       averageDailyWords: Math.round(totalWords / records.length),
       peakDayWords,
     });
@@ -257,7 +265,7 @@ export function mergeWritingStats(
   local: WritingStats,
   cloud: WritingStats,
 ): WritingStats {
-  // Merge daily records
+  // Merge daily records (additive numeric counts, set-union lists).
   const dailyMap = new Map<string, DailyRecord>();
 
   for (const record of local.daily) {
@@ -269,44 +277,57 @@ export function mergeWritingStats(
     if (existing) {
       dailyMap.set(record.date, {
         date: record.date,
-        wordsWritten: Math.max(existing.wordsWritten, record.wordsWritten),
-        activeSeconds: Math.max(existing.activeSeconds, record.activeSeconds),
+        wordsWritten: existing.wordsWritten + record.wordsWritten,
+        activeSeconds: existing.activeSeconds + record.activeSeconds,
+        pomodorosCompleted: (existing.pomodorosCompleted ?? 0) + (record.pomodorosCompleted ?? 0),
         filesWorkedOn: [...new Set([...existing.filesWorkedOn, ...record.filesWorkedOn])],
       });
     } else {
-      dailyMap.set(record.date, { ...record });
+      dailyMap.set(record.date, {
+        ...record,
+        pomodorosCompleted: record.pomodorosCompleted ?? 0,
+      });
     }
   }
 
-  const mergedDaily = [...dailyMap.values()].sort((a, b) =>
-    b.date.localeCompare(a.date)
-  );
+  const mergedDaily = [...dailyMap.values()].sort((a, b) => b.date.localeCompare(a.date));
 
-  // Merge monthly aggregates
+  // Merge monthly aggregates (additive totals, peak is max; average recomputed best-effort).
+  const daysInMonth = (month: string): number => {
+    const [yStr, mStr] = month.split("-");
+    const year = parseInt(yStr ?? "1970", 10);
+    const monthIndex = (parseInt(mStr ?? "1", 10) - 1);
+    return new Date(year, monthIndex + 1, 0).getDate();
+  };
+
   const monthlyMap = new Map<string, MonthlyAggregate>();
 
   for (const agg of local.monthly) {
-    monthlyMap.set(agg.month, { ...agg });
+    monthlyMap.set(agg.month, { ...agg, totalPomodoros: agg.totalPomodoros ?? 0 });
   }
 
   for (const agg of cloud.monthly) {
     const existing = monthlyMap.get(agg.month);
     if (existing) {
+      const totalWords = existing.totalWords + agg.totalWords;
+      const totalActiveSeconds = existing.totalActiveSeconds + agg.totalActiveSeconds;
+      const totalPomodoros = (existing.totalPomodoros ?? 0) + (agg.totalPomodoros ?? 0);
+      const peakDayWords = Math.max(existing.peakDayWords, agg.peakDayWords);
+
       monthlyMap.set(agg.month, {
         month: agg.month,
-        totalWords: Math.max(existing.totalWords, agg.totalWords),
-        totalActiveSeconds: Math.max(existing.totalActiveSeconds, agg.totalActiveSeconds),
-        averageDailyWords: Math.max(existing.averageDailyWords, agg.averageDailyWords),
-        peakDayWords: Math.max(existing.peakDayWords, agg.peakDayWords),
+        totalWords,
+        totalActiveSeconds,
+        totalPomodoros,
+        averageDailyWords: Math.round(totalWords / daysInMonth(agg.month)),
+        peakDayWords,
       });
     } else {
-      monthlyMap.set(agg.month, { ...agg });
+      monthlyMap.set(agg.month, { ...agg, totalPomodoros: agg.totalPomodoros ?? 0 });
     }
   }
 
-  const mergedMonthly = [...monthlyMap.values()].sort((a, b) =>
-    b.month.localeCompare(a.month)
-  );
+  const mergedMonthly = [...monthlyMap.values()].sort((a, b) => b.month.localeCompare(a.month));
 
   return {
     daily: mergedDaily,

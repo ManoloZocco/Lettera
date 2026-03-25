@@ -111,6 +111,9 @@
   "status.setGoal": "Set daily word goal",
   "status.clearGoal": "Clear goal",
   "status.goalPlaceholder": "e.g. 1000",
+  "status.pomodoro": "Pomodoro",
+  "status.pomodoroStart": "Start pomodoro",
+  "status.pomodoroStop": "Stop pomodoro",
 
   "tabs.newTab": "New tab",
   "tabs.closeTab": "Close {{title}}",
@@ -411,5 +414,21 @@
   "cardMode.overrideHideHeader": "Hide Header",
   "cardMode.overrideHideFooter": "Hide Footer",
   "cardMode.overrideBodyFont": "Body Font",
-  "cardMode.placeholder": "Start typing..."
+  "cardMode.placeholder": "Start typing...",
+
+  "settings.export.pdfDefaults": "PDF defaults",
+  "settings.export.margins": "Margins",
+  "settings.export.fontSizePt": "Font size",
+  "settings.export.lineSpacing": "Line spacing",
+  "settings.export.margins.narrow": "Narrow",
+  "settings.export.margins.normal": "Normal",
+  "settings.export.margins.wide": "Wide",
+  "settings.export.lineSpacing.single": "Single",
+  "settings.export.lineSpacing.onePointFive": "1.5x",
+  "settings.export.lineSpacing.double": "Double",
+  "settings.export.docxDefaults": "DOCX defaults",
+  "settings.export.docxStyle": "DOCX style",
+  "settings.export.docxStyle.classic": "Classic",
+  "settings.export.docxStyle.modern": "Modern",
+  "settings.export.desc": "These defaults are applied when exporting PDF/DOCX."
 }

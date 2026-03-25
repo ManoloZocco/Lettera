@@ -42,7 +42,6 @@ import type {
   SlideData,
   CardSettings,
   CardDocument,
-  ExportOptions,
 } from "./types";
 
 // ---------------------------------------------------------------------------
@@ -727,7 +726,6 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
               <CardSettingsPanel
                 settings={cardSettings}
                 onChange={handleSettingsChange}
-                onExport={handleExport}
               />
             </motion.div>
           )}

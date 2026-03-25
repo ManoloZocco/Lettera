@@ -112,6 +112,10 @@
   "status.clearGoal": "Rimuovi obiettivo",
   "status.goalPlaceholder": "es. 1000",
 
+  "status.pomodoro": "Pomodoro",
+  "status.pomodoroStart": "Avvia pomodoro",
+  "status.pomodoroStop": "Ferma pomodoro",
+
   "tabs.newTab": "Nuova scheda",
   "tabs.closeTab": "Chiudi {{title}}",
 
@@ -411,5 +415,21 @@
   "cardMode.overrideHideHeader": "Nascondi intestazione",
   "cardMode.overrideHideFooter": "Nascondi piè di pagina",
   "cardMode.overrideBodyFont": "Font corpo",
-  "cardMode.placeholder": "Inizia a scrivere..."
+  "cardMode.placeholder": "Inizia a scrivere...",
+
+  "settings.export.pdfDefaults": "Predefiniti PDF",
+  "settings.export.margins": "Margini",
+  "settings.export.fontSizePt": "Dimensione font",
+  "settings.export.lineSpacing": "Interlinea",
+  "settings.export.margins.narrow": "Stretti",
+  "settings.export.margins.normal": "Normali",
+  "settings.export.margins.wide": "Larghi",
+  "settings.export.lineSpacing.single": "Singola",
+  "settings.export.lineSpacing.onePointFive": "1.5x",
+  "settings.export.lineSpacing.double": "Doppia",
+  "settings.export.docxDefaults": "Predefiniti DOCX",
+  "settings.export.docxStyle": "Stile DOCX",
+  "settings.export.docxStyle.classic": "Classico",
+  "settings.export.docxStyle.modern": "Moderno",
+  "settings.export.desc": "Questi predefiniti vengono applicati quando esporti PDF/DOCX."
 }

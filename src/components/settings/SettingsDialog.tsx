@@ -12,6 +12,7 @@ import { StatisticsSection } from "./sections/StatisticsSection";
 import { SavingSection } from "./sections/SavingSection";
 import { AboutSection } from "./sections/AboutSection";
 import { LanguageSection } from "./sections/LanguageSection";
+import { ExportSection } from "./sections/ExportSection";
 
 /** Lazy map — components are only rendered when the tab is active */
 const TAB_COMPONENTS: Partial<Record<SettingsTabId, ComponentType>> = {
@@ -22,6 +23,7 @@ const TAB_COMPONENTS: Partial<Record<SettingsTabId, ComponentType>> = {
   snippets: SnippetsSection,
   statistics: StatisticsSection,
   language: LanguageSection,
+  export: ExportSection,
   about: AboutSection,
 };
 

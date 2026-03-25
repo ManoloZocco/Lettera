@@ -1,7 +1,7 @@
 import TurndownService from "turndown";
 import mammoth from "mammoth";
 import { parseRTF, toHTML } from "@jonahschulte/rtf-toolkit";
-import { readFile as readBinaryFile } from "@tauri-apps/plugin-fs";
+import { readFile as readBinaryFile, stat } from "@tauri-apps/plugin-fs";
 import { readFile, writeBinaryFile, createDirectory } from "@/lib/tauri";
 import { parseOdt } from "@/lib/import-odt";
 import { getFileName, getFolderPath, stripExtension, getExtension, joinPath } from "@/lib/path-utils";
@@ -200,7 +200,9 @@ function replaceImagePlaceholders(
 ): string {
   let result = html;
   for (const [placeholder, relativePath] of pathMap) {
-    result = result.replaceAll(placeholder, relativePath);
+    // `String.prototype.replaceAll` depends on TS/lib target; keep it compatible
+    // by using split/join with the placeholder as a plain string.
+    result = result.split(placeholder).join(relativePath);
   }
   return result;
 }

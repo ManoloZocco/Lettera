@@ -3,6 +3,7 @@ import { useEditor, EditorContent } from "@tiptap/react";
 import type { Editor } from "@tiptap/core";
 import { GripVertical } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { BubbleToolbar } from "@/components/editor/BubbleToolbar";
 
 import { getCardExtensions } from "./cardExtensions";
 import { useAutoFitFont } from "./useAutoFitFont";
@@ -274,7 +275,12 @@ export function CardSlide({
               ["--paragraph-gap" as string]: `${paragraphGap}px`,
             }}
           >
-            {editor && <EditorContent editor={editor} />}
+            {editor && (
+              <>
+                <BubbleToolbar editor={editor} />
+                <EditorContent editor={editor} />
+              </>
+            )}
           </div>
 
           {/* Footer zone */}

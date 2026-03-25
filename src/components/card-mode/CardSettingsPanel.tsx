@@ -26,13 +26,9 @@ import type {
   GradientDirection,
   PageNumberFormat,
   PageNumberPosition,
-  ExportFormat,
-  ExportResolution,
-  ExportOptions,
 } from "./types";
 import { DEFAULT_MARGINS, BACKGROUND_PRESETS } from "./types";
 import { ColorPicker } from "@/components/ui/ColorPicker";
-import { Slider } from "@/components/ui/Slider";
 
 // ── Helpers ──────────────────────────────────────────────
 
@@ -247,10 +243,9 @@ function FontSelect({
 interface CardSettingsPanelProps {
   settings: CardSettings;
   onChange: (settings: CardSettings) => void;
-  onExport?: (options: ExportOptions) => void;
 }
 
-export function CardSettingsPanel({ settings, onChange, onExport }: CardSettingsPanelProps) {
+export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps) {
   const { t } = useTranslation();
   const cardPresets = useAppStore((s) => s.cardPresets);
   const addCardPreset = useAppStore((s) => s.addCardPreset);
@@ -259,15 +254,6 @@ export function CardSettingsPanel({ settings, onChange, onExport }: CardSettings
   // Preset save UI state
   const [presetName, setPresetName] = useState("");
   const [showPresetInput, setShowPresetInput] = useState(false);
-
-  // Export options (local state until CardExport is wired)
-  const [exportOptions, setExportOptions] = useState<ExportOptions>({
-    format: "png",
-    resolution: "2x",
-    scope: "current",
-    zip: false,
-    jpegQuality: 0.9,
-  });
 
   // Patch helper — merges partial updates into settings
   const patch = useCallback(
@@ -481,7 +467,13 @@ export function CardSettingsPanel({ settings, onChange, onExport }: CardSettings
       <Label text={t("cardSettings.titleFont", "Title font")} />
       <FontSelect
         value={settings.fonts.title}
-        onChange={(v) => patch({ fonts: { ...settings.fonts, title: v } })}
+        onChange={(v) =>
+          patch({
+            fonts: { ...settings.fonts, title: v },
+            // Keep Card header font in sync with typography control.
+            header: { ...settings.header, font: v },
+          })
+        }
       />
 
       <Label text={t("cardSettings.bodyFont", "Body font")} />
@@ -493,7 +485,13 @@ export function CardSettingsPanel({ settings, onChange, onExport }: CardSettings
       <Label text={t("cardSettings.footerFont", "Footer font")} />
       <FontSelect
         value={settings.fonts.footer}
-        onChange={(v) => patch({ fonts: { ...settings.fonts, footer: v } })}
+        onChange={(v) =>
+          patch({
+            fonts: { ...settings.fonts, footer: v },
+            // Keep Card footer font in sync with typography control.
+            footer: { ...settings.footer, font: v },
+          })
+        }
       />
 
       {/* Line height */}
@@ -590,7 +588,11 @@ export function CardSettingsPanel({ settings, onChange, onExport }: CardSettings
           <FontSelect
             value={settings.header.font}
             onChange={(v) =>
-              patch({ header: { ...settings.header, font: v } })
+              patch({
+                header: { ...settings.header, font: v },
+                // Keep typography control in sync with header font.
+                fonts: { ...settings.fonts, title: v },
+              })
             }
           />
         </div>
@@ -619,7 +621,11 @@ export function CardSettingsPanel({ settings, onChange, onExport }: CardSettings
           <FontSelect
             value={settings.footer.font}
             onChange={(v) =>
-              patch({ footer: { ...settings.footer, font: v } })
+              patch({
+                footer: { ...settings.footer, font: v },
+                // Keep typography control in sync with footer font.
+                fonts: { ...settings.fonts, footer: v },
+              })
             }
           />
         </div>

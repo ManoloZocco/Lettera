@@ -18,6 +18,9 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
   const hasOpenTabs = useAppStore((s) => s.tabs.length > 0);
   const documentTitle = useAppStore((s) => s.documentTitle);
   const editor = useAppStore((s) => s.editor);
+  const exportPdfMargins = useAppStore((s) => s.settings.exportPdfMargins);
+  const exportPdfFontSizePt = useAppStore((s) => s.settings.exportPdfFontSizePt);
+  const exportPdfLineSpacing = useAppStore((s) => s.settings.exportPdfLineSpacing);
   const [exportOpen, setExportOpen] = useState(false);
 
   const handleExport = async (format: "html" | "pdf" | "docx" | "md") => {
@@ -45,7 +48,11 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
           break;
         }
         case "pdf": {
-          await exportPdf(editor, documentTitle);
+          await exportPdf(editor, documentTitle, {
+            margins: exportPdfMargins,
+            fontSizePt: exportPdfFontSizePt,
+            lineSpacing: exportPdfLineSpacing,
+          });
           break;
         }
         case "docx": {

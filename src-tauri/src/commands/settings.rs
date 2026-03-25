@@ -12,6 +12,43 @@ pub struct AppSettings {
     pub font_size: u32,
     #[serde(default = "default_spellcheck")]
     pub spellcheck: bool,
+
+    #[serde(default = "default_font_family")]
+    pub font_family: String,
+    #[serde(default = "default_line_height")]
+    pub line_height: String,
+    #[serde(default = "default_editor_width")]
+    pub editor_width: String,
+    #[serde(default = "default_paragraph_indent")]
+    pub paragraph_indent: String,
+    #[serde(default = "default_accent_color")]
+    pub accent_color: String,
+    #[serde(default = "default_smart_typography")]
+    pub smart_typography: bool,
+    #[serde(default = "default_auto_close_brackets")]
+    pub auto_close_brackets: bool,
+    #[serde(default = "default_daily_word_goal")]
+    pub daily_word_goal: u32,
+    #[serde(default = "default_auto_save_interval")]
+    pub auto_save_interval: u32,
+    #[serde(default = "default_backup_folder")]
+    pub backup_folder: String,
+    #[serde(default = "default_backup_interval")]
+    pub backup_interval: u32,
+    #[serde(default = "default_sync_folder")]
+    pub sync_folder: String,
+    #[serde(default = "default_language")]
+    pub language: String,
+
+    // Export defaults
+    #[serde(default = "default_export_pdf_margins")]
+    pub export_pdf_margins: String,
+    #[serde(default = "default_export_pdf_font_size_pt")]
+    pub export_pdf_font_size_pt: u32,
+    #[serde(default = "default_export_pdf_line_spacing")]
+    pub export_pdf_line_spacing: String,
+    #[serde(default = "default_export_docx_style")]
+    pub export_docx_style: String,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -25,6 +62,24 @@ pub struct RecentFile {
 
 fn default_font_size() -> u32 { 18 }
 fn default_spellcheck() -> bool { true }
+fn default_font_family() -> String { "Literata".to_string() }
+fn default_line_height() -> String { "normal".to_string() }
+fn default_editor_width() -> String { "normal".to_string() }
+fn default_paragraph_indent() -> String { "none".to_string() }
+fn default_accent_color() -> String { "blue".to_string() }
+fn default_smart_typography() -> bool { true }
+fn default_auto_close_brackets() -> bool { false }
+fn default_daily_word_goal() -> u32 { 0 }
+fn default_auto_save_interval() -> u32 { 2000 }
+fn default_backup_folder() -> String { "".to_string() }
+fn default_backup_interval() -> u32 { 300000 }
+fn default_sync_folder() -> String { "".to_string() }
+fn default_language() -> String { "it".to_string() }
+
+fn default_export_pdf_margins() -> String { "normal".to_string() }
+fn default_export_pdf_font_size_pt() -> u32 { 11 }
+fn default_export_pdf_line_spacing() -> String { "onePointFive".to_string() }
+fn default_export_docx_style() -> String { "classic".to_string() }
 
 impl Default for AppSettings {
     fn default() -> Self {
@@ -34,6 +89,25 @@ impl Default for AppSettings {
             recent_files: Vec::new(),
             font_size: default_font_size(),
             spellcheck: default_spellcheck(),
+
+            font_family: default_font_family(),
+            line_height: default_line_height(),
+            editor_width: default_editor_width(),
+            paragraph_indent: default_paragraph_indent(),
+            accent_color: default_accent_color(),
+            smart_typography: default_smart_typography(),
+            auto_close_brackets: default_auto_close_brackets(),
+            daily_word_goal: default_daily_word_goal(),
+            auto_save_interval: default_auto_save_interval(),
+            backup_folder: default_backup_folder(),
+            backup_interval: default_backup_interval(),
+            sync_folder: default_sync_folder(),
+            language: default_language(),
+
+            export_pdf_margins: default_export_pdf_margins(),
+            export_pdf_font_size_pt: default_export_pdf_font_size_pt(),
+            export_pdf_line_spacing: default_export_pdf_line_spacing(),
+            export_docx_style: default_export_docx_style(),
         }
     }
 }

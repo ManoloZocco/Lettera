@@ -38,7 +38,7 @@ export const SETTINGS_TABS: TabDef[] = [
   { id: "snippets", labelKey: "settings.tabs.snippets", icon: <TextCursorInput size={16} />, enabled: true },
   { id: "statistics", labelKey: "settings.tabs.statistics", icon: <BarChart3 size={16} />, enabled: true },
   { id: "language", labelKey: "settings.tabs.language", icon: <Languages size={16} />, enabled: true },
-  { id: "export", labelKey: "settings.tabs.export", icon: <FileOutput size={16} />, enabled: false },
+  { id: "export", labelKey: "settings.tabs.export", icon: <FileOutput size={16} />, enabled: true },
   { id: "about", labelKey: "settings.tabs.about", icon: <Info size={16} />, enabled: true },
 ];
 

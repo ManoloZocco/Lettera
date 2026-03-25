@@ -5,7 +5,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
 import { useSessionStats } from "@/hooks/useSessionStats";
 import { getTodayRecord } from "@/lib/writing-stats";
-import { Target, X, AlignCenter, Eye, Maximize, Pen, Check, Loader2 } from "lucide-react";
+import { Target, X, AlignCenter, Eye, Maximize, Pen, Check, Loader2, Timer } from "lucide-react";
+import { usePomodoro } from "@/hooks/usePomodoro";
 
 interface StatusBarProps {
   editor: Editor;
@@ -17,6 +18,13 @@ const WRITING_MODE_TOGGLES_DEF = [
   { key: "distraction", icon: Maximize, titleKey: "status.distractionFree", stateKey: "distractionFree", toggleKey: "toggleDistractionFree" },
 ] as const;
 
+function formatMmSs(totalSeconds: number): string {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const mm = Math.floor(s / 60);
+  const ss = s % 60;
+  return `${mm.toString().padStart(2, "0")}:${ss.toString().padStart(2, "0")}`;
+}
+
 export function StatusBar({ editor }: StatusBarProps) {
   const { t } = useTranslation();
   const isUnsaved = useAppStore((s) => s.isUnsaved);
@@ -27,6 +35,7 @@ export function StatusBar({ editor }: StatusBarProps) {
   const typewriterMode = useAppStore((s) => s.typewriterMode);
   const focusMode = useAppStore((s) => s.focusMode);
   const distractionFree = useAppStore((s) => s.distractionFree);
+  const { phase: pomodoroPhase, timeLeftSec: pomodoroTimeLeftSec, toggle: togglePomodoro } = usePomodoro();
   const [showGoalInput, setShowGoalInput] = useState(false);
   const [goalInput, setGoalInput] = useState("");
   const { getStats } = useSessionStats();
@@ -106,6 +115,21 @@ export function StatusBar({ editor }: StatusBarProps) {
             )}
           </>
         )}
+
+        {/* Pomodoro */}
+        <span className="text-muted-foreground/20">|</span>
+        <button
+          onClick={togglePomodoro}
+          className={`flex items-center gap-1 px-1 py-0.5 rounded transition-colors ${
+            pomodoroPhase !== "idle" ? "text-primary/90 hover:text-primary" : "text-muted-foreground/40 hover:text-muted-foreground"
+          }`}
+          title={pomodoroPhase === "idle" ? t("status.pomodoroStart") : t("status.pomodoroStop")}
+        >
+          <Timer size={10} />
+          <span className="tabular-nums">
+            {pomodoroPhase === "idle" ? t("status.pomodoro") : formatMmSs(pomodoroTimeLeftSec)}
+          </span>
+        </button>
 
         {/* Daily word goal progress */}
         <AnimatePresence mode="wait">

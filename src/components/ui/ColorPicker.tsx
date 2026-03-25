@@ -103,7 +103,7 @@ export function ColorPicker({ value, onChange, className }: ColorPickerProps) {
                     <Check
                       size={12}
                       className={color.toLowerCase() === "#ffffff" || color.toLowerCase() === "#f8fafc" ? "text-black" : "text-white"}
-                      style={{ dropShadow: '0 1px 1px rgba(0,0,0,0.5)' }}
+                      style={{ filter: "drop-shadow(0 1px 1px rgba(0,0,0,0.5))" }}
                     />
                   )}
                 </button>

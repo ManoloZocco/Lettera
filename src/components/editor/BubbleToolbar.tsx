@@ -44,28 +44,21 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
 
     const start = editor.view.coordsAtPos(from);
     const end = editor.view.coordsAtPos(to);
-
-    const editorElement = editor.view.dom.closest(".overflow-y-auto");
-    if (!editorElement) return;
-
-    const editorRect = editorElement.getBoundingClientRect();
     const gap = 8;
-
-    // Always position below the last line of the selection
-    const topY = end.bottom - editorRect.top + gap;
-
-    // Center horizontally: for single-line use midpoint, for multiline use editor center
+    // BubbleToolbar is fixed to viewport so the same math works in
+    // both Letter Mode and Card Mode.
+    //
+    // coordsAtPos returns viewport-based rects; so we can place using those directly.
     const isMultiline = Math.abs(end.top - start.top) > 4;
     const contentEl = editor.view.dom.closest("[style]");
-    const contentRect = contentEl?.getBoundingClientRect() ?? editorRect;
-    const centerX = isMultiline
-      ? (contentRect.left + contentRect.right) / 2 - editorRect.left
-      : (start.left + end.left) / 2 - editorRect.left;
+    const contentRect = contentEl?.getBoundingClientRect();
 
-    setPosition({
-      top: topY + editorElement.scrollTop,
-      left: centerX,
-    });
+    const topPx = end.bottom + gap;
+    const leftPx = isMultiline && contentRect
+      ? (contentRect.left + contentRect.right) / 2
+      : (start.left + end.left) / 2;
+
+    setPosition({ top: topPx, left: leftPx });
   }, [editor]);
 
   useEffect(() => {
@@ -209,7 +202,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 4, scale: 0.95 }}
           transition={{ duration: 0.12 }}
-          className="absolute z-50 flex items-center gap-0.5 rounded-lg border border-border bg-background p-1 shadow-lg"
+          className="fixed z-50 flex items-center gap-0.5 rounded-lg border border-border bg-background p-1 shadow-lg"
           style={{
             top: `${position.top}px`,
             left: `${position.left}px`,

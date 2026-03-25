@@ -130,7 +130,12 @@ const COMMANDS_DEF = [
   }},
   { id: "export-pdf", labelKey: "command.exportPDF", icon: <Download size={14} />, categoryKey: "command.category.export", action: (editor: Editor) => {
     const title = useAppStore.getState().documentTitle;
-    exportPdf(editor, title);
+    const settings = useAppStore.getState().settings;
+    exportPdf(editor, title, {
+      margins: settings.exportPdfMargins,
+      fontSizePt: settings.exportPdfFontSizePt,
+      lineSpacing: settings.exportPdfLineSpacing,
+    });
   }},
   { id: "export-docx", labelKey: "command.exportWord", icon: <Download size={14} />, categoryKey: "command.category.export", action: (editor: Editor) => {
     const title = useAppStore.getState().documentTitle;

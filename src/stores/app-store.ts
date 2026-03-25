@@ -31,6 +31,9 @@ export type LineHeight = "compact" | "normal" | "airy";
 export type EditorWidth = "narrow" | "normal" | "wide" | "full";
 export type ParagraphIndent = "none" | "first-line";
 export type AccentColor = "blue" | "purple" | "green" | "orange" | "rose" | "teal";
+export type PdfMargins = "narrow" | "normal" | "wide";
+export type ExportPdfLineSpacing = "single" | "onePointFive" | "double";
+export type DocxStyle = "classic" | "modern";
 
 export interface AppSettings {
   themeMode: ThemeMode;
@@ -51,6 +54,12 @@ export interface AppSettings {
   backupInterval: number; // ms: 300000 (5min) / 3600000 (1hr) / 86400000 (daily)
   syncFolder: string; // empty = disabled; path to cloud folder with Lettera config
   language: string; // "it" | "en" | any ISO 639-1 code
+
+  // Export defaults (PDF/DOCX)
+  exportPdfMargins: PdfMargins;
+  exportPdfFontSizePt: number; // 10-14
+  exportPdfLineSpacing: ExportPdfLineSpacing;
+  exportDocxStyle: DocxStyle;
 }
 
 // ── Multi-tab types ──────────────────────────────────────
@@ -89,6 +98,10 @@ interface AppState {
   setBackupInterval: (ms: number) => void;
   setSyncFolder: (path: string) => void;
   setLanguage: (lang: string) => void;
+  setExportPdfMargins: (margins: PdfMargins) => void;
+  setExportPdfFontSizePt: (fontSizePt: number) => void;
+  setExportPdfLineSpacing: (lineSpacing: ExportPdfLineSpacing) => void;
+  setExportDocxStyle: (style: DocxStyle) => void;
   addRecentFile: (file: RecentFile) => void;
   loadSettings: (settings: Partial<AppSettings>) => void;
 
@@ -203,6 +216,11 @@ const DEFAULT_SETTINGS: AppSettings = {
   backupInterval: 300000,
   syncFolder: "",
   language: "it",
+
+  exportPdfMargins: "normal",
+  exportPdfFontSizePt: 11,
+  exportPdfLineSpacing: "onePointFive",
+  exportDocxStyle: "classic",
 };
 
 // ── Helper: update active tab fields ─────────────────────
@@ -290,6 +308,25 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     }));
     i18n.changeLanguage(lang);
   },
+  setExportPdfMargins: (margins) =>
+    set((state) => ({
+      settings: { ...state.settings, exportPdfMargins: margins },
+    })),
+  setExportPdfFontSizePt: (fontSizePt) =>
+    set((state) => ({
+      settings: {
+        ...state.settings,
+        exportPdfFontSizePt: Math.max(10, Math.min(14, fontSizePt)),
+      },
+    })),
+  setExportPdfLineSpacing: (lineSpacing) =>
+    set((state) => ({
+      settings: { ...state.settings, exportPdfLineSpacing: lineSpacing },
+    })),
+  setExportDocxStyle: (style) =>
+    set((state) => ({
+      settings: { ...state.settings, exportDocxStyle: style },
+    })),
   addRecentFile: (file) =>
     set((state) => {
       const filtered = state.settings.recentFiles.filter(
