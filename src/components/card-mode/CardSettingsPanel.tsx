@@ -1,6 +1,6 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
 import {
   ChevronDown,
@@ -31,6 +31,8 @@ import type {
   ExportOptions,
 } from "./types";
 import { DEFAULT_MARGINS, BACKGROUND_PRESETS } from "./types";
+import { ColorPicker } from "@/components/ui/ColorPicker";
+import { Slider } from "@/components/ui/Slider";
 
 // ── Helpers ──────────────────────────────────────────────
 
@@ -172,7 +174,7 @@ function NumberStepper({
   );
 }
 
-// ── Font Dropdown ────────────────────────────────────────
+// ── Font Dropdown (custom, no native <select>) ──────────
 
 function FontSelect({
   value,
@@ -181,18 +183,60 @@ function FontSelect({
   value: string;
   onChange: (v: string) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function handleClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, [open]);
+
   return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="text-xs bg-foreground/5 border border-border rounded px-2 py-1 text-foreground w-full"
-    >
-      {FONT_OPTIONS.map((f) => (
-        <option key={f} value={f}>
-          {f}
-        </option>
-      ))}
-    </select>
+    <div ref={ref} className={cn("relative w-full", open && "z-50")}>
+      <button
+        onClick={() => setOpen(!open)}
+        className="w-full flex items-center justify-between text-xs bg-foreground/5 border border-border rounded px-2 py-1 text-foreground hover:bg-foreground/10 transition-colors"
+      >
+        <span style={{ fontFamily: value }}>{value}</span>
+        <ChevronDown size={12} className={cn("text-muted-foreground transition-transform", open && "rotate-180")} />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.12 }}
+            className="absolute top-full left-0 mt-1 w-full bg-[#2a2f3a] border border-border rounded shadow-lg overflow-hidden"
+          >
+            {FONT_OPTIONS.map((f) => (
+              <button
+                key={f}
+                onClick={() => {
+                  onChange(f);
+                  setOpen(false);
+                }}
+                className={cn(
+                  "w-full text-left px-2 py-1.5 text-xs transition-colors",
+                  f === value
+                    ? "bg-accent/20 text-accent"
+                    : "text-foreground hover:bg-foreground/10"
+                )}
+                style={{ fontFamily: f }}
+              >
+                {f}
+              </button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
 
@@ -200,10 +244,14 @@ function FontSelect({
 // Main Panel
 // ═══════════════════════════════════════════════════════════
 
-export function CardSettingsPanel() {
+interface CardSettingsPanelProps {
+  settings: CardSettings;
+  onChange: (settings: CardSettings) => void;
+  onExport?: (options: ExportOptions) => void;
+}
+
+export function CardSettingsPanel({ settings, onChange, onExport }: CardSettingsPanelProps) {
   const { t } = useTranslation();
-  const settings = useAppStore((s) => s.activeCardSettings);
-  const setSettings = useAppStore((s) => s.setActiveCardSettings);
   const cardPresets = useAppStore((s) => s.cardPresets);
   const addCardPreset = useAppStore((s) => s.addCardPreset);
   const removeCardPreset = useAppStore((s) => s.removeCardPreset);
@@ -221,22 +269,13 @@ export function CardSettingsPanel() {
     jpegQuality: 0.9,
   });
 
-  // Patch helper — merges partial updates into activeCardSettings
+  // Patch helper — merges partial updates into settings
   const patch = useCallback(
     (updates: Partial<CardSettings>) => {
-      if (!settings) return;
-      setSettings({ ...settings, ...updates });
+      onChange({ ...settings, ...updates });
     },
-    [settings, setSettings]
+    [settings, onChange]
   );
-
-  if (!settings) {
-    return (
-      <div className="p-4 text-xs text-muted-foreground">
-        {t("cardSettings.noSettings", "No card settings active")}
-      </div>
-    );
-  }
 
   // ── Section 1: Canvas ────────────────────────────────────
 
@@ -289,15 +328,13 @@ export function CardSettingsPanel() {
             style={{ backgroundColor: preset.color }}
           />
         ))}
-        <input
-          type="color"
+        <ColorPicker
           value={settings.background.color}
-          onChange={(e) =>
+          onChange={(color) =>
             patch({
-              background: { ...settings.background, color: e.target.value },
+              background: { ...settings.background, color },
             })
           }
-          className="w-5 h-5 rounded-full cursor-pointer border border-border shrink-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-none"
         />
       </div>
 
@@ -337,40 +374,36 @@ export function CardSettingsPanel() {
             <span className="text-[10px] text-muted-foreground w-8">
               {t("cardSettings.from", "From")}
             </span>
-            <input
-              type="color"
+            <ColorPicker
               value={settings.background.gradient.from}
-              onChange={(e) =>
+              onChange={(color) =>
                 patch({
                   background: {
                     ...settings.background,
                     gradient: {
                       ...settings.background.gradient!,
-                      from: e.target.value,
+                      from: color,
                     },
                   },
                 })
               }
-              className="w-6 h-6 rounded cursor-pointer border border-border [&::-webkit-color-swatch-wrapper]:p-0.5 [&::-webkit-color-swatch]:rounded [&::-webkit-color-swatch]:border-none"
             />
             <span className="text-[10px] text-muted-foreground w-5">
               {t("cardSettings.to", "To")}
             </span>
-            <input
-              type="color"
+            <ColorPicker
               value={settings.background.gradient.to}
-              onChange={(e) =>
+              onChange={(color) =>
                 patch({
                   background: {
                     ...settings.background,
                     gradient: {
                       ...settings.background.gradient!,
-                      to: e.target.value,
+                      to: color,
                     },
                   },
                 })
               }
-              className="w-6 h-6 rounded cursor-pointer border border-border [&::-webkit-color-swatch-wrapper]:p-0.5 [&::-webkit-color-swatch]:rounded [&::-webkit-color-swatch]:border-none"
             />
           </div>
           <div className="flex flex-wrap gap-1">
@@ -737,7 +770,7 @@ export function CardSettingsPanel() {
   };
 
   const handleLoadPreset = (presetSettings: Omit<CardSettings, "cardMode">) => {
-    setSettings({ ...presetSettings, cardMode: true });
+    onChange({ ...presetSettings, cardMode: true });
   };
 
   const presetsSection = (
@@ -814,149 +847,38 @@ export function CardSettingsPanel() {
   );
 
   // ── Section 6: Export ────────────────────────────────────
-
-  const exportSection = (
-    <Section title={t("cardSettings.export", "Export")} defaultOpen={false}>
-      {/* Format */}
-      <Label text={t("cardSettings.exportFormat", "Format")}>
-        <div className="flex bg-foreground/5 rounded p-0.5">
-          {(["png", "jpeg"] as ExportFormat[]).map((fmt) => (
-            <button
-              key={fmt}
-              onClick={() =>
-                setExportOptions((o) => ({ ...o, format: fmt }))
-              }
-              className={cn(
-                "px-2.5 py-0.5 text-[10px] rounded transition-colors uppercase",
-                exportOptions.format === fmt
-                  ? "bg-accent text-accent-foreground font-medium"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {fmt}
-            </button>
-          ))}
-        </div>
-      </Label>
-
-      {/* JPEG Quality */}
-      {exportOptions.format === "jpeg" && (
-        <Label text={t("cardSettings.quality", "Quality")}>
-          <div className="flex items-center gap-2">
-            <input
-              type="range"
-              min={0.1}
-              max={1}
-              step={0.1}
-              value={exportOptions.jpegQuality}
-              onChange={(e) =>
-                setExportOptions((o) => ({
-                  ...o,
-                  jpegQuality: parseFloat(e.target.value),
-                }))
-              }
-              className="w-20 h-1 accent-accent"
-            />
-            <span className="text-[10px] text-muted-foreground tabular-nums w-6 text-right">
-              {Math.round(exportOptions.jpegQuality * 100)}%
-            </span>
-          </div>
-        </Label>
-      )}
-
-      {/* Resolution */}
-      <Label text={t("cardSettings.resolution", "Resolution")}>
-        <div className="flex bg-foreground/5 rounded p-0.5">
-          {(["1x", "2x"] as ExportResolution[]).map((res) => (
-            <button
-              key={res}
-              onClick={() =>
-                setExportOptions((o) => ({ ...o, resolution: res }))
-              }
-              className={cn(
-                "px-2.5 py-0.5 text-[10px] rounded transition-colors",
-                exportOptions.resolution === res
-                  ? "bg-accent text-accent-foreground font-medium"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {res}
-            </button>
-          ))}
-        </div>
-      </Label>
-
-      {/* Scope */}
-      <Label text={t("cardSettings.scope", "Scope")}>
-        <div className="flex bg-foreground/5 rounded p-0.5">
-          {(
-            [
-              { value: "current" as const, label: t("cardSettings.current", "Current") },
-              { value: "all" as const, label: t("cardSettings.all", "All") },
-            ]
-          ).map((opt) => (
-            <button
-              key={opt.value}
-              onClick={() =>
-                setExportOptions((o) => ({ ...o, scope: opt.value }))
-              }
-              className={cn(
-                "px-2.5 py-0.5 text-[10px] rounded transition-colors",
-                exportOptions.scope === opt.value
-                  ? "bg-accent text-accent-foreground font-medium"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-      </Label>
-
-      {/* ZIP option (only when scope is "all") */}
-      {exportOptions.scope === "all" && (
-        <Label text={t("cardSettings.zip", "ZIP archive")}>
-          <button
-            onClick={() =>
-              setExportOptions((o) => ({ ...o, zip: !o.zip }))
-            }
-            className={cn(
-              "w-4 h-4 rounded border transition-colors flex items-center justify-center",
-              exportOptions.zip
-                ? "bg-accent border-accent"
-                : "border-border bg-foreground/5"
-            )}
-          >
-            {exportOptions.zip && (
-              <Check size={10} className="text-accent-foreground" />
-            )}
-          </button>
-        </Label>
-      )}
-
-      {/* Export button */}
-      <button
-        onClick={() => {
-          console.log("Export", exportOptions);
-        }}
-        className="w-full flex items-center justify-center gap-1.5 mt-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors"
-      >
-        <Download size={14} />
-        {t("cardSettings.exportButton", "Export")}
-      </button>
-    </Section>
-  );
+  // Export UI moved to TopBar in CardModeView.
 
   // ── Render ───────────────────────────────────────────────
 
   return (
-    <div className="flex-1 overflow-y-auto scrollbar-auto-hide">
+    <div
+      style={{
+        width: 260,
+        height: "100%",
+        overflowY: "auto",
+        background: "rgba(42,47,58,0.95)",
+        borderLeft: "1px solid rgba(255,255,255,0.08)",
+      }}
+      className="scrollbar-auto-hide"
+    >
+      <div
+        style={{
+          padding: "10px 12px",
+          fontSize: 12,
+          fontWeight: 600,
+          color: "rgba(255,255,255,0.7)",
+          borderBottom: "1px solid rgba(255,255,255,0.06)",
+          letterSpacing: "0.02em",
+        }}
+      >
+        {t("cardSettings.title", "Card Settings")}
+      </div>
       {canvasSection}
       {typographySection}
       {elementsSection}
       {marginsSection}
       {presetsSection}
-      {exportSection}
     </div>
   );
 }

@@ -10,19 +10,24 @@ export async function exportCardAsImage(
   const size = ASPECT_RATIO_SIZES[aspectRatio];
   const multiplier = options.resolution === "2x" ? 2 : 1;
 
+  // Get original rendered dimensions to keep physical proportions exact
+  const rect = element.getBoundingClientRect();
+  const baseRatio = size.width / rect.width;
+  const finalPixelRatio = baseRatio * multiplier;
+
   const offscreen = document.createElement("div");
   offscreen.style.position = "fixed";
   offscreen.style.left = "-99999px";
   offscreen.style.top = "0";
-  offscreen.style.width = `${size.width}px`;
-  offscreen.style.height = `${size.height}px`;
+  offscreen.style.width = `${rect.width}px`;
+  offscreen.style.height = `${rect.height}px`;
   offscreen.style.overflow = "hidden";
   offscreen.style.zIndex = "-1";
   document.body.appendChild(offscreen);
 
   const clone = element.cloneNode(true) as HTMLElement;
-  clone.style.width = `${size.width}px`;
-  clone.style.height = `${size.height}px`;
+  clone.style.width = `${rect.width}px`;
+  clone.style.height = `${rect.height}px`;
   clone.style.maxWidth = "none";
   clone.style.margin = "0";
   clone.style.borderRadius = "0";
@@ -34,10 +39,16 @@ export async function exportCardAsImage(
 
   try {
     const captureOptions = {
-      width: size.width * multiplier,
-      height: size.height * multiplier,
-      pixelRatio: multiplier,
+      width: rect.width,
+      height: rect.height,
+      canvasWidth: size.width * multiplier,
+      canvasHeight: size.height * multiplier,
+      pixelRatio: finalPixelRatio,
       cacheBust: true,
+      style: {
+        transform: "none",
+        margin: "0",
+      },
     };
 
     let dataUrl: string;
@@ -67,11 +78,15 @@ export async function exportAllCards(
 ): Promise<{ name: string; blob: Blob }[]> {
   const ext = options.format === "jpeg" ? "jpg" : "png";
   const results: { name: string; blob: Blob }[] = [];
-  for (let i = 0; i < elements.length; i++) {
-    const el = elements[i];
-    if (!el) continue;
+  const promises = elements.map(async (el, i) => {
+    if (!el) return null;
     const blob = await exportCardAsImage(el, aspectRatio, options);
-    results.push({ name: `slide-${String(i + 1).padStart(2, "0")}.${ext}`, blob });
+    return { name: `slide-${String(i + 1).padStart(2, "0")}.${ext}`, blob };
+  });
+
+  const resolved = await Promise.all(promises);
+  for (const res of resolved) {
+    if (res) results.push(res);
   }
   return results;
 }

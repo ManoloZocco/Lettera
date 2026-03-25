@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
 import { open } from "@tauri-apps/plugin-dialog";
 import { FolderOpen } from "lucide-react";
+import { Select } from "@/components/ui/Select";
 
 export function SavingSection() {
   const { t } = useTranslation();
@@ -63,17 +64,11 @@ export function SavingSection() {
         <p className="text-[11px] text-muted-foreground/60">
           {t("settings.saving.autoSaveDesc")}
         </p>
-        <select
+        <Select
           value={autoSaveInterval}
-          onChange={(e) => setAutoSaveInterval(parseInt(e.target.value, 10))}
-          className="h-8 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-hidden focus:border-primary cursor-pointer"
-        >
-          {autoSaveOptions.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+          onChange={(val) => setAutoSaveInterval(Number(val))}
+          options={autoSaveOptions}
+        />
       </div>
 
       {/* Backup folder */}
@@ -107,17 +102,12 @@ export function SavingSection() {
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2">
                 <span className="text-[11px] text-muted-foreground/60">{t("settings.saving.interval")}</span>
-                <select
+                <Select
                   value={backupInterval}
-                  onChange={(e) => setBackupInterval(parseInt(e.target.value, 10))}
-                  className="h-7 px-2 text-[11px] rounded-md border border-border bg-background text-foreground outline-hidden focus:border-primary cursor-pointer"
-                >
-                  {backupIntervalOptions.map(({ value, label }) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setBackupInterval(Number(val))}
+                  options={backupIntervalOptions}
+                  buttonClassName="h-7 w-32"
+                />
               </div>
 
               <button

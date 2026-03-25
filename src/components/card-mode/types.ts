@@ -26,6 +26,14 @@ export interface CardSafeMargins {
   right: number;
 }
 
+export interface ExportOptions {
+  format: ExportFormat;
+  resolution: ExportResolution;
+  scope: "current" | "all";
+  zip: boolean;
+  jpegQuality: number; // 0-1, only for JPEG
+}
+
 export interface CardSettings {
   cardMode: true;
   aspectRatio: AspectRatio;
@@ -58,6 +66,7 @@ export interface CardSettings {
     font: string;
   };
   safeMargins: CardSafeMargins;
+  exportOptions: ExportOptions;
 }
 
 export interface SlideOverrides {
@@ -106,7 +115,7 @@ export const DEFAULT_MARGINS: Record<AspectRatio, CardSafeMargins> = {
   "1:1": { top: 60, bottom: 60, left: 60, right: 60 },
   "3:4": { top: 80, bottom: 80, left: 70, right: 70 },
   "4:5": { top: 100, bottom: 100, left: 70, right: 70 },
-  "9:16": { top: 250, bottom: 250, left: 80, right: 80 },
+  "9:16": { top: 40, bottom: 40, left: 20, right: 20 },
 };
 
 // Spacing value maps
@@ -134,7 +143,14 @@ export const DEFAULT_CARD_SETTINGS: CardSettings = {
   pageNumber: { enabled: false, format: "current/total", position: "bottom-right" },
   header: { enabled: false, text: "", font: "Inter" },
   footer: { enabled: false, text: "", font: "Inter" },
-  safeMargins: { top: 250, bottom: 250, left: 80, right: 80 },
+  safeMargins: { top: 40, bottom: 40, left: 20, right: 20 },
+  exportOptions: {
+    format: "png",
+    resolution: "2x",
+    scope: "current",
+    zip: false,
+    jpegQuality: 0.9,
+  },
 };
 
 // Background color presets

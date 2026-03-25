@@ -5,6 +5,7 @@ import { FONT_FAMILIES } from "@/lib/themes";
 import { Minus, Plus } from "lucide-react";
 import type { FontFamily, LineHeight, EditorWidth, ParagraphIndent } from "@/stores/app-store";
 import { Toggle, SettingRow, SegmentedControl } from "../shared";
+import { Select } from "@/components/ui/Select";
 
 export function EditorSection() {
   const { t } = useTranslation();
@@ -47,17 +48,16 @@ export function EditorSection() {
     <div className="space-y-4">
       {/* Font family */}
       <SettingRow label={t("settings.editor.fontFamily")}>
-        <select
-          value={fontFamily}
-          onChange={(e) => setFontFamily(e.target.value as FontFamily)}
-          className="text-sm bg-foreground/5 border border-border rounded-lg px-3 py-1.5 text-foreground"
-        >
-          {FONT_FAMILIES.map((f) => (
-            <option key={f.id} value={f.id}>
-              {f.labelKey ? t(f.labelKey) : f.label}
-            </option>
-          ))}
-        </select>
+        <div className="w-48">
+          <Select
+            value={fontFamily}
+            onChange={(val) => setFontFamily(val as FontFamily)}
+            options={FONT_FAMILIES.map((f) => ({
+              value: f.id,
+              label: f.labelKey ? t(f.labelKey) : f.label,
+            }))}
+          />
+        </div>
       </SettingRow>
 
       {/* Font size */}

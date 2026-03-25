@@ -22,18 +22,27 @@ import {
   arrayMove,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { LayoutGrid, List, Plus, X } from "lucide-react";
+import { LayoutGrid, List, Plus, X, Settings } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { motion, AnimatePresence } from "framer-motion";
+import { cn } from "@/lib/utils";
 
 import { useAppStore } from "@/stores/app-store";
 import { writeFile } from "@/lib/tauri";
+import { save, open } from "@tauri-apps/plugin-dialog";
+import { join } from "@tauri-apps/api/path";
+import { writeBinaryFile } from "@/lib/tauri";
 import { parseCardDocument, serializeCardDocument } from "./useCardDocument";
 import { CardSlide } from "./CardSlide";
+import { CardSettingsPanel } from "./CardSettingsPanel";
+import { CardPanorama } from "./CardPanorama";
+import { exportCardAsImage, exportAllCards, exportAsZip } from "./CardExport";
+import { CardExportPopover } from "./CardExportPopover";
 import type {
   SlideData,
-  SlideOverrides,
   CardSettings,
   CardDocument,
+  ExportOptions,
 } from "./types";
 
 // ---------------------------------------------------------------------------
@@ -42,13 +51,22 @@ import type {
 
 const SAVE_DEBOUNCE_MS = 2000;
 
+function topBarBtn(active?: boolean): string {
+  return cn(
+    "flex items-center gap-1.5 px-2.5 py-1 text-xs text-white/85 rounded-md border cursor-pointer transition-colors",
+    active
+      ? "bg-blue-500/25 border-blue-500/40"
+      : "bg-white/10 border-white/20 hover:bg-white/20"
+  );
+}
+
 // ---------------------------------------------------------------------------
 // SortableItem wrapper
 // ---------------------------------------------------------------------------
 
 interface SortableItemProps {
   id: string;
-  children: React.ReactNode;
+  children: (dragHandleProps: Record<string, unknown>) => React.ReactNode;
 }
 
 function SortableItem({ id, children }: SortableItemProps) {
@@ -68,9 +86,10 @@ function SortableItem({ id, children }: SortableItemProps) {
     position: "relative" as const,
   };
 
+  // listeners + attributes go on the drag handle only, not the whole wrapper
   return (
-    <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
-      {children}
+    <div ref={setNodeRef} style={style}>
+      {children({ ...listeners, ...attributes })}
     </div>
   );
 }
@@ -92,43 +111,42 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
   const { t } = useTranslation();
 
   // ── Zustand selectors ──────────────────────────────────
-  const activeCardSettings = useAppStore((s) => s.activeCardSettings);
   const setActiveCardSettings = useAppStore((s) => s.setActiveCardSettings);
   const setEditor = useAppStore((s) => s.setEditor);
 
-  // ── Local state ────────────────────────────────────────
-  const [slides, setSlides] = useState<SlideData[]>([]);
+  // ── Parse content synchronously on first render ────────
+  // We use stable initial states rather than mutating a ref during render
+  const [{ settings: parsedSettings, slides: parsedSlides }] = useState(() =>
+    parseCardDocument(content)
+  );
+
+  // ── LOCAL settings state — decoupled from Zustand store ──
+  const [cardSettings, setCardSettings] = useState<CardSettings>(parsedSettings);
+  const [slides, setSlides] = useState<SlideData[]>(parsedSlides);
   const [viewMode, setViewMode] = useState<"editing" | "panorama">("editing");
   const [focusedSlideId, setFocusedSlideId] = useState<string | null>(null);
+  const [showSettings, setShowSettings] = useState(true);
+
+  useEffect(() => {
+    useAppStore.getState().setActiveCardSettings(cardSettings);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Structural undo history (snapshots of slides array)
   const [_structuralHistory, setStructuralHistory] = useState<SlideData[][]>([]);
 
   // Refs for latest values (used in save without stale closures)
   const slidesRef = useRef<SlideData[]>(slides);
-  const settingsRef = useRef<CardSettings | null>(activeCardSettings);
+  const settingsRef = useRef<CardSettings>(cardSettings);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const initializedRef = useRef(false);
 
   // Keep refs in sync
   useEffect(() => {
     slidesRef.current = slides;
   }, [slides]);
   useEffect(() => {
-    settingsRef.current = activeCardSettings;
-  }, [activeCardSettings]);
-
-  // ── Initialization ─────────────────────────────────────
-
-  useEffect(() => {
-    if (initializedRef.current) return;
-    initializedRef.current = true;
-
-    const parsed = parseCardDocument(content);
-    setSlides(parsed.slides);
-    useAppStore.getState().setActiveCardSettings(parsed.settings);
-  }, [content]);
+    settingsRef.current = cardSettings;
+  }, [cardSettings]);
 
   // ── Cleanup on unmount ─────────────────────────────────
 
@@ -154,7 +172,6 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
   const performSave = useCallback(async () => {
     const currentSettings = settingsRef.current;
     const currentSlides = slidesRef.current;
-    if (!currentSettings) return;
 
     const doc: CardDocument = {
       settings: currentSettings,
@@ -167,11 +184,9 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
       useAppStore.getState().setSaveState("saving");
       await writeFile(filePath, raw);
 
-      // Update tab content in store to keep in sync
       const store = useAppStore.getState();
       const tab = store.tabs.find((t) => t.path === filePath);
       if (tab) {
-        // Update the tab's content and mark as saved
         useAppStore.setState((s) => ({
           tabs: s.tabs.map((t) =>
             t.id === tab.id ? { ...t, content: raw, isUnsaved: false } : t,
@@ -195,7 +210,6 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
     if (saveTimerRef.current) {
       clearTimeout(saveTimerRef.current);
     }
-    // Mark as unsaved immediately
     const store = useAppStore.getState();
     const tab = store.tabs.find((t) => t.path === filePath);
     if (tab) {
@@ -218,12 +232,15 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
     performSave();
   }, [performSave]);
 
-  // ── Trigger save when settings change from panel ───────
+  // ── Settings change handler ────────────────────────────
 
-  useEffect(() => {
-    if (!initializedRef.current || !activeCardSettings) return;
-    scheduleSave();
-  }, [activeCardSettings, scheduleSave]);
+  const handleSettingsChange = useCallback(
+    (newSettings: CardSettings) => {
+      setCardSettings(newSettings);
+      scheduleSave();
+    },
+    [scheduleSave],
+  );
 
   // ── Slide content change ───────────────────────────────
 
@@ -231,18 +248,6 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
     (id: string, html: string) => {
       setSlides((prev) =>
         prev.map((s) => (s.id === id ? { ...s, content: html } : s)),
-      );
-      scheduleSave();
-    },
-    [scheduleSave],
-  );
-
-  // ── Slide overrides change ─────────────────────────────
-
-  const handleOverridesChange = useCallback(
-    (id: string, overrides: SlideOverrides) => {
-      setSlides((prev) =>
-        prev.map((s) => (s.id === id ? { ...s, overrides } : s)),
       );
       scheduleSave();
     },
@@ -295,7 +300,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
   const deleteCard = useCallback(
     (id: string) => {
       const current = slidesRef.current;
-      if (current.length <= 1) return; // Min 1 card
+      if (current.length <= 1) return;
 
       const slide = current.find((s) => s.id === id);
       const hasContent = slide?.content && slide.content.trim().length > 0;
@@ -367,10 +372,8 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
   // ── Exit card mode ────────────────────────────────────
 
   const exitCardMode = useCallback(() => {
-    // Serialize current state
     const currentSettings = settingsRef.current;
     const currentSlides = slidesRef.current;
-    if (!currentSettings) return;
 
     const doc: CardDocument = {
       settings: currentSettings,
@@ -378,7 +381,6 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
     };
     const raw = serializeCardDocument(doc);
 
-    // Update the tab: set content to raw markdown, disable card mode
     const store = useAppStore.getState();
     const tab = store.tabs.find((t) => t.path === filePath);
     if (tab) {
@@ -392,10 +394,136 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
       }));
     }
 
-    // Clean up
     setActiveCardSettings(null);
     setEditor(null);
   }, [filePath, setActiveCardSettings, setEditor]);
+
+  // ── Export ───────────────────────────────────────────────
+
+  const [isExporting, setIsExporting] = useState(false);
+
+  const handleExport = useCallback(
+    async () => {
+      try {
+        const options = cardSettings.exportOptions;
+        useAppStore.getState().setSaveState("saving");
+        setIsExporting(true);
+
+        const ext = options.format === "jpeg" ? "jpg" : "png";
+
+        // Single file export
+        if (options.scope === "current" || (!options.zip && slides.length === 1)) {
+          const targetId = options.scope === "current" ? focusedSlideId || slides[0]?.id : slides[0]?.id;
+          if (!targetId) {
+            throw new Error("No slide found to export");
+          }
+          const el = document.getElementById(`card-slide-${targetId}`);
+          if (!el) {
+            throw new Error("Slide element not found");
+          }
+
+          const blob = await exportCardAsImage(el, cardSettings.aspectRatio, options);
+          const buffer = await blob.arrayBuffer();
+          const uint8Array = new Uint8Array(buffer);
+
+          const defaultPath = `card.${ext}`;
+
+          const savePath = await save({
+            title: t("cardMode.saveFile", "Save Card"),
+            defaultPath,
+            filters: [
+              {
+                name: "Images",
+                extensions: [ext],
+              },
+            ],
+          });
+
+          if (savePath) {
+             await writeBinaryFile(savePath, uint8Array);
+          }
+        }
+        // Multiple files (ZIP)
+        else if (options.zip) {
+          const elements = slides
+            .map((s) => document.getElementById(`card-slide-${s.id}`))
+            .filter(Boolean) as HTMLElement[];
+
+          const results = await exportAllCards(
+            elements,
+            cardSettings.aspectRatio,
+            options
+          );
+
+          const blob = await exportAsZip(results);
+          const buffer = await blob.arrayBuffer();
+          const uint8Array = new Uint8Array(buffer);
+
+          const savePath = await save({
+            title: t("cardMode.saveZip", "Save Cards ZIP"),
+            defaultPath: "cards.zip",
+            filters: [
+              {
+                name: "Archives",
+                extensions: ["zip"],
+              },
+            ],
+          });
+
+          if (savePath) {
+             await writeBinaryFile(savePath, uint8Array);
+          }
+        }
+        // Multiple files (folder selection via Tauri save/pick folder)
+        else {
+           // For multiple files without ZIP, the most reliable way in Tauri is to let them pick a folder using dialog.open as directory selector
+           const selectedDir = await open({
+             directory: true,
+             multiple: false,
+             title: t("cardMode.selectExportFolder", "Select Export Folder"),
+           });
+
+           if (selectedDir && typeof selectedDir === 'string') {
+              const elements = slides
+                .map((s) => document.getElementById(`card-slide-${s.id}`))
+                .filter(Boolean) as HTMLElement[];
+
+              const results = await exportAllCards(
+                elements,
+                cardSettings.aspectRatio,
+                options
+              );
+
+              await Promise.all(results.map(async (res) => {
+                 const buffer = await res.blob.arrayBuffer();
+                 const uint8Array = new Uint8Array(buffer);
+                 const filePath = await join(selectedDir, res.name);
+                 await writeBinaryFile(filePath, uint8Array);
+              }));
+           }
+        }
+
+        useAppStore.getState().setSaveState("idle");
+      } catch (err) {
+        console.error("Export failed:", err);
+        useAppStore.getState().setSaveState("idle");
+      } finally {
+        setIsExporting(false);
+      }
+    },
+    [focusedSlideId, slides, cardSettings.aspectRatio, cardSettings.exportOptions, t]
+  );
+
+
+  // ── Panorama: select slide ─────────────────────────────
+
+  const handlePanoramaSelect = useCallback((index: number) => {
+    setViewMode("editing");
+    const slide = slidesRef.current[index];
+    if (slide) {
+      setFocusedSlideId(slide.id);
+    }
+  }, []);
 
   // ── Keyboard shortcuts ────────────────────────────────
 
@@ -403,14 +531,12 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
     (e: React.KeyboardEvent) => {
       const mod = e.metaKey || e.ctrlKey;
 
-      // Cmd+S: manual save
       if (mod && e.key === "s") {
         e.preventDefault();
         manualSave();
         return;
       }
 
-      // Cmd+Shift+Enter: add card
       if (mod && e.shiftKey && e.key === "Enter") {
         e.preventDefault();
         const focusIdx = focusedSlideId
@@ -420,21 +546,18 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
         return;
       }
 
-      // Cmd+Shift+ArrowUp: move focused card up
       if (mod && e.shiftKey && e.key === "ArrowUp") {
         e.preventDefault();
         moveCard("up");
         return;
       }
 
-      // Cmd+Shift+ArrowDown: move focused card down
       if (mod && e.shiftKey && e.key === "ArrowDown") {
         e.preventDefault();
         moveCard("down");
         return;
       }
 
-      // Cmd+Option+Z / Cmd+Alt+Z: structural undo
       if (mod && e.altKey && e.key === "z") {
         e.preventDefault();
         structuralUndo();
@@ -447,12 +570,6 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
   // ── Slide IDs for DnD ─────────────────────────────────
 
   const slideIds = useMemo(() => slides.map((s) => s.id), [slides]);
-
-  // ── Guard: no settings yet ─────────────────────────────
-
-  if (!activeCardSettings) {
-    return null;
-  }
 
   // ── Render ─────────────────────────────────────────────
 
@@ -470,18 +587,8 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
       }}
     >
       {/* Top bar */}
-      <div
-        className="card-mode-topbar"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          padding: "8px 16px",
-          borderBottom: "1px solid var(--border-primary, #e0e0e0)",
-          flexShrink: 0,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+      <div className="flex items-center justify-between h-10 px-4 border-b border-white/10 bg-[#3a3f4b]/85 backdrop-blur-md shrink-0 select-none">
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() =>
@@ -492,18 +599,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
                 ? t("cardMode.panoramaView", "Panorama view")
                 : t("cardMode.editingView", "Editing view")
             }
-            style={{
-              background: "none",
-              border: "1px solid var(--border-primary, #e0e0e0)",
-              borderRadius: 6,
-              padding: "4px 8px",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: 4,
-              color: "var(--text-primary, #1a1a1a)",
-              fontSize: 12,
-            }}
+            className={topBarBtn(viewMode === "panorama")}
           >
             {viewMode === "editing" ? (
               <LayoutGrid size={14} />
@@ -516,138 +612,127 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
           </button>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span
-            style={{
-              fontSize: 12,
-              color: "var(--text-secondary, #666)",
-            }}
-          >
-            {t("cardMode.slideCount", "{{count}} cards", {
-              count: slides.length,
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-white/50 tabular-nums">
+            {t("cardMode.slideCount", "{{current}} / {{total}}", {
+              current: focusedSlideId
+                ? slides.findIndex((s) => s.id === focusedSlideId) + 1 || "—"
+                : "—",
+              total: slides.length,
             })}
           </span>
+          <CardExportPopover
+            options={cardSettings.exportOptions}
+            onChange={(options) => handleSettingsChange({ ...cardSettings, exportOptions: options })}
+            onExport={handleExport}
+            isExporting={isExporting}
+          />
+          <button
+            type="button"
+            onClick={() => setShowSettings((v) => !v)}
+            title={t("cardMode.toggleSettings", "Toggle settings")}
+            className={topBarBtn(showSettings)}
+          >
+            <Settings size={14} />
+          </button>
           <button
             type="button"
             onClick={exitCardMode}
             title={t("cardMode.exit", "Exit Card Mode")}
-            style={{
-              background: "none",
-              border: "1px solid var(--border-primary, #e0e0e0)",
-              borderRadius: 6,
-              padding: "4px 8px",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: 4,
-              color: "var(--text-primary, #1a1a1a)",
-              fontSize: 12,
-            }}
+            className={topBarBtn()}
           >
             <X size={14} />
-            {t("cardMode.exitLabel", "Exit Card Mode")}
+            {t("cardMode.exitShort", "Esci")}
           </button>
         </div>
       </div>
 
-      {/* Content area */}
-      {viewMode === "editing" ? (
-        <div
-          style={{
-            flex: 1,
-            overflowY: "auto",
-            padding: "24px 0",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-          }}
-        >
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={handleDragEnd}
-          >
-            <SortableContext
-              items={slideIds}
-              strategy={verticalListSortingStrategy}
+      {/* Main content area: canvas + settings panel */}
+      <div className="flex flex-1 overflow-hidden">
+        {/* Canvas area */}
+        {viewMode === "editing" ? (
+          <div className="flex-1 overflow-y-auto py-12 flex flex-col items-center bg-[#3a3f4b]">
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleDragEnd}
             >
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 24,
-                  width: "100%",
-                  maxWidth: 480,
-                  padding: "0 16px",
-                }}
+              <SortableContext
+                items={slideIds}
+                strategy={verticalListSortingStrategy}
               >
-                {slides.map((slide, index) => (
-                  <SortableItem key={slide.id} id={slide.id}>
-                    <CardSlide
-                      slide={slide}
-                      settings={activeCardSettings}
-                      index={index}
-                      totalSlides={slides.length}
-                      onContentChange={handleContentChange}
-                      onFocus={handleFocus}
-                      onBlur={handleBlur}
-                      onOverridesChange={handleOverridesChange}
-                      onDelete={deleteCard}
-                    />
-                  </SortableItem>
-                ))}
-              </div>
-            </SortableContext>
-          </DndContext>
+                <div className="flex flex-col gap-6 w-full max-w-[380px] px-[30px]">
+                  <AnimatePresence initial={false}>
+                    {slides.map((slide, index) => (
+                      <motion.div
+                        key={slide.id}
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -20 }}
+                        transition={{ duration: 0.2 }}
+                      >
+                        <SortableItem id={slide.id}>
+                          {(dragHandleProps) => (
+                            <CardSlide
+                              slide={slide}
+                              settings={cardSettings}
+                              index={index}
+                              totalSlides={slides.length}
+                              onContentChange={handleContentChange}
+                              onFocus={handleFocus}
+                              onBlur={handleBlur}
+                              onDelete={deleteCard}
+                              dragHandleProps={dragHandleProps}
+                            />
+                          )}
+                        </SortableItem>
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
+                </div>
+              </SortableContext>
+            </DndContext>
 
-          {/* Add Card button */}
-          <button
-            type="button"
-            onClick={() => addCard()}
-            style={{
-              marginTop: 24,
-              marginBottom: 48,
-              padding: "10px 20px",
-              border: "2px dashed var(--border-primary, #e0e0e0)",
-              borderRadius: 8,
-              background: "none",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              color: "var(--text-secondary, #666)",
-              fontSize: 13,
-              fontWeight: 500,
-              transition: "border-color 0.15s, color 0.15s",
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.borderColor = "var(--accent, #3b82f6)";
-              e.currentTarget.style.color = "var(--accent, #3b82f6)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.borderColor = "var(--border-primary, #e0e0e0)";
-              e.currentTarget.style.color = "var(--text-secondary, #666)";
-            }}
-          >
-            <Plus size={16} />
-            {t("cardMode.addCard", "Add Card")}
-          </button>
-        </div>
-      ) : (
-        /* Panorama placeholder — Task 11 will implement CardPanorama */
-        <div
-          style={{
-            flex: 1,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            color: "var(--text-secondary, #666)",
-            fontSize: 14,
-          }}
-        >
-          {t("cardMode.panoramaPlaceholder", "Panorama view coming soon...")}
-        </div>
-      )}
+            {/* Add Card button */}
+            <button
+              type="button"
+              onClick={() => addCard()}
+              className="mt-6 mb-12 w-full max-w-[320px] aspect-[3/4] border-2 border-dashed border-white/20 rounded bg-transparent cursor-pointer flex flex-col items-center justify-center gap-2 text-white/40 text-[13px] font-medium transition-colors hover:border-blue-500/50 hover:text-white/70"
+            >
+              <Plus size={24} />
+              {t("cardMode.addCard", "Add Card")}
+            </button>
+          </div>
+        ) : (
+          /* Panorama view */
+          <div className="flex-1 overflow-y-auto bg-[#3a3f4b]">
+            <CardPanorama
+              slides={slides}
+              settings={cardSettings}
+              onSelectSlide={handlePanoramaSelect}
+            />
+          </div>
+        )}
+
+        {/* Settings panel (right sidebar) */}
+        <AnimatePresence>
+          {showSettings && (
+            <motion.div
+              initial={{ width: 0, opacity: 0 }}
+              animate={{ width: 260, opacity: 1 }}
+              exit={{ width: 0, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 400, damping: 30 }}
+              style={{ overflow: "hidden", flexShrink: 0 }}
+            >
+              <CardSettingsPanel
+                settings={cardSettings}
+                onChange={handleSettingsChange}
+                onExport={handleExport}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }

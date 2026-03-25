@@ -494,6 +494,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
                 t.id === existingTab.id ? { ...t, content: raw, isCardMode: true, isUnsaved: false } : t
               ),
               activeTabId: existingTab.id,
+              currentFile: path,
             }));
           } else {
             const newTab: Tab = {
@@ -507,6 +508,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
             set((s) => ({
               tabs: [...s.tabs, newTab],
               activeTabId: newTab.id,
+              currentFile: path,
             }));
           }
           get().addRecentFile({

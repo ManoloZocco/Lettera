@@ -1,61 +1,119 @@
 import { Component, type ReactNode, type ErrorInfo } from "react";
+import {
+  logCrashError,
+  buildCrashReport,
+  formatCrashReportForClipboard,
+} from "@/lib/crash-reporter";
 
 interface Props {
   children: ReactNode;
-  fallback?: ReactNode;
 }
 
 interface State {
   hasError: boolean;
   error: Error | null;
+  componentStack: string;
+  reportCopied: boolean;
+  copyingReport: boolean;
 }
 
 export class ErrorBoundary extends Component<Props, State> {
   constructor(props: Props) {
     super(props);
-    this.state = { hasError: false, error: null };
+    this.state = {
+      hasError: false,
+      error: null,
+      componentStack: "",
+      reportCopied: false,
+      copyingReport: false,
+    };
   }
 
-  static getDerivedStateFromError(error: Error): State {
+  static getDerivedStateFromError(error: Error): Partial<State> {
     return { hasError: true, error };
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error("[ErrorBoundary] caught:", error, errorInfo);
+    const componentStack = errorInfo.componentStack ?? "";
+    this.setState({ componentStack });
+
+    // Persist to log file via crash reporter
+    logCrashError(
+      `[ErrorBoundary] ${error.message}`,
+      `${error.stack ?? ""}\n\nComponent Stack:${componentStack}`,
+    );
   }
+
+  handleCopyReport = async () => {
+    this.setState({ copyingReport: true });
+    try {
+      const report = await buildCrashReport({
+        message: this.state.error?.message ?? "Unknown error",
+        stack: this.state.error?.stack ?? "",
+        componentStack: this.state.componentStack,
+      });
+      const text = formatCrashReportForClipboard(report);
+      await navigator.clipboard.writeText(text);
+      this.setState({ reportCopied: true, copyingReport: false });
+    } catch {
+      this.setState({ copyingReport: false });
+    }
+  };
 
   render() {
     if (this.state.hasError) {
       return (
-        <div style={{
-          padding: "2rem",
-          color: "#ff6b6b",
-          backgroundColor: "#1a1a2e",
-          fontFamily: "monospace",
-          fontSize: "14px",
-          whiteSpace: "pre-wrap",
-          overflow: "auto",
-          height: "100%",
-        }}>
-          <h2 style={{ color: "#ff6b6b", marginBottom: "1rem" }}>⚠️ Rendering Error</h2>
-          <p><strong>{this.state.error?.message}</strong></p>
-          <pre style={{ marginTop: "1rem", color: "#aaa" }}>
+        <div className="flex flex-col h-full overflow-auto p-8 bg-background text-foreground font-mono text-sm">
+          <h2 className="text-destructive font-semibold mb-2">
+            ⚠️ Rendering Error
+          </h2>
+          <p className="text-destructive mb-4 font-medium">
+            {this.state.error?.message}
+          </p>
+
+          <pre className="flex-1 mb-4 text-muted-foreground whitespace-pre-wrap overflow-auto text-xs max-h-[40vh] p-4 bg-muted rounded-md border border-border">
             {this.state.error?.stack}
           </pre>
-          <button
-            onClick={() => this.setState({ hasError: false, error: null })}
-            style={{
-              marginTop: "1rem",
-              padding: "0.5rem 1rem",
-              background: "#333",
-              color: "#fff",
-              border: "1px solid #555",
-              borderRadius: "4px",
-              cursor: "pointer",
-            }}
-          >
-            Try Again
-          </button>
+
+          <div className="flex gap-2 shrink-0">
+            <button
+              onClick={() =>
+                this.setState({
+                  hasError: false,
+                  error: null,
+                  componentStack: "",
+                  reportCopied: false,
+                })
+              }
+              className="px-4 py-2 bg-secondary text-secondary-foreground border border-border rounded-md cursor-pointer text-sm hover:bg-secondary/80 transition-colors"
+            >
+              Try Again
+            </button>
+
+            <button
+              onClick={this.handleCopyReport}
+              disabled={this.state.copyingReport}
+              className={`px-4 py-2 text-white border rounded-md text-sm transition-colors ${
+                this.state.copyingReport
+                  ? "cursor-wait bg-blue-900 border-blue-700"
+                  : this.state.reportCopied
+                    ? "bg-green-700 border-green-500 cursor-pointer"
+                    : "bg-blue-600 border-blue-500 hover:bg-blue-700 cursor-pointer"
+              }`}
+            >
+              {this.state.copyingReport
+                ? "Collecting..."
+                : this.state.reportCopied
+                  ? "✓ Copied!"
+                  : "📋 Copy Crash Report"}
+            </button>
+          </div>
+
+          <p className="mt-3 text-xs text-muted-foreground/70 leading-relaxed max-w-lg">
+            Click &quot;Copy Crash Report&quot; to copy detailed diagnostic
+            info to your clipboard. Paste it in chat with the developer to help
+            fix this issue.
+          </p>
         </div>
       );
     }

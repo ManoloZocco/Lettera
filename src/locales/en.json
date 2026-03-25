@@ -79,6 +79,7 @@
   "command.newDocument": "New Document",
   "command.openSettings": "Open Settings",
   "command.keyboardShortcuts": "Keyboard Shortcuts",
+  "command.copyCrashReport": "Copy Crash Report",
   "command.find": "Find",
   "command.findReplace": "Find & Replace",
   "command.exportMarkdown": "Export as Markdown",

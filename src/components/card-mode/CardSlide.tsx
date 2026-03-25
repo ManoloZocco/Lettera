@@ -1,15 +1,7 @@
-import { useRef, useState, useCallback, useMemo } from "react";
+import { useRef, useMemo } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import type { Editor } from "@tiptap/core";
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import {
-  Settings2,
-  GripVertical,
-  AlignLeft,
-  AlignCenter,
-  AlignRight,
-  AlignJustify,
-} from "lucide-react";
+import { GripVertical } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { getCardExtensions } from "./cardExtensions";
@@ -17,7 +9,6 @@ import { useAutoFitFont } from "./useAutoFitFont";
 import type {
   CardSettings,
   SlideData,
-  SlideOverrides,
   TextAlignment,
 } from "./types";
 import { LINE_HEIGHT_VALUES, PARAGRAPH_GAP_VALUES } from "./types";
@@ -57,7 +48,6 @@ function cardBackground(bg: CardSettings["background"]): string {
 /** Dominant color used for text contrast decisions. */
 function dominantColor(bg: CardSettings["background"]): string {
   if (bg.type === "gradient" && bg.gradient) {
-    // Use the average of from/to for a rough luminance check
     return bg.gradient.from;
   }
   return bg.color;
@@ -75,8 +65,8 @@ interface CardSlideProps {
   onContentChange: (id: string, html: string) => void;
   onFocus: (id: string, editor: Editor) => void;
   onBlur: () => void;
-  onOverridesChange: (id: string, overrides: SlideOverrides) => void;
   onDelete?: (id: string) => void;
+  dragHandleProps?: Record<string, unknown>;
 }
 
 // ---------------------------------------------------------------------------
@@ -91,11 +81,10 @@ export function CardSlide({
   onContentChange,
   onFocus,
   onBlur,
-  onOverridesChange,
+  dragHandleProps,
 }: CardSlideProps) {
   const { t } = useTranslation();
   const textZoneRef = useRef<HTMLDivElement>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
 
   // Effective values (per-slide overrides win)
   const alignment: TextAlignment =
@@ -148,32 +137,17 @@ export function CardSlide({
     settings.pageNumber.format === "current/total"
       ? `${index + 1}/${totalSlides}`
       : `${index + 1}`;
-  const pnPos = settings.pageNumber.position; // e.g. "top-left"
+  const pnPos = settings.pageNumber.position;
   const pnInHeader = pnPos.startsWith("top");
   const pnInFooter = pnPos.startsWith("bottom");
   const pnOnLeft = pnPos.endsWith("left");
 
-  // Show header zone if header is enabled (and not hidden by override) OR page number is top-positioned
   const showHeader =
     (settings.header.enabled && !hideHeader) ||
     (pageNumberEnabled && pnInHeader);
   const showFooter =
     (settings.footer.enabled && !hideFooter) ||
     (pageNumberEnabled && pnInFooter);
-
-  // ---- Override helpers ----
-
-  const handleOverride = useCallback(
-    (patch: Partial<SlideOverrides>) => {
-      onOverridesChange(slide.id, { ...slide.overrides, ...patch });
-    },
-    [onOverridesChange, slide.id, slide.overrides],
-  );
-
-  const setAlignment = useCallback(
-    (a: TextAlignment) => handleOverride({ alignment: a }),
-    [handleOverride],
-  );
 
   // ---- Render helpers ----
 
@@ -202,286 +176,124 @@ export function CardSlide({
     );
   };
 
-  // ---- Alignment button helper ----
-
-  const alignmentButtons: { value: TextAlignment; icon: typeof AlignLeft }[] = [
-    { value: "left", icon: AlignLeft },
-    { value: "center", icon: AlignCenter },
-    { value: "right", icon: AlignRight },
-    { value: "justify", icon: AlignJustify },
-  ];
-
   return (
-    <div
-      className="card-slide"
-      style={{
-        aspectRatio,
-        background,
-        color: textColor,
-      }}
-    >
-      {/* Drag handle */}
-      <div className="card-drag-handle">
+    <div className="card-slide-wrapper">
+      {/* Card number label (top-left, outside card) */}
+      <div
+        style={{
+          position: "absolute",
+          top: -18,
+          left: 0,
+          fontSize: 10,
+          color: "rgba(255, 255, 255, 0.35)",
+          fontVariantNumeric: "tabular-nums",
+          pointerEvents: "none",
+          userSelect: "none",
+        }}
+      >
+        {index + 1}
+      </div>
+
+      {/* Font size badge (outside card, right side) */}
+      <div
+        className="card-font-badge"
+        style={{
+          position: "absolute",
+          top: 4,
+          right: -40,
+          fontSize: 9,
+          padding: "1px 5px",
+          borderRadius: 3,
+          background: "rgba(255,255,255,0.08)",
+          color: "rgba(255,255,255,0.5)",
+          pointerEvents: "none",
+        }}
+      >
+        {Math.round(currentFontSize)}px
+      </div>
+
+      {/* Drag handle (outside card, left side) */}
+      <div
+        className="card-drag-handle"
+        {...dragHandleProps}
+        style={{
+          position: "absolute",
+          top: "50%",
+          left: -28,
+          transform: "translateY(-50%)",
+          cursor: "grab",
+          color: "rgba(255,255,255,0.6)",
+        }}
+      >
         <GripVertical size={16} />
       </div>
 
-      {/* Font size badge */}
-      <div className="card-font-badge">{Math.round(currentFontSize)}px</div>
-
-      {/* Per-slide settings menu */}
-      <div className="card-slide-actions">
-        <DropdownMenu.Root open={menuOpen} onOpenChange={setMenuOpen}>
-          <DropdownMenu.Trigger asChild>
-            <button
-              type="button"
-              style={{
-                background: "rgba(0,0,0,0.12)",
-                border: "none",
-                borderRadius: 4,
-                padding: 4,
-                cursor: "pointer",
-                color: textColor,
-                display: "flex",
-                alignItems: "center",
-              }}
-            >
-              <Settings2 size={14} />
-            </button>
-          </DropdownMenu.Trigger>
-
-          <DropdownMenu.Portal>
-            <DropdownMenu.Content
-              side="bottom"
-              align="end"
-              sideOffset={4}
-              style={{
-                background: "var(--bg-primary, #fff)",
-                color: "var(--text-primary, #1a1a1a)",
-                border: "1px solid var(--border-primary, #e0e0e0)",
-                borderRadius: 8,
-                padding: 12,
-                minWidth: 220,
-                boxShadow: "0 4px 20px rgba(0,0,0,0.15)",
-                zIndex: 100,
-              }}
-              onCloseAutoFocus={(e) => e.preventDefault()}
-            >
-              {/* Title text */}
-              <label
-                style={{
-                  display: "block",
-                  fontSize: 11,
-                  fontWeight: 500,
-                  marginBottom: 4,
-                }}
-              >
-                {t("cardMode.overrides.title", "Title")}
-              </label>
-              <input
-                type="text"
-                value={titleText}
-                placeholder={settings.header.text || t("cardMode.overrides.titlePlaceholder", "Slide title…")}
-                onChange={(e) => handleOverride({ title: e.target.value })}
-                style={{
-                  width: "100%",
-                  padding: "4px 8px",
-                  fontSize: 12,
-                  borderRadius: 4,
-                  border: "1px solid var(--border-primary, #e0e0e0)",
-                  background: "var(--bg-secondary, #f5f5f5)",
-                  color: "var(--text-primary, #1a1a1a)",
-                  marginBottom: 10,
-                  boxSizing: "border-box",
-                }}
-              />
-
-              {/* Alignment */}
-              <label
-                style={{
-                  display: "block",
-                  fontSize: 11,
-                  fontWeight: 500,
-                  marginBottom: 4,
-                }}
-              >
-                {t("cardMode.overrides.alignment", "Alignment")}
-              </label>
-              <div
-                style={{
-                  display: "flex",
-                  gap: 2,
-                  marginBottom: 10,
-                }}
-              >
-                {alignmentButtons.map(({ value, icon: Icon }) => (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => setAlignment(value)}
-                    style={{
-                      flex: 1,
-                      padding: "4px 0",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      borderRadius: 4,
-                      border: "1px solid",
-                      borderColor:
-                        alignment === value
-                          ? "var(--accent, #3b82f6)"
-                          : "var(--border-primary, #e0e0e0)",
-                      background:
-                        alignment === value
-                          ? "var(--accent, #3b82f6)"
-                          : "transparent",
-                      color:
-                        alignment === value
-                          ? "#fff"
-                          : "var(--text-primary, #1a1a1a)",
-                      cursor: "pointer",
-                    }}
-                  >
-                    <Icon size={14} />
-                  </button>
-                ))}
-              </div>
-
-              {/* Body font */}
-              <label
-                style={{
-                  display: "block",
-                  fontSize: 11,
-                  fontWeight: 500,
-                  marginBottom: 4,
-                }}
-              >
-                {t("cardMode.overrides.bodyFont", "Body font")}
-              </label>
-              <input
-                type="text"
-                value={bodyFont}
-                onChange={(e) => handleOverride({ bodyFont: e.target.value })}
-                style={{
-                  width: "100%",
-                  padding: "4px 8px",
-                  fontSize: 12,
-                  borderRadius: 4,
-                  border: "1px solid var(--border-primary, #e0e0e0)",
-                  background: "var(--bg-secondary, #f5f5f5)",
-                  color: "var(--text-primary, #1a1a1a)",
-                  marginBottom: 10,
-                  boxSizing: "border-box",
-                }}
-              />
-
-              <DropdownMenu.Separator
-                style={{
-                  height: 1,
-                  background: "var(--border-primary, #e0e0e0)",
-                  margin: "4px 0 8px",
-                }}
-              />
-
-              {/* Hide header toggle */}
-              <label
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  fontSize: 12,
-                  marginBottom: 6,
-                  cursor: "pointer",
-                }}
-              >
-                {t("cardMode.overrides.hideHeader", "Hide header")}
-                <input
-                  type="checkbox"
-                  checked={hideHeader}
-                  onChange={(e) =>
-                    handleOverride({ hideHeader: e.target.checked })
-                  }
-                />
-              </label>
-
-              {/* Hide footer toggle */}
-              <label
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  fontSize: 12,
-                  cursor: "pointer",
-                }}
-              >
-                {t("cardMode.overrides.hideFooter", "Hide footer")}
-                <input
-                  type="checkbox"
-                  checked={hideFooter}
-                  onChange={(e) =>
-                    handleOverride({ hideFooter: e.target.checked })
-                  }
-                />
-              </label>
-            </DropdownMenu.Content>
-          </DropdownMenu.Portal>
-        </DropdownMenu.Root>
-      </div>
-
-      {/* Inner container with safe margins */}
+      {/* Card */}
       <div
-        className="card-slide-inner"
+        id={`card-slide-${slide.id}`}
+        className="card-slide"
         style={{
-          padding: `${margins.top}px ${margins.right}px ${margins.bottom}px ${margins.left}px`,
+          aspectRatio,
+          background,
+          color: textColor,
         }}
       >
-        {/* Header zone */}
-        {showHeader && (
-          <div className="card-zone-header">
-            {pnOnLeft && pageNumberEnabled && pnInHeader ? (
-              <>
-                {renderPageNumber("header")}
-                {renderHeaderContent()}
-              </>
-            ) : (
-              <>
-                {renderHeaderContent()}
-                {renderPageNumber("header")}
-              </>
-            )}
-          </div>
-        )}
-
-        {/* Main text zone */}
+        {/* Inner container with safe margins */}
         <div
-          ref={textZoneRef}
-          className="card-zone-text"
+          className="card-slide-inner"
           style={{
-            fontSize: `${currentFontSize}px`,
-            fontFamily: bodyFont,
-            lineHeight,
-            textAlign: alignment,
-            ["--paragraph-gap" as string]: `${paragraphGap}px`,
+            padding: `${margins.top}px ${margins.right}px ${margins.bottom}px ${margins.left}px`,
           }}
         >
-          {editor && <EditorContent editor={editor} />}
-        </div>
+          {/* Header zone */}
+          {showHeader && (
+            <div className="card-zone-header">
+              {pnOnLeft && pageNumberEnabled && pnInHeader ? (
+                <>
+                  {renderPageNumber("header")}
+                  {renderHeaderContent()}
+                </>
+              ) : (
+                <>
+                  {renderHeaderContent()}
+                  {renderPageNumber("header")}
+                </>
+              )}
+            </div>
+          )}
 
-        {/* Footer zone */}
-        {showFooter && (
-          <div className="card-zone-footer">
-            {pnOnLeft && pageNumberEnabled && pnInFooter ? (
-              <>
-                {renderPageNumber("footer")}
-                {renderFooterContent()}
-              </>
-            ) : (
-              <>
-                {renderFooterContent()}
-                {renderPageNumber("footer")}
-              </>
-            )}
+          {/* Main text zone */}
+          <div
+            ref={textZoneRef}
+            className="card-zone-text"
+            style={{
+              fontSize: `${currentFontSize}px`,
+              fontFamily: bodyFont,
+              lineHeight,
+              textAlign: alignment,
+              ["--paragraph-gap" as string]: `${paragraphGap}px`,
+            }}
+          >
+            {editor && <EditorContent editor={editor} />}
           </div>
-        )}
+
+          {/* Footer zone */}
+          {showFooter && (
+            <div className="card-zone-footer">
+              {pnOnLeft && pageNumberEnabled && pnInFooter ? (
+                <>
+                  {renderPageNumber("footer")}
+                  {renderFooterContent()}
+                </>
+              ) : (
+                <>
+                  {renderFooterContent()}
+                  {renderPageNumber("footer")}
+                </>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
