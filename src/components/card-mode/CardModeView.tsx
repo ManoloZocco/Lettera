@@ -53,10 +53,10 @@ const SAVE_DEBOUNCE_MS = 2000;
 
 function topBarBtn(active?: boolean): string {
   return cn(
-    "flex items-center gap-1.5 px-2.5 py-1 text-xs text-white/85 rounded-md border cursor-pointer transition-colors",
+    "flex items-center gap-1.5 px-2.5 py-1 text-xs text-foreground/85 rounded-md border cursor-pointer transition-colors",
     active
-      ? "bg-blue-500/25 border-blue-500/40"
-      : "bg-white/10 border-white/20 hover:bg-white/20"
+      ? "bg-accent/25 border-accent/40"
+      : "bg-foreground/10 border-border hover:bg-foreground/15"
   );
 }
 
@@ -587,7 +587,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
       }}
     >
       {/* Top bar */}
-      <div className="flex items-center justify-between h-10 px-4 border-b border-white/10 bg-[#3a3f4b]/85 backdrop-blur-md shrink-0 select-none">
+      <div className="flex items-center justify-between h-10 px-4 border-b border-border bg-background/85 backdrop-blur-md shrink-0 select-none">
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -613,7 +613,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs text-white/50 tabular-nums">
+          <span className="text-xs text-muted-foreground tabular-nums">
             {t("cardMode.slideCount", "{{current}} / {{total}}", {
               current: focusedSlideId
                 ? slides.findIndex((s) => s.id === focusedSlideId) + 1 || "—"
@@ -651,7 +651,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
       <div className="flex flex-1 overflow-hidden">
         {/* Canvas area */}
         {viewMode === "editing" ? (
-          <div className="flex-1 overflow-y-auto py-12 flex flex-col items-center bg-[#3a3f4b]">
+          <div className="flex-1 overflow-y-auto py-12 flex flex-col items-center bg-muted">
             <DndContext
               sensors={sensors}
               collisionDetection={closestCenter}
@@ -697,7 +697,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
             <button
               type="button"
               onClick={() => addCard()}
-              className="mt-6 mb-12 w-full max-w-[320px] aspect-[3/4] border-2 border-dashed border-white/20 rounded bg-transparent cursor-pointer flex flex-col items-center justify-center gap-2 text-white/40 text-[13px] font-medium transition-colors hover:border-blue-500/50 hover:text-white/70"
+              className="mt-6 mb-12 w-full max-w-[320px] aspect-[3/4] border-2 border-dashed border-border rounded bg-transparent cursor-pointer flex flex-col items-center justify-center gap-2 text-muted-foreground text-[13px] font-medium transition-colors hover:border-accent/50 hover:text-foreground/70"
             >
               <Plus size={24} />
               {t("cardMode.addCard", "Add Card")}
@@ -705,7 +705,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
           </div>
         ) : (
           /* Panorama view */
-          <div className="flex-1 overflow-y-auto bg-[#3a3f4b]">
+          <div className="flex-1 overflow-y-auto bg-muted">
             <CardPanorama
               slides={slides}
               settings={cardSettings}

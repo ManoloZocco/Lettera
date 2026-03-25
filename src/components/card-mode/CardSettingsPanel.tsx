@@ -213,7 +213,7 @@ function FontSelect({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.12 }}
-            className="absolute top-full left-0 mt-1 w-full bg-[#2a2f3a] border border-border rounded shadow-lg overflow-hidden"
+            className="absolute top-full left-0 mt-1 w-full bg-popover border border-border rounded shadow-lg overflow-hidden"
           >
             {FONT_OPTIONS.map((f) => (
               <button
@@ -853,24 +853,10 @@ export function CardSettingsPanel({ settings, onChange, onExport }: CardSettings
 
   return (
     <div
-      style={{
-        width: 260,
-        height: "100%",
-        overflowY: "auto",
-        background: "rgba(42,47,58,0.95)",
-        borderLeft: "1px solid rgba(255,255,255,0.08)",
-      }}
-      className="scrollbar-auto-hide"
+      className="w-[260px] h-full overflow-y-auto bg-background/95 border-l border-border scrollbar-auto-hide"
     >
       <div
-        style={{
-          padding: "10px 12px",
-          fontSize: 12,
-          fontWeight: 600,
-          color: "rgba(255,255,255,0.7)",
-          borderBottom: "1px solid rgba(255,255,255,0.06)",
-          letterSpacing: "0.02em",
-        }}
+        className="px-3 py-2.5 text-xs font-semibold text-muted-foreground border-b border-border tracking-wide"
       >
         {t("cardSettings.title", "Card Settings")}
       </div>

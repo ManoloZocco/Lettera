@@ -35,7 +35,7 @@ export function CardExportPopover({ options, onChange, onExport, isExporting }: 
         onClick={() => setOpen(!open)}
         disabled={isExporting}
         className={cn(
-          "flex items-center gap-1.5 px-3 py-1.5 text-xs text-white rounded-md border cursor-pointer transition-colors font-medium",
+          "flex items-center gap-1.5 px-3 py-1.5 text-xs text-accent-foreground rounded-md border cursor-pointer transition-colors font-medium",
           open || isExporting
             ? "bg-accent/80 border-accent/80 opacity-80"
             : "bg-accent border-accent hover:bg-accent/90"
@@ -52,12 +52,12 @@ export function CardExportPopover({ options, onChange, onExport, isExporting }: 
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 4, scale: 0.98 }}
             transition={{ duration: 0.15 }}
-            className="absolute top-full right-0 mt-2 w-64 bg-[#2a2f3a] border border-white/10 rounded-lg shadow-xl overflow-hidden p-3 space-y-4"
+            className="absolute top-full right-0 mt-2 w-64 bg-popover border border-border rounded-lg shadow-xl overflow-hidden p-3 space-y-4"
           >
             {/* Format */}
             <div className="space-y-1.5">
               <span className="text-xs text-muted-foreground">{t("cardSettings.exportFormat", "Format")}</span>
-              <div className="flex bg-white/5 rounded p-0.5">
+              <div className="flex bg-foreground/5 rounded p-0.5">
                 {(["png", "jpeg"] as ExportFormat[]).map((fmt) => (
                   <button
                     key={fmt}
@@ -66,7 +66,7 @@ export function CardExportPopover({ options, onChange, onExport, isExporting }: 
                       "flex-1 px-2.5 py-1 text-xs rounded transition-colors uppercase",
                       options.format === fmt
                         ? "bg-accent text-accent-foreground font-medium shadow-sm"
-                        : "text-muted-foreground hover:text-white"
+                        : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     {fmt}
@@ -98,7 +98,7 @@ export function CardExportPopover({ options, onChange, onExport, isExporting }: 
             {/* Resolution */}
             <div className="space-y-1.5">
               <span className="text-xs text-muted-foreground">{t("cardSettings.resolution", "Resolution")}</span>
-              <div className="flex bg-white/5 rounded p-0.5">
+              <div className="flex bg-foreground/5 rounded p-0.5">
                 {(["1x", "2x"] as ExportResolution[]).map((res) => (
                   <button
                     key={res}
@@ -107,7 +107,7 @@ export function CardExportPopover({ options, onChange, onExport, isExporting }: 
                       "flex-1 px-2.5 py-1 text-xs rounded transition-colors",
                       options.resolution === res
                         ? "bg-accent text-accent-foreground font-medium shadow-sm"
-                        : "text-muted-foreground hover:text-white"
+                        : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     {res}
@@ -119,7 +119,7 @@ export function CardExportPopover({ options, onChange, onExport, isExporting }: 
             {/* Scope */}
             <div className="space-y-1.5">
               <span className="text-xs text-muted-foreground">{t("cardSettings.scope", "Scope")}</span>
-              <div className="flex bg-white/5 rounded p-0.5">
+              <div className="flex bg-foreground/5 rounded p-0.5">
                 {[
                   { value: "current" as const, label: t("cardSettings.current", "Current") },
                   { value: "all" as const, label: t("cardSettings.all", "All") },
@@ -131,7 +131,7 @@ export function CardExportPopover({ options, onChange, onExport, isExporting }: 
                       "flex-1 px-2.5 py-1 text-xs rounded transition-colors",
                       options.scope === opt.value
                         ? "bg-accent text-accent-foreground font-medium shadow-sm"
-                        : "text-muted-foreground hover:text-white"
+                        : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     {opt.label}
@@ -150,7 +150,7 @@ export function CardExportPopover({ options, onChange, onExport, isExporting }: 
                     "w-4 h-4 rounded border transition-colors flex items-center justify-center",
                     options.zip
                       ? "bg-accent border-accent"
-                      : "border-white/20 bg-white/5 hover:border-white/40"
+                      : "border-border bg-foreground/5 hover:border-foreground/40"
                   )}
                 >
                   {options.zip && <Check size={10} className="text-accent-foreground" />}
