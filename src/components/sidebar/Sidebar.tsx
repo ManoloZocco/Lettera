@@ -6,12 +6,13 @@ import { FileTree } from "./FileTree";
 import { SearchFilter } from "./SearchFilter";
 import { DocumentOutline } from "./DocumentOutline";
 import { StatsPanel } from "./StatsPanel";
-import { FolderOpen, Files, ListTree, BarChart3 } from "lucide-react";
+import { FolderOpen, Files, ListTree, BarChart3, LayoutTemplate } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FileEntry } from "@/stores/app-store";
 import type { LucideIcon } from "lucide-react";
+import { CardSettingsPanel } from "@/components/card-mode/CardSettingsPanel";
 
-type SidebarTab = "files" | "outline" | "stats";
+type SidebarTab = "files" | "outline" | "stats" | "card";
 
 const SIDEBAR_TABS: { key: SidebarTab; labelKey: string; icon: LucideIcon }[] = [
   { key: "files", labelKey: "sidebar.files", icon: Files },
@@ -28,6 +29,11 @@ export function Sidebar() {
   const setFileTree = useAppStore((s) => s.setFileTree);
   const editor = useAppStore((s) => s.editor);
   const hasOpenTabs = useAppStore((s) => s.tabs.length > 0);
+  const activeTabId = useAppStore((s) => s.activeTabId);
+  const isCardMode = useAppStore((s) => s.tabs.find(t => t.id === activeTabId)?.isCardMode ?? false);
+  const activeCardSettings = useAppStore((s) => s.activeCardSettings);
+  const setActiveCardSettings = useAppStore((s) => s.setActiveCardSettings);
+  
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<SidebarTab>("files");
 
@@ -53,6 +59,14 @@ export function Sidebar() {
 
   const showOutline = activeTab === "outline" && editor && hasOpenTabs;
 
+  const tabsToRender = useMemo(() => {
+    const tabs = [...SIDEBAR_TABS];
+    if (isCardMode) {
+      tabs.splice(1, 0, { key: "card", labelKey: "sidebar.cardSettings", icon: LayoutTemplate });
+    }
+    return tabs;
+  }, [isCardMode]);
+
   return (
     <motion.div
       animate={{ width: sidebarOpen ? 260 : 0 }}
@@ -63,20 +77,20 @@ export function Sidebar() {
       <div className="flex flex-col h-full w-[260px]">
         {/* Tab switcher */}
         {(currentFolder || hasOpenTabs) && (
-          <div className="flex items-center gap-0.5 px-2 pt-2 pb-1">
-            {SIDEBAR_TABS.map(({ key, labelKey, icon: Icon }) => (
+          <div className="flex items-center gap-0.5 px-2 pt-2 pb-1 overflow-x-auto scrollbar-none">
+            {tabsToRender.map(({ key, labelKey, icon: Icon }) => (
               <button
                 key={key}
                 onClick={() => setActiveTab(key)}
                 className={cn(
-                  "flex items-center gap-1 px-2 py-1 rounded-md text-[11px] transition-colors",
-                  activeTab === key
+                  "flex items-center gap-1 px-2 py-1 rounded-md text-[11px] transition-colors shrink-0",
+                  activeTab === key || (key === "outline" && isCardMode && activeTab === "card") // fallback visual if needed
                     ? "bg-foreground/10 text-foreground"
                     : "text-muted-foreground/50 hover:text-muted-foreground"
                 )}
               >
                 <Icon size={12} />
-                {t(labelKey)}
+                {t(labelKey, key === "card" ? { defaultValue: "Card Mode" } : undefined)}
               </button>
             ))}
           </div>
@@ -97,6 +111,19 @@ export function Sidebar() {
           </div>
         ) : activeTab === "stats" ? (
           <StatsPanel />
+        ) : activeTab === "card" && isCardMode ? (
+          <div className="flex-1 overflow-y-auto scrollbar-auto-hide">
+            {activeCardSettings ? (
+              <CardSettingsPanel
+                settings={activeCardSettings}
+                onChange={setActiveCardSettings}
+              />
+            ) : (
+              <div className="flex items-center justify-center h-full text-xs text-muted-foreground opacity-50">
+                Loading...
+              </div>
+            )}
+          </div>
         ) : activeTab === "outline" ? (
           showOutline ? (
             <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2">

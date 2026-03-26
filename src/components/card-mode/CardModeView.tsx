@@ -111,6 +111,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
   const { t } = useTranslation();
 
   // ── Zustand selectors ──────────────────────────────────
+  const activeCardSettings = useAppStore((s) => s.activeCardSettings);
   const setActiveCardSettings = useAppStore((s) => s.setActiveCardSettings);
   const setEditor = useAppStore((s) => s.setEditor);
 
@@ -232,11 +233,21 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
     performSave();
   }, [performSave]);
 
+  // Sync back from activeCardSettings if changed from external sources (e.g. Sidebar)
+  useEffect(() => {
+    // Check if the store has settings and they differ by reference from local ones
+    if (activeCardSettings && activeCardSettings !== cardSettings) {
+      setCardSettings(activeCardSettings);
+      scheduleSave();
+    }
+  }, [activeCardSettings, cardSettings, scheduleSave]);
+
   // ── Settings change handler ────────────────────────────
 
   const handleSettingsChange = useCallback(
     (newSettings: CardSettings) => {
       setCardSettings(newSettings);
+      useAppStore.getState().setActiveCardSettings(newSettings);
       scheduleSave();
     },
     [scheduleSave],
