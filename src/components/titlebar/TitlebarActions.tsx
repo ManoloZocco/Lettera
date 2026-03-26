@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
-import { PanelLeft, Download } from "lucide-react";
+import { PanelLeft, Download, FolderOpen, Loader2 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { writeFile, writeBinaryFile } from "@/lib/tauri";
 import { htmlToMarkdown } from "@/lib/markdown";
 import { exportHtml, exportPdf, exportDocx } from "@/lib/export";
+import { handleOpenOrImportFlow } from "@/lib/import";
 
 interface TitlebarActionsProps {
   side: "left" | "right";
@@ -18,6 +19,7 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
   const hasOpenTabs = useAppStore((s) => s.tabs.length > 0);
   const documentTitle = useAppStore((s) => s.documentTitle);
   const editor = useAppStore((s) => s.editor);
+  const importState = useAppStore((s) => s.importState);
   const exportPdfMargins = useAppStore((s) => s.settings.exportPdfMargins);
   const exportPdfFontSizePt = useAppStore((s) => s.settings.exportPdfFontSizePt);
   const exportPdfLineSpacing = useAppStore((s) => s.settings.exportPdfLineSpacing);
@@ -83,6 +85,21 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
         aria-label={t("titlebar.toggleSidebar")}
       >
         <PanelLeft size={16} />
+      </button>
+
+      {/* Open/Import button */}
+      <button
+        onClick={() => handleOpenOrImportFlow(t)}
+        disabled={importState === "importing"}
+        className="p-1.5 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-foreground disabled:opacity-50"
+        aria-label={t("titlebar.openOrImport", "Open / Import file")}
+        title={t("titlebar.openOrImport", "Open / Import file")}
+      >
+        {importState === "importing" ? (
+          <Loader2 size={16} className="animate-spin" />
+        ) : (
+          <FolderOpen size={16} />
+        )}
       </button>
 
       {/* Export menu */}

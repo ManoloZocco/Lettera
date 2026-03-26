@@ -11,10 +11,12 @@ import {
   Download,
   Search,
   FolderOpen as FolderIcon,
+  Loader2,
 } from "lucide-react";
 import { TemplateSelector } from "@/components/editor/TemplateSelector";
 import { markdownToHtml } from "@/lib/markdown";
 import { getExtension } from "@/lib/path-utils";
+import { cn } from "@/lib/utils";
 
 /* ── Morphing title animation system ──────────────────────────── */
 /*
@@ -245,6 +247,7 @@ export function StartScreen() {
   const setSidebarOpen = useAppStore((s) => s.setSidebarOpen);
   const syncFolder = useAppStore((s) => s.settings.syncFolder);
   const setSyncFolder = useAppStore((s) => s.setSyncFolder);
+  const importState = useAppStore((s) => s.importState);
 
   const [templateOpen, setTemplateOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -323,10 +326,12 @@ export function StartScreen() {
       onClick: newFile,
     },
     {
-      icon: Download,
-      label: t("start.import"),
+      icon: importState === "importing" ? Loader2 : Download,
+      label: importState === "importing" ? t("start.importing", "Importing...") : t("start.import"),
       desc: t("start.importDesc"),
       onClick: handleImportFile,
+      disabled: importState === "importing",
+      spin: importState === "importing",
     },
     {
       icon: FolderOpen,
@@ -383,12 +388,20 @@ export function StartScreen() {
                   damping: 30,
                 }}
                 onClick={action.onClick}
-                className="flex flex-col items-start gap-6 p-5 rounded-xl border border-border/60 hover:border-border hover:bg-accent/30 transition-all text-left cursor-pointer group"
+                disabled={action.disabled}
+                className={cn(
+                  "flex flex-col items-start gap-6 p-5 rounded-xl border border-border/60 transition-all text-left group",
+                  action.disabled ? "opacity-50 cursor-not-allowed" : "hover:border-border hover:bg-accent/30 cursor-pointer"
+                )}
               >
                 <action.icon
                   size={20}
                   strokeWidth={1.5}
-                  className="text-muted-foreground group-hover:text-foreground transition-colors"
+                  className={cn(
+                    "text-muted-foreground transition-colors",
+                    !action.disabled && "group-hover:text-foreground",
+                    action.spin && "animate-spin"
+                  )}
                 />
                 <div>
                   <span className="text-sm font-medium text-foreground block">
