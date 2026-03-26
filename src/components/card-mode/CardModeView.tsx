@@ -26,6 +26,7 @@ import { LayoutGrid, List, Plus, X, Settings } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { markdownToHtml } from "@/lib/markdown";
 
 import { useAppStore } from "@/stores/app-store";
 import { writeFile } from "@/lib/tauri";
@@ -375,10 +376,11 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
     const currentSlides = slidesRef.current;
 
     const doc: CardDocument = {
-      settings: currentSettings,
+      settings: { ...currentSettings, cardMode: false },
       slides: currentSlides,
     };
     const raw = serializeCardDocument(doc);
+    const html = markdownToHtml(raw);
 
     const store = useAppStore.getState();
     const tab = store.tabs.find((t) => t.path === filePath);
@@ -386,10 +388,10 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
       useAppStore.setState((s) => ({
         tabs: s.tabs.map((t) =>
           t.id === tab.id
-            ? { ...t, content: raw, isCardMode: false, isUnsaved: false }
+            ? { ...t, content: html, isCardMode: false, isUnsaved: true }
             : t,
         ),
-        fileContent: s.activeTabId === tab.id ? raw : s.fileContent,
+        fileContent: s.activeTabId === tab.id ? html : s.fileContent,
       }));
     }
 

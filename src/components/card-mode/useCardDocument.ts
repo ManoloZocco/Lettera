@@ -145,7 +145,9 @@ export function serializeCardDocument(doc: CardDocument): string {
 
   const slidesText = serializedSlides.join("\n\n---\n\n");
 
-  return `---\n${frontmatter}---\n\n${slidesText}`;
+  // Add extra newlines around frontmatter to prevent markdown parsers
+  // from incorrectly rendering it as a Setext H2 when opened in HTML mode.
+  return `---\n\n${frontmatter}\n---\n\n${slidesText}`;
 }
 
 // --- Quick detection ---

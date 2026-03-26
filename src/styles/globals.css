@@ -512,26 +512,58 @@
 }
 
 /* Tables */
+.tiptap .tableWrapper table,
 .tiptap .lettera-table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   width: 100%;
   margin: 1.5rem 0;
+  table-layout: fixed;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
 }
 
+.tiptap .tableWrapper table td,
+.tiptap .tableWrapper table th,
 .tiptap .lettera-table td,
 .tiptap .lettera-table th {
-  border: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
   padding: 0.5rem 0.75rem;
   min-width: 80px;
+  min-height: 2.25rem;
   vertical-align: top;
 }
 
+.tiptap .tableWrapper table tr > :first-child,
+.tiptap .lettera-table tr > :first-child {
+  border-left: 1px solid var(--border);
+}
+
+.tiptap .tableWrapper table tr:first-child > *,
+.tiptap .lettera-table tr:first-child > * {
+  border-top: 1px solid var(--border);
+}
+
+.tiptap .tableWrapper table th,
 .tiptap .lettera-table th {
   background: var(--secondary);
   font-weight: 600;
   text-align: left;
 }
 
+/* Keep empty cells visibly tall so table grid is clear */
+.tiptap .tableWrapper table td:empty::after,
+.tiptap .tableWrapper table th:empty::after,
+.tiptap .lettera-table td:empty::after,
+.tiptap .lettera-table th:empty::after {
+  content: "";
+  display: block;
+  min-height: 1.25rem;
+}
+
+.tiptap .tableWrapper table .selectedCell,
 .tiptap .lettera-table .selectedCell {
   background: var(--primary);
   opacity: 0.1;

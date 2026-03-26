@@ -2,7 +2,6 @@
   "app.name": "Lettera",
   "app.version": "Lettera v0.1.0",
   "app.tagline": "A premium markdown editor for those who love to write.",
-
   "common.ok": "OK",
   "common.cancel": "Cancel",
   "common.browse": "Browse",
@@ -14,7 +13,6 @@
   "common.disable": "Disable",
   "common.words": "words",
   "common.chars": "chars",
-
   "start.newDocument": "New Document",
   "start.newDocumentDesc": "Create an empty file",
   "start.fromTemplate": "From Template",
@@ -36,13 +34,11 @@
   "start.timeAgo.daysAgo": "{{count}} days ago",
   "start.timeAgo.weeksAgo": "{{count}} week ago",
   "start.timeAgo.weeksAgoPlural": "{{count}} weeks ago",
-
   "editor.placeholder": "Start writing...",
   "editor.saving": "Saving",
   "editor.saved": "Saved",
   "editor.unsaved": "Unsaved",
   "editor.untitled": "Untitled",
-
   "toolbar.bold": "Bold",
   "toolbar.italic": "Italic",
   "toolbar.underline": "Underline",
@@ -52,17 +48,20 @@
   "toolbar.h1": "Heading 1",
   "toolbar.h2": "Heading 2",
   "toolbar.h3": "Heading 3",
+  "toolbar.paragraph": "Paragraph",
   "toolbar.bulletList": "Bullet List",
   "toolbar.orderedList": "Ordered List",
   "toolbar.blockquote": "Blockquote",
+  "toolbar.callout": "Callout",
   "toolbar.horizontalRule": "Horizontal Rule",
   "toolbar.codeBlock": "Code Block",
+  "toolbar.table": "Table",
   "toolbar.superscript": "Superscript",
   "toolbar.subscript": "Subscript",
   "toolbar.link": "Link",
-
   "command.placeholder": "Type a command...",
   "command.empty": "No commands found",
+  "command.table.size": "{{rows}} x {{cols}} table",
   "command.esc": "ESC",
   "command.category.format": "Format",
   "command.category.heading": "Heading",
@@ -86,7 +85,26 @@
   "command.exportHTML": "Export as HTML",
   "command.exportPDF": "Export as PDF",
   "command.exportWord": "Export as Word",
-
+  "table.addRow": "Add row",
+  "table.addColumn": "Add column",
+  "table.expandBoth": "Add row and column",
+  "table.dragRows": "Rows: {{count}}",
+  "table.dragCols": "Columns: {{count}}",
+  "table.actions": "Table actions",
+  "table.insertRowAbove": "Insert row above",
+  "table.insertRowBelow": "Insert row below",
+  "table.insertColumnLeft": "Insert column left",
+  "table.insertColumnRight": "Insert column right",
+  "table.duplicateRow": "Duplicate row",
+  "table.duplicateColumn": "Duplicate column",
+  "table.clearRow": "Clear row contents",
+  "table.clearColumn": "Clear column contents",
+  "table.rowBackground": "Set row background",
+  "table.columnBackground": "Set column background",
+  "table.clearStyle": "Clear style",
+  "table.deleteRow": "Delete row",
+  "table.deleteColumn": "Delete column",
+  "table.deleteTable": "Delete table",
   "find.placeholder": "Find...",
   "find.replacePlaceholder": "Replace with...",
   "find.hideReplace": "Hide Replace",
@@ -98,9 +116,7 @@
   "find.caseSensitive": "Case sensitive",
   "find.wholeWord": "Whole word",
   "find.regex": "Regular expression",
-
   "shortcuts.title": "Keyboard Shortcuts",
-
   "status.minRead": "min read",
   "status.typewriter": "Typewriter mode",
   "status.focus": "Focus mode",
@@ -114,10 +130,8 @@
   "status.pomodoro": "Pomodoro",
   "status.pomodoroStart": "Start pomodoro",
   "status.pomodoroStop": "Stop pomodoro",
-
   "tabs.newTab": "New tab",
   "tabs.closeTab": "Close {{title}}",
-
   "templates.title": "New from Template",
   "templates.blank": "Blank Document",
   "templates.blankDesc": "Start from scratch",
@@ -131,7 +145,6 @@
   "templates.meetingDesc": "Agenda, attendees, action items",
   "templates.research": "Research Notes",
   "templates.researchDesc": "Sources, findings, analysis",
-
   "titlebar.toggleSidebar": "Toggle sidebar",
   "titlebar.export": "Export",
   "titlebar.settings": "Settings",
@@ -140,11 +153,9 @@
   "titlebar.exportPDF": "PDF (.pdf)",
   "titlebar.exportWord": "Word (.docx)",
   "titlebar.closeDocument": "Close document",
-
   "window.minimize": "Minimize",
   "window.maximize": "Maximize",
   "window.close": "Close",
-
   "sidebar.files": "Files",
   "sidebar.outline": "Outline",
   "sidebar.stats": "Stats",
@@ -153,14 +164,12 @@
   "sidebar.noOutline": "Open a document to see the outline",
   "sidebar.untitledHeading": "Untitled",
   "sidebar.filterPlaceholder": "Filter files...",
-
   "sidebar.contextMenu.newFile": "New File",
   "sidebar.contextMenu.newFolder": "New Folder",
   "sidebar.contextMenu.rename": "Rename",
   "sidebar.contextMenu.delete": "Delete",
   "sidebar.contextMenu.newFolderName": "New folder name",
   "sidebar.contextMenu.newFileName": "New file name",
-
   "stats.today": "Today",
   "stats.week": "Week",
   "stats.month": "Month",
@@ -178,7 +187,6 @@
   "stats.more": "More",
   "stats.goalLabel": "{{count}} goal",
   "stats.wordsOnDay": "{{day}}: {{count}} words",
-
   "settings.tabs.appearance": "Appearance",
   "settings.tabs.editor": "Editor",
   "settings.tabs.saving": "Saving",
@@ -188,13 +196,10 @@
   "settings.tabs.language": "Language",
   "settings.tabs.export": "Export",
   "settings.tabs.about": "About",
-
   "settings.close": "Close settings",
   "settings.comingSoon": "Coming soon",
-
   "settings.appearance.theme": "Theme",
   "settings.appearance.accentColor": "Accent Color",
-
   "settings.editor.fontFamily": "Font family",
   "settings.editor.fontSize": "Font size",
   "settings.editor.lineHeight": "Line height",
@@ -213,7 +218,6 @@
   "settings.editor.firstLine": "First line",
   "settings.editor.decreaseFontSize": "Decrease font size",
   "settings.editor.increaseFontSize": "Increase font size",
-
   "settings.saving.autoSave": "Auto-save",
   "settings.saving.autoSaveDesc": "Automatically save your work after a period of inactivity. Files are always saved when you switch away from the window, regardless of this setting.",
   "settings.saving.backup": "Backup",
@@ -235,11 +239,9 @@
   "settings.saving.every5minutes": "Every 5 minutes",
   "settings.saving.everyHour": "Every hour",
   "settings.saving.daily": "Daily",
-
   "settings.shortcuts.pressKey": "Press a key...",
   "settings.shortcuts.swapConflict": "Swap with {{action}}?",
   "settings.shortcuts.resetAll": "Reset all to defaults",
-
   "settings.snippets.empty": "No snippets yet. Add one to get started.",
   "settings.snippets.newSnippet": "New Snippet",
   "settings.snippets.editSnippet": "Edit Snippet",
@@ -256,7 +258,6 @@
   "settings.snippets.triggerInvalid": "Trigger must be 1-20 characters with no whitespace.",
   "settings.snippets.triggerDuplicate": "This trigger is already in use.",
   "settings.snippets.contentEmpty": "Content cannot be empty.",
-
   "settings.statistics.dailyGoal": "Daily Word Goal",
   "settings.statistics.dailyGoalDesc": "Set a daily word count target. Progress is tracked across all sessions and shown in the status bar and stats panel. Set to 0 to disable.",
   "settings.statistics.wordsPerDay": "words per day",
@@ -265,16 +266,13 @@
   "settings.statistics.longestStreak": "Longest streak",
   "settings.statistics.monthsArchived": "Months archived",
   "settings.statistics.overview": "Overview",
-
   "settings.about.skipStartScreen": "Skip start screen",
-
   "settings.language.title": "Interface Language",
   "settings.language.description": "Select the user interface language. Italian and English are included. To add more languages, copy the English locale file, translate the strings, and save it in the sync folder under locales/.",
   "settings.language.current": "Current language",
   "settings.language.community": "Community Languages",
   "settings.language.communityDesc": "Community languages are loaded from the sync folder locales/ directory.",
   "settings.language.noSyncFolder": "Configure a sync folder to enable community languages.",
-
   "keybindings.group.file": "File",
   "keybindings.group.edit": "Edit",
   "keybindings.group.format": "Format",
@@ -304,7 +302,6 @@
   "keybindings.action.mode.typewriter": "Typewriter mode",
   "keybindings.action.mode.focus": "Focus mode",
   "keybindings.action.mode.distractionFree": "Distraction-free mode",
-
   "themes.auto": "Auto",
   "themes.light": "Light",
   "themes.dark": "Dark",
@@ -313,16 +310,13 @@
   "themes.solarized": "Solarized",
   "themes.dracula": "Dracula",
   "themes.paper": "Paper",
-
   "themes.accent.blue": "Blue",
   "themes.accent.purple": "Purple",
   "themes.accent.green": "Green",
   "themes.accent.orange": "Orange",
   "themes.accent.rose": "Rose",
   "themes.accent.teal": "Teal",
-
   "themes.font.systemDefault": "System Default",
-
   "dialog.markdown": "Markdown",
   "dialog.html": "HTML",
   "dialog.wordDocument": "Word Document",
@@ -330,16 +324,13 @@
   "dialog.importFormats": "Importable Documents",
   "dialog.allSupportedFormats": "All Supported Formats",
   "dialog.openTitle": "Open File",
-
   "import.importing": "Importing...",
   "import.success": "File imported successfully",
   "import.error": "Could not import the file",
   "import.unsupportedFormat": "Unsupported format",
   "import.fileTooLarge": "File exceeds the 50 MB limit",
   "import.warnings": "Some elements were not imported: {{list}}",
-
   "titlebar.open": "Open file",
-
   "image.editImage": "Edit image",
   "image.editCaption": "Edit caption",
   "image.editAlt": "Edit alt text",
@@ -348,7 +339,6 @@
   "image.delete": "Delete image",
   "image.altPlaceholder": "Describe this image...",
   "image.captionPlaceholder": "Add a caption...",
-
   "cardMode.toggle": "Card Mode",
   "cardMode.settings.canvas": "Canvas",
   "cardMode.settings.typography": "Typography",
@@ -415,7 +405,6 @@
   "cardMode.overrideHideFooter": "Hide Footer",
   "cardMode.overrideBodyFont": "Body Font",
   "cardMode.placeholder": "Start typing...",
-
   "settings.export.pdfDefaults": "PDF defaults",
   "settings.export.margins": "Margins",
   "settings.export.fontSizePt": "Font size",
@@ -430,5 +419,9 @@
   "settings.export.docxStyle": "DOCX style",
   "settings.export.docxStyle.classic": "Classic",
   "settings.export.docxStyle.modern": "Modern",
-  "settings.export.desc": "These defaults are applied when exporting PDF/DOCX."
+  "settings.export.desc": "These defaults are applied when exporting PDF/DOCX.",
+  "keybindings.group.table": "Table",
+  "keybindings.action.table.deleteRow": "Delete current row",
+  "keybindings.action.table.deleteColumn": "Delete current column",
+  "keybindings.action.table.deleteTable": "Delete current table"
 }

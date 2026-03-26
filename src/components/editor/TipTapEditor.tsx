@@ -18,6 +18,7 @@ import { Table } from "@tiptap/extension-table";
 import { TableRow } from "@tiptap/extension-table-row";
 import { TableCell } from "@tiptap/extension-table-cell";
 import { TableHeader } from "@tiptap/extension-table-header";
+import { CellSelection, selectedRect } from "@tiptap/pm/tables";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import { common, createLowlight } from "lowlight";
 import { MathBlock } from "./extensions/MathBlock";
@@ -37,9 +38,12 @@ import { htmlToMarkdown } from "@/lib/markdown";
 import { NEW_FILE, getFileName, stripExtension } from "@/lib/path-utils";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { BubbleToolbar } from "./BubbleToolbar";
+import { TableHandles } from "./TableHandles";
 import { FindReplace } from "./FindReplace";
 import { CommandPalette } from "./CommandPalette";
 import { StatusBar } from "./StatusBar";
+import { TableSelectionLayer } from "./table/TableSelectionLayer";
+import { useTableSelectionController } from "./table/useTableSelectionController";
 import { FONT_FAMILIES, LINE_HEIGHT_VALUES, EDITOR_WIDTH_VALUES } from "@/lib/themes";
 
 const lowlight = createLowlight(common);
@@ -63,6 +67,8 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
   const [findVisible, setFindVisible] = useState(false);
   const [findShowReplace, setFindShowReplace] = useState(false);
   const [commandPaletteVisible, setCommandPaletteVisible] = useState(false);
+  const [commandPaletteMode, setCommandPaletteMode] = useState<"dialog" | "slash">("dialog");
+  const [slashAnchor, setSlashAnchor] = useState<{ top: number; left: number } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const editorStyles = useMemo(() => {
@@ -114,6 +120,8 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
       Color,
       Table.configure({
         resizable: true,
+        // Default 25px is too narrow for new columns under table-layout: fixed (colgroup sets column width).
+        cellMinWidth: 80,
         HTMLAttributes: {
           class: "lettera-table",
         },
@@ -137,6 +145,42 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
     ],
     content,
     editorProps: {
+      handleKeyDown: (view, event) => {
+        if (event.key === "Backspace" && (event.metaKey || event.ctrlKey) && editor?.isActive("table")) {
+          const chain = editor.chain().focus();
+          if (event.altKey && event.shiftKey && editor.can().deleteTable()) {
+            chain.deleteTable().run();
+            event.preventDefault();
+            return true;
+          }
+          if (event.shiftKey && editor.can().deleteRow()) {
+            chain.deleteRow().run();
+            event.preventDefault();
+            return true;
+          }
+          if (event.altKey && editor.can().deleteColumn()) {
+            chain.deleteColumn().run();
+            event.preventDefault();
+            return true;
+          }
+        }
+
+        if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) {
+          return false;
+        }
+        const { selection } = view.state;
+        if (!selection.empty) return false;
+        const parent = selection.$from.parent;
+        const isEmptyParagraph = parent.type.name === "paragraph" && parent.content.size === 0;
+        if (!isEmptyParagraph) return false;
+
+        const coords = view.coordsAtPos(selection.$from.pos);
+        setCommandPaletteMode("slash");
+        setSlashAnchor({ top: coords.bottom + 8, left: coords.left });
+        setCommandPaletteVisible(true);
+        event.preventDefault();
+        return true;
+      },
       attributes: {
         class:
           "prose prose-lg max-w-none focus:outline-hidden min-h-[calc(100vh-8rem)]",
@@ -208,6 +252,8 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
           setFindVisible(true);
           break;
         case "view.commandPalette":
+          setCommandPaletteMode("dialog");
+          setSlashAnchor(null);
           setCommandPaletteVisible((v) => !v);
           break;
         case "view.shortcuts":
@@ -285,6 +331,78 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
     editor?.chain().focus().run();
   }, [editor]);
 
+  const tableController = useTableSelectionController(editor);
+
+  useEffect(() => {
+    if (!editor) return;
+    const dom = editor.view.dom;
+
+    const onCopy = (event: ClipboardEvent) => {
+      if (tableController.selection?.type !== "area") return;
+      event.preventDefault();
+      void tableController.copySelection();
+    };
+
+    const onCut = (event: ClipboardEvent) => {
+      if (tableController.selection?.type !== "area") return;
+      event.preventDefault();
+      void tableController.cutSelection();
+    };
+
+    const onPaste = (event: ClipboardEvent) => {
+      tableController.handlePasteEvent(event);
+    };
+
+    dom.addEventListener("copy", onCopy);
+    dom.addEventListener("cut", onCut);
+    dom.addEventListener("paste", onPaste);
+    return () => {
+      dom.removeEventListener("copy", onCopy);
+      dom.removeEventListener("cut", onCut);
+      dom.removeEventListener("paste", onPaste);
+    };
+  }, [editor, tableController]);
+
+  // #region table backspace/delete hotkeys (AFFiNE parity)
+  useEffect(() => {
+    if (!editor) return;
+
+    const dom = editor.view.dom;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      // Let the existing mod+backspace/table deletion logic handle shortcuts.
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key !== "Backspace" && event.key !== "Delete") return;
+      if (!editor.isActive("table")) return;
+
+      const selection = editor.state.selection;
+      if (!(selection instanceof CellSelection)) return;
+
+      const rect = selectedRect(editor.state);
+      const rowCount = rect.bottom - rect.top; // bottom is exclusive
+      const colCount = rect.right - rect.left; // right is exclusive
+      const isFullRowSelection =
+        rowCount === 1 && rect.left === 0 && colCount === rect.map.width;
+
+      if (isFullRowSelection) {
+        if (!editor.can().deleteRow()) return;
+        event.preventDefault();
+        event.stopPropagation();
+        editor.chain().focus().deleteRow().run();
+      } else {
+        event.preventDefault();
+        event.stopPropagation();
+        tableController.clearCurrentArea();
+      }
+    };
+
+    dom.addEventListener("keydown", onKeyDown);
+    return () => {
+      dom.removeEventListener("keydown", onKeyDown);
+    };
+  }, [editor, tableController]);
+  // #endregion
+
   if (!editor) return null;
 
   return (
@@ -298,7 +416,13 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
       <CommandPalette
         editor={editor}
         visible={commandPaletteVisible}
-        onClose={() => setCommandPaletteVisible(false)}
+        mode={commandPaletteMode}
+        slashAnchor={slashAnchor}
+        onClose={() => {
+          setCommandPaletteVisible(false);
+          setCommandPaletteMode("dialog");
+          setSlashAnchor(null);
+        }}
       />
       <div
         ref={scrollRef}
@@ -310,6 +434,8 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
           style={editorStyles}
         >
           <BubbleToolbar editor={editor} />
+          <TableSelectionLayer rect={tableController.selectionRect} />
+          <TableHandles editor={editor} tableController={tableController} />
           <EditorContent editor={editor} />
         </div>
       </div>

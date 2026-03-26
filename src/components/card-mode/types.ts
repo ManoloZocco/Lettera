@@ -35,7 +35,7 @@ export interface ExportOptions {
 }
 
 export interface CardSettings {
-  cardMode: true;
+  cardMode: boolean;
   aspectRatio: AspectRatio;
   background: CardBackground;
   fonts: {

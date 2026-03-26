@@ -7,7 +7,7 @@ import {
   Heading1, Heading2, Heading3, List, ListOrdered, Quote,
   Settings, AlignCenter, Eye, Maximize, PanelLeft,
   FileText, Search, Replace, Minus, Download, Keyboard, LayoutTemplate,
-  Bug,
+  Bug, Table2, Pilcrow, MessageSquareQuote,
 } from "lucide-react";
 import type { Editor } from "@tiptap/react";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
@@ -24,7 +24,15 @@ interface Command {
   shortcut?: string;
   icon: React.ReactNode;
   category: string;
-  action: (editor: Editor) => void;
+  keywords?: string[];
+  action: (editor: Editor, payload?: Record<string, unknown>) => void;
+}
+
+type PaletteMode = "dialog" | "slash";
+
+interface SlashAnchor {
+  top: number;
+  left: number;
 }
 
 /** Module-level command definitions — built once, never reconstructed */
@@ -43,11 +51,29 @@ const COMMANDS_DEF = [
   { id: "h3", labelKey: "toolbar.h3", shortcut: "Ctrl+Alt+3", icon: <Heading3 size={14} />, categoryKey: "command.category.heading", action: (e: Editor) => e.chain().focus().toggleHeading({ level: 3 }).run() },
 
   // Blocks
+  { id: "paragraph", labelKey: "toolbar.paragraph", icon: <Pilcrow size={14} />, categoryKey: "command.category.block", keywords: ["normal", "body", "text"], action: (e: Editor) => e.chain().focus().setParagraph().run() },
   { id: "bullet-list", labelKey: "toolbar.bulletList", icon: <List size={14} />, categoryKey: "command.category.block", action: (e: Editor) => e.chain().focus().toggleBulletList().run() },
   { id: "ordered-list", labelKey: "toolbar.orderedList", icon: <ListOrdered size={14} />, categoryKey: "command.category.block", action: (e: Editor) => e.chain().focus().toggleOrderedList().run() },
   { id: "blockquote", labelKey: "toolbar.blockquote", icon: <Quote size={14} />, categoryKey: "command.category.block", action: (e: Editor) => e.chain().focus().toggleBlockquote().run() },
+  { id: "callout", labelKey: "toolbar.callout", icon: <MessageSquareQuote size={14} />, categoryKey: "command.category.block", keywords: ["note", "info"], action: (e: Editor) => e.chain().focus().toggleCallout({ type: "info" }).run() },
   { id: "hr", labelKey: "toolbar.horizontalRule", icon: <Minus size={14} />, categoryKey: "command.category.block", action: (e: Editor) => e.chain().focus().setHorizontalRule().run() },
   { id: "code-block", labelKey: "toolbar.codeBlock", icon: <Code size={14} />, categoryKey: "command.category.block", action: (e: Editor) => e.chain().focus().toggleCodeBlock().run() },
+  { id: "insert-table", labelKey: "toolbar.table", icon: <Table2 size={14} />, categoryKey: "command.category.block", keywords: ["tabella", "table", "columns", "rows", "grid"], action: (e: Editor, payload?: Record<string, unknown>) => {
+    const rowsRaw = payload?.rows;
+    const colsRaw = payload?.cols;
+    const rows = typeof rowsRaw === "number" ? rowsRaw : 2;
+    const cols = typeof colsRaw === "number" ? colsRaw : 2;
+    e.chain().focus().insertTable({ rows, cols, withHeaderRow: true }).run();
+    requestAnimationFrame(() => {
+      const tables = e.view.dom.querySelectorAll("div.tableWrapper table, table.lettera-table");
+      const last = tables[tables.length - 1] as HTMLTableElement | undefined;
+      const firstCell = last?.querySelector("td,th") as HTMLElement | null;
+      if (!firstCell) return;
+      const r = firstCell.getBoundingClientRect();
+      const pos = e.view.posAtCoords({ left: r.left + 8, top: r.top + r.height / 2 })?.pos;
+      if (pos) e.chain().focus().setTextSelection(pos).run();
+    });
+  } },
 
   // Writing modes
   { id: "typewriter", labelKey: "command.toggleTypewriter", icon: <AlignCenter size={14} />, categoryKey: "command.category.view", action: () => useAppStore.getState().toggleTypewriterMode() },
@@ -65,18 +91,17 @@ const COMMANDS_DEF = [
     if (!currentContent || currentContent.startsWith("__IMAGE__")) return;
 
     if (tab.isCardMode) {
-      // Deactivate: raw markdown → parse body (strip frontmatter) → HTML
+      // Deactivate: convert current card document to HTML exactly like exitCardMode
       const doc = parseCardDocument(tab.content);
-      const bodyMd = doc.slides.map((s) => {
-        // slides already have HTML content from parseCardDocument
-        return htmlToMarkdown(s.content);
-      }).join("\n\n");
-      const html = markdownToHtml(bodyMd);
+      doc.settings.cardMode = false;
+      const raw = serializeCardDocument(doc);
+      const html = markdownToHtml(raw);
+
       store.setActiveCardSettings(null);
       store.setFileContent(html);
       useAppStore.setState((s) => ({
         tabs: s.tabs.map((t) =>
-          t.id === activeTabId ? { ...t, content: html, isCardMode: false } : t
+          t.id === activeTabId ? { ...t, content: html, isCardMode: false, isUnsaved: true } : t
         ),
       }));
       // Sync editor content
@@ -156,18 +181,40 @@ function fuzzyMatch(text: string, query: string): boolean {
   return qi === q.length;
 }
 
+function strictMatch(text: string, query: string): boolean {
+  const lower = text.toLowerCase();
+  const q = query.toLowerCase().trim();
+  if (!q) return true;
+  return lower.includes(q);
+}
+
 interface CommandPaletteProps {
   visible: boolean;
   onClose: () => void;
   editor: Editor | null;
+  mode?: PaletteMode;
+  slashAnchor?: SlashAnchor | null;
 }
 
-export function CommandPalette({ visible, onClose, editor }: CommandPaletteProps) {
+export function CommandPalette({
+  visible,
+  onClose,
+  editor,
+  mode = "dialog",
+  slashAnchor = null,
+}: CommandPaletteProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [showTablePicker, setShowTablePicker] = useState(false);
+  const [tableRows, setTableRows] = useState(2);
+  const [tableCols, setTableCols] = useState(2);
+  const [tableGridRows, setTableGridRows] = useState(3);
+  const [tableGridCols, setTableGridCols] = useState(3);
+  const [draggingTable, setDraggingTable] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   const COMMANDS: Command[] = useMemo(() =>
     COMMANDS_DEF.map((def) => ({
@@ -176,30 +223,81 @@ export function CommandPalette({ visible, onClose, editor }: CommandPaletteProps
       shortcut: "shortcut" in def ? def.shortcut : undefined,
       icon: def.icon,
       category: t(def.categoryKey),
-      action: def.action as (editor: Editor) => void,
+      keywords: "keywords" in def ? [...def.keywords] : [],
+      action: def.action as (editor: Editor, payload?: Record<string, unknown>) => void,
     })),
   [t]);
 
   const filtered = useMemo(() => {
     if (!query.trim()) return COMMANDS;
+    const search = query.toLowerCase();
+    const useStrictSlashMatch = mode === "slash";
     return COMMANDS.filter(
-      (cmd) => fuzzyMatch(cmd.label, query) || fuzzyMatch(cmd.category, query)
+      (cmd) => {
+        if (useStrictSlashMatch) {
+          return (
+            strictMatch(cmd.label, search) ||
+            strictMatch(cmd.category, search) ||
+            (cmd.keywords ?? []).some((kw) => strictMatch(kw, search))
+          );
+        }
+        return (
+          fuzzyMatch(cmd.label, search) ||
+          fuzzyMatch(cmd.category, search) ||
+          (cmd.keywords ?? []).some((kw) => fuzzyMatch(kw, search))
+        );
+      }
     );
-  }, [query, COMMANDS]);
+  }, [query, COMMANDS, mode]);
 
   // Reset on open
   useEffect(() => {
     if (visible) {
       setQuery("");
       setSelectedIndex(0);
+      setShowTablePicker(false);
+      setTableRows(2);
+      setTableCols(2);
+      setTableGridRows(3);
+      setTableGridCols(3);
       setTimeout(() => inputRef.current?.focus(), 50);
     }
   }, [visible]);
 
-  const executeCommand = useCallback((cmd: Command) => {
+  useEffect(() => {
+    const onMouseUp = () => setDraggingTable(false);
+    window.addEventListener("mouseup", onMouseUp);
+    return () => window.removeEventListener("mouseup", onMouseUp);
+  }, []);
+
+  const closePalette = useCallback(() => {
+    setShowTablePicker(false);
     onClose();
-    if (editor) cmd.action(editor);
-  }, [editor, onClose]);
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!visible || mode !== "slash") return;
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target as Node | null;
+      if (target && panelRef.current && !panelRef.current.contains(target)) {
+        closePalette();
+      }
+    };
+    window.addEventListener("mousedown", onPointerDown);
+    return () => window.removeEventListener("mousedown", onPointerDown);
+  }, [visible, mode, closePalette]);
+
+  const executeCommand = useCallback((cmd: Command, payload?: Record<string, unknown>) => {
+    if (mode === "slash" && cmd.id === "insert-table" && !payload) {
+      setShowTablePicker(true);
+      return;
+    }
+    closePalette();
+    if (editor) cmd.action(editor, payload);
+  }, [editor, mode, closePalette]);
+
+  const selectedCommand = filtered[selectedIndex] ?? null;
+  const TABLE_GRID_MAX = 10;
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     switch (e.key) {
@@ -213,14 +311,18 @@ export function CommandPalette({ visible, onClose, editor }: CommandPaletteProps
         break;
       case "Enter":
         e.preventDefault();
+        if (showTablePicker && filtered[selectedIndex]?.id === "insert-table") {
+          executeCommand(filtered[selectedIndex], { rows: tableRows, cols: tableCols });
+          return;
+        }
         if (filtered[selectedIndex]) executeCommand(filtered[selectedIndex]);
         break;
       case "Escape":
         e.preventDefault();
-        onClose();
+        closePalette();
         break;
     }
-  }, [filtered, selectedIndex, executeCommand, onClose]);
+  }, [filtered, selectedIndex, executeCommand, closePalette, showTablePicker, tableRows, tableCols]);
 
   // Scroll selected item into view
   useEffect(() => {
@@ -230,6 +332,15 @@ export function CommandPalette({ visible, onClose, editor }: CommandPaletteProps
     if (item) item.scrollIntoView({ block: "nearest" });
   }, [selectedIndex]);
 
+  const isSlashMode = mode === "slash";
+  const shouldShowTablePicker =
+    showTablePicker ||
+    (!!selectedCommand && selectedCommand.id === "insert-table" && query.trim().length > 0);
+
+  const panelStyle = isSlashMode && slashAnchor
+    ? { top: `${slashAnchor.top}px`, left: `${slashAnchor.left}px`, transform: "translateX(-10%)" }
+    : undefined;
+
   return (
     <AnimatePresence>
       {visible && (
@@ -238,18 +349,21 @@ export function CommandPalette({ visible, onClose, editor }: CommandPaletteProps
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.1 }}
-          className="fixed inset-0 z-[60] flex items-start justify-center pt-[20vh]"
+          className={isSlashMode ? "fixed inset-0 z-[60] pointer-events-none" : "fixed inset-0 z-[60] flex items-start justify-center pt-[20vh]"}
         >
-          {/* Backdrop */}
-          <div className="absolute inset-0 bg-black/20 backdrop-blur-sm" onClick={onClose} />
+          {!isSlashMode && (
+            <div className="absolute inset-0 bg-black/20 backdrop-blur-sm" onClick={closePalette} />
+          )}
 
           {/* Palette */}
           <motion.div
+            ref={panelRef}
             initial={{ opacity: 0, y: -8, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
             transition={{ type: "spring", stiffness: 500, damping: 35 }}
-            className="relative z-10 w-full max-w-[440px] bg-background border border-border rounded-xl shadow-2xl overflow-hidden"
+            className={`relative z-10 ${isSlashMode ? "pointer-events-auto w-[380px]" : "w-full max-w-[440px]"} bg-background border border-border rounded-xl shadow-2xl overflow-hidden`}
+            style={panelStyle}
           >
             {/* Search input */}
             <div className="flex items-center gap-2 px-4 py-3 border-b border-border">
@@ -272,7 +386,7 @@ export function CommandPalette({ visible, onClose, editor }: CommandPaletteProps
             </div>
 
             {/* Results */}
-            <div ref={listRef} className="max-h-[300px] overflow-y-auto py-1">
+            <div ref={listRef} className="max-h-[260px] overflow-y-auto py-1">
               {filtered.length === 0 ? (
                 <div className="px-4 py-6 text-center text-xs text-muted-foreground/50">
                   {t("command.empty")}
@@ -303,6 +417,60 @@ export function CommandPalette({ visible, onClose, editor }: CommandPaletteProps
                 ))
               )}
             </div>
+            {shouldShowTablePicker && selectedCommand?.id === "insert-table" && (
+              <div className="border-t border-border px-3 py-2">
+                <div className="text-[11px] text-muted-foreground mb-2">
+                  {t("command.table.size", { rows: tableRows, cols: tableCols })}
+                </div>
+                <div
+                  className="grid gap-1 w-max"
+                  style={{ gridTemplateColumns: `repeat(${tableGridCols}, 1fr)` }}
+                  onMouseLeave={() => setDraggingTable(false)}
+                >
+                  {Array.from({ length: tableGridRows * tableGridCols }).map((_, idx) => {
+                    const row = Math.floor(idx / tableGridCols) + 1;
+                    const col = (idx % tableGridCols) + 1;
+                    const active = row <= tableRows && col <= tableCols;
+                    return (
+                      <button
+                        key={`table-cell-${row}-${col}`}
+                        type="button"
+                        className={`h-4 w-4 rounded-sm border transition-colors ${
+                          active
+                            ? "border-primary bg-primary/35"
+                            : "border-border bg-background hover:bg-foreground/10"
+                        }`}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          setDraggingTable(true);
+                          setTableRows(row);
+                          setTableCols(col);
+                        }}
+                        onMouseEnter={() => {
+                          if (draggingTable) {
+                            setTableRows(row);
+                            setTableCols(col);
+                            if (row === tableGridRows && tableGridRows < TABLE_GRID_MAX) {
+                              setTableGridRows(Math.min(TABLE_GRID_MAX, tableGridRows + 1));
+                            }
+                            if (col === tableGridCols && tableGridCols < TABLE_GRID_MAX) {
+                              setTableGridCols(Math.min(TABLE_GRID_MAX, tableGridCols + 1));
+                            }
+                          }
+                        }}
+                        onMouseMove={() => {
+                          if (!draggingTable) {
+                            setTableRows(row);
+                            setTableCols(col);
+                          }
+                        }}
+                        onClick={() => executeCommand(selectedCommand, { rows: row, cols: col })}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </motion.div>
         </motion.div>
       )}

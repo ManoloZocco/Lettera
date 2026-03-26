@@ -107,6 +107,32 @@ export function ShortcutsPanel() {
                   </div>
                 );
               })}
+
+              <div>
+                <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+                  {t("keybindings.group.table")}
+                </h3>
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between py-1">
+                    <span className="text-xs text-muted-foreground">
+                      {t("keybindings.action.table.deleteRow")}
+                    </span>
+                    <Kbd>{formatKeyCombo("Mod+Shift+Backspace", platform)}</Kbd>
+                  </div>
+                  <div className="flex items-center justify-between py-1">
+                    <span className="text-xs text-muted-foreground">
+                      {t("keybindings.action.table.deleteColumn")}
+                    </span>
+                    <Kbd>{formatKeyCombo("Mod+Alt+Backspace", platform)}</Kbd>
+                  </div>
+                  <div className="flex items-center justify-between py-1">
+                    <span className="text-xs text-muted-foreground">
+                      {t("keybindings.action.table.deleteTable")}
+                    </span>
+                    <Kbd>{formatKeyCombo("Mod+Shift+Alt+Backspace", platform)}</Kbd>
+                  </div>
+                </div>
+              </div>
             </div>
           </motion.div>
         </motion.div>
