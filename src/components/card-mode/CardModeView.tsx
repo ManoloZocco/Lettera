@@ -27,6 +27,7 @@ import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { markdownToHtml } from "@/lib/markdown";
+import { NEW_FILE } from "@/lib/path-utils";
 
 import { useAppStore } from "@/stores/app-store";
 import { writeFile } from "@/lib/tauri";
@@ -183,6 +184,23 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
 
     try {
       useAppStore.getState().setSaveState("saving");
+
+      if (filePath === NEW_FILE) {
+        // Just update store memory, don't write to __new__ on disk
+        const store = useAppStore.getState();
+        const tab = store.tabs.find((t) => t.path === filePath);
+        if (tab) {
+          useAppStore.setState((s) => ({
+            tabs: s.tabs.map((t) =>
+              t.id === tab.id ? { ...t, content: raw } : t, // keep isUnsaved as true
+            ),
+            fileContent: s.activeTabId === tab.id ? raw : s.fileContent,
+          }));
+        }
+        useAppStore.getState().setSaveState("idle");
+        return;
+      }
+
       await writeFile(filePath, raw);
 
       const store = useAppStore.getState();
