@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
 import { saveAllDocuments } from "@/lib/tauri";
 
@@ -7,6 +8,8 @@ import { saveAllDocuments } from "@/lib/tauri";
  * in any tab, shows a native confirm dialog before closing.
  */
 export function useCloseGuard() {
+  const { t } = useTranslation();
+
   useEffect(() => {
     let unlisten: (() => void) | null = null;
 
@@ -31,12 +34,12 @@ export function useCloseGuard() {
           event.preventDefault();
 
           const shouldSave = await ask(
-            "You have unsaved changes. Do you want to save before closing?",
+            t("closeGuard.message"),
             {
               title: "Lettera",
               kind: "warning",
-              okLabel: "Save & Close",
-              cancelLabel: "Discard",
+              okLabel: t("closeGuard.saveAndClose"),
+              cancelLabel: t("closeGuard.discard"),
             }
           );
 
@@ -54,5 +57,5 @@ export function useCloseGuard() {
 
     setup();
     return () => unlisten?.();
-  }, []);
+  }, [t]);
 }

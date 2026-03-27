@@ -153,7 +153,7 @@ export function ShortcutsSection() {
                             <button
                               onClick={() => resetKeybinding(action.id)}
                               className="text-[10px] text-muted-foreground/40 hover:text-muted-foreground transition-colors"
-                              title="Reset to default"
+                              title={t("settings.shortcuts.resetToDefault", "Reset to default")}
                             >
                               {t("common.reset")}
                             </button>
