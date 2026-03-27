@@ -11,11 +11,11 @@ import {
   AlignJustify,
   Plus,
   Trash2,
-  Download,
   Minus,
   RotateCcw,
   Save,
   Check,
+  Settings2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type {
@@ -26,6 +26,7 @@ import type {
   GradientDirection,
   PageNumberFormat,
   PageNumberPosition,
+  CardSafeMargins,
 } from "./types";
 import { DEFAULT_MARGINS, BACKGROUND_PRESETS } from "./types";
 import { ColorPicker } from "@/components/ui/ColorPicker";
@@ -36,6 +37,17 @@ const SPRING = { type: "spring" as const, stiffness: 500, damping: 30 };
 
 const ASPECT_RATIOS: AspectRatio[] = ["1:1", "3:4", "4:5", "9:16"];
 const FONT_OPTIONS = ["Inter", "Literata", "JetBrains Mono"];
+
+const GRADIENT_DIRECTION_LABELS: Record<GradientDirection, string> = {
+  "to top": "Up",
+  "to top-right": "Up-right",
+  "to right": "Right",
+  "to bottom-right": "Down-right",
+  "to bottom": "Down",
+  "to bottom-left": "Down-left",
+  "to left": "Left",
+  "to top-left": "Up-left",
+};
 
 const GRADIENT_DIRECTIONS: { value: GradientDirection; label: string }[] = [
   { value: "to top", label: "\u2191" },
@@ -48,12 +60,33 @@ const GRADIENT_DIRECTIONS: { value: GradientDirection; label: string }[] = [
   { value: "to top-left", label: "\u2196" },
 ];
 
-const PAGE_NUMBER_POSITIONS: { value: PageNumberPosition; label: string }[] = [
-  { value: "top-left", label: "\u2196" },
-  { value: "top-right", label: "\u2197" },
-  { value: "bottom-left", label: "\u2199" },
-  { value: "bottom-right", label: "\u2198" },
+const PAGE_NUMBER_POSITIONS: { value: PageNumberPosition; label: string; tooltip: string }[] = [
+  { value: "top-left", label: "\u2196", tooltip: "Top left" },
+  { value: "top-right", label: "\u2197", tooltip: "Top right" },
+  { value: "bottom-left", label: "\u2199", tooltip: "Bottom left" },
+  { value: "bottom-right", label: "\u2198", tooltip: "Bottom right" },
 ];
+
+// Margin presets (Fix #4)
+const MARGIN_PRESETS: { value: SpacingLevel; margins: CardSafeMargins }[] = [
+  { value: "compact", margins: { top: 20, bottom: 20, left: 15, right: 15 } },
+  { value: "normal", margins: { top: 40, bottom: 40, left: 30, right: 30 } },
+  { value: "wide", margins: { top: 80, bottom: 80, left: 60, right: 60 } },
+];
+
+function closestMarginPreset(margins: CardSafeMargins): SpacingLevel | null {
+  for (const p of MARGIN_PRESETS) {
+    if (
+      p.margins.top === margins.top &&
+      p.margins.bottom === margins.bottom &&
+      p.margins.left === margins.left &&
+      p.margins.right === margins.right
+    ) {
+      return p.value;
+    }
+  }
+  return null;
+}
 
 // ── Collapsible Section ──────────────────────────────────
 
@@ -236,6 +269,37 @@ function FontSelect({
   );
 }
 
+// ── Segmented Picker ─────────────────────────────────────
+
+function SegmentedPicker<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className="flex bg-foreground/5 rounded-lg p-0.5">
+      {options.map((opt) => (
+        <button
+          key={opt.value}
+          onClick={() => onChange(opt.value)}
+          className={cn(
+            "flex-1 px-2 py-0.5 text-[10px] rounded-md transition-colors",
+            value === opt.value
+              ? "bg-accent text-accent-foreground font-medium"
+              : "text-muted-foreground hover:text-foreground"
+          )}
+        >
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 // ═══════════════════════════════════════════════════════════
 // Main Panel
 // ═══════════════════════════════════════════════════════════
@@ -255,6 +319,10 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
   const [presetName, setPresetName] = useState("");
   const [showPresetInput, setShowPresetInput] = useState(false);
 
+  // Fix #4 & #8: Advanced toggles
+  const [showAdvancedMargins, setShowAdvancedMargins] = useState(false);
+  const [showAdvancedTypo, setShowAdvancedTypo] = useState(false);
+
   // Patch helper — merges partial updates into settings
   const patch = useCallback(
     (updates: Partial<CardSettings>) => {
@@ -263,7 +331,22 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
     [settings, onChange]
   );
 
-  // ── Section 1: Canvas ────────────────────────────────────
+  // ── Section 1: Canvas + Margins (Fix #5: merged) ────────
+
+  const spacingLabels: Record<SpacingLevel, string> = {
+    compact: t("cardSettings.compact", "Compact"),
+    normal: t("cardSettings.normal", "Normal"),
+    wide: t("cardSettings.wide", "Wide"),
+  };
+
+  const currentMarginPreset = closestMarginPreset(settings.safeMargins);
+
+  const marginFields: { key: keyof CardSafeMargins; label: string }[] = [
+    { key: "top", label: t("cardSettings.top", "Top") },
+    { key: "bottom", label: t("cardSettings.bottom", "Bottom") },
+    { key: "left", label: t("cardSettings.left", "Left") },
+    { key: "right", label: t("cardSettings.right", "Right") },
+  ];
 
   const canvasSection = (
     <Section title={t("cardSettings.canvas", "Canvas")} defaultOpen>
@@ -292,36 +375,43 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
         </div>
       </Label>
 
-      {/* Background Color */}
-      <Label text={t("cardSettings.background", "Background")} />
-      <div className="flex flex-wrap gap-1.5 items-center">
-        {BACKGROUND_PRESETS.map((preset) => (
-          <button
-            key={preset.color}
-            onClick={() =>
+      {/* Background — Fix #10: label separates presets from custom picker */}
+      <div className="space-y-1.5">
+        <Label text={t("cardSettings.background", "Background")} />
+        <div className="flex flex-wrap gap-1.5 items-center">
+          {BACKGROUND_PRESETS.map((preset) => (
+            <button
+              key={preset.color}
+              onClick={() =>
+                patch({
+                  background: { ...settings.background, color: preset.color },
+                })
+              }
+              title={preset.name}
+              className={cn(
+                "w-5 h-5 rounded-full border-2 transition-all shrink-0",
+                settings.background.type === "solid" &&
+                  settings.background.color === preset.color
+                  ? "border-accent scale-110"
+                  : "border-border hover:border-foreground/30"
+              )}
+              style={{ backgroundColor: preset.color }}
+            />
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] text-muted-foreground">
+            {t("cardSettings.custom", "Custom")}
+          </span>
+          <ColorPicker
+            value={settings.background.color}
+            onChange={(color) =>
               patch({
-                background: { ...settings.background, color: preset.color },
+                background: { ...settings.background, color },
               })
             }
-            title={preset.name}
-            className={cn(
-              "w-5 h-5 rounded-full border-2 transition-all shrink-0",
-              settings.background.type === "solid" &&
-                settings.background.color === preset.color
-                ? "border-accent scale-110"
-                : "border-border hover:border-foreground/30"
-            )}
-            style={{ backgroundColor: preset.color }}
           />
-        ))}
-        <ColorPicker
-          value={settings.background.color}
-          onChange={(color) =>
-            patch({
-              background: { ...settings.background, color },
-            })
-          }
-        />
+        </div>
       </div>
 
       {/* Gradient Toggle */}
@@ -353,7 +443,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
         />
       </Label>
 
-      {/* Gradient controls */}
+      {/* Gradient controls — Fix #9: tooltips on direction arrows */}
       {settings.background.type === "gradient" && settings.background.gradient && (
         <div className="space-y-2 pl-1">
           <div className="flex items-center gap-2">
@@ -407,6 +497,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
                     },
                   })
                 }
+                title={GRADIENT_DIRECTION_LABELS[dir.value]}
                 className={cn(
                   "w-6 h-6 text-[11px] rounded flex items-center justify-center transition-colors",
                   settings.background.gradient?.direction === dir.value
@@ -420,15 +511,75 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
           </div>
         </div>
       )}
+
+      {/* Padding / Margins — Fix #4: simple 3-level picker + advanced toggle */}
+      <Label text={t("cardSettings.padding", "Padding")} />
+      <SegmentedPicker
+        options={MARGIN_PRESETS.map((p) => ({
+          value: p.value,
+          label: spacingLabels[p.value],
+        }))}
+        value={currentMarginPreset ?? "normal"}
+        onChange={(v) => {
+          const preset = MARGIN_PRESETS.find((p) => p.value === v);
+          if (preset) patch({ safeMargins: { ...preset.margins } });
+        }}
+      />
+      <button
+        onClick={() => setShowAdvancedMargins((v) => !v)}
+        className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors"
+      >
+        <Settings2 size={10} />
+        {t("cardSettings.advanced", "Advanced")}
+      </button>
+      {showAdvancedMargins && (
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            {marginFields.map(({ key, label }) => (
+              <div key={key} className="flex items-center gap-1.5">
+                <span className="text-[10px] text-muted-foreground w-10 shrink-0">
+                  {label}
+                </span>
+                <input
+                  type="number"
+                  value={settings.safeMargins[key]}
+                  min={0}
+                  max={500}
+                  onChange={(e) => {
+                    const n = parseInt(e.target.value);
+                    if (!isNaN(n))
+                      patch({
+                        safeMargins: {
+                          ...settings.safeMargins,
+                          [key]: Math.max(0, Math.min(500, n)),
+                        },
+                      });
+                  }}
+                  className="w-full text-xs bg-foreground/5 border border-border rounded px-2 py-0.5 text-foreground tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                />
+              </div>
+            ))}
+          </div>
+          <button
+            onClick={() =>
+              patch({ safeMargins: DEFAULT_MARGINS[settings.aspectRatio] })
+            }
+            className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <RotateCcw size={10} />
+            {t("cardSettings.resetDefaults", "Reset to defaults")}
+          </button>
+        </div>
+      )}
     </Section>
   );
 
-  // ── Section 2: Typography ────────────────────────────────
+  // ── Section 2: Typography (Fix #2, #3, #8) ────────────
 
   const spacingOptions: { value: SpacingLevel; label: string }[] = [
-    { value: "compact", label: t("cardSettings.compact", "Compact") },
-    { value: "normal", label: t("cardSettings.normal", "Normal") },
-    { value: "wide", label: t("cardSettings.wide", "Wide") },
+    { value: "compact", label: spacingLabels.compact },
+    { value: "normal", label: spacingLabels.normal },
+    { value: "wide", label: spacingLabels.wide },
   ];
 
   const alignmentOptions: {
@@ -453,92 +604,28 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
         />
       </Label>
 
-      {/* Min Font Size */}
-      <Label text={t("cardSettings.minFontSize", "Min font size")}>
-        <NumberStepper
-          value={settings.fontSizeMin}
-          onChange={(v) => patch({ fontSizeMin: v })}
-          min={5}
-          max={settings.fontSize}
-        />
-      </Label>
-
-      {/* Font selectors */}
-      <Label text={t("cardSettings.titleFont", "Title font")} />
-      <FontSelect
-        value={settings.fonts.title}
-        onChange={(v) =>
-          patch({
-            fonts: { ...settings.fonts, title: v },
-            // Keep Card header font in sync with typography control.
-            header: { ...settings.header, font: v },
-          })
-        }
-      />
-
+      {/* Body font — the main font control */}
       <Label text={t("cardSettings.bodyFont", "Body font")} />
       <FontSelect
         value={settings.fonts.body}
         onChange={(v) => patch({ fonts: { ...settings.fonts, body: v } })}
       />
 
-      <Label text={t("cardSettings.footerFont", "Footer font")} />
-      <FontSelect
-        value={settings.fonts.footer}
-        onChange={(v) =>
-          patch({
-            fonts: { ...settings.fonts, footer: v },
-            // Keep Card footer font in sync with typography control.
-            footer: { ...settings.footer, font: v },
-          })
-        }
-      />
-
       {/* Line height */}
       <Label text={t("cardSettings.lineHeight", "Line height")} />
-      <div className="flex bg-foreground/5 rounded-lg p-0.5">
-        {spacingOptions.map((opt) => (
-          <button
-            key={opt.value}
-            onClick={() =>
-              patch({
-                spacing: { ...settings.spacing, lineHeight: opt.value },
-              })
-            }
-            className={cn(
-              "flex-1 px-2 py-0.5 text-[10px] rounded-md transition-colors",
-              settings.spacing.lineHeight === opt.value
-                ? "bg-accent text-accent-foreground font-medium"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            {opt.label}
-          </button>
-        ))}
-      </div>
+      <SegmentedPicker
+        options={spacingOptions}
+        value={settings.spacing.lineHeight}
+        onChange={(v) => patch({ spacing: { ...settings.spacing, lineHeight: v } })}
+      />
 
       {/* Paragraph gap */}
       <Label text={t("cardSettings.paragraphGap", "Paragraph gap")} />
-      <div className="flex bg-foreground/5 rounded-lg p-0.5">
-        {spacingOptions.map((opt) => (
-          <button
-            key={opt.value}
-            onClick={() =>
-              patch({
-                spacing: { ...settings.spacing, paragraphGap: opt.value },
-              })
-            }
-            className={cn(
-              "flex-1 px-2 py-0.5 text-[10px] rounded-md transition-colors",
-              settings.spacing.paragraphGap === opt.value
-                ? "bg-accent text-accent-foreground font-medium"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            {opt.label}
-          </button>
-        ))}
-      </div>
+      <SegmentedPicker
+        options={spacingOptions}
+        value={settings.spacing.paragraphGap}
+        onChange={(v) => patch({ spacing: { ...settings.spacing, paragraphGap: v } })}
+      />
 
       {/* Alignment */}
       <Label text={t("cardSettings.alignment", "Alignment")} />
@@ -558,10 +645,31 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
           </button>
         ))}
       </div>
+
+      {/* Fix #8: Min font size behind Advanced toggle */}
+      <button
+        onClick={() => setShowAdvancedTypo((v) => !v)}
+        className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors"
+      >
+        <Settings2 size={10} />
+        {t("cardSettings.advanced", "Advanced")}
+      </button>
+      {showAdvancedTypo && (
+        <div className="space-y-2.5">
+          <Label text={t("cardSettings.minFontSize", "Min font size")}>
+            <NumberStepper
+              value={settings.fontSizeMin}
+              onChange={(v) => patch({ fontSizeMin: v })}
+              min={5}
+              max={settings.fontSize}
+            />
+          </Label>
+        </div>
+      )}
     </Section>
   );
 
-  // ── Section 3: Elements ──────────────────────────────────
+  // ── Section 3: Elements (Fix #2: no duplicate font selectors) ──
 
   const elementsSection = (
     <Section title={t("cardSettings.elements", "Elements")} defaultOpen={false}>
@@ -585,12 +693,16 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
             placeholder={t("cardSettings.headerPlaceholder", "Header text...")}
             className="w-full text-xs bg-foreground/5 border border-border rounded px-2 py-1 text-foreground placeholder:text-muted-foreground/50"
           />
+          <Label text={t("cardSettings.headerFont", "Font")}>
+            <span className="text-[10px] text-muted-foreground" style={{ fontFamily: settings.header.font }}>
+              {settings.header.font}
+            </span>
+          </Label>
           <FontSelect
             value={settings.header.font}
             onChange={(v) =>
               patch({
                 header: { ...settings.header, font: v },
-                // Keep typography control in sync with header font.
                 fonts: { ...settings.fonts, title: v },
               })
             }
@@ -623,7 +735,6 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
             onChange={(v) =>
               patch({
                 footer: { ...settings.footer, font: v },
-                // Keep typography control in sync with footer font.
                 fonts: { ...settings.fonts, footer: v },
               })
             }
@@ -694,6 +805,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
                       },
                     })
                   }
+                  title={pos.tooltip}
                   className={cn(
                     "w-6 h-6 text-[11px] rounded flex items-center justify-center transition-colors",
                     settings.pageNumber.position === pos.value
@@ -711,56 +823,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
     </Section>
   );
 
-  // ── Section 4: Margins ───────────────────────────────────
-
-  const marginFields: { key: keyof typeof settings.safeMargins; label: string }[] = [
-    { key: "top", label: t("cardSettings.top", "Top") },
-    { key: "bottom", label: t("cardSettings.bottom", "Bottom") },
-    { key: "left", label: t("cardSettings.left", "Left") },
-    { key: "right", label: t("cardSettings.right", "Right") },
-  ];
-
-  const marginsSection = (
-    <Section title={t("cardSettings.margins", "Margins")} defaultOpen={false}>
-      <div className="grid grid-cols-2 gap-2">
-        {marginFields.map(({ key, label }) => (
-          <div key={key} className="flex items-center gap-1.5">
-            <span className="text-[10px] text-muted-foreground w-10 shrink-0">
-              {label}
-            </span>
-            <input
-              type="number"
-              value={settings.safeMargins[key]}
-              min={0}
-              max={500}
-              onChange={(e) => {
-                const n = parseInt(e.target.value);
-                if (!isNaN(n))
-                  patch({
-                    safeMargins: {
-                      ...settings.safeMargins,
-                      [key]: Math.max(0, Math.min(500, n)),
-                    },
-                  });
-              }}
-              className="w-full text-xs bg-foreground/5 border border-border rounded px-2 py-0.5 text-foreground tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-            />
-          </div>
-        ))}
-      </div>
-      <button
-        onClick={() =>
-          patch({ safeMargins: DEFAULT_MARGINS[settings.aspectRatio] })
-        }
-        className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors mt-1"
-      >
-        <RotateCcw size={10} />
-        {t("cardSettings.resetDefaults", "Reset to defaults")}
-      </button>
-    </Section>
-  );
-
-  // ── Section 5: Presets ───────────────────────────────────
+  // ── Section 4: Presets (Fix #6) ───────────────────────────
 
   const handleSavePreset = () => {
     const name = presetName.trim();
@@ -777,6 +840,20 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
 
   const handleLoadPreset = (presetSettings: Omit<CardSettings, "cardMode">) => {
     onChange({ ...presetSettings, cardMode: true });
+  };
+
+  const handleDeletePreset = async (id: string) => {
+    try {
+      const { ask } = await import("@tauri-apps/plugin-dialog");
+      const confirmed = await ask(
+        t("cardSettings.deletePresetConfirm", "Delete this preset?"),
+        { title: "Lettera", kind: "warning", okLabel: t("common.delete", "Delete"), cancelLabel: t("common.cancel", "Cancel") },
+      );
+      if (!confirmed) return;
+    } catch {
+      // Dev mode — fall through without confirm
+    }
+    removeCardPreset(id);
   };
 
   const presetsSection = (
@@ -830,15 +907,17 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
                 {preset.name}
               </span>
               <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                {/* Fix #6: Check icon instead of Download for "apply" */}
                 <button
                   onClick={() => handleLoadPreset(preset.settings)}
                   className="p-1 rounded hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-foreground"
-                  title={t("cardSettings.loadPreset", "Load")}
+                  title={t("cardSettings.applyPreset", "Apply")}
                 >
-                  <Download size={12} />
+                  <Check size={12} />
                 </button>
+                {/* Fix #6: Delete with confirmation */}
                 <button
-                  onClick={() => removeCardPreset(preset.id)}
+                  onClick={() => handleDeletePreset(preset.id)}
                   className="p-1 rounded hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-destructive"
                   title={t("cardSettings.deletePreset", "Delete")}
                 >
@@ -852,14 +931,11 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
     </Section>
   );
 
-  // ── Section 6: Export ────────────────────────────────────
-  // Export UI moved to TopBar in CardModeView.
-
-  // ── Render ───────────────────────────────────────────────
+  // ── Render (Fix #5: new order — Canvas+Margins, Typography, Elements, Presets)
 
   return (
     <div
-      className="w-[260px] h-full overflow-y-auto bg-background/95 border-l border-border scrollbar-auto-hide"
+      className="h-full overflow-y-auto bg-background/95 scrollbar-auto-hide"
     >
       <div
         className="px-3 py-2.5 text-xs font-semibold text-muted-foreground border-b border-border tracking-wide"
@@ -869,7 +945,6 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
       {canvasSection}
       {typographySection}
       {elementsSection}
-      {marginsSection}
       {presetsSection}
     </div>
   );

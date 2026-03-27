@@ -33,9 +33,12 @@ export function Sidebar() {
   const isCardMode = useAppStore((s) => s.tabs.find(t => t.id === activeTabId)?.isCardMode ?? false);
   const activeCardSettings = useAppStore((s) => s.activeCardSettings);
   const setActiveCardSettings = useAppStore((s) => s.setActiveCardSettings);
-  
+
+  // Global sidebar tab state
+  const activeTab = useAppStore((s) => s.sidebarActiveTab) as SidebarTab;
+  const setActiveTab = useAppStore((s) => s.setSidebarActiveTab);
+
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeTab, setActiveTab] = useState<SidebarTab>("files");
 
   const handleOpenFolder = async () => {
     try {
@@ -57,12 +60,19 @@ export function Sidebar() {
     return filterTree(fileTree, searchQuery.toLowerCase());
   }, [fileTree, searchQuery]);
 
-  // Reset to files tab when exiting card mode
+  // Auto-switch to card tab when entering Card Mode
+  useEffect(() => {
+    if (isCardMode) {
+      setActiveTab("card");
+    }
+  }, [isCardMode, setActiveTab]);
+
+  // Reset to files tab when exiting Card Mode
   useEffect(() => {
     if (!isCardMode && activeTab === "card") {
       setActiveTab("files");
     }
-  }, [isCardMode, activeTab]);
+  }, [isCardMode, activeTab, setActiveTab]);
 
   const showOutline = activeTab === "outline" && editor && hasOpenTabs;
 
@@ -91,7 +101,7 @@ export function Sidebar() {
                 onClick={() => setActiveTab(key)}
                 className={cn(
                   "flex items-center gap-1 px-2 py-1 rounded-md text-[11px] transition-colors shrink-0",
-                  activeTab === key || (key === "outline" && isCardMode && activeTab === "card") // fallback visual if needed
+                  activeTab === key
                     ? "bg-foreground/10 text-foreground"
                     : "text-muted-foreground/50 hover:text-muted-foreground"
                 )}
@@ -103,7 +113,7 @@ export function Sidebar() {
           </div>
         )}
 
-        {/* Content — open folder prompt takes priority when no folder/tabs */}
+        {/* Content */}
         {!currentFolder && !hasOpenTabs ? (
           <div className="flex-1 flex flex-col items-center justify-center px-4">
             <button
@@ -144,13 +154,25 @@ export function Sidebar() {
               </p>
             </div>
           )
-        ) : currentFolder ? (
+        ) : activeTab === "files" && currentFolder ? (
           <>
             <SearchFilter value={searchQuery} onChange={setSearchQuery} />
             <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2">
               <FileTree entries={filteredTree} depth={0} />
             </div>
           </>
+        ) : activeTab === "files" && !currentFolder ? (
+          <div className="flex-1 flex flex-col items-center justify-center px-4">
+            <button
+              onClick={handleOpenFolder}
+              className="flex flex-col items-center gap-2 px-4 py-3 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors cursor-pointer"
+            >
+              <FolderOpen size={32} strokeWidth={1.5} className="opacity-50" />
+              <span className="text-xs text-center opacity-70">
+                {t("sidebar.openFolder")}
+              </span>
+            </button>
+          </div>
         ) : null}
       </div>
     </motion.div>

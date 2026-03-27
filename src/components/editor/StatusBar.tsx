@@ -1,22 +1,22 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { Editor } from "@tiptap/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
 import { useSessionStats } from "@/hooks/useSessionStats";
 import { getTodayRecord } from "@/lib/writing-stats";
-import { Target, X, AlignCenter, Eye, Maximize, Pen, Check, Loader2, Timer } from "lucide-react";
+import {
+  Target, X, Eye, Maximize, Pen, Check, Loader2, Timer,
+  LayoutTemplate, AlignCenter,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 import { usePomodoro } from "@/hooks/usePomodoro";
+import { DEFAULT_CARD_SETTINGS } from "@/components/card-mode/types";
+import { serializeCardDocument, parseCardDocument, cardSlidesToHtml } from "@/components/card-mode/useCardDocument";
 
 interface StatusBarProps {
   editor: Editor;
 }
-
-const WRITING_MODE_TOGGLES_DEF = [
-  { key: "typewriter", icon: AlignCenter, titleKey: "status.typewriter", stateKey: "typewriterMode", toggleKey: "toggleTypewriterMode" },
-  { key: "focus", icon: Eye, titleKey: "status.focus", stateKey: "focusMode", toggleKey: "toggleFocusMode" },
-  { key: "distraction", icon: Maximize, titleKey: "status.distractionFree", stateKey: "distractionFree", toggleKey: "toggleDistractionFree" },
-] as const;
 
 function formatMmSs(totalSeconds: number): string {
   const s = Math.max(0, Math.floor(totalSeconds));
@@ -35,25 +35,14 @@ export function StatusBar({ editor }: StatusBarProps) {
   const typewriterMode = useAppStore((s) => s.typewriterMode);
   const focusMode = useAppStore((s) => s.focusMode);
   const distractionFree = useAppStore((s) => s.distractionFree);
+  const activeTabId = useAppStore((s) => s.activeTabId);
+  const isCardMode = useAppStore((s) => s.tabs.find(tab => tab.id === activeTabId)?.isCardMode ?? false);
   const { phase: pomodoroPhase, timeLeftSec: pomodoroTimeLeftSec, toggle: togglePomodoro } = usePomodoro();
   const [showGoalInput, setShowGoalInput] = useState(false);
   const [goalInput, setGoalInput] = useState("");
   const { getStats } = useSessionStats();
   const [sessionDisplay, setSessionDisplay] = useState({ wordsWritten: 0, activeMinutes: 0 });
   const prevSessionRef = useRef(sessionDisplay);
-
-  const WRITING_MODE_TOGGLES = useMemo(() =>
-    WRITING_MODE_TOGGLES_DEF.map((toggle) => ({
-      ...toggle,
-      title: t(toggle.titleKey),
-    })),
-  [t]);
-
-  const modeStates: Record<string, boolean> = {
-    typewriterMode,
-    focusMode,
-    distractionFree,
-  };
 
   // Update session stats every 10 seconds, with change-detection guard
   useEffect(() => {
@@ -89,6 +78,50 @@ export function StatusBar({ editor }: StatusBarProps) {
     setShowGoalInput(false);
     setGoalInput("");
   };
+
+  // Card Mode toggle
+  const handleToggleCardMode = () => {
+    const store = useAppStore.getState();
+    const { activeTabId: tabId, tabs } = store;
+    if (!tabId) return;
+    const tab = tabs.find((t) => t.id === tabId);
+    if (!tab) return;
+
+    if (tab.isCardMode) {
+      // Exit card mode
+      const doc = parseCardDocument(tab.content);
+      const html = cardSlidesToHtml(doc.slides);
+      useAppStore.setState((s) => ({
+        tabs: s.tabs.map((t) =>
+          t.id === tabId ? { ...t, content: html, isCardMode: false, isUnsaved: true } : t
+        ),
+        fileContent: s.activeTabId === tabId ? html : s.fileContent,
+      }));
+      store.setActiveCardSettings(null);
+      store.setEditor(null);
+    } else {
+      // Enter card mode
+      const currentContent = editor ? editor.getHTML() : tab.content;
+      const doc = parseCardDocument(currentContent);
+      if (doc.slides.length === 0) {
+        doc.slides = [{ id: crypto.randomUUID(), content: currentContent }];
+      }
+      if (!doc.settings.cardMode) {
+        doc.settings = { ...DEFAULT_CARD_SETTINGS };
+      }
+      const raw = serializeCardDocument(doc);
+      useAppStore.setState((s) => ({
+        tabs: s.tabs.map((t) =>
+          t.id === tabId ? { ...t, content: raw, isCardMode: true } : t
+        ),
+        fileContent: s.activeTabId === tabId ? raw : s.fileContent,
+      }));
+    }
+  };
+
+  // Current writing mode for the segmented toggle
+  const writingMode = distractionFree ? "distraction" : focusMode ? "focus" : "normal";
+  const setWritingMode = useAppStore((s) => s.setWritingMode);
 
   return (
     <motion.div
@@ -174,24 +207,75 @@ export function StatusBar({ editor }: StatusBarProps) {
         </AnimatePresence>
       </div>
 
-      <div className="flex items-center gap-3">
-        {/* Writing mode toggles */}
-        <div className="flex items-center gap-1">
-          {WRITING_MODE_TOGGLES.map(({ key, icon: Icon, title, stateKey, toggleKey }) => (
-            <button
-              key={key}
-              onClick={() => (useAppStore.getState()[toggleKey] as () => void)()}
-              className={`p-0.5 rounded transition-colors ${
-                modeStates[stateKey]
-                  ? "text-primary"
-                  : "text-muted-foreground/40 hover:text-muted-foreground"
-              }`}
-              title={title}
-            >
-              <Icon size={12} />
-            </button>
-          ))}
+      <div className="flex items-center gap-2">
+        {/* Writing mode: segmented toggle Normal / Focus / Distraction-free */}
+        <div className="flex items-center gap-0 rounded bg-foreground/5 p-0.5">
+          <button
+            onClick={() => setWritingMode("normal")}
+            className={cn(
+              "px-1.5 py-0.5 rounded text-[10px] transition-colors",
+              writingMode === "normal"
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground/50 hover:text-muted-foreground"
+            )}
+            title={t("status.normalMode", "Normal")}
+          >
+            {t("status.normal", "Normal")}
+          </button>
+          <button
+            onClick={() => setWritingMode("focus")}
+            className={cn(
+              "p-0.5 rounded transition-colors",
+              writingMode === "focus"
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground/50 hover:text-muted-foreground"
+            )}
+            title={t("status.focus")}
+          >
+            <Eye size={11} />
+          </button>
+          <button
+            onClick={() => setWritingMode("distraction")}
+            className={cn(
+              "p-0.5 rounded transition-colors",
+              writingMode === "distraction"
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground/50 hover:text-muted-foreground"
+            )}
+            title={t("status.distractionFree")}
+          >
+            <Maximize size={11} />
+          </button>
         </div>
+
+        {/* Typewriter mode: independent toggle */}
+        <button
+          onClick={() => useAppStore.getState().toggleTypewriterMode()}
+          className={cn(
+            "p-0.5 rounded transition-colors",
+            typewriterMode
+              ? "text-primary"
+              : "text-muted-foreground/40 hover:text-muted-foreground"
+          )}
+          title={t("status.typewriter")}
+        >
+          <AlignCenter size={12} />
+        </button>
+
+        {/* Card Mode toggle */}
+        {!isCardMode && (
+          <>
+            <span className="text-muted-foreground/20">|</span>
+            <button
+              onClick={handleToggleCardMode}
+              className="flex items-center gap-1 px-1 py-0.5 rounded text-muted-foreground/40 hover:text-muted-foreground transition-colors"
+              title={t("cardMode.enter", "Card Mode")}
+            >
+              <LayoutTemplate size={11} />
+              <span className="text-[10px]">{t("cardMode.cardMode", "Card")}</span>
+            </button>
+          </>
+        )}
 
         <span className="text-muted-foreground/20">|</span>
 

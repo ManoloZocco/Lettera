@@ -26,7 +26,6 @@ import { LayoutGrid, List, Plus, X, Settings } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
-import { markdownToHtml } from "@/lib/markdown";
 import { NEW_FILE } from "@/lib/path-utils";
 
 import { useAppStore } from "@/stores/app-store";
@@ -34,9 +33,8 @@ import { writeFile } from "@/lib/tauri";
 import { save, open } from "@tauri-apps/plugin-dialog";
 import { join } from "@tauri-apps/api/path";
 import { writeBinaryFile } from "@/lib/tauri";
-import { parseCardDocument, serializeCardDocument } from "./useCardDocument";
+import { parseCardDocument, serializeCardDocument, cardSlidesToHtml } from "./useCardDocument";
 import { CardSlide } from "./CardSlide";
-import { CardSettingsPanel } from "./CardSettingsPanel";
 import { CardPanorama } from "./CardPanorama";
 import { exportCardAsImage, exportAllCards, exportAsZip } from "./CardExport";
 import { CardExportPopover } from "./CardExportPopover";
@@ -127,7 +125,8 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
   const [slides, setSlides] = useState<SlideData[]>(parsedSlides);
   const [viewMode, setViewMode] = useState<"editing" | "panorama">("editing");
   const [focusedSlideId, setFocusedSlideId] = useState<string | null>(null);
-  const [showSettings, setShowSettings] = useState(true);
+  const setSidebarOpen = useAppStore((s) => s.setSidebarOpen);
+  const setSidebarActiveTab = useAppStore((s) => s.setSidebarActiveTab);
 
   useEffect(() => {
     useAppStore.getState().setActiveCardSettings(cardSettings);
@@ -401,15 +400,8 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
   // ── Exit card mode ────────────────────────────────────
 
   const exitCardMode = useCallback(() => {
-    const currentSettings = settingsRef.current;
     const currentSlides = slidesRef.current;
-
-    const doc: CardDocument = {
-      settings: { ...currentSettings, cardMode: false },
-      slides: currentSlides,
-    };
-    const raw = serializeCardDocument(doc);
-    const html = markdownToHtml(raw);
+    const html = cardSlidesToHtml(currentSlides);
 
     const store = useAppStore.getState();
     const tab = store.tabs.find((t) => t.path === filePath);
@@ -618,27 +610,34 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
     >
       {/* Top bar */}
       <div className="flex items-center justify-between h-10 px-4 border-b border-border bg-background/85 backdrop-blur-md shrink-0 select-none">
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5 rounded-md border border-border bg-foreground/5 p-0.5">
           <button
             type="button"
-            onClick={() =>
-              setViewMode((v) => (v === "editing" ? "panorama" : "editing"))
-            }
-            title={
+            onClick={() => setViewMode("editing")}
+            title={t("cardMode.editingView", "Editing view")}
+            className={cn(
+              "flex items-center gap-1.5 px-2.5 py-1 text-xs rounded cursor-pointer transition-colors",
               viewMode === "editing"
-                ? t("cardMode.panoramaView", "Panorama view")
-                : t("cardMode.editingView", "Editing view")
-            }
-            className={topBarBtn(viewMode === "panorama")}
-          >
-            {viewMode === "editing" ? (
-              <LayoutGrid size={14} />
-            ) : (
-              <List size={14} />
+                ? "bg-background text-foreground shadow-sm"
+                : "text-foreground/60 hover:text-foreground/80"
             )}
-            {viewMode === "editing"
-              ? t("cardMode.panorama", "Panorama")
-              : t("cardMode.editing", "Editing")}
+          >
+            <List size={14} />
+            {t("cardMode.editing", "Editing")}
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("panorama")}
+            title={t("cardMode.panoramaView", "Panorama view")}
+            className={cn(
+              "flex items-center gap-1.5 px-2.5 py-1 text-xs rounded cursor-pointer transition-colors",
+              viewMode === "panorama"
+                ? "bg-background text-foreground shadow-sm"
+                : "text-foreground/60 hover:text-foreground/80"
+            )}
+          >
+            <LayoutGrid size={14} />
+            {t("cardMode.panorama", "Panorama")}
           </button>
         </div>
 
@@ -659,9 +658,17 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
           />
           <button
             type="button"
-            onClick={() => setShowSettings((v) => !v)}
+            onClick={() => {
+              const store = useAppStore.getState();
+              if (store.sidebarActiveTab === "card" && store.sidebarOpen) {
+                setSidebarOpen(false);
+              } else {
+                setSidebarActiveTab("card");
+                setSidebarOpen(true);
+              }
+            }}
             title={t("cardMode.toggleSettings", "Toggle settings")}
-            className={topBarBtn(showSettings)}
+            className={topBarBtn()}
           >
             <Settings size={14} />
           </button>
@@ -744,23 +751,6 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
           </div>
         )}
 
-        {/* Settings panel (right sidebar) */}
-        <AnimatePresence>
-          {showSettings && (
-            <motion.div
-              initial={{ width: 0, opacity: 0 }}
-              animate={{ width: 260, opacity: 1 }}
-              exit={{ width: 0, opacity: 0 }}
-              transition={{ type: "spring", stiffness: 400, damping: 30 }}
-              style={{ overflow: "hidden", flexShrink: 0 }}
-            >
-              <CardSettingsPanel
-                settings={cardSettings}
-                onChange={handleSettingsChange}
-              />
-            </motion.div>
-          )}
-        </AnimatePresence>
       </div>
     </div>
   );

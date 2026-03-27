@@ -109,6 +109,8 @@ interface AppState {
   sidebarOpen: boolean;
   toggleSidebar: () => void;
   setSidebarOpen: (open: boolean) => void;
+  sidebarActiveTab: string;
+  setSidebarActiveTab: (tab: string) => void;
 
   // File system
   currentFolder: string | null;
@@ -188,6 +190,7 @@ interface AppState {
   toggleFocusMode: () => void;
   distractionFree: boolean;
   toggleDistractionFree: () => void;
+  setWritingMode: (mode: "normal" | "focus" | "distraction") => void;
 
   // Card Mode
   activeCardSettings: CardSettings | null;
@@ -349,6 +352,8 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   sidebarOpen: false,
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
   setSidebarOpen: (open) => set({ sidebarOpen: open }),
+  sidebarActiveTab: "files",
+  setSidebarActiveTab: (tab) => set({ sidebarActiveTab: tab }),
 
   // File system
   currentFolder: null,
@@ -701,6 +706,11 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     const next = !state.distractionFree;
     if (next) return { distractionFree: true, sidebarOpen: false };
     return { distractionFree: false };
+  }),
+  setWritingMode: (mode) => set(() => {
+    if (mode === "focus") return { focusMode: true, distractionFree: false };
+    if (mode === "distraction") return { focusMode: false, distractionFree: true, sidebarOpen: false };
+    return { focusMode: false, distractionFree: false };
   }),
 
   // Card Mode

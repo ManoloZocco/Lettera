@@ -150,6 +150,15 @@ export function serializeCardDocument(doc: CardDocument): string {
   return `---\n\n${frontmatter}\n---\n\n${slidesText}`;
 }
 
+// --- Exit ---
+
+export function cardSlidesToHtml(slides: SlideData[]): string {
+  // Round-trip through markdown normalizes TipTap-internal HTML for the standard editor
+  const markdownParts = slides.map((slide) => htmlToMarkdown(slide.content));
+  const joinedMd = markdownParts.join("\n\n---\n\n");
+  return markdownToHtml(joinedMd);
+}
+
 // --- Quick detection ---
 
 export function isCardModeDocument(raw: string): boolean {

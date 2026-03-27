@@ -7,15 +7,15 @@ import {
   Heading1, Heading2, Heading3, List, ListOrdered, Quote,
   Settings, AlignCenter, Eye, Maximize, PanelLeft,
   FileText, Search, Replace, Minus, Download, Keyboard, LayoutTemplate,
-  Bug, Table2, Pilcrow, MessageSquareQuote,
+  Bug, Table2, Pilcrow, MessageSquareQuote, FolderOpen,
 } from "lucide-react";
 import type { Editor } from "@tiptap/react";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { writeFile, writeBinaryFile } from "@/lib/tauri";
-import { htmlToMarkdown, markdownToHtml } from "@/lib/markdown";
+import { htmlToMarkdown } from "@/lib/markdown";
 import { exportHtml, exportPdf, exportDocx } from "@/lib/export";
 import { DEFAULT_CARD_SETTINGS } from "@/components/card-mode/types";
-import { serializeCardDocument, parseCardDocument } from "@/components/card-mode/useCardDocument";
+import { serializeCardDocument, parseCardDocument, cardSlidesToHtml } from "@/components/card-mode/useCardDocument";
 import { buildCrashReport, formatCrashReportForClipboard } from "@/lib/crash-reporter";
 
 interface Command {
@@ -91,11 +91,9 @@ const COMMANDS_DEF = [
     if (!currentContent || currentContent.startsWith("__IMAGE__")) return;
 
     if (tab.isCardMode) {
-      // Deactivate: convert current card document to HTML exactly like exitCardMode
+      // Deactivate: extract only slide content as HTML (no frontmatter)
       const doc = parseCardDocument(tab.content);
-      doc.settings.cardMode = false;
-      const raw = serializeCardDocument(doc);
-      const html = markdownToHtml(raw);
+      const html = cardSlidesToHtml(doc.slides);
 
       store.setActiveCardSettings(null);
       store.setFileContent(html);
@@ -127,8 +125,27 @@ const COMMANDS_DEF = [
     }
   }},
 
-  // App actions
+  // File actions
   { id: "new-file", labelKey: "command.newDocument", shortcut: "Ctrl+N", icon: <FileText size={14} />, categoryKey: "command.category.file", action: () => useAppStore.getState().newFile() },
+  { id: "open-file", labelKey: "command.openFile", shortcut: "Ctrl+O", icon: <FolderOpen size={14} />, categoryKey: "command.category.file", keywords: ["open", "import", "apri", "file"], action: () => {
+    import("@/lib/import").then(({ handleOpenOrImportFlow }) => {
+      import("i18next").then(({ default: i18n }) => handleOpenOrImportFlow(i18n.t.bind(i18n)));
+    });
+  }},
+  { id: "open-folder", labelKey: "command.openFolder", icon: <FolderOpen size={14} />, categoryKey: "command.category.file", keywords: ["folder", "directory", "cartella", "progetto"], action: () => {
+    import("@tauri-apps/plugin-dialog").then(({ open }) =>
+      open({ directory: true }).then((selected) => {
+        if (selected) {
+          useAppStore.getState().setCurrentFolder(selected as string);
+          import("@/lib/tauri").then(({ readDirectory }) =>
+            readDirectory(selected as string).then((tree) =>
+              useAppStore.getState().setFileTree(tree)
+            )
+          );
+        }
+      })
+    ).catch(() => {});
+  }},
   { id: "settings", labelKey: "command.openSettings", icon: <Settings size={14} />, categoryKey: "command.category.app", action: () => useAppStore.getState().setSettingsOpen(true) },
   { id: "shortcuts", labelKey: "command.keyboardShortcuts", shortcut: "Ctrl+/", icon: <Keyboard size={14} />, categoryKey: "command.category.app", action: () => useAppStore.getState().setShortcutsOpen(true) },
   { id: "crash-report", labelKey: "command.copyCrashReport", icon: <Bug size={14} />, categoryKey: "command.category.app", action: () => {

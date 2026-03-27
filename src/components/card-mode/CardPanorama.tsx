@@ -1,9 +1,11 @@
 import { useTranslation } from "react-i18next";
-import type { CardSettings, SlideData } from "./types";
-import { ASPECT_RATIO_SIZES } from "./types";
+import type { CardSettings, SlideData, TextAlignment } from "./types";
+import { LINE_HEIGHT_VALUES, PARAGRAPH_GAP_VALUES } from "./types";
+
+import "./card-mode.css";
 
 // ---------------------------------------------------------------------------
-// Helpers (duplicated from CardSlide to avoid coupling)
+// Helpers (shared logic with CardSlide — kept local to avoid coupling)
 // ---------------------------------------------------------------------------
 
 function hexLuminance(hex: string): number {
@@ -46,10 +48,10 @@ interface CardPanoramaProps {
 // Constants
 // ---------------------------------------------------------------------------
 
-/** Width of each thumbnail cell in px (natural render size before CSS scaling). */
-const THUMB_NATURAL_WIDTH = 540;
+/** Must match .card-slide max-width in card-mode.css */
+const CARD_RENDER_WIDTH = 320;
 
-/** Visual width of the thumbnail container shown in the grid. */
+/** Displayed width of each thumbnail in the grid. */
 const THUMB_DISPLAY_WIDTH = 200;
 
 // ---------------------------------------------------------------------------
@@ -59,21 +61,14 @@ const THUMB_DISPLAY_WIDTH = 200;
 export function CardPanorama({ slides, settings, onSelectSlide }: CardPanoramaProps) {
   const { t } = useTranslation();
 
-  const { width: exportW, height: exportH } = ASPECT_RATIO_SIZES[settings.aspectRatio];
   const aspectRatioCss = settings.aspectRatio.replace(":", "/");
+  const scale = THUMB_DISPLAY_WIDTH / CARD_RENDER_WIDTH;
 
-  // The thumbnail is rendered at THUMB_NATURAL_WIDTH px wide, then scaled down.
-  // Scale factor: how much smaller the display is vs the natural render size.
-  const scale = THUMB_DISPLAY_WIDTH / THUMB_NATURAL_WIDTH;
-
-  // Natural height based on the aspect ratio
-  const naturalHeight = Math.round(THUMB_NATURAL_WIDTH * (exportH / exportW));
-  // Display height after scale
+  // Compute the natural height from the aspect ratio so we can size the
+  // outer button container to match the scaled-down card exactly.
+  const [aw = 9, ah = 16] = settings.aspectRatio.split(":").map(Number);
+  const naturalHeight = Math.round(CARD_RENDER_WIDTH * (ah / aw));
   const displayHeight = Math.round(naturalHeight * scale);
-
-  const background = cardBackground(settings.background);
-  const textColor = contrastText(dominantColor(settings.background));
-  const margins = settings.safeMargins;
 
   if (slides.length === 0) {
     return (
@@ -104,7 +99,7 @@ export function CardPanorama({ slides, settings, onSelectSlide }: CardPanoramaPr
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
+          gridTemplateColumns: `repeat(auto-fill, minmax(${THUMB_DISPLAY_WIDTH}px, 1fr))`,
           gap: 16,
         }}
       >
@@ -115,11 +110,7 @@ export function CardPanorama({ slides, settings, onSelectSlide }: CardPanoramaPr
             index={index}
             settings={settings}
             aspectRatioCss={aspectRatioCss}
-            background={background}
-            textColor={textColor}
-            margins={margins}
             scale={scale}
-            naturalWidth={THUMB_NATURAL_WIDTH}
             naturalHeight={naturalHeight}
             displayHeight={displayHeight}
             onSelect={() => onSelectSlide(index)}
@@ -140,11 +131,7 @@ interface ThumbnailCellProps {
   index: number;
   settings: CardSettings;
   aspectRatioCss: string;
-  background: string;
-  textColor: string;
-  margins: CardSettings["safeMargins"];
   scale: number;
-  naturalWidth: number;
   naturalHeight: number;
   displayHeight: number;
   onSelect: () => void;
@@ -156,11 +143,7 @@ function ThumbnailCell({
   index,
   settings,
   aspectRatioCss,
-  background,
-  textColor,
-  margins,
   scale,
-  naturalWidth,
   naturalHeight,
   displayHeight,
   onSelect,
@@ -168,9 +151,22 @@ function ThumbnailCell({
 }: ThumbnailCellProps) {
   const { t } = useTranslation();
 
+  // Per-slide overrides (same logic as CardSlide)
+  const alignment: TextAlignment =
+    slide.overrides?.alignment ?? settings.alignment;
   const bodyFont = slide.overrides?.bodyFont ?? settings.fonts.body;
+  const hideHeader = slide.overrides?.hideHeader ?? false;
+  const hideFooter = slide.overrides?.hideFooter ?? false;
+  const titleText = slide.overrides?.title ?? "";
 
-  // Page number string (shown in preview if enabled)
+  const background = cardBackground(settings.background);
+  const textColor = contrastText(dominantColor(settings.background));
+  const margins = settings.safeMargins;
+  const lineHeight = LINE_HEIGHT_VALUES[settings.spacing.lineHeight];
+  const paragraphGap = PARAGRAPH_GAP_VALUES[settings.spacing.paragraphGap];
+
+  // Page number
+  const pageNumberEnabled = settings.pageNumber.enabled;
   const pageNumberStr =
     settings.pageNumber.format === "current/total"
       ? `${index + 1}/${totalSlides}`
@@ -180,18 +176,34 @@ function ThumbnailCell({
   const pnInFooter = pnPos.startsWith("bottom");
   const pnOnLeft = pnPos.endsWith("left");
 
-  const hideHeader = slide.overrides?.hideHeader ?? false;
-  const hideFooter = slide.overrides?.hideFooter ?? false;
-  const titleText = slide.overrides?.title ?? "";
-
   const showHeader =
     (settings.header.enabled && !hideHeader) ||
-    (settings.pageNumber.enabled && pnInHeader);
+    (pageNumberEnabled && pnInHeader);
   const showFooter =
     (settings.footer.enabled && !hideFooter) ||
-    (settings.pageNumber.enabled && pnInFooter);
+    (pageNumberEnabled && pnInFooter);
 
   const headerText = titleText || settings.header.text;
+
+  // Render helpers (mirror CardSlide)
+  const renderPageNumber = (zone: "header" | "footer") => {
+    if (!pageNumberEnabled) return null;
+    if (zone === "header" && !pnInHeader) return null;
+    if (zone === "footer" && !pnInFooter) return null;
+    return <span>{pageNumberStr}</span>;
+  };
+
+  const renderHeaderContent = () => {
+    if (!settings.header.enabled || hideHeader) return null;
+    if (!headerText) return null;
+    return <span style={{ fontFamily: settings.header.font }}>{headerText}</span>;
+  };
+
+  const renderFooterContent = () => {
+    if (!settings.footer.enabled || hideFooter) return null;
+    if (!settings.footer.text) return null;
+    return <span style={{ fontFamily: settings.footer.font }}>{settings.footer.text}</span>;
+  };
 
   return (
     <button
@@ -209,12 +221,10 @@ function ThumbnailCell({
         background: "transparent",
         transition: "border-color 0.15s, box-shadow 0.15s",
         overflow: "hidden",
-        // Fixed display height so the grid rows are consistent
         height: displayHeight,
       }}
       onMouseEnter={(e) => {
-        (e.currentTarget as HTMLElement).style.borderColor =
-          "var(--primary)";
+        (e.currentTarget as HTMLElement).style.borderColor = "var(--primary)";
         (e.currentTarget as HTMLElement).style.boxShadow =
           "0 4px 16px rgba(0,0,0,0.18)";
       }}
@@ -223,13 +233,13 @@ function ThumbnailCell({
         (e.currentTarget as HTMLElement).style.boxShadow = "none";
       }}
     >
-      {/* Scaled-down card preview */}
+      {/* Scaled-down card — uses same CSS classes as CardSlide */}
       <div
         style={{
           position: "absolute",
           top: 0,
           left: 0,
-          width: naturalWidth,
+          width: CARD_RENDER_WIDTH,
           height: naturalHeight,
           transform: `scale(${scale})`,
           transformOrigin: "top left",
@@ -237,102 +247,76 @@ function ThumbnailCell({
           userSelect: "none",
         }}
       >
-        {/* Card surface */}
+        {/* .card-slide — identical structure to CardSlide */}
         <div
+          className="card-slide"
           style={{
-            width: naturalWidth,
-            height: naturalHeight,
+            maxWidth: "none",
+            width: CARD_RENDER_WIDTH,
             aspectRatio: aspectRatioCss,
             background,
             color: textColor,
-            borderRadius: Math.round(4 / scale),
-            overflow: "hidden",
-            display: "flex",
-            flexDirection: "column",
-            boxSizing: "border-box",
-            padding: `${margins.top}px ${margins.right}px ${margins.bottom}px ${margins.left}px`,
           }}
         >
-          {/* Header zone */}
-          {showHeader && (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                flexShrink: 0,
-                fontSize: 11,
-                opacity: 0.7,
-                minHeight: 20,
-                fontFamily: settings.header.font,
-              }}
-            >
-              {pnOnLeft && settings.pageNumber.enabled && pnInHeader ? (
-                <>
-                  {settings.pageNumber.enabled && <span>{pageNumberStr}</span>}
-                  {settings.header.enabled && !hideHeader && headerText && (
-                    <span>{headerText}</span>
-                  )}
-                </>
-              ) : (
-                <>
-                  {settings.header.enabled && !hideHeader && headerText && (
-                    <span>{headerText}</span>
-                  )}
-                  {settings.pageNumber.enabled && pnInHeader && (
-                    <span>{pageNumberStr}</span>
-                  )}
-                </>
-              )}
-            </div>
-          )}
-
-          {/* Main content */}
           <div
+            className="card-slide-inner"
             style={{
-              flex: 1,
-              overflow: "hidden",
-              fontSize: settings.fontSize,
-              fontFamily: bodyFont,
-              textAlign: slide.overrides?.alignment ?? settings.alignment,
+              padding: `${margins.top}px ${margins.right}px ${margins.bottom}px ${margins.left}px`,
             }}
-            // eslint-disable-next-line react/no-danger
-            dangerouslySetInnerHTML={{ __html: slide.content }}
-          />
+          >
+            {/* Header zone */}
+            {showHeader && (
+              <div className="card-zone-header">
+                {pnOnLeft && pageNumberEnabled && pnInHeader ? (
+                  <>
+                    {renderPageNumber("header")}
+                    {renderHeaderContent()}
+                  </>
+                ) : (
+                  <>
+                    {renderHeaderContent()}
+                    {renderPageNumber("header")}
+                  </>
+                )}
+              </div>
+            )}
 
-          {/* Footer zone */}
-          {showFooter && (
+            {/* Main text zone — same classes as CardSlide */}
             <div
+              className="card-zone-text"
               style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                flexShrink: 0,
-                fontSize: 11,
-                opacity: 0.7,
-                minHeight: 20,
-                fontFamily: settings.footer.font,
+                fontSize: `${settings.fontSize}px`,
+                fontFamily: bodyFont,
+                lineHeight,
+                textAlign: alignment,
+                ["--paragraph-gap" as string]: `${paragraphGap}px`,
               }}
             >
-              {pnOnLeft && settings.pageNumber.enabled && pnInFooter ? (
-                <>
-                  {settings.pageNumber.enabled && <span>{pageNumberStr}</span>}
-                  {settings.footer.enabled && !hideFooter && settings.footer.text && (
-                    <span>{settings.footer.text}</span>
-                  )}
-                </>
-              ) : (
-                <>
-                  {settings.footer.enabled && !hideFooter && settings.footer.text && (
-                    <span>{settings.footer.text}</span>
-                  )}
-                  {settings.pageNumber.enabled && pnInFooter && (
-                    <span>{pageNumberStr}</span>
-                  )}
-                </>
-              )}
+              {/* .tiptap wrapper so card-mode.css paragraph rules apply */}
+              <div
+                className="tiptap"
+                // eslint-disable-next-line react/no-danger
+                dangerouslySetInnerHTML={{ __html: slide.content }}
+              />
             </div>
-          )}
+
+            {/* Footer zone */}
+            {showFooter && (
+              <div className="card-zone-footer">
+                {pnOnLeft && pageNumberEnabled && pnInFooter ? (
+                  <>
+                    {renderPageNumber("footer")}
+                    {renderFooterContent()}
+                  </>
+                ) : (
+                  <>
+                    {renderFooterContent()}
+                    {renderPageNumber("footer")}
+                  </>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
