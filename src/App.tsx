@@ -20,6 +20,7 @@ import { EditorCanvas } from "@/components/editor/EditorCanvas";
 import { SettingsDialog } from "@/components/settings/SettingsDialog";
 import { ShortcutsPanel } from "@/components/editor/ShortcutsPanel";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { Toaster } from "sonner";
 
 /** Cached config dir path — resolved once on startup, never changes. */
 let cachedConfigDir: string | null = null;
@@ -189,6 +190,7 @@ export default function App() {
 
       <SettingsDialog />
       <ShortcutsPanel />
+      <Toaster position="bottom-center" richColors closeButton />
     </div>
   );
 }
