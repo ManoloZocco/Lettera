@@ -184,7 +184,7 @@ export function FileContextMenu({ x, y, targetPath, isDirectory, onClose }: Cont
             onClick={item.onClick}
             className={`w-full flex items-center gap-2 px-3 py-1.5 text-xs transition-colors text-left ${
               item.danger
-                ? "text-red-500 hover:bg-red-500/10"
+                ? "text-destructive hover:bg-destructive/10"
                 : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
             }`}
           >

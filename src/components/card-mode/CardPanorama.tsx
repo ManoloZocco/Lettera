@@ -83,7 +83,7 @@ export function CardPanorama({ slides, settings, onSelectSlide }: CardPanoramaPr
           alignItems: "center",
           justifyContent: "center",
           padding: 48,
-          color: "var(--text-secondary, #888)",
+          color: "var(--muted-foreground)",
           fontSize: 14,
         }}
       >
@@ -214,7 +214,7 @@ function ThumbnailCell({
       }}
       onMouseEnter={(e) => {
         (e.currentTarget as HTMLElement).style.borderColor =
-          "var(--accent, #3b82f6)";
+          "var(--primary)";
         (e.currentTarget as HTMLElement).style.boxShadow =
           "0 4px 16px rgba(0,0,0,0.18)";
       }}

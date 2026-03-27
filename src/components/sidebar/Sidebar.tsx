@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
@@ -56,6 +56,13 @@ export function Sidebar() {
     if (!searchQuery.trim()) return fileTree;
     return filterTree(fileTree, searchQuery.toLowerCase());
   }, [fileTree, searchQuery]);
+
+  // Reset to files tab when exiting card mode
+  useEffect(() => {
+    if (!isCardMode && activeTab === "card") {
+      setActiveTab("files");
+    }
+  }, [isCardMode, activeTab]);
 
   const showOutline = activeTab === "outline" && editor && hasOpenTabs;
 
@@ -120,7 +127,7 @@ export function Sidebar() {
               />
             ) : (
               <div className="flex items-center justify-center h-full text-xs text-muted-foreground opacity-50">
-                Loading...
+                {t("common.loading", "Loading...")}
               </div>
             )}
           </div>

@@ -124,7 +124,7 @@ export function SnippetsSection() {
             </button>
             <button
               onClick={() => handleDelete(snippet.id)}
-              className="p-1 rounded-sm hover:bg-foreground/10 text-muted-foreground/40 hover:text-red-500 transition-colors"
+              className="p-1 rounded-sm hover:bg-foreground/10 text-muted-foreground/40 hover:text-destructive transition-colors"
               aria-label={t("settings.snippets.deleteLabel", { label: snippet.label })}
             >
               <Trash2 size={12} />
@@ -184,7 +184,7 @@ export function SnippetsSection() {
           </div>
 
           {error && (
-            <p className="text-[11px] text-red-500">{error}</p>
+            <p className="text-[11px] text-destructive">{error}</p>
           )}
 
           <div className="flex items-center gap-2">
