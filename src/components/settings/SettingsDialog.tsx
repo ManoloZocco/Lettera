@@ -1,8 +1,9 @@
-import { useState, type ComponentType } from "react";
+import { useState, useEffect, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
 import { X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
+import FocusTrap from "focus-trap-react";
 import { SettingsTabs, SETTINGS_TABS, type SettingsTabId } from "./SettingsTabs";
 import { AppearanceSection } from "./sections/AppearanceSection";
 import { EditorSection } from "./sections/EditorSection";
@@ -36,6 +37,15 @@ export function SettingsDialog() {
 
   const ActiveSection = TAB_COMPONENTS[activeTab];
 
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSettingsOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [settingsOpen, setSettingsOpen]);
+
   return (
     <AnimatePresence>
       {settingsOpen && (
@@ -45,6 +55,9 @@ export function SettingsDialog() {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
           className="fixed inset-0 z-50 flex items-center justify-center"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("settings.title", "Settings")}
         >
           {/* Backdrop */}
           <div
@@ -53,6 +66,7 @@ export function SettingsDialog() {
           />
 
           {/* Dialog */}
+          <FocusTrap focusTrapOptions={{ allowOutsideClick: true, escapeDeactivates: false }}>
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -85,6 +99,7 @@ export function SettingsDialog() {
               </div>
             </div>
           </motion.div>
+          </FocusTrap>
         </motion.div>
       )}
     </AnimatePresence>

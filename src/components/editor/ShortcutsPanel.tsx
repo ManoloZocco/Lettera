@@ -5,6 +5,7 @@ import { useAppStore } from "@/stores/app-store";
 import { usePlatform } from "@/hooks/usePlatform";
 import { ACTIONS, ACTION_GROUPS, resolveKeybindings, formatKeyCombo } from "@/lib/keybindings";
 import { X } from "lucide-react";
+import FocusTrap from "focus-trap-react";
 
 function Kbd({ children }: { children: string }) {
   const parts = children.split("+");
@@ -50,6 +51,9 @@ export function ShortcutsPanel() {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
           className="fixed inset-0 z-50 flex items-center justify-center"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("settings.shortcuts.title", "Keyboard Shortcuts")}
         >
           {/* Backdrop */}
           <div
@@ -58,6 +62,7 @@ export function ShortcutsPanel() {
           />
 
           {/* Panel */}
+          <FocusTrap focusTrapOptions={{ allowOutsideClick: true, escapeDeactivates: false }}>
           <motion.div
             ref={panelRef}
             initial={{ opacity: 0, scale: 0.95 }}
@@ -135,6 +140,7 @@ export function ShortcutsPanel() {
               </div>
             </div>
           </motion.div>
+          </FocusTrap>
         </motion.div>
       )}
     </AnimatePresence>
