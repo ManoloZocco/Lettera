@@ -235,7 +235,7 @@ export function CropOverlay({ imgSrc, onApply, onCancel }: CropOverlayProps) {
           {handles.map(({ id, cursor, style }) => (
             <div
               key={id}
-              className="absolute w-2 h-2 bg-white border border-gray-400 rounded-sm z-10"
+              className="absolute w-2 h-2 bg-background border border-border rounded-sm z-10"
               style={{ ...style, cursor }}
               onMouseDown={(e) => startDrag(id, e)}
             />
@@ -247,13 +247,13 @@ export function CropOverlay({ imgSrc, onApply, onCancel }: CropOverlayProps) {
       {imgLoaded && (
         <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2 z-20">
           <button
-            className="px-4 py-1.5 text-sm font-medium rounded-md bg-[var(--accent,#f97316)] text-white hover:opacity-90 transition-opacity"
+            className="px-4 py-1.5 text-sm font-medium rounded-md bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
             onClick={handleApply}
           >
             Apply
           </button>
           <button
-            className="px-4 py-1.5 text-sm font-medium rounded-md bg-gray-600/80 text-white hover:bg-gray-600 transition-colors"
+            className="px-4 py-1.5 text-sm font-medium rounded-md bg-secondary text-secondary-foreground hover:bg-secondary/90 transition-colors"
             onClick={onCancel}
           >
             Cancel
