@@ -97,13 +97,13 @@ function Toggle({
       onClick={() => onChange(!checked)}
       className={cn(
         "relative w-8 h-[18px] rounded-full transition-colors shrink-0",
-        checked ? "bg-accent" : "bg-foreground/20"
+        checked ? "bg-primary" : "bg-foreground/20"
       )}
     >
       <motion.div
         animate={{ x: checked ? 14 : 2 }}
         transition={SPRING}
-        className="absolute top-[3px] w-3 h-3 rounded-full bg-white shadow-sm"
+        className="absolute top-[3px] w-3 h-3 rounded-full bg-background shadow-sm"
       />
     </button>
   );

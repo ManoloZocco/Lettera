@@ -10,13 +10,13 @@ export function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: 
       aria-checked={checked}
       onClick={() => onChange(!checked)}
       className={`relative w-9 h-5 rounded-full transition-colors ${
-        checked ? "bg-accent" : "bg-foreground/20"
+        checked ? "bg-primary" : "bg-foreground/20"
       }`}
     >
       <motion.div
         animate={{ x: checked ? 18 : 2 }}
         transition={SPRING}
-        className="absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-sm"
+        className="absolute top-0.5 w-4 h-4 rounded-full bg-background shadow-sm"
       />
     </button>
   );

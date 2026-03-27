@@ -190,7 +190,7 @@ export function SnippetsSection() {
           <div className="flex items-center gap-2">
             <button
               onClick={save}
-              className="text-xs px-3 py-1.5 rounded-md bg-accent text-white hover:bg-primary/80 transition-colors"
+              className="text-xs px-3 py-1.5 rounded-md bg-primary text-primary-foreground hover:bg-primary/80 transition-colors"
             >
               {editMode.type === "add" ? t("common.add") : t("common.save")}
             </button>

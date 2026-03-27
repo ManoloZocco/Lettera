@@ -122,7 +122,7 @@ export function ShortcutsSection() {
                               )}
                               <button
                                 onClick={confirmBinding}
-                                className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-white hover:bg-primary/80"
+                                className="text-[10px] px-1.5 py-0.5 rounded bg-primary text-primary-foreground hover:bg-primary/80"
                               >
                                 {t("common.ok")}
                               </button>
