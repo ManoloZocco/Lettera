@@ -47,6 +47,7 @@
   height: 100%;
   outline: none;
   overflow: hidden;
+  font-family: inherit;
 }
 
 .card-zone-text .tiptap p {

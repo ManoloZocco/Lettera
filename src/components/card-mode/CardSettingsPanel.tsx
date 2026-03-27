@@ -221,7 +221,7 @@ function FontSelect({
                 className={cn(
                   "w-full text-left px-2 py-1.5 text-xs transition-colors",
                   f === value
-                    ? "bg-accent/20 text-accent"
+                    ? "bg-primary/10 text-primary font-medium"
                     : "text-foreground hover:bg-foreground/10"
                 )}
                 style={{ fontFamily: f }}
