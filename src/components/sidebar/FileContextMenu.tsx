@@ -88,6 +88,12 @@ export function FileContextMenu({ x, y, targetPath, isDirectory, onClose }: Cont
   const handleDelete = async () => {
     onClose();
     try {
+      const { ask } = await import("@tauri-apps/plugin-dialog");
+      const confirmed = await ask(
+        `Delete "${fileName}"? This cannot be undone.`,
+        { title: "Lettera", kind: "warning", okLabel: "Delete", cancelLabel: "Cancel" },
+      );
+      if (!confirmed) return;
       await deletePath(targetPath);
       await refreshTree();
     } catch (err) {

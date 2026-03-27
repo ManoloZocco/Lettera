@@ -23,7 +23,7 @@ export function TabBar() {
   );
   const activeTabId = useAppStore((s) => s.activeTabId);
   const switchTab = useAppStore((s) => s.switchTab);
-  const closeTab = useAppStore((s) => s.closeTab);
+  const closeTab = useAppStore((s) => s.safeCloseTab);
   const reorderTabs = useAppStore((s) => s.reorderTabs);
   const newFile = useAppStore((s) => s.newFile);
 

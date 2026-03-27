@@ -122,6 +122,7 @@ interface AppState {
   activeTabId: string | null;
   switchTab: (tabId: string) => void;
   closeTab: (tabId: string) => void;
+  safeCloseTab: (tabId: string) => Promise<void>;
   closeOtherTabs: (tabId: string) => void;
   reorderTabs: (fromIndex: number, toIndex: number) => void;
 
@@ -435,6 +436,24 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     } else {
       set({ tabs: newTabs });
     }
+  },
+
+  safeCloseTab: async (tabId) => {
+    const tab = get().tabs.find((t) => t.id === tabId);
+    if (!tab) return;
+    if (tab.isUnsaved) {
+      try {
+        const { ask } = await import("@tauri-apps/plugin-dialog");
+        const discard = await ask(
+          "This tab has unsaved changes. Close anyway?",
+          { title: "Lettera", kind: "warning", okLabel: "Discard", cancelLabel: "Cancel" },
+        );
+        if (!discard) return;
+      } catch {
+        // Dev mode without Tauri — close anyway
+      }
+    }
+    get().closeTab(tabId);
   },
 
   closeOtherTabs: (tabId) => {

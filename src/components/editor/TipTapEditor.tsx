@@ -240,7 +240,7 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
         }
         case "file.closeTab": {
           const { activeTabId } = useAppStore.getState();
-          if (activeTabId) useAppStore.getState().closeTab(activeTabId);
+          if (activeTabId) useAppStore.getState().safeCloseTab(activeTabId);
           break;
         }
         case "edit.find":
