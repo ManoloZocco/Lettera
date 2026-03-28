@@ -11,8 +11,6 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePomodoro } from "@/hooks/usePomodoro";
-import { DEFAULT_CARD_SETTINGS } from "@/components/card-mode/types";
-import { serializeCardDocument, parseCardDocument, cardSlidesToHtml } from "@/components/card-mode/useCardDocument";
 
 interface StatusBarProps {
   editor: Editor;
@@ -79,45 +77,7 @@ export function StatusBar({ editor }: StatusBarProps) {
     setGoalInput("");
   };
 
-  // Card Mode toggle
-  const handleToggleCardMode = () => {
-    const store = useAppStore.getState();
-    const { activeTabId: tabId, tabs } = store;
-    if (!tabId) return;
-    const tab = tabs.find((t) => t.id === tabId);
-    if (!tab) return;
-
-    if (tab.isCardMode) {
-      // Exit card mode
-      const doc = parseCardDocument(tab.content);
-      const html = cardSlidesToHtml(doc.slides);
-      useAppStore.setState((s) => ({
-        tabs: s.tabs.map((t) =>
-          t.id === tabId ? { ...t, content: html, isCardMode: false, isUnsaved: true } : t
-        ),
-        fileContent: s.activeTabId === tabId ? html : s.fileContent,
-      }));
-      store.setActiveCardSettings(null);
-      store.setEditor(null);
-    } else {
-      // Enter card mode
-      const currentContent = editor ? editor.getHTML() : tab.content;
-      const doc = parseCardDocument(currentContent);
-      if (doc.slides.length === 0) {
-        doc.slides = [{ id: crypto.randomUUID(), content: currentContent }];
-      }
-      if (!doc.settings.cardMode) {
-        doc.settings = { ...DEFAULT_CARD_SETTINGS };
-      }
-      const raw = serializeCardDocument(doc);
-      useAppStore.setState((s) => ({
-        tabs: s.tabs.map((t) =>
-          t.id === tabId ? { ...t, content: raw, isCardMode: true } : t
-        ),
-        fileContent: s.activeTabId === tabId ? raw : s.fileContent,
-      }));
-    }
-  };
+  const handleToggleCardMode = () => useAppStore.getState().toggleCardMode(editor);
 
   // Current writing mode for the segmented toggle
   const writingMode = distractionFree ? "distraction" : focusMode ? "focus" : "normal";

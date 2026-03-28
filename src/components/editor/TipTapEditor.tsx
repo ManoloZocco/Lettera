@@ -44,7 +44,7 @@ import { CommandPalette } from "./CommandPalette";
 import { StatusBar } from "./StatusBar";
 import { TableSelectionLayer } from "./table/TableSelectionLayer";
 import { useTableSelectionController } from "./table/useTableSelectionController";
-import { FONT_FAMILIES, LINE_HEIGHT_VALUES, EDITOR_WIDTH_VALUES } from "@/lib/themes";
+import { resolveEditorFontCss, LINE_HEIGHT_VALUES, EDITOR_WIDTH_VALUES } from "@/lib/themes";
 
 const lowlight = createLowlight(common);
 
@@ -72,9 +72,8 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const editorStyles = useMemo(() => {
-    const font = FONT_FAMILIES.find((f) => f.id === fontFamily);
     return {
-      fontFamily: font?.css ?? "Literata, Georgia, serif",
+      fontFamily: resolveEditorFontCss(fontFamily),
       fontSize: `${fontSize}px`,
       lineHeight: LINE_HEIGHT_VALUES[lineHeight] ?? 1.6,
       maxWidth: EDITOR_WIDTH_VALUES[editorWidth] ?? "65ch",

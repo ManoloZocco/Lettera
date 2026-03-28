@@ -36,7 +36,7 @@ import { ColorPicker } from "@/components/ui/ColorPicker";
 const SPRING = { type: "spring" as const, stiffness: 500, damping: 30 };
 
 const ASPECT_RATIOS: AspectRatio[] = ["1:1", "3:4", "4:5", "9:16"];
-const FONT_OPTIONS = ["Inter", "Literata", "JetBrains Mono"];
+const FONT_OPTIONS = ["Inter", "Literata", "JetBrains Mono", "Special Elite"];
 
 const GRADIENT_DIRECTION_LABELS: Record<GradientDirection, string> = {
   "to top": "Up",

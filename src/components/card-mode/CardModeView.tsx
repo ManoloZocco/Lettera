@@ -230,7 +230,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
     }
     const store = useAppStore.getState();
     const tab = store.tabs.find((t) => t.path === filePath);
-    if (tab) {
+    if (tab && !tab.isUnsaved) {
       useAppStore.setState((s) => ({
         tabs: s.tabs.map((t) =>
           t.id === tab.id ? { ...t, isUnsaved: true } : t,

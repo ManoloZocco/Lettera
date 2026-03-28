@@ -26,7 +26,14 @@ export interface RecentFile {
   lastOpened: string; // ISO date
 }
 
-export type FontFamily = "Literata" | "Inter" | "JetBrains Mono" | "system";
+/** Bundled + system default; use `os:Family Name` for OS-installed fonts (from Tauri). */
+export type FontFamily =
+  | "Literata"
+  | "Inter"
+  | "JetBrains Mono"
+  | "Special Elite"
+  | "system"
+  | `os:${string}`;
 export type LineHeight = "compact" | "normal" | "airy";
 export type EditorWidth = "narrow" | "normal" | "wide" | "full";
 export type ParagraphIndent = "none" | "first-line";
@@ -109,8 +116,8 @@ interface AppState {
   sidebarOpen: boolean;
   toggleSidebar: () => void;
   setSidebarOpen: (open: boolean) => void;
-  sidebarActiveTab: string;
-  setSidebarActiveTab: (tab: string) => void;
+  sidebarActiveTab: "files" | "outline" | "stats" | "card";
+  setSidebarActiveTab: (tab: "files" | "outline" | "stats" | "card") => void;
 
   // File system
   currentFolder: string | null;
@@ -195,6 +202,8 @@ interface AppState {
   // Card Mode
   activeCardSettings: CardSettings | null;
   setActiveCardSettings: (settings: CardSettings | null) => void;
+  /** Toggle card mode for the active tab. Pass the live editor for fresh HTML. */
+  toggleCardMode: (editor: Editor | null) => void;
   cardPresets: CardPreset[];
   addCardPreset: (preset: CardPreset) => void;
   removeCardPreset: (id: string) => void;
@@ -548,30 +557,19 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
 
         if (isCardModeDocument(raw)) {
           // Store raw markdown — CardModeView will parse it
-          const existingTab = get().tabs.find((t) => t.path === path);
-          if (existingTab) {
-            set((s) => ({
-              tabs: s.tabs.map((t) =>
-                t.id === existingTab.id ? { ...t, content: raw, isCardMode: true, isUnsaved: false } : t
-              ),
-              activeTabId: existingTab.id,
-              currentFile: path,
-            }));
-          } else {
-            const newTab: Tab = {
-              id: generateTabId(),
-              path,
-              content: raw,
-              title: stripExtension(getFileName(path)),
-              isUnsaved: false,
-              isCardMode: true,
-            };
-            set((s) => ({
-              tabs: [...s.tabs, newTab],
-              activeTabId: newTab.id,
-              currentFile: path,
-            }));
-          }
+          const newTab: Tab = {
+            id: generateTabId(),
+            path,
+            content: raw,
+            title: stripExtension(getFileName(path)),
+            isUnsaved: false,
+            isCardMode: true,
+          };
+          set((s) => ({
+            tabs: [...s.tabs, newTab],
+            activeTabId: newTab.id,
+            currentFile: path,
+          }));
           get().addRecentFile({
             name: getFileName(path),
             path,
@@ -716,6 +714,50 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   // Card Mode
   activeCardSettings: null,
   setActiveCardSettings: (settings) => set({ activeCardSettings: settings }),
+  toggleCardMode: (editor) => {
+    const { tabs, activeTabId } = get();
+    if (!activeTabId) return;
+    const tab = tabs.find((t) => t.id === activeTabId);
+    if (!tab) return;
+
+    // Lazy imports to avoid circular dependency
+    const load = () => import("@/components/card-mode/useCardDocument");
+
+    if (tab.isCardMode) {
+      // Exit card mode
+      load().then(({ parseCardDocument, cardSlidesToHtml }) => {
+        const doc = parseCardDocument(tab.content);
+        const html = cardSlidesToHtml(doc.slides);
+        set((s) => ({
+          tabs: s.tabs.map((t) =>
+            t.id === activeTabId ? { ...t, content: html, isCardMode: false, isUnsaved: true } : t
+          ),
+          fileContent: s.activeTabId === activeTabId ? html : s.fileContent,
+          activeCardSettings: null,
+        }));
+        if (editor) editor.commands.setContent(html);
+      });
+    } else {
+      // Enter card mode
+      Promise.all([load(), import("@/components/card-mode/types")]).then(
+        ([{ serializeCardDocument }, { DEFAULT_CARD_SETTINGS }]) => {
+          const html = editor ? editor.getHTML() : tab.content;
+          const doc = {
+            settings: DEFAULT_CARD_SETTINGS,
+            slides: [{ id: crypto.randomUUID(), content: html }],
+          };
+          const raw = serializeCardDocument(doc);
+          set((s) => ({
+            tabs: s.tabs.map((t) =>
+              t.id === activeTabId ? { ...t, content: raw, isCardMode: true } : t
+            ),
+            fileContent: s.activeTabId === activeTabId ? raw : s.fileContent,
+            activeCardSettings: DEFAULT_CARD_SETTINGS,
+          }));
+        }
+      );
+    }
+  },
   cardPresets: [],
   addCardPreset: (preset) => set((s) => ({ cardPresets: [...s.cardPresets, preset] })),
   removeCardPreset: (id) => set((s) => ({ cardPresets: s.cardPresets.filter((p) => p.id !== id) })),

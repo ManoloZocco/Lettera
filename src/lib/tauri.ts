@@ -25,6 +25,11 @@ export async function getPlatform(): Promise<string> {
   return invoke<string>("get_platform");
 }
 
+/** Sorted font family names from the OS (Tauri / font-kit). */
+export async function listSystemFontFamilies(): Promise<string[]> {
+  return invoke<string[]>("list_system_font_families");
+}
+
 export async function readFile(path: string): Promise<string> {
   return invoke<string>("read_file", { path });
 }
@@ -108,24 +113,24 @@ export async function saveAllDocuments(): Promise<void> {
   const { htmlToMarkdown } = await import("@/lib/markdown");
   const { NEW_FILE } = await import("@/lib/path-utils");
 
-  const { tabs, activeTabId, switchTab } = useAppStore.getState();
+  const { tabs } = useAppStore.getState();
   const unsavedTabs = tabs.filter((t) => t.isUnsaved && t.path !== NEW_FILE);
 
   for (const tab of unsavedTabs) {
     // Skip Card Mode tabs — they manage their own save pipeline
     if (tab.isCardMode) continue;
-
-    // Switch to the tab so its content is active in the editor
-    if (tab.id !== activeTabId) {
-      switchTab(tab.id);
-    }
-    const { editor, setUnsaved } = useAppStore.getState();
-    if (!editor) continue;
+    if (!tab.content) continue;
 
     try {
-      const markdown = htmlToMarkdown(editor.getHTML());
+      const markdown = htmlToMarkdown(tab.content);
       await writeFile(tab.path, markdown);
-      setUnsaved(false);
+      // Mark tab as saved without switching the active tab
+      useAppStore.setState((s) => ({
+        tabs: s.tabs.map((t) =>
+          t.id === tab.id ? { ...t, isUnsaved: false } : t
+        ),
+        isUnsaved: s.activeTabId === tab.id ? false : s.isUnsaved,
+      }));
     } catch (err) {
       console.error(`Save failed for ${tab.path}:`, err);
     }

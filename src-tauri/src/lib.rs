@@ -2,6 +2,7 @@ mod commands;
 
 use commands::diagnostics;
 use commands::files;
+use commands::fonts;
 use commands::settings;
 use tauri::Manager;
 use tauri::http::Response;
@@ -152,6 +153,7 @@ pub fn run() {
             settings::get_config_dir,
             diagnostics::read_crash_logs,
             diagnostics::get_system_info,
+            fonts::list_system_font_families,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

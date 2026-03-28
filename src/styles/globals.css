@@ -369,6 +369,14 @@
   font-style: italic;
 }
 
+@font-face {
+  font-family: "Special Elite";
+  src: url("/fonts/special-elite/SpecialElite-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  font-style: normal;
+}
+
 /* Base styles */
 @layer base {
   html {

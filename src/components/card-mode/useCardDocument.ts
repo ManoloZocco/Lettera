@@ -159,6 +159,44 @@ export function cardSlidesToHtml(slides: SlideData[]): string {
   return markdownToHtml(joinedMd);
 }
 
+// --- Smart transition (one card per markdown paragraph) ---
+
+/** Split markdown on blank lines. Fenced code blocks are not treated specially (known limitation). */
+export function splitMarkdownIntoParagraphBlocks(md: string): string[] {
+  const normalized = md.replace(/\r\n/g, "\n").trim();
+  if (!normalized) return [];
+  return normalized
+    .split(/\n\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Build a card document from editor HTML: one slide per markdown paragraph (split on \\n\\n).
+ */
+export function buildCardDocumentFromHtmlByParagraphs(html: string): CardDocument {
+  const md = htmlToMarkdown(html);
+  const blocks = splitMarkdownIntoParagraphBlocks(md);
+  const settings = { ...DEFAULT_CARD_SETTINGS };
+  if (blocks.length === 0) {
+    return {
+      settings,
+      slides: [{ id: crypto.randomUUID(), content: html }],
+    };
+  }
+  if (blocks.length === 1) {
+    return {
+      settings,
+      slides: [{ id: crypto.randomUUID(), content: markdownToHtml(blocks[0]!) }],
+    };
+  }
+  const slides = blocks.map((block) => ({
+    id: crypto.randomUUID(),
+    content: markdownToHtml(block),
+  }));
+  return { settings, slides };
+}
+
 // --- Quick detection ---
 
 export function isCardModeDocument(raw: string): boolean {

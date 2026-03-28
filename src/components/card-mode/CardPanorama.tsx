@@ -4,35 +4,7 @@ import { LINE_HEIGHT_VALUES, PARAGRAPH_GAP_VALUES } from "./types";
 
 import "./card-mode.css";
 
-// ---------------------------------------------------------------------------
-// Helpers (shared logic with CardSlide — kept local to avoid coupling)
-// ---------------------------------------------------------------------------
-
-function hexLuminance(hex: string): number {
-  const raw = hex.replace("#", "");
-  const r = parseInt(raw.substring(0, 2), 16) / 255;
-  const g = parseInt(raw.substring(2, 4), 16) / 255;
-  const b = parseInt(raw.substring(4, 6), 16) / 255;
-  const toLinear = (c: number) =>
-    c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
-}
-
-function contrastText(bg: string): string {
-  return hexLuminance(bg) < 0.5 ? "#ffffff" : "#1a1a1a";
-}
-
-function cardBackground(bg: CardSettings["background"]): string {
-  if (bg.type === "gradient" && bg.gradient) {
-    return `linear-gradient(${bg.gradient.direction}, ${bg.gradient.from}, ${bg.gradient.to})`;
-  }
-  return bg.color;
-}
-
-function dominantColor(bg: CardSettings["background"]): string {
-  if (bg.type === "gradient" && bg.gradient) return bg.gradient.from;
-  return bg.color;
-}
+import { contrastText, cardBackground, dominantColor } from "./card-utils";
 
 // ---------------------------------------------------------------------------
 // Props

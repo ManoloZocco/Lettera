@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
 import { FONT_FAMILIES } from "@/lib/themes";
@@ -6,6 +6,7 @@ import { Minus, Plus } from "lucide-react";
 import type { FontFamily, LineHeight, EditorWidth, ParagraphIndent } from "@/stores/app-store";
 import { Toggle, SettingRow, SegmentedControl } from "../shared";
 import { Select } from "@/components/ui/Select";
+import { listSystemFontFamilies } from "@/lib/tauri";
 
 export function EditorSection() {
   const { t } = useTranslation();
@@ -25,6 +26,39 @@ export function EditorSection() {
   const setSpellcheck = useAppStore((s) => s.setSpellcheck);
   const setSmartTypography = useAppStore((s) => s.setSmartTypography);
   const setAutoCloseBrackets = useAppStore((s) => s.setAutoCloseBrackets);
+
+  const [systemFontOptions, setSystemFontOptions] = useState<{ value: string; label: string }[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    listSystemFontFamilies()
+      .then((names) => {
+        if (cancelled) return;
+        setSystemFontOptions(
+          names.map((name) => ({
+            value: `os:${name}`,
+            label: name,
+          }))
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setSystemFontOptions([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const fontSelectOptions = useMemo(
+    () => [
+      ...FONT_FAMILIES.map((f) => ({
+        value: f.id,
+        label: f.labelKey ? t(f.labelKey) : f.label,
+      })),
+      ...systemFontOptions,
+    ],
+    [t, systemFontOptions]
+  );
 
   const lineHeightOptions = useMemo<{ value: LineHeight; label: string }[]>(() => [
     { value: "compact", label: t("settings.editor.compact") },
@@ -48,14 +82,11 @@ export function EditorSection() {
     <div className="space-y-4">
       {/* Font family */}
       <SettingRow label={t("settings.editor.fontFamily")}>
-        <div className="w-48">
+        <div className="w-64 max-w-[min(100%,20rem)]">
           <Select
             value={fontFamily}
             onChange={(val) => setFontFamily(val as FontFamily)}
-            options={FONT_FAMILIES.map((f) => ({
-              value: f.id,
-              label: f.labelKey ? t(f.labelKey) : f.label,
-            }))}
+            options={fontSelectOptions}
           />
         </div>
       </SettingRow>

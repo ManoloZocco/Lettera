@@ -12,9 +12,7 @@ import type { FileEntry } from "@/stores/app-store";
 import type { LucideIcon } from "lucide-react";
 import { CardSettingsPanel } from "@/components/card-mode/CardSettingsPanel";
 
-type SidebarTab = "files" | "outline" | "stats" | "card";
-
-const SIDEBAR_TABS: { key: SidebarTab; labelKey: string; icon: LucideIcon }[] = [
+const SIDEBAR_TABS: { key: "files" | "outline" | "stats" | "card"; labelKey: string; icon: LucideIcon }[] = [
   { key: "files", labelKey: "sidebar.files", icon: Files },
   { key: "outline", labelKey: "sidebar.outline", icon: ListTree },
   { key: "stats", labelKey: "sidebar.stats", icon: BarChart3 },
@@ -35,7 +33,7 @@ export function Sidebar() {
   const setActiveCardSettings = useAppStore((s) => s.setActiveCardSettings);
 
   // Global sidebar tab state
-  const activeTab = useAppStore((s) => s.sidebarActiveTab) as SidebarTab;
+  const activeTab = useAppStore((s) => s.sidebarActiveTab);
   const setActiveTab = useAppStore((s) => s.setSidebarActiveTab);
 
   const [searchQuery, setSearchQuery] = useState("");

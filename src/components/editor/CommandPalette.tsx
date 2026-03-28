@@ -6,7 +6,7 @@ import {
   Bold, Italic, Underline, Strikethrough, Code, Highlighter,
   Heading1, Heading2, Heading3, List, ListOrdered, Quote,
   Settings, AlignCenter, Eye, Maximize, PanelLeft,
-  FileText, Search, Replace, Minus, Download, Keyboard, LayoutTemplate,
+  FileText, Search, Replace, Minus, Download, Keyboard, LayoutTemplate, Layers,
   Bug, Table2, Pilcrow, MessageSquareQuote, FolderOpen,
 } from "lucide-react";
 import type { Editor } from "@tiptap/react";
@@ -14,8 +14,10 @@ import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { writeFile, writeBinaryFile } from "@/lib/tauri";
 import { htmlToMarkdown } from "@/lib/markdown";
 import { exportHtml, exportPdf, exportDocx } from "@/lib/export";
-import { DEFAULT_CARD_SETTINGS } from "@/components/card-mode/types";
-import { serializeCardDocument, parseCardDocument, cardSlidesToHtml } from "@/components/card-mode/useCardDocument";
+import {
+  buildCardDocumentFromHtmlByParagraphs,
+  serializeCardDocument,
+} from "@/components/card-mode/useCardDocument";
 import { buildCrashReport, formatCrashReportForClipboard } from "@/lib/crash-reporter";
 
 interface Command {
@@ -82,47 +84,29 @@ const COMMANDS_DEF = [
   { id: "sidebar", labelKey: "command.toggleSidebar", icon: <PanelLeft size={14} />, categoryKey: "command.category.view", action: () => useAppStore.getState().toggleSidebar() },
   { id: "card-mode", labelKey: "cardMode.toggle", icon: <LayoutTemplate size={14} />, categoryKey: "command.category.view", action: (editor: Editor) => {
     const store = useAppStore.getState();
+    const tab = store.tabs.find((t) => t.id === store.activeTabId);
+    if (!tab) return;
+    const content = tab.isCardMode ? tab.content : (editor ? editor.getHTML() : tab.content);
+    if (!content || content.startsWith("__IMAGE__")) return;
+    store.toggleCardMode(editor);
+  }},
+  { id: "card-mode-smart", labelKey: "cardMode.toggleSmart", icon: <Layers size={14} />, categoryKey: "command.category.view", keywords: ["paragraph", "split", "paragrafi", "schede"], action: (editor: Editor) => {
+    const store = useAppStore.getState();
     const { tabs, activeTabId } = store;
     const tab = tabs.find((t) => t.id === activeTabId);
-    if (!tab) return;
+    if (!tab || tab.isCardMode) return;
 
-    // For activation, get content from the live editor (tab.content may be stale)
-    const currentContent = tab.isCardMode ? tab.content : (editor ? editor.getHTML() : tab.content);
-    if (!currentContent || currentContent.startsWith("__IMAGE__")) return;
+    const html = editor ? editor.getHTML() : tab.content;
+    if (!html || html.startsWith("__IMAGE__")) return;
 
-    if (tab.isCardMode) {
-      // Deactivate: extract only slide content as HTML (no frontmatter)
-      const doc = parseCardDocument(tab.content);
-      const html = cardSlidesToHtml(doc.slides);
-
-      store.setActiveCardSettings(null);
-      store.setFileContent(html);
-      useAppStore.setState((s) => ({
-        tabs: s.tabs.map((t) =>
-          t.id === activeTabId ? { ...t, content: html, isCardMode: false, isUnsaved: true } : t
-        ),
-      }));
-      // Sync editor content
-      if (editor) {
-        editor.commands.setContent(html);
-      }
-    } else {
-      // Activate: current HTML → wrap as single card document with default settings
-      const html = editor ? editor.getHTML() : tab.content;
-      const doc = {
-        settings: DEFAULT_CARD_SETTINGS,
-        slides: [{ id: crypto.randomUUID(), content: html }],
-      };
-      const raw = serializeCardDocument(doc);
-      // Set activeCardSettings AND update tab atomically so CardModeView
-      // never sees null settings on first render
-      store.setActiveCardSettings(DEFAULT_CARD_SETTINGS);
-      useAppStore.setState((s) => ({
-        tabs: s.tabs.map((t) =>
-          t.id === activeTabId ? { ...t, content: raw, isCardMode: true } : t
-        ),
-      }));
-    }
+    const doc = buildCardDocumentFromHtmlByParagraphs(html);
+    const raw = serializeCardDocument(doc);
+    store.setActiveCardSettings(doc.settings);
+    useAppStore.setState((s) => ({
+      tabs: s.tabs.map((t) =>
+        t.id === activeTabId ? { ...t, content: raw, isCardMode: true } : t
+      ),
+    }));
   }},
 
   // File actions

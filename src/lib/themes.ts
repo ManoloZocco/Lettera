@@ -48,13 +48,26 @@ export const EDITOR_WIDTH_VALUES: Record<EditorWidth, string> = {
   full: "100%",
 };
 
-/** Bundled font families with their CSS stack */
+/** Bundled font families with their CSS stack (OS fonts are appended at runtime). */
 export const FONT_FAMILIES: { id: FontFamily; label: string; labelKey?: string; css: string }[] = [
   { id: "Literata", label: "Literata", css: "Literata, Georgia, serif" },
   { id: "Inter", label: "Inter", css: "Inter, system-ui, sans-serif" },
   { id: "JetBrains Mono", label: "JetBrains Mono", css: "'JetBrains Mono', Consolas, monospace" },
+  { id: "Special Elite", label: "Special Elite", css: "'Special Elite', Georgia, serif" },
   { id: "system", label: "System Default", labelKey: "themes.font.systemDefault", css: "system-ui, -apple-system, sans-serif" },
 ];
+
+/** CSS `font-family` stack for the editor (bundled + system default + `os:` names). */
+export function resolveEditorFontCss(fontFamily: FontFamily | string): string {
+  const bundled = FONT_FAMILIES.find((f) => f.id === fontFamily);
+  if (bundled) return bundled.css;
+  if (typeof fontFamily === "string" && fontFamily.startsWith("os:")) {
+    const name = fontFamily.slice(3);
+    const quoted = /[\s",]/.test(name) ? `"${name.replace(/"/g, '\\"')}"` : name;
+    return `${quoted}, system-ui, sans-serif`;
+  }
+  return FONT_FAMILIES[0]?.css ?? "Literata, Georgia, serif";
+}
 
 /** All theme options for the appearance picker (Auto + all themes) */
 export const ALL_THEME_OPTIONS: { value: ThemeMode; labelKey: string }[] = [
