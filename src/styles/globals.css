@@ -904,6 +904,23 @@
   100% { background-color: transparent; }
 }
 
+/* ===== Writing Experience ===== */
+
+/* Scroll past end */
+.tiptap {
+  padding-bottom: 50vh !important;
+}
+
+/* Current line highlight */
+.tiptap .is-active-line {
+  background: color-mix(in srgb, var(--primary) 5%, transparent);
+  margin-left: -2rem;
+  margin-right: -2rem;
+  padding-left: 2rem;
+  padding-right: 2rem;
+  border-radius: 2px;
+}
+
 /* ===== Writing Modes ===== */
 
 /* Typewriter mode: keep cursor line vertically centered */

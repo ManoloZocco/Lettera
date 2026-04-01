@@ -172,30 +172,98 @@ export function splitMarkdownIntoParagraphBlocks(md: string): string[] {
 }
 
 /**
- * Build a card document from editor HTML: one slide per markdown paragraph (split on \\n\\n).
+ * Measures HTML content height in a simulated card environment.
  */
-export function buildCardDocumentFromHtmlByParagraphs(html: string): CardDocument {
+function measureContentHeight(html: string, width: number, fontSize: number, lineHeight: number, paragraphGap: number): number {
+  if (typeof document === "undefined") return 0;
+
+  const container = document.createElement("div");
+  container.style.position = "absolute";
+  container.style.visibility = "hidden";
+  container.style.width = `${width}px`;
+  container.style.fontSize = `${fontSize}px`;
+  container.style.lineHeight = String(lineHeight);
+  container.style.fontFamily = "Inter, sans-serif"; // Default to Inter for estimation
+  container.innerHTML = html;
+
+  // Apply paragraph gap
+  const paragraphs = container.querySelectorAll("p");
+  paragraphs.forEach((p, i) => {
+    if (i > 0) p.style.marginTop = `${paragraphGap}px`;
+  });
+
+  document.body.appendChild(container);
+  const height = container.offsetHeight;
+  document.body.removeChild(container);
+  return height;
+}
+
+/**
+ * Build a card document from editor HTML: groups paragraphs into slides until they overflow the card height.
+ */
+export function buildCardDocumentFromHtmlByParagraphs(html: string, settings: CardSettings = DEFAULT_CARD_SETTINGS): CardDocument {
   const md = htmlToMarkdown(html);
   const blocks = splitMarkdownIntoParagraphBlocks(md);
-  const settings = { ...DEFAULT_CARD_SETTINGS };
+
   if (blocks.length === 0) {
     return {
       settings,
       slides: [{ id: crypto.randomUUID(), content: html }],
     };
   }
-  if (blocks.length === 1) {
-    return {
-      settings,
-      slides: [{ id: crypto.randomUUID(), content: markdownToHtml(blocks[0]!) }],
-    };
+
+  const { width, height: cardHeight } = ASPECT_RATIO_SIZES[settings.aspectRatio];
+  const availableWidth = width - settings.safeMargins.left - settings.safeMargins.right;
+  const availableHeight = cardHeight - settings.safeMargins.top - settings.safeMargins.bottom;
+
+  // Spacing values
+  const lineHeight = LINE_HEIGHT_VALUES[settings.spacing.lineHeight];
+  const paragraphGap = PARAGRAPH_GAP_VALUES[settings.spacing.paragraphGap];
+
+  const slides: SlideData[] = [];
+  let currentSlideBlocks: string[] = [];
+
+  const flushSlide = () => {
+    if (currentSlideBlocks.length > 0) {
+      slides.push({
+        id: crypto.randomUUID(),
+        content: markdownToHtml(currentSlideBlocks.join("\n\n")),
+      });
+      currentSlideBlocks = [];
+    }
+  };
+
+  for (const block of blocks) {
+    const testBlocks = [...currentSlideBlocks, block];
+    const testHtml = markdownToHtml(testBlocks.join("\n\n"));
+    const measuredHeight = measureContentHeight(
+      testHtml,
+      availableWidth,
+      settings.fontSize,
+      lineHeight,
+      paragraphGap
+    );
+
+    if (measuredHeight > availableHeight && currentSlideBlocks.length > 0) {
+      // Current block makes it overflow, flush previous and start new slide with current block
+      flushSlide();
+      currentSlideBlocks.push(block);
+    } else {
+      currentSlideBlocks.push(block);
+    }
   }
-  const slides = blocks.map((block) => ({
-    id: crypto.randomUUID(),
-    content: markdownToHtml(block),
-  }));
+
+  flushSlide();
+
+  // If even after flushing, a slide is empty (should not happen), add a default one
+  if (slides.length === 0) {
+    slides.push({ id: crypto.randomUUID(), content: "" });
+  }
+
   return { settings, slides };
 }
+
+import { ASPECT_RATIO_SIZES, LINE_HEIGHT_VALUES, PARAGRAPH_GAP_VALUES } from "./types";
 
 // --- Quick detection ---
 

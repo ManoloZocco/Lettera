@@ -260,7 +260,7 @@ export function StartScreen() {
       setLetterStyles(generateTargetStyles());
     }, 2500); // Longer interval to let the 500ms morph play out
     return () => clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   const filteredFiles = useMemo(() => {

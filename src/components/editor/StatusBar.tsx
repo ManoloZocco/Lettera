@@ -35,7 +35,13 @@ export function StatusBar({ editor }: StatusBarProps) {
   const distractionFree = useAppStore((s) => s.distractionFree);
   const activeTabId = useAppStore((s) => s.activeTabId);
   const isCardMode = useAppStore((s) => s.tabs.find(tab => tab.id === activeTabId)?.isCardMode ?? false);
-  const { phase: pomodoroPhase, timeLeftSec: pomodoroTimeLeftSec, toggle: togglePomodoro } = usePomodoro();
+  const {
+    phase: pomodoroPhase,
+    timeLeftSec: pomodoroTimeLeftSec,
+    toggle: togglePomodoro,
+    workSessionsInCycle,
+  } = usePomodoro();
+  const pomodoroSessionsUntilLongBreak = useAppStore((s) => s.settings.pomodoroSessionsUntilLongBreak);
   const [showGoalInput, setShowGoalInput] = useState(false);
   const [goalInput, setGoalInput] = useState("");
   const { getStats } = useSessionStats();
@@ -59,6 +65,12 @@ export function StatusBar({ editor }: StatusBarProps) {
   const chars = editor.storage.characterCount.characters();
   const words = editor.storage.characterCount.words();
   const readingTime = Math.max(1, Math.ceil(words / 200));
+
+  // Selection stats
+  const { from, to, empty } = editor.state.selection;
+  const selectedText = empty ? "" : editor.state.doc.textBetween(from, to, " ");
+  const selectedWords = empty ? 0 : selectedText.trim().split(/\s+/).filter(Boolean).length;
+  const selectedChars = empty ? 0 : to - from;
 
   // Daily goal progress: words already flushed to store + unflushed session words
   const todayRecord = getTodayRecord(writingStats);
@@ -91,8 +103,18 @@ export function StatusBar({ editor }: StatusBarProps) {
       className="statusbar-container flex items-center justify-between px-4 py-1.5 border-t border-border text-[11px] text-muted-foreground/60 select-none shrink-0"
     >
       <div className="flex items-center gap-3">
-        <span>{words.toLocaleString()} {t("common.words")}</span>
-        <span>{chars.toLocaleString()} {t("common.chars")}</span>
+        <div className="flex items-center gap-1">
+          <span>{words.toLocaleString()} {t("common.words")}</span>
+          {!empty && selectedWords > 0 && (
+            <span className="text-primary font-medium">({selectedWords})</span>
+          )}
+        </div>
+        <div className="flex items-center gap-1">
+          <span>{chars.toLocaleString()} {t("common.chars")}</span>
+          {!empty && (
+            <span className="text-primary font-medium">({selectedChars})</span>
+          )}
+        </div>
         <span>{readingTime} {t("status.minRead")}</span>
 
         {/* Session stats */}
@@ -113,15 +135,25 @@ export function StatusBar({ editor }: StatusBarProps) {
         <span className="text-muted-foreground/20">|</span>
         <button
           onClick={togglePomodoro}
-          className={`flex items-center gap-1 px-1 py-0.5 rounded transition-colors ${
-            pomodoroPhase !== "idle" ? "text-primary/90 hover:text-primary" : "text-muted-foreground/40 hover:text-muted-foreground"
-          }`}
+          className={cn(
+            "flex items-center gap-1.5 px-1.5 py-0.5 rounded transition-colors group",
+            pomodoroPhase === "work" && "text-orange-500 bg-orange-500/5 hover:bg-orange-500/10",
+            (pomodoroPhase === "break" || pomodoroPhase === "longBreak") && "text-teal-500 bg-teal-500/5 hover:bg-teal-500/10",
+            pomodoroPhase === "idle" && "text-muted-foreground/40 hover:text-muted-foreground hover:bg-foreground/5"
+          )}
           title={pomodoroPhase === "idle" ? t("status.pomodoroStart") : t("status.pomodoroStop")}
         >
-          <Timer size={10} />
-          <span className="tabular-nums">
-            {pomodoroPhase === "idle" ? t("status.pomodoro") : formatMmSs(pomodoroTimeLeftSec)}
-          </span>
+          <Timer size={10} className={cn(pomodoroPhase !== "idle" && "animate-pulse")} />
+          <div className="flex items-center gap-1.5 tabular-nums">
+            <span className="font-medium">
+              {pomodoroPhase === "idle" ? t("status.pomodoro") : formatMmSs(pomodoroTimeLeftSec)}
+            </span>
+            {pomodoroPhase !== "idle" && (
+              <span className="opacity-40 text-[9px] font-normal border-l border-current pl-1.5">
+                {workSessionsInCycle + (pomodoroPhase === "work" ? 1 : 0)}/{pomodoroSessionsUntilLongBreak}
+              </span>
+            )}
+          </div>
         </button>
 
         {/* Daily word goal progress */}

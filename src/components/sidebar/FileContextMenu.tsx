@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
-import { FilePlus, FolderPlus, Pencil, Trash2 } from "lucide-react";
-import { createFile, createDirectory, renamePath, deletePath, readDirectory } from "@/lib/tauri";
+import { FilePlus, FolderPlus, Pencil, Trash2, Pin, PinOff, Copy, ExternalLink } from "lucide-react";
+import { getFileName, getFolderPath, joinPath, stripExtension } from "@/lib/path-utils";
+import { readFile, writeFile, fileExists, createDirectory, renamePath, deletePath, readDirectory } from "@/lib/tauri";
 import { useAppStore } from "@/stores/app-store";
-import { getFileName, getFolderPath, joinPath } from "@/lib/path-utils";
 
 interface ContextMenuProps {
   x: number;
@@ -85,6 +85,47 @@ export function FileContextMenu({ x, y, targetPath, isDirectory, onClose }: Cont
     setNewName(fileName);
   };
 
+  const handleTogglePin = () => {
+    useAppStore.getState().togglePinnedFile(targetPath);
+    onClose();
+  };
+
+  const handleDuplicate = async () => {
+    try {
+      const content = await readFile(targetPath);
+      const dir = getFolderPath(targetPath);
+      const name = getFileName(targetPath);
+      const ext = name.includes(".") ? name.split(".").pop() : "";
+      const base = stripExtension(name);
+      let newName = `${base} (copy)`;
+      if (ext) newName += `.${ext}`;
+      
+      let newPath = joinPath(dir, newName);
+      let counter = 1;
+      while (await fileExists(newPath)) {
+        newName = `${base} (copy ${counter++})`;
+        if (ext) newName += `.${ext}`;
+        newPath = joinPath(dir, newName);
+      }
+
+      await writeFile(newPath, content);
+      await refreshTree();
+    } catch (err) {
+      console.error("Duplicate failed:", err);
+    }
+    onClose();
+  };
+
+  const handleReveal = async () => {
+    try {
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke("reveal_path", { path: targetPath });
+    } catch (err) {
+      console.error("Reveal failed:", err);
+    }
+    onClose();
+  };
+
   const handleDelete = async () => {
     onClose();
     try {
@@ -127,6 +168,7 @@ export function FileContextMenu({ x, y, targetPath, isDirectory, onClose }: Cont
       if (creating === "folder") {
         await createDirectory(newPath);
       } else {
+        const { createFile } = await import("@/lib/tauri");
         await createFile(newPath);
       }
       await refreshTree();
@@ -161,12 +203,21 @@ export function FileContextMenu({ x, y, targetPath, isDirectory, onClose }: Cont
     );
   }
 
+  const isPinned = useAppStore.getState().settings.pinnedFiles.includes(targetPath);
+
   const items = [
     { label: t("sidebar.contextMenu.newFile"), icon: <FilePlus size={13} />, onClick: handleNewFile },
     { label: t("sidebar.contextMenu.newFolder"), icon: <FolderPlus size={13} />, onClick: handleNewFolder },
+    !isDirectory && { label: t("sidebar.contextMenu.duplicate"), icon: <Copy size={13} />, onClick: handleDuplicate },
+    { label: t("sidebar.contextMenu.reveal"), icon: <ExternalLink size={13} />, onClick: handleReveal },
+    !isDirectory && {
+      label: isPinned ? t("sidebar.contextMenu.unpin") : t("sidebar.contextMenu.pin"),
+      icon: isPinned ? <PinOff size={13} /> : <Pin size={13} />,
+      onClick: handleTogglePin
+    },
     { label: t("sidebar.contextMenu.rename"), icon: <Pencil size={13} />, onClick: handleRename },
     { label: t("sidebar.contextMenu.delete"), icon: <Trash2 size={13} />, onClick: handleDelete, danger: true },
-  ];
+  ].filter(Boolean) as { label: string; icon: React.ReactNode; onClick: () => void; danger?: boolean }[];
 
   return (
     <div className="fixed inset-0 z-[70]" onClick={onClose}>

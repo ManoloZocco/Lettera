@@ -7,7 +7,7 @@ import {
   Heading1, Heading2, Heading3, List, ListOrdered, Quote,
   Settings, AlignCenter, Eye, Maximize, PanelLeft,
   FileText, Search, Replace, Minus, Download, Keyboard, LayoutTemplate, Layers,
-  Bug, Table2, Pilcrow, MessageSquareQuote, FolderOpen,
+  Bug, Table2, Pilcrow, MessageSquareQuote, FolderOpen, Languages, Hash, Clipboard,
 } from "lucide-react";
 import type { Editor } from "@tiptap/react";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
@@ -138,6 +138,19 @@ const COMMANDS_DEF = [
       navigator.clipboard.writeText(text);
     });
   }},
+  { id: "thesaurus", labelKey: "command.thesaurus", icon: <Languages size={14} />, categoryKey: "command.category.edit", keywords: ["synonyms", "sinonimi", "thesaurus", "dizionario"], action: (_: Editor) => {
+    window.dispatchEvent(new CustomEvent("lettera:open-thesaurus"));
+  }},
+  { id: "quick-switcher", labelKey: "command.quickSwitcher", shortcut: "Ctrl+P", icon: <FileText size={14} />, categoryKey: "command.category.file", action: () => { /* handled via keyboard event */ } },
+  { id: "go-to-line", labelKey: "command.goToLine", shortcut: "Ctrl+G", icon: <Hash size={14} />, categoryKey: "command.category.edit", action: () => { /* handled via keyboard event */ } },
+  { id: "paste-plain-text", labelKey: "command.pastePlainText", shortcut: "Ctrl+Shift+V", icon: <Clipboard size={14} />, categoryKey: "command.category.edit", action: (e: Editor) => {
+    navigator.clipboard.readText().then(text => {
+      e.chain().focus().insertContent(text).run();
+    });
+  }},
+  { id: "copy-as-html", labelKey: "command.copyAsHtml", icon: <Code size={14} />, categoryKey: "command.category.edit", action: (e: Editor) => {
+    navigator.clipboard.writeText(e.getHTML());
+  }},
   { id: "find", labelKey: "command.find", shortcut: "Ctrl+F", icon: <Search size={14} />, categoryKey: "command.category.edit", action: () => { /* handled via keyboard event */ } },
   { id: "replace", labelKey: "command.findReplace", shortcut: "Ctrl+H", icon: <Replace size={14} />, categoryKey: "command.category.edit", action: () => { /* handled via keyboard event */ } },
 
@@ -217,8 +230,13 @@ export function CommandPalette({
   const listRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const COMMANDS: Command[] = useMemo(() =>
-    COMMANDS_DEF.map((def) => ({
+  const tabs = useAppStore((s) => s.tabs);
+  const recentFiles = useAppStore((s) => s.settings.recentFiles);
+
+  const isGoToLine = query.startsWith(":");
+
+  const COMMANDS: Command[] = useMemo(() => {
+    const baseCommands = COMMANDS_DEF.map((def) => ({
       id: def.id,
       label: t(def.labelKey),
       shortcut: "shortcut" in def ? def.shortcut : undefined,
@@ -226,8 +244,30 @@ export function CommandPalette({
       category: t(def.categoryKey),
       keywords: "keywords" in def ? [...def.keywords] : [],
       action: def.action as (editor: Editor, payload?: Record<string, unknown>) => void,
-    })),
-  [t]);
+    }));
+
+    // Add files to commands for Quick Switcher
+    const fileCommands: Command[] = [
+      ...tabs.map(tab => ({
+        id: `open-tab-${tab.id}`,
+        label: tab.title || t("editor.untitled"),
+        icon: <FileText size={14} className="text-primary" />,
+        category: t("start.recent"),
+        keywords: [tab.path, "tab", "open"],
+        action: () => useAppStore.getState().switchTab(tab.id)
+      })),
+      ...recentFiles.filter(rf => !tabs.find(tab => tab.path === rf.path)).map(rf => ({
+        id: `recent-file-${rf.path}`,
+        label: rf.name,
+        icon: <FileText size={14} />,
+        category: t("start.recent"),
+        keywords: [rf.path, "recent"],
+        action: () => useAppStore.getState().openFile(rf.path)
+      }))
+    ];
+
+    return [...baseCommands, ...fileCommands];
+  }, [t, tabs, recentFiles]);
 
   const filtered = useMemo(() => {
     if (!query.trim()) return COMMANDS;
@@ -289,6 +329,27 @@ export function CommandPalette({
   }, [visible, mode, closePalette]);
 
   const executeCommand = useCallback((cmd: Command, payload?: Record<string, unknown>) => {
+    if (isGoToLine && editor) {
+      const line = parseInt(query.slice(1), 10);
+      if (!isNaN(line)) {
+        const doc = editor.state.doc;
+        let pos = 0;
+        let currentLine = 1;
+        doc.descendants((node, p) => {
+          if (currentLine === line) {
+            pos = p;
+            return false;
+          }
+          if (node.isBlock) {
+            currentLine++;
+          }
+          return true;
+        });
+        editor.chain().focus().setTextSelection(pos).scrollIntoView().run();
+      }
+      closePalette();
+      return;
+    }
     if (mode === "slash" && cmd.id === "insert-table" && !payload) {
       setShowTablePicker(true);
       return;
@@ -388,7 +449,11 @@ export function CommandPalette({
 
             {/* Results */}
             <div ref={listRef} className="max-h-[260px] overflow-y-auto py-1">
-              {filtered.length === 0 ? (
+              {isGoToLine ? (
+                <div className="px-4 py-6 text-center text-xs text-primary">
+                  {t("command.goToLine")} {query.slice(1)}
+                </div>
+              ) : filtered.length === 0 ? (
                 <div className="px-4 py-6 text-center text-xs text-muted-foreground/50">
                   {t("command.empty")}
                 </div>

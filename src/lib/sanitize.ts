@@ -6,7 +6,12 @@ const config = {
     'nl', 'li', 'b', 'i', 'strong', 'em', 'strike', 'code', 'hr', 'br', 'div',
     'table', 'thead', 'caption', 'tbody', 'tr', 'th', 'td', 'pre', 'img', 'span'
   ],
-  ALLOWED_ATTR: ['href', 'name', 'target', 'src', 'alt', 'title', 'class', 'style'],
+  ALLOWED_ATTR: [
+    'href', 'name', 'target', 'src', 'alt', 'title', 'class', 'style',
+    'data-type', 'data-callout-type', 'data-footnote-ref', 'data-footnote-id',
+    'data-footnote-content', 'data-width', 'data-width-preset', 'data-caption',
+    'data-relative-src'
+  ],
 };
 
 export function sanitizeHtml(html: string): string {

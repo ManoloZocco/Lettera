@@ -1,6 +1,7 @@
 import TurndownService from "turndown";
 import { marked } from "marked";
 import { toLocalFileUrl } from "@/lib/local-file-url";
+import { sanitizeHtml } from "./sanitize";
 
 // --- HTML → Markdown (for saving) ---
 
@@ -170,6 +171,17 @@ export function htmlToMarkdown(html: string): string {
 
 // --- Markdown → HTML (for loading) ---
 
+// --- HTML escaping for safe rendering ---
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#x27;");
+}
+
 // Configure marked for our extensions
 marked.use({
   extensions: [
@@ -197,7 +209,7 @@ marked.use({
       },
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       renderer(token: any) {
-        return `<div data-type="callout" class="lettera-callout" data-callout-type="${token.calloutType}"><p>${token.text}</p></div>\n`;
+        return `<div data-type="callout" class="lettera-callout" data-callout-type="${token.calloutType}"><p>${escapeHtml(token.text)}</p></div>\n`;
       },
     },
     // Math blocks: $$...$$
@@ -220,7 +232,7 @@ marked.use({
       },
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       renderer(token: any) {
-        return `<div data-type="math-block" class="lettera-math-block">${token.text}</div>\n`;
+        return `<div data-type="math-block" class="lettera-math-block">${escapeHtml(token.text)}</div>\n`;
       },
     },
     // Inline math: $...$
@@ -244,7 +256,7 @@ marked.use({
       },
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       renderer(token: any) {
-        return `<span data-type="math-inline" class="lettera-math-inline">${token.text}</span>`;
+        return `<span data-type="math-inline" class="lettera-math-inline">${escapeHtml(token.text)}</span>`;
       },
     },
     // Highlight: ==text==
@@ -267,7 +279,7 @@ marked.use({
       },
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       renderer(token: any) {
-        return `<mark>${token.text}</mark>`;
+        return `<mark>${escapeHtml(token.text)}</mark>`;
       },
     },
     // Footnote references: [^1]
@@ -290,8 +302,8 @@ marked.use({
       },
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       renderer(token: any) {
-        const id = `fn-loaded-${token.index}`;
-        return `<sup data-footnote-ref data-footnote-id="${id}" class="lettera-footnote-ref">${token.index}</sup>`;
+        const id = `fn-loaded-${escapeHtml(token.index)}`;
+        return `<sup data-footnote-ref data-footnote-id="${id}" class="lettera-footnote-ref">${escapeHtml(token.index)}</sup>`;
       },
     },
     // Footnote definitions: [^1]: text
@@ -315,8 +327,8 @@ marked.use({
       },
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       renderer(token: any) {
-        const id = `fn-loaded-${token.index}`;
-        return `<div data-footnote-content data-footnote-id="${id}" class="lettera-footnote-content"><span class="lettera-footnote-back">${token.index}. </span><span class="lettera-footnote-text">${token.text}</span></div>\n`;
+        const id = `fn-loaded-${escapeHtml(token.index)}`;
+        return `<div data-footnote-content data-footnote-id="${id}" class="lettera-footnote-content"><span class="lettera-footnote-back">${escapeHtml(token.index)}. </span><span class="lettera-footnote-text">${escapeHtml(token.text)}</span></div>\n`;
       },
     },
   ],
@@ -324,7 +336,8 @@ marked.use({
 
 export function markdownToHtml(md: string): string {
   if (!md.trim()) return "";
-  return marked.parse(md, { async: false }) as string;
+  const rawHtml = marked.parse(md, { async: false }) as string;
+  return sanitizeHtml(rawHtml);
 }
 
 // --- File format detection ---

@@ -10,6 +10,7 @@ import {
   Languages,
   FileOutput,
   Info,
+  Timer,
 } from "lucide-react";
 
 export type SettingsTabId =
@@ -19,6 +20,7 @@ export type SettingsTabId =
   | "shortcuts"
   | "snippets"
   | "statistics"
+  | "pomodoro"
   | "language"
   | "export"
   | "about";
@@ -37,6 +39,7 @@ export const SETTINGS_TABS: TabDef[] = [
   { id: "shortcuts", labelKey: "settings.tabs.shortcuts", icon: <Keyboard size={16} />, enabled: true },
   { id: "snippets", labelKey: "settings.tabs.snippets", icon: <TextCursorInput size={16} />, enabled: true },
   { id: "statistics", labelKey: "settings.tabs.statistics", icon: <BarChart3 size={16} />, enabled: true },
+  { id: "pomodoro", labelKey: "settings.pomodoro.title", icon: <Timer size={16} />, enabled: true },
   { id: "language", labelKey: "settings.tabs.language", icon: <Languages size={16} />, enabled: true },
   { id: "export", labelKey: "settings.tabs.export", icon: <FileOutput size={16} />, enabled: true },
   { id: "about", labelKey: "settings.tabs.about", icon: <Info size={16} />, enabled: true },

@@ -4,6 +4,8 @@ import { ChevronRight, Folder } from "lucide-react";
 import { getFileIcon, isOpenable } from "@/lib/file-icons";
 import { cn } from "@/lib/utils";
 import { FileContextMenu } from "./FileContextMenu";
+import { renamePath, readDirectory } from "@/lib/tauri";
+import { getFileName, joinPath } from "@/lib/path-utils";
 
 interface FileTreeProps {
   entries: FileEntryType[];
@@ -11,13 +13,21 @@ interface FileTreeProps {
   parentPath?: string | null;
 }
 
+async function refreshTree() {
+  const { currentFolder, setFileTree } = useAppStore.getState();
+  if (currentFolder) {
+    const tree = await readDirectory(currentFolder);
+    setFileTree(tree);
+  }
+}
+
 export function FileTree({ entries, depth, parentPath = null }: FileTreeProps) {
   const reorderFileTree = useAppStore((s) => s.reorderFileTree);
-  const dragState = useRef<{ index: number } | null>(null);
+  const dragState = useRef<{ index: number; path: string } | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
-  const handleDragStart = useCallback((index: number) => {
-    dragState.current = { index };
+  const handleDragStart = useCallback((index: number, path: string) => {
+    dragState.current = { index, path };
   }, []);
 
   const handleDragOver = useCallback((e: React.DragEvent, index: number) => {
@@ -27,10 +37,27 @@ export function FileTree({ entries, depth, parentPath = null }: FileTreeProps) {
   }, []);
 
   const handleDrop = useCallback(
-    (targetIndex: number) => {
-      if (dragState.current && dragState.current.index !== targetIndex) {
+    async (targetIndex: number, targetEntry: FileEntryType) => {
+      if (!dragState.current) return;
+
+      const sourcePath = dragState.current.path;
+
+      // If dropped ON a directory, move the file into it
+      if (targetEntry.isDirectory && sourcePath !== targetEntry.path) {
+        try {
+          const fileName = getFileName(sourcePath);
+          const newPath = joinPath(targetEntry.path, fileName);
+          await renamePath(sourcePath, newPath);
+          await refreshTree();
+        } catch (err) {
+          console.error("Move failed:", err);
+        }
+      }
+      // If dropped on the same level (for reordering)
+      else if (dragState.current.index !== targetIndex) {
         reorderFileTree(parentPath ?? null, dragState.current.index, targetIndex);
       }
+
       dragState.current = null;
       setDragOverIndex(null);
     },
@@ -51,9 +78,9 @@ export function FileTree({ entries, depth, parentPath = null }: FileTreeProps) {
           depth={depth}
           index={index}
           isDragOver={dragOverIndex === index}
-          onDragStart={handleDragStart}
+          onDragStart={(idx) => handleDragStart(idx, entry.path)}
           onDragOver={handleDragOver}
-          onDrop={handleDrop}
+          onDrop={(idx) => handleDrop(idx, entry)}
           onDragEnd={handleDragEnd}
         />
       ))}

@@ -6,11 +6,47 @@ import { FileTree } from "./FileTree";
 import { SearchFilter } from "./SearchFilter";
 import { DocumentOutline } from "./DocumentOutline";
 import { StatsPanel } from "./StatsPanel";
-import { FolderOpen, Files, ListTree, BarChart3, LayoutTemplate } from "lucide-react";
+import { FolderOpen, Files, ListTree, BarChart3, LayoutTemplate, Pin } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FileEntry } from "@/stores/app-store";
 import type { LucideIcon } from "lucide-react";
 import { CardSettingsPanel } from "@/components/card-mode/CardSettingsPanel";
+import { getFileName } from "@/lib/path-utils";
+
+function PinnedSection() {
+  const { t } = useTranslation();
+  const pinnedFiles = useAppStore((s) => s.settings.pinnedFiles);
+  const openFile = useAppStore((s) => s.openFile);
+  const currentFile = useAppStore((s) => s.currentFile);
+
+  if (pinnedFiles.length === 0) return null;
+
+  return (
+    <div className="px-2 mb-4 shrink-0">
+      <h3 className="flex items-center gap-1.5 px-2 mb-1.5 text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-wider">
+        <Pin size={10} className="rotate-45" />
+        {t("sidebar.pinned", "Pinned")}
+      </h3>
+      <div className="space-y-0.5">
+        {pinnedFiles.map((path) => (
+          <button
+            key={path}
+            onClick={() => openFile(path)}
+            className={cn(
+              "w-full px-2 py-1 rounded-md text-[11px] transition-colors text-left truncate block",
+              currentFile === path
+                ? "bg-primary/10 text-primary font-medium"
+                : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
+            )}
+            title={path}
+          >
+            {getFileName(path)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 const SIDEBAR_TABS: { key: "files" | "outline" | "stats" | "card"; labelKey: string; icon: LucideIcon }[] = [
   { key: "files", labelKey: "sidebar.files", icon: Files },
@@ -153,12 +189,13 @@ export function Sidebar() {
             </div>
           )
         ) : activeTab === "files" && currentFolder ? (
-          <>
+          <div className="flex-1 flex flex-col min-h-0">
             <SearchFilter value={searchQuery} onChange={setSearchQuery} />
             <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2">
+              <PinnedSection />
               <FileTree entries={filteredTree} depth={0} />
             </div>
-          </>
+          </div>
         ) : activeTab === "files" && !currentFolder ? (
           <div className="flex-1 flex flex-col items-center justify-center px-4">
             <button

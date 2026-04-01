@@ -46,6 +46,7 @@ export interface AppSettings {
   themeMode: ThemeMode;
   skipStartScreen: boolean;
   recentFiles: RecentFile[];
+  pinnedFiles: string[];
   fontSize: number; // editor font size in px (default 18)
   spellcheck: boolean;
   fontFamily: FontFamily;
@@ -67,6 +68,12 @@ export interface AppSettings {
   exportPdfFontSizePt: number; // 10-14
   exportPdfLineSpacing: ExportPdfLineSpacing;
   exportDocxStyle: DocxStyle;
+
+  // Pomodoro settings
+  pomodoroWorkDuration: number; // in minutes
+  pomodoroShortBreakDuration: number; // in minutes
+  pomodoroLongBreakDuration: number; // in minutes
+  pomodoroSessionsUntilLongBreak: number;
 }
 
 // ── Multi-tab types ──────────────────────────────────────
@@ -109,6 +116,14 @@ interface AppState {
   setExportPdfFontSizePt: (fontSizePt: number) => void;
   setExportPdfLineSpacing: (lineSpacing: ExportPdfLineSpacing) => void;
   setExportDocxStyle: (style: DocxStyle) => void;
+
+  // Pomodoro settings setters
+  setPomodoroWorkDuration: (duration: number) => void;
+  setPomodoroShortBreakDuration: (duration: number) => void;
+  setPomodoroLongBreakDuration: (duration: number) => void;
+  setPomodoroSessionsUntilLongBreak: (sessions: number) => void;
+  togglePinnedFile: (path: string) => void;
+
   addRecentFile: (file: RecentFile) => void;
   loadSettings: (settings: Partial<AppSettings>) => void;
 
@@ -214,6 +229,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   themeMode: "auto",
   skipStartScreen: false,
   recentFiles: [],
+  pinnedFiles: [],
   fontSize: 18,
   spellcheck: true,
   fontFamily: "Literata",
@@ -234,6 +250,11 @@ const DEFAULT_SETTINGS: AppSettings = {
   exportPdfFontSizePt: 11,
   exportPdfLineSpacing: "onePointFive",
   exportDocxStyle: "classic",
+
+  pomodoroWorkDuration: 25,
+  pomodoroShortBreakDuration: 5,
+  pomodoroLongBreakDuration: 15,
+  pomodoroSessionsUntilLongBreak: 4,
 };
 
 // ── Helper: update active tab fields ─────────────────────
@@ -340,6 +361,25 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     set((state) => ({
       settings: { ...state.settings, exportDocxStyle: style },
     })),
+
+  setPomodoroWorkDuration: (duration) =>
+    set((state) => ({ settings: { ...state.settings, pomodoroWorkDuration: duration } })),
+  setPomodoroShortBreakDuration: (duration) =>
+    set((state) => ({ settings: { ...state.settings, pomodoroShortBreakDuration: duration } })),
+  setPomodoroLongBreakDuration: (duration) =>
+    set((state) => ({ settings: { ...state.settings, pomodoroLongBreakDuration: duration } })),
+  setPomodoroSessionsUntilLongBreak: (sessions) =>
+    set((state) => ({ settings: { ...state.settings, pomodoroSessionsUntilLongBreak: sessions } })),
+
+  togglePinnedFile: (path) =>
+    set((state) => {
+      const isPinned = state.settings.pinnedFiles.includes(path);
+      const nextPinned = isPinned
+        ? state.settings.pinnedFiles.filter((p) => p !== path)
+        : [...state.settings.pinnedFiles, path];
+      return { settings: { ...state.settings, pinnedFiles: nextPinned } };
+    }),
+
   addRecentFile: (file) =>
     set((state) => {
       const filtered = state.settings.recentFiles.filter(
@@ -740,12 +780,10 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     } else {
       // Enter card mode
       Promise.all([load(), import("@/components/card-mode/types")]).then(
-        ([{ serializeCardDocument }, { DEFAULT_CARD_SETTINGS }]) => {
+        ([{ serializeCardDocument, buildCardDocumentFromHtmlByParagraphs }, { DEFAULT_CARD_SETTINGS }]) => {
           const html = editor ? editor.getHTML() : tab.content;
-          const doc = {
-            settings: DEFAULT_CARD_SETTINGS,
-            slides: [{ id: crypto.randomUUID(), content: html }],
-          };
+          // Smart split by paragraphs based on card space
+          const doc = buildCardDocumentFromHtmlByParagraphs(html, DEFAULT_CARD_SETTINGS);
           const raw = serializeCardDocument(doc);
           set((s) => ({
             tabs: s.tabs.map((t) =>

@@ -31,11 +31,17 @@ export const IMG_PLACEHOLDER_PREFIX = "__IMPORT_IMG__";
 
 // ── HTML Sanitization ─────────────────────────────────────
 
-const DANGEROUS_TAGS = ["script", "iframe", "object", "embed", "form", "input"];
+const DANGEROUS_TAGS = [
+  "script", "iframe", "object", "embed", "form", "input",
+  "textarea", "select", "button", "meta", "link", "base",
+  "applet", "math", "svg", "video", "audio", "source",
+  "template", "slot", "portal",
+];
 
 /**
  * Sanitize HTML by removing dangerous tags, event handler attributes,
- * and javascript: URLs. Uses DOMParser (does not execute scripts).
+ * javascript: URLs, and data: URLs in sensitive attributes.
+ * Uses DOMParser (does not execute scripts).
  */
 export function sanitizeHtml(html: string): string {
   const parser = new DOMParser();
@@ -50,14 +56,24 @@ export function sanitizeHtml(html: string): string {
   allElements.forEach((el) => {
     const attrs = Array.from(el.attributes);
     for (const attr of attrs) {
+      // Remove all event handler attributes (onclick, onload, onerror, etc.)
       if (attr.name.startsWith("on")) {
         el.removeAttribute(attr.name);
       }
-      if (
-        (attr.name === "href" || attr.name === "src") &&
-        attr.value.trim().toLowerCase().startsWith("javascript:")
-      ) {
-        el.removeAttribute(attr.name);
+      // Remove dangerous URL schemes from href, src, action, formaction, xlink:href
+      const urlAttrs = ["href", "src", "action", "formaction", "xlink:href", "data", "poster"];
+      if (urlAttrs.includes(attr.name)) {
+        const val = attr.value.trim().toLowerCase();
+        if (val.startsWith("javascript:") || val.startsWith("vbscript:") || val.startsWith("data:text/html")) {
+          el.removeAttribute(attr.name);
+        }
+      }
+      // Remove style attributes that could contain expressions
+      if (attr.name === "style") {
+        const val = attr.value.toLowerCase();
+        if (val.includes("expression(") || val.includes("url(") || val.includes("import")) {
+          el.removeAttribute(attr.name);
+        }
       }
     }
   });

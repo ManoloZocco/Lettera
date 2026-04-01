@@ -1,4 +1,4 @@
-import { useCallback, useRef, useMemo } from "react";
+import { useCallback, useRef, useMemo, useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { usePlatform } from "@/hooks/usePlatform";
 import { useAppStore } from "@/stores/app-store";
@@ -7,7 +7,8 @@ import { TitlebarActions } from "./TitlebarActions";
 import { DocumentTitle } from "./DocumentTitle";
 import { FileText, X, Plus, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { NEW_FILE } from "@/lib/path-utils";
+import { NEW_FILE, getFolderPath, joinPath } from "@/lib/path-utils";
+import { renamePath } from "@/lib/tauri";
 
 /** Transparent 1×1 GIF used as drag image */
 const TRANSPARENT_IMG = (() => {
@@ -21,6 +22,11 @@ export function Titlebar() {
   const { t } = useTranslation();
   const platform = usePlatform();
   const isMac = platform === "macos";
+
+  // ── Renaming state ─────────────────────────────────────
+  const [renamingTabId, setRenamingTabId] = useState<string | null>(null);
+  const [newName, setNewName] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // ── Tab state ──────────────────────────────────────────
   const rawTabs = useAppStore((s) => s.tabs);
@@ -42,6 +48,39 @@ export function Titlebar() {
   const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
 
   const hasOpenTabs = tabs.length > 0;
+
+  useEffect(() => {
+    if (renamingTabId && inputRef.current) {
+      inputRef.current.focus();
+      inputRef.current.select();
+    }
+  }, [renamingTabId]);
+
+  const handleRenameSubmit = async (tab: { id: string; path: string; title: string }) => {
+    if (!newName.trim() || newName === tab.title || tab.path === NEW_FILE) {
+      setRenamingTabId(null);
+      return;
+    }
+
+    try {
+      const dir = getFolderPath(tab.path);
+      const ext = tab.path.includes(".") ? tab.path.split(".").pop() : "md";
+      const newPath = joinPath(dir, `${newName}.${ext}`);
+      
+      await renamePath(tab.path, newPath);
+      // Update store
+      useAppStore.setState((s) => ({
+        tabs: s.tabs.map((t) => 
+          t.id === tab.id ? { ...t, path: newPath, title: newName } : t
+        ),
+        currentFile: s.activeTabId === tab.id ? newPath : s.currentFile,
+        documentTitle: s.activeTabId === tab.id ? newName : s.documentTitle,
+      }));
+    } catch (err) {
+      console.error("Rename from titlebar failed:", err);
+    }
+    setRenamingTabId(null);
+  };
 
   // ── Tab reorder drag state ─────────────────────────────
   const dragRef = useRef<{
@@ -145,7 +184,14 @@ export function Titlebar() {
                     onDragOver={(e) => handleDragOver(e, index)}
                     onDragEnd={handleDragEnd}
                     onMouseDown={(e) => handleMiddleClick(e, tab.id)}
-                    onClick={() => switchTab(tab.id)}
+                    onClick={() => {
+                      if (isActive && !isNew) {
+                        setRenamingTabId(tab.id);
+                        setNewName(tab.title);
+                      } else {
+                        switchTab(tab.id);
+                      }
+                    }}
                     className={cn(
                       "group flex items-center gap-2 px-3 py-1.5 rounded-md text-xs cursor-pointer transition-colors min-w-0 max-w-[200px]",
                       isActive
@@ -160,9 +206,24 @@ export function Titlebar() {
                         isActive && "text-primary opacity-70",
                       )}
                     />
-                    <span className="truncate max-w-[120px]">
-                      {isNew ? t("editor.untitled") : tab.title}
-                    </span>
+                    {renamingTabId === tab.id ? (
+                      <input
+                        ref={inputRef}
+                        value={newName}
+                        onChange={(e) => setNewName(e.target.value)}
+                        onBlur={() => handleRenameSubmit(tab)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") handleRenameSubmit(tab);
+                          if (e.key === "Escape") setRenamingTabId(null);
+                        }}
+                        className="bg-background border border-primary/30 rounded px-1 py-0 w-full outline-hidden"
+                        onClick={(e) => e.stopPropagation()}
+                      />
+                    ) : (
+                      <span className="truncate max-w-[120px]">
+                        {isNew ? t("editor.untitled") : tab.title}
+                      </span>
+                    )}
                     {tab.isUnsaved && (
                       <span
                         className={cn(
