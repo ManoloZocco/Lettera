@@ -7,6 +7,93 @@ use commands::settings;
 use tauri::Manager;
 use tauri::http::Response;
 
+pub fn handle_localfile_request(request: &tauri::http::Request<Vec<u8>>) -> Response<Vec<u8>> {
+    let uri = request.uri().to_string();
+
+    // Strip platform-specific prefix:
+    // macOS/Linux: "localfile://localhost/..."
+    // Windows:     "http://localfile.localhost/..."
+    let encoded_path = if let Some(p) = uri.strip_prefix("localfile://localhost/") {
+        p
+    } else if let Some(p) = uri.strip_prefix("http://localfile.localhost/") {
+        p
+    } else {
+        return Response::builder()
+            .status(400)
+            .body(b"Invalid URL format".to_vec())
+            .unwrap();
+    };
+
+    // Decode percent-encoded path (e.g. %20 → space)
+    let decoded = percent_encoding::percent_decode_str(encoded_path)
+        .decode_utf8_lossy()
+        .to_string();
+
+    // Ensure path is absolute (starts with / on Unix or drive letter on Windows)
+    let file_path = if decoded.starts_with('/') || decoded.chars().nth(1) == Some(':') {
+        decoded
+    } else {
+        format!("/{decoded}")
+    };
+
+    // Security Hardening: Ensure path is within a trusted scope
+    let path_buf = std::path::PathBuf::from(&file_path);
+    if !files::is_path_trusted(&path_buf) {
+        return Response::builder()
+            .status(403)
+            .body(b"Security Error: Image path is not in a trusted scope".to_vec())
+            .unwrap();
+    }
+
+    // Restrict localfile:// to image MIME types only
+    let allowed_extensions = ["png", "jpg", "jpeg", "gif", "svg", "webp", "bmp", "ico", "avif"];
+    let ext = file_path.rsplit('.').next().unwrap_or("").to_lowercase();
+    if !allowed_extensions.contains(&ext.as_str()) {
+        return Response::builder()
+            .status(403)
+            .body(b"Only image files are allowed via localfile://".to_vec())
+            .unwrap();
+    }
+
+    // Block path traversal
+    if file_path.contains("..") {
+        return Response::builder()
+            .status(403)
+            .body(b"Path traversal not allowed".to_vec())
+            .unwrap();
+    }
+
+    match std::fs::read(&file_path) {
+        Ok(data) => {
+            // Guess MIME type from extension
+            let mime = match file_path.rsplit('.').next().unwrap_or("").to_lowercase().as_str() {
+                "png" => "image/png",
+                "jpg" | "jpeg" => "image/jpeg",
+                "gif" => "image/gif",
+                "svg" => "image/svg+xml",
+                "webp" => "image/webp",
+                "bmp" => "image/bmp",
+                "ico" => "image/x-icon",
+                "avif" => "image/avif",
+                _ => "application/octet-stream",
+            };
+
+            Response::builder()
+                .status(200)
+                .header("Content-Type", mime)
+                .header("Access-Control-Allow-Origin", "tauri://localhost")
+                .body(data)
+                .unwrap()
+        }
+        Err(_) => {
+            Response::builder()
+                .status(404)
+                .body(b"File not found".to_vec())
+                .unwrap()
+        }
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Panic hook: log panic info before crashing
@@ -32,81 +119,7 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_os::init())
         .register_uri_scheme_protocol("localfile", |_app, request| {
-            let uri = request.uri().to_string();
-
-            // Strip platform-specific prefix:
-            // macOS/Linux: "localfile://localhost/..."
-            // Windows:     "http://localfile.localhost/..."
-            let encoded_path = if let Some(p) = uri.strip_prefix("localfile://localhost/") {
-                p
-            } else if let Some(p) = uri.strip_prefix("http://localfile.localhost/") {
-                p
-            } else {
-                return Response::builder()
-                    .status(400)
-                    .body(b"Invalid URL format".to_vec())
-                    .unwrap();
-            };
-
-            // Decode percent-encoded path (e.g. %20 → space)
-            let decoded = percent_encoding::percent_decode_str(encoded_path)
-                .decode_utf8_lossy()
-                .to_string();
-
-            // Ensure path is absolute (starts with / on Unix or drive letter on Windows)
-            let file_path = if decoded.starts_with('/') || decoded.chars().nth(1) == Some(':') {
-                decoded
-            } else {
-                format!("/{decoded}")
-            };
-
-            // Restrict localfile:// to image MIME types only
-            let allowed_extensions = ["png", "jpg", "jpeg", "gif", "svg", "webp", "bmp", "ico", "avif"];
-            let ext = file_path.rsplit('.').next().unwrap_or("").to_lowercase();
-            if !allowed_extensions.contains(&ext.as_str()) {
-                return Response::builder()
-                    .status(403)
-                    .body(b"Only image files are allowed via localfile://".to_vec())
-                    .unwrap();
-            }
-
-            // Block path traversal
-            if file_path.contains("..") {
-                return Response::builder()
-                    .status(403)
-                    .body(b"Path traversal not allowed".to_vec())
-                    .unwrap();
-            }
-
-            match std::fs::read(&file_path) {
-                Ok(data) => {
-                    // Guess MIME type from extension
-                    let mime = match file_path.rsplit('.').next().unwrap_or("").to_lowercase().as_str() {
-                        "png" => "image/png",
-                        "jpg" | "jpeg" => "image/jpeg",
-                        "gif" => "image/gif",
-                        "svg" => "image/svg+xml",
-                        "webp" => "image/webp",
-                        "bmp" => "image/bmp",
-                        "ico" => "image/x-icon",
-                        "avif" => "image/avif",
-                        _ => "application/octet-stream",
-                    };
-
-                    Response::builder()
-                        .status(200)
-                        .header("Content-Type", mime)
-                        .header("Access-Control-Allow-Origin", "tauri://localhost")
-                        .body(data)
-                        .unwrap()
-                }
-                Err(_) => {
-                    Response::builder()
-                        .status(404)
-                        .body(b"File not found".to_vec())
-                        .unwrap()
-                }
-            }
+            handle_localfile_request(&request)
         })
         .setup(|app| {
             // Logging always enabled — Warn in production, Debug in dev
@@ -175,4 +188,67 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tauri::http::Request;
+    use std::fs;
+    use tempfile::tempdir;
+
+    #[test]
+    fn test_handle_localfile_request_security() {
+        let dir = tempdir().unwrap();
+        let file_path = dir.path().join("test.png");
+        fs::write(&file_path, "fake png data").unwrap();
+
+        let uri = if cfg!(windows) {
+            format!("http://localfile.localhost/{}", file_path.to_str().unwrap().replace("\\", "/"))
+        } else {
+            format!("localfile://localhost{}", file_path.to_str().unwrap())
+        };
+
+        let request = Request::builder()
+            .uri(&uri)
+            .body(Vec::new())
+            .unwrap();
+
+        // Initially it should fail (403) because it's not in a trusted scope
+        let response = handle_localfile_request(&request);
+        assert_eq!(response.status(), 403);
+        assert_eq!(String::from_utf8_lossy(response.body()), "Security Error: Image path is not in a trusted scope");
+
+        // Add to trusted scope
+        commands::files::add_trusted_scope(dir.path().to_path_buf());
+
+        // Now it should succeed (200)
+        let response = handle_localfile_request(&request);
+        assert_eq!(response.status(), 200);
+        assert_eq!(response.headers().get("Content-Type").unwrap(), "image/png");
+        assert_eq!(String::from_utf8_lossy(response.body()), "fake png data");
+    }
+
+    #[test]
+    fn test_handle_localfile_request_invalid_extension() {
+        let dir = tempdir().unwrap();
+        let file_path = dir.path().join("test.txt");
+        fs::write(&file_path, "some text").unwrap();
+        commands::files::add_trusted_scope(dir.path().to_path_buf());
+
+        let uri = if cfg!(windows) {
+            format!("http://localfile.localhost/{}", file_path.to_str().unwrap().replace("\\", "/"))
+        } else {
+            format!("localfile://localhost{}", file_path.to_str().unwrap())
+        };
+
+        let request = Request::builder()
+            .uri(&uri)
+            .body(Vec::new())
+            .unwrap();
+
+        let response = handle_localfile_request(&request);
+        assert_eq!(response.status(), 403);
+        assert_eq!(String::from_utf8_lossy(response.body()), "Only image files are allowed via localfile://");
+    }
 }
