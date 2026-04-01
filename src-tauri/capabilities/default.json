@@ -21,8 +21,6 @@
     "fs:default",
     "fs:allow-read",
     "fs:allow-stat",
-    "fs:read-all",
-    "os:default",
-    "shell:default"
+    "os:default"
   ]
 }
