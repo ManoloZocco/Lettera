@@ -31,7 +31,6 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_os::init())
-        .plugin(tauri_plugin_shell::init())
         .register_uri_scheme_protocol("localfile", |_app, request| {
             let uri = request.uri().to_string();
 
@@ -61,6 +60,24 @@ pub fn run() {
                 format!("/{decoded}")
             };
 
+            // Restrict localfile:// to image MIME types only
+            let allowed_extensions = ["png", "jpg", "jpeg", "gif", "svg", "webp", "bmp", "ico", "avif"];
+            let ext = file_path.rsplit('.').next().unwrap_or("").to_lowercase();
+            if !allowed_extensions.contains(&ext.as_str()) {
+                return Response::builder()
+                    .status(403)
+                    .body(b"Only image files are allowed via localfile://".to_vec())
+                    .unwrap();
+            }
+
+            // Block path traversal
+            if file_path.contains("..") {
+                return Response::builder()
+                    .status(403)
+                    .body(b"Path traversal not allowed".to_vec())
+                    .unwrap();
+            }
+
             match std::fs::read(&file_path) {
                 Ok(data) => {
                     // Guess MIME type from extension
@@ -79,7 +96,7 @@ pub fn run() {
                     Response::builder()
                         .status(200)
                         .header("Content-Type", mime)
-                        .header("Access-Control-Allow-Origin", "*")
+                        .header("Access-Control-Allow-Origin", "tauri://localhost")
                         .body(data)
                         .unwrap()
                 }
@@ -148,6 +165,7 @@ pub fn run() {
             files::atomic_write_file,
             files::file_exists,
             files::get_file_size,
+            files::register_trusted_scope,
             settings::load_settings,
             settings::save_settings,
             settings::get_config_dir,

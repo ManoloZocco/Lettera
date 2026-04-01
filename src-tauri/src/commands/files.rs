@@ -43,51 +43,28 @@ pub struct FileEntry {
 }
 
 // ── Path sandboxing ───────────────────────────────────────
-// Reject paths that try to escape via traversal or access sensitive system dirs.
+// Reject paths that are not within a trusted scope.
 
 fn validate_path(path: &str) -> Result<PathBuf, String> {
     let p = PathBuf::from(path);
+    let canonical = p.canonicalize().map_err(|e| format!("Invalid path: {}", e))?;
 
-    // Canonicalize resolves symlinks and ".." components
-    let canonical = p.canonicalize().unwrap_or_else(|_| p.clone());
-    let canonical_str = canonical.to_string_lossy();
-
-    // Block path traversal attempts
-    if path.contains("..") {
-        return Err("Path traversal not allowed".to_string());
+    if is_path_trusted(&canonical) {
+        return Ok(canonical);
     }
 
-    // Block access to sensitive system directories
-    let blocked_prefixes: &[&str] = if cfg!(target_os = "windows") {
-        &["C:\\Windows", "C:\\Program Files"]
-    } else {
-        &["/etc", "/usr", "/bin", "/sbin", "/var", "/System", "/Library"]
-    };
-
-    for prefix in blocked_prefixes {
-        if canonical_str.starts_with(prefix) {
-            return Err(format!("Access to {} is not allowed", prefix));
-        }
-    }
-
-    Ok(canonical)
+    Err("Security Error: Path is not within a trusted scope. Please open the folder first.".to_string())
 }
 
-/// Validate a path for write/delete operations (stricter: must be under home dir)
+/// Validate a path for write/delete operations (must be within a trusted scope)
 fn validate_write_path(path: &str) -> Result<PathBuf, String> {
-    let canonical = validate_path(path)?;
+    validate_path(path)
+}
 
-    // For write/delete, require the path to be under the user's home directory
-    // or the app's config directory
-    if let Some(home) = dirs::home_dir() {
-        let home_str = home.to_string_lossy();
-        let canonical_str = canonical.to_string_lossy();
-        if canonical_str.starts_with(home_str.as_ref()) {
-            return Ok(canonical);
-        }
-    }
-
-    Err("Write operations are only allowed under the user's home directory".to_string())
+#[tauri::command]
+pub fn register_trusted_scope(path: String) -> Result<(), String> {
+    add_trusted_scope(PathBuf::from(path));
+    Ok(())
 }
 
 #[tauri::command]
@@ -309,5 +286,28 @@ mod tests {
         let other_dir = tempdir().unwrap();
         let other_path = other_dir.path().to_path_buf();
         assert!(!is_path_trusted(&other_path));
+    }
+
+    #[test]
+    fn test_validate_path() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().to_path_buf();
+        let subpath = path.join("test.txt");
+        fs::write(&subpath, "test").unwrap();
+        
+        let path_str = subpath.to_str().unwrap();
+        
+        // Initially fails because not trusted
+        let result = validate_path(path_str);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().contains("Security Error"));
+        
+        // Add scope
+        add_trusted_scope(path);
+        
+        // Now succeeds
+        let result = validate_path(path_str);
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap(), subpath.canonicalize().unwrap());
     }
 }
