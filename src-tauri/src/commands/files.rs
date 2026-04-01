@@ -1,7 +1,37 @@
 use serde::Serialize;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use base64::{Engine as _, engine::general_purpose};
+use std::collections::HashSet;
+use std::sync::{Arc, Mutex};
+use once_cell::sync::Lazy;
+
+static TRUSTED_SCOPES: Lazy<Arc<Mutex<HashSet<PathBuf>>>> = Lazy::new(|| {
+    Arc::new(Mutex::new(HashSet::new()))
+});
+
+pub fn add_trusted_scope(path: PathBuf) {
+    if let Ok(mut scopes) = TRUSTED_SCOPES.lock() {
+        if let Ok(canonical) = path.canonicalize() {
+            scopes.insert(canonical);
+        } else {
+            scopes.insert(path);
+        }
+    }
+}
+
+pub fn is_path_trusted(path: &Path) -> bool {
+    let canonical_path = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+    
+    if let Ok(scopes) = TRUSTED_SCOPES.lock() {
+        for scope in scopes.iter() {
+            if canonical_path.starts_with(scope) {
+                return true;
+            }
+        }
+    }
+    false
+}
 
 #[derive(Debug, Serialize, Clone)]
 pub struct FileEntry {
@@ -12,13 +42,61 @@ pub struct FileEntry {
     pub children: Option<Vec<FileEntry>>,
 }
 
+// ── Path sandboxing ───────────────────────────────────────
+// Reject paths that try to escape via traversal or access sensitive system dirs.
+
+fn validate_path(path: &str) -> Result<PathBuf, String> {
+    let p = PathBuf::from(path);
+
+    // Canonicalize resolves symlinks and ".." components
+    let canonical = p.canonicalize().unwrap_or_else(|_| p.clone());
+    let canonical_str = canonical.to_string_lossy();
+
+    // Block path traversal attempts
+    if path.contains("..") {
+        return Err("Path traversal not allowed".to_string());
+    }
+
+    // Block access to sensitive system directories
+    let blocked_prefixes: &[&str] = if cfg!(target_os = "windows") {
+        &["C:\\Windows", "C:\\Program Files"]
+    } else {
+        &["/etc", "/usr", "/bin", "/sbin", "/var", "/System", "/Library"]
+    };
+
+    for prefix in blocked_prefixes {
+        if canonical_str.starts_with(prefix) {
+            return Err(format!("Access to {} is not allowed", prefix));
+        }
+    }
+
+    Ok(canonical)
+}
+
+/// Validate a path for write/delete operations (stricter: must be under home dir)
+fn validate_write_path(path: &str) -> Result<PathBuf, String> {
+    let canonical = validate_path(path)?;
+
+    // For write/delete, require the path to be under the user's home directory
+    // or the app's config directory
+    if let Some(home) = dirs::home_dir() {
+        let home_str = home.to_string_lossy();
+        let canonical_str = canonical.to_string_lossy();
+        if canonical_str.starts_with(home_str.as_ref()) {
+            return Ok(canonical);
+        }
+    }
+
+    Err("Write operations are only allowed under the user's home directory".to_string())
+}
+
 #[tauri::command]
 pub fn read_directory(path: String) -> Result<Vec<FileEntry>, String> {
-    let dir_path = Path::new(&path);
-    if !dir_path.is_dir() {
+    let validated = validate_path(&path)?;
+    if !validated.is_dir() {
         return Err(format!("Not a directory: {}", path));
     }
-    read_dir_recursive(dir_path, 0, 3)
+    read_dir_recursive(&validated, 0, 3)
 }
 
 fn read_dir_recursive(path: &Path, depth: usize, max_depth: usize) -> Result<Vec<FileEntry>, String> {
@@ -92,33 +170,36 @@ pub fn get_platform() -> String {
 
 #[tauri::command]
 pub fn read_file(path: String) -> Result<String, String> {
-    fs::read_to_string(&path)
+    let validated = validate_path(&path)?;
+    fs::read_to_string(&validated)
         .map_err(|e| format!("Failed to read file {}: {}", path, e))
 }
 
 #[tauri::command]
 pub fn write_file(path: String, content: String) -> Result<(), String> {
-    fs::write(&path, &content)
+    let validated = validate_write_path(&path)?;
+    fs::write(&validated, &content)
         .map_err(|e| format!("Failed to write file {}: {}", path, e))
 }
 
 #[tauri::command]
 pub fn create_file(path: String) -> Result<(), String> {
-    if Path::new(&path).exists() {
+    let validated = validate_write_path(&path)?;
+    if validated.exists() {
         return Err(format!("File already exists: {}", path));
     }
-    fs::write(&path, "")
+    fs::write(&validated, "")
         .map_err(|e| format!("Failed to create file {}: {}", path, e))
 }
 
 #[tauri::command]
 pub fn read_image_base64(path: String) -> Result<String, String> {
-    let file_path = Path::new(&path);
-    if !file_path.exists() {
+    let validated = validate_path(&path)?;
+    if !validated.exists() {
         return Err(format!("File not found: {}", path));
     }
 
-    let ext = file_path
+    let ext = validated
         .extension()
         .and_then(|e| e.to_str())
         .unwrap_or("")
@@ -136,7 +217,7 @@ pub fn read_image_base64(path: String) -> Result<String, String> {
         _ => return Err(format!("Unsupported image format: {}", ext)),
     };
 
-    let bytes = fs::read(&path)
+    let bytes = fs::read(&validated)
         .map_err(|e| format!("Failed to read image {}: {}", path, e))?;
     let b64 = general_purpose::STANDARD.encode(&bytes);
 
@@ -145,51 +226,88 @@ pub fn read_image_base64(path: String) -> Result<String, String> {
 
 #[tauri::command]
 pub fn write_binary_file(path: String, data: Vec<u8>) -> Result<(), String> {
-    fs::write(&path, &data)
+    let validated = validate_write_path(&path)?;
+    fs::write(&validated, &data)
         .map_err(|e| format!("Failed to write binary file {}: {}", path, e))
 }
 
 #[tauri::command]
 pub fn create_directory(path: String) -> Result<(), String> {
-    fs::create_dir_all(&path)
+    let validated = validate_write_path(&path)?;
+    fs::create_dir_all(&validated)
         .map_err(|e| format!("Failed to create directory {}: {}", path, e))
 }
 
 #[tauri::command]
 pub fn rename_path(old_path: String, new_path: String) -> Result<(), String> {
-    fs::rename(&old_path, &new_path)
+    let validated_old = validate_write_path(&old_path)?;
+    let validated_new = validate_write_path(&new_path)?;
+    fs::rename(&validated_old, &validated_new)
         .map_err(|e| format!("Failed to rename {} to {}: {}", old_path, new_path, e))
 }
 
 #[tauri::command]
 pub fn delete_path(path: String) -> Result<(), String> {
-    let p = Path::new(&path);
-    if p.is_dir() {
-        fs::remove_dir_all(&path)
+    let validated = validate_write_path(&path)?;
+    if validated.is_dir() {
+        fs::remove_dir_all(&validated)
             .map_err(|e| format!("Failed to delete directory {}: {}", path, e))
     } else {
-        fs::remove_file(&path)
+        fs::remove_file(&validated)
             .map_err(|e| format!("Failed to delete file {}: {}", path, e))
     }
 }
 
 #[tauri::command]
 pub fn atomic_write_file(path: String, content: String) -> Result<(), String> {
-    let tmp_path = format!("{}.tmp", &path);
+    let validated = validate_write_path(&path)?;
+    let tmp_path = format!("{}.tmp", validated.display());
     fs::write(&tmp_path, &content)
         .map_err(|e| format!("Failed to write temp file {}: {}", tmp_path, e))?;
-    fs::rename(&tmp_path, &path)
+    fs::rename(&tmp_path, &validated)
         .map_err(|e| format!("Failed to rename {} to {}: {}", tmp_path, path, e))
 }
 
 #[tauri::command]
-pub fn file_exists(path: String) -> bool {
-    Path::new(&path).exists()
+pub fn file_exists(path: String) -> Result<bool, String> {
+    let validated = validate_path(&path)?;
+    Ok(validated.exists())
 }
 
 #[tauri::command]
 pub fn get_file_size(path: String) -> Result<u64, String> {
-    let metadata = fs::metadata(&path)
+    let validated = validate_path(&path)?;
+    let metadata = fs::metadata(&validated)
         .map_err(|e| format!("Failed to get file size for {}: {}", path, e))?;
     Ok(metadata.len())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    #[test]
+    fn test_trusted_scopes() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().to_path_buf();
+        let subpath = path.join("test.txt");
+        
+        // Create the file so canonicalize() works as expected
+        fs::write(&subpath, "test").unwrap();
+        
+        // Initially not trusted
+        assert!(!is_path_trusted(&subpath));
+        
+        // Add scope
+        add_trusted_scope(path.clone());
+        
+        // Now trusted
+        assert!(is_path_trusted(&subpath));
+        
+        // Outside path not trusted
+        let other_dir = tempdir().unwrap();
+        let other_path = other_dir.path().to_path_buf();
+        assert!(!is_path_trusted(&other_path));
+    }
 }
