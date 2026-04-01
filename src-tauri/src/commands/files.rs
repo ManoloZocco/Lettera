@@ -47,7 +47,28 @@ pub struct FileEntry {
 
 fn validate_path(path: &str) -> Result<PathBuf, String> {
     let p = PathBuf::from(path);
-    let canonical = p.canonicalize().map_err(|e| format!("Invalid path: {}", e))?;
+    
+    // If the path exists, we can canonicalize it directly.
+    // If not, we try to canonicalize the parent directory.
+    // This is necessary for write operations on new files.
+    let canonical = if p.exists() {
+        p.canonicalize().map_err(|e| format!("Invalid path: {}", e))?
+    } else {
+        match p.parent() {
+            Some(parent) if parent.exists() => {
+                let canonical_parent = parent.canonicalize().map_err(|e| format!("Invalid parent path: {}", e))?;
+                match p.file_name() {
+                    Some(name) => canonical_parent.join(name),
+                    None => canonical_parent,
+                }
+            }
+            _ => {
+                // If the parent doesn't exist either, we can't easily canonicalize.
+                // For security, we reject paths that we can't verify.
+                return Err(format!("Invalid path: {} (parent does not exist)", path));
+            }
+        }
+    };
 
     if is_path_trusted(&canonical) {
         return Ok(canonical);
@@ -309,5 +330,62 @@ mod tests {
         let result = validate_path(path_str);
         assert!(result.is_ok());
         assert_eq!(result.unwrap(), subpath.canonicalize().unwrap());
+    }
+
+    #[test]
+    fn test_path_traversal_blocked() {
+        // Try to access /etc/passwd (or equivalent on non-unix)
+        let malicious_path = if cfg!(windows) { "C:\\Windows\\System32\\drivers\\etc\\hosts" } else { "/etc/passwd" };
+        
+        // It should fail because it's not in a trusted scope
+        let result = validate_path(malicious_path);
+        
+        // Even if the file exists, it should be blocked by our scope check
+        if let Err(e) = result {
+            assert!(e.contains("Security Error"));
+        } else {
+            panic!("Malicious path {} was not blocked!", malicious_path);
+        }
+    }
+
+    #[test]
+    fn test_relative_path_traversal_blocked() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().to_path_buf();
+        let subpath = path.join("test.txt");
+        fs::write(&subpath, "test").unwrap();
+        add_trusted_scope(path.clone());
+        
+        // Construct a path that tries to escape the scope using ..
+        let malicious_path = format!("{}/../../../../etc/passwd", subpath.to_str().unwrap());
+        
+        let result = validate_path(&malicious_path);
+        
+        // It should be blocked because canonicalize() resolves the .. and we check against scope
+        if let Err(e) = result {
+            assert!(e.contains("Security Error") || e.contains("Invalid path"));
+        } else {
+            panic!("Relative path traversal {} was not blocked!", malicious_path);
+        }
+    }
+
+    #[test]
+    fn test_app_functionality_with_scope() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().to_path_buf();
+        let path_str = path.to_str().unwrap().to_string();
+        
+        // Register scope
+        register_trusted_scope(path_str.clone()).unwrap();
+        
+        let file_path = path.join("test_save.txt");
+        let file_path_str = file_path.to_str().unwrap().to_string();
+        
+        // Write file
+        write_file(file_path_str.clone(), "hello world".to_string()).unwrap();
+        
+        // Read file
+        let content = read_file(file_path_str).unwrap();
+        assert_eq!(content, "hello world");
     }
 }
