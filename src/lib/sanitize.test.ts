@@ -1,0 +1,36 @@
+import { describe, it, expect } from 'vitest';
+import { sanitizeHtml } from './sanitize';
+
+describe('sanitizeHtml', () => {
+  it('should strip script tags', () => {
+    const input = '<p>Hello</p><script>alert("xss")</script>';
+    const output = sanitizeHtml(input);
+    expect(output).not.toContain('<script>');
+    expect(output).toBe('<p>Hello</p>');
+  });
+
+  it('should strip event handlers', () => {
+    const input = '<img src="x" onerror="alert(1)">';
+    const output = sanitizeHtml(input);
+    expect(output).not.toContain('onerror');
+    expect(output).toBe('<img src="x">');
+  });
+
+  it('should allow legitimate Markdown-like tags', () => {
+    const input = '<h1>Title</h1><p>Paragraph with <b>bold</b> and <i>italics</i>.</p>';
+    const output = sanitizeHtml(input);
+    expect(output).toBe(input);
+  });
+
+  it('should allow links with safe hrefs', () => {
+    const input = '<a href="https://example.com">Link</a>';
+    const output = sanitizeHtml(input);
+    expect(output).toBe(input);
+  });
+
+  it('should strip javascript: links', () => {
+    const input = '<a href="javascript:alert(1)">Link</a>';
+    const output = sanitizeHtml(input);
+    expect(output).not.toContain('javascript:');
+  });
+});
