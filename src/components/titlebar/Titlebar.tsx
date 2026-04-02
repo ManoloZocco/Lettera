@@ -65,7 +65,8 @@ export function Titlebar() {
     try {
       const dir = getFolderPath(tab.path);
       const ext = tab.path.includes(".") ? tab.path.split(".").pop() : "md";
-      const newPath = joinPath(dir, `${newName}.${ext}`);
+      const cleanName = stripExtension(newName);
+      const newPath = joinPath(dir, `${cleanName}.${ext}`);
       
       await renamePath(tab.path, newPath);
       // Update store

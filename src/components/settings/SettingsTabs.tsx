@@ -15,6 +15,7 @@ import {
 
 export type SettingsTabId =
   | "appearance"
+  | "experience"
   | "editor"
   | "saving"
   | "shortcuts"
@@ -69,6 +70,13 @@ export function SettingsTabs({ activeTab, onTabChange }: SettingsTabsProps) {
           }`}
         >
           {tab.icon}
+          <span>{t(tab.labelKey)}</span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+n}
           <span>{t(tab.labelKey)}</span>
         </button>
       ))}

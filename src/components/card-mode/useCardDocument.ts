@@ -174,7 +174,14 @@ export function splitMarkdownIntoParagraphBlocks(md: string): string[] {
 /**
  * Measures HTML content height in a simulated card environment.
  */
-function measureContentHeight(html: string, width: number, fontSize: number, lineHeight: number, paragraphGap: number): number {
+function measureContentHeight(
+  html: string, 
+  width: number, 
+  fontSize: number, 
+  lineHeight: number, 
+  paragraphGap: number,
+  fontFamily: string
+): number {
   if (typeof document === "undefined") return 0;
 
   const container = document.createElement("div");
@@ -183,7 +190,7 @@ function measureContentHeight(html: string, width: number, fontSize: number, lin
   container.style.width = `${width}px`;
   container.style.fontSize = `${fontSize}px`;
   container.style.lineHeight = String(lineHeight);
-  container.style.fontFamily = "Inter, sans-serif"; // Default to Inter for estimation
+  container.style.fontFamily = fontFamily;
   container.innerHTML = html;
 
   // Apply paragraph gap
@@ -272,5 +279,8 @@ export function isCardModeDocument(raw: string): boolean {
   // Check for frontmatter containing cardMode: true
   const fmMatch = normalized.match(/^---\n([\s\S]*?)\n---/);
   if (!fmMatch) return false;
+  return /cardMode:\s*true/.test(fmMatch[1]!);
+}
+lse;
   return /cardMode:\s*true/.test(fmMatch[1]!);
 }

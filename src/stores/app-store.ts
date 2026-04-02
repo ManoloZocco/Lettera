@@ -74,6 +74,12 @@ export interface AppSettings {
   pomodoroShortBreakDuration: number; // in minutes
   pomodoroLongBreakDuration: number; // in minutes
   pomodoroSessionsUntilLongBreak: number;
+
+  // Audio Experience
+  typingSound: "typewriter" | "mechanical" | "click" | "none";
+  ambientSound: "rain" | "forest" | "whitenoise" | "none";
+  typingVolume: number; // 0-1
+  ambientVolume: number; // 0-1
 }
 
 // ── Multi-tab types ──────────────────────────────────────
@@ -255,6 +261,11 @@ const DEFAULT_SETTINGS: AppSettings = {
   pomodoroShortBreakDuration: 5,
   pomodoroLongBreakDuration: 15,
   pomodoroSessionsUntilLongBreak: 4,
+
+  typingSound: "none",
+  ambientSound: "none",
+  typingVolume: 0.5,
+  ambientVolume: 0.3,
 };
 
 // ── Helper: update active tab fields ─────────────────────
@@ -379,6 +390,15 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
         : [...state.settings.pinnedFiles, path];
       return { settings: { ...state.settings, pinnedFiles: nextPinned } };
     }),
+
+  setTypingSound: (sound) =>
+    set((state) => ({ settings: { ...state.settings, typingSound: sound } })),
+  setAmbientSound: (sound) =>
+    set((state) => ({ settings: { ...state.settings, ambientSound: sound } })),
+  setTypingVolume: (volume) =>
+    set((state) => ({ settings: { ...state.settings, typingVolume: volume } })),
+  setAmbientVolume: (volume) =>
+    set((state) => ({ settings: { ...state.settings, ambientVolume: volume } })),
 
   addRecentFile: (file) =>
     set((state) => {

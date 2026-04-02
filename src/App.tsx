@@ -64,6 +64,9 @@ export default function App() {
   // Initialize theme system
   useTheme();
 
+  // Initialize audio experience
+  useAudio();
+
   // Guard against closing with unsaved changes
   useCloseGuard();
 

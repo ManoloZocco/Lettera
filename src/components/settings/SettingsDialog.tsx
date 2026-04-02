@@ -15,12 +15,14 @@ import { AboutSection } from "./sections/AboutSection";
 import { LanguageSection } from "./sections/LanguageSection";
 import { ExportSection } from "./sections/ExportSection";
 import { PomodoroSection } from "./sections/PomodoroSection";
+import { ExperienceSection } from "./sections/ExperienceSection";
 
 /** Lazy map — components are only rendered when the tab is active */
 const TAB_COMPONENTS: Partial<Record<SettingsTabId, ComponentType>> = {
   appearance: AppearanceSection,
+  experience: ExperienceSection,
   editor: EditorSection,
-  saving: SavingSection,
+...
   shortcuts: ShortcutsSection,
   snippets: SnippetsSection,
   statistics: StatisticsSection,

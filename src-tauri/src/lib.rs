@@ -178,6 +178,7 @@ pub fn run() {
             files::atomic_write_file,
             files::file_exists,
             files::get_file_size,
+            files::reveal_path,
             files::register_trusted_scope,
             settings::load_settings,
             settings::save_settings,
