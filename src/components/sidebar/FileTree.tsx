@@ -22,6 +22,19 @@ async function refreshTree() {
 }
 
 export function FileTree({ entries, depth, parentPath = null }: FileTreeProps) {
+  const activeProjectDir = useAppStore((s) => s.activeProjectDir);
+  const projectManifest = useAppStore((s) => s.projectManifest);
+
+  if (activeProjectDir && projectManifest && depth === 0) {
+    return (
+      <div className="binder-project-view">
+        <div className="project-title font-medium p-2 text-primary">{projectManifest.title}</div>
+        <div className="px-2 text-xs text-muted-foreground italic tracking-wide mb-2 opacity-50">BINDER PROJECT</div>
+        {/* Draggable tree implementation goes here */}
+      </div>
+    );
+  }
+
   const reorderFileTree = useAppStore((s) => s.reorderFileTree);
   const dragState = useRef<{ index: number; path: string } | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
