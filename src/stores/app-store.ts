@@ -147,6 +147,11 @@ interface AppState {
   setFileTree: (tree: FileEntry[]) => void;
   reorderFileTree: (parentPath: string | null, fromIndex: number, toIndex: number) => void;
 
+  // Binder Project
+  activeProjectDir: string | null;
+  projectManifest: import("../lib/binder").BinderManifest | null;
+  openProject: (dir: string, manifest: import("../lib/binder").BinderManifest) => Promise<void>;
+
   // ── Tabs ──────────────────────────────────────────────
   tabs: Tab[];
   activeTabId: string | null;
@@ -429,6 +434,13 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   setCurrentFolder: (path) => set({ currentFolder: path }),
   fileTree: [],
   setFileTree: (tree) => set({ fileTree: tree }),
+
+  // Binder Project
+  activeProjectDir: null,
+  projectManifest: null,
+  openProject: async (dir, manifest) => {
+    set({ activeProjectDir: dir, projectManifest: manifest });
+  },
   reorderFileTree: (parentPath, fromIndex, toIndex) => {
     set((state) => {
       if (parentPath === null) {
