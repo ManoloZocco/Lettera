@@ -58,6 +58,8 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
   const setUnsaved = useAppStore((s) => s.setUnsaved);
   const setEditor = useAppStore((s) => s.setEditor);
   const typewriterMode = useAppStore((s) => s.typewriterMode);
+  const typewriterPosition = useAppStore((s) => s.settings.typewriterPosition);
+  const typewriterScrollOnClick = useAppStore((s) => s.settings.typewriterScrollOnClick);
   const fontSize = useAppStore((s) => s.settings.fontSize);
   const spellcheck = useAppStore((s) => s.settings.spellcheck);
   const fontFamily = useAppStore((s) => s.settings.fontFamily);
@@ -296,7 +298,7 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
 
   useKeybindings({ editor, onAction: handleAction });
 
-  // Typewriter mode: scroll cursor to center, throttled via rAF
+  // Typewriter mode: scroll cursor to configured vertical position
   useEffect(() => {
     if (!editor || !typewriterMode || !scrollRef.current) return;
 
@@ -313,11 +315,9 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
         if (!container) return;
 
         const containerRect = container.getBoundingClientRect();
-        const cursorRelative = coords.top - containerRect.top;
-        const centerOffset = containerRect.height / 2;
-        const scrollDelta = cursorRelative - centerOffset;
-
-        container.scrollBy({ top: scrollDelta, behavior: "instant" });
+        const targetY = containerRect.height * typewriterPosition;
+        const delta = (coords.top - containerRect.top) - targetY;
+        container.scrollBy({ top: delta, behavior: "instant" });
       });
     };
 
@@ -326,7 +326,27 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
       editor.off("selectionUpdate", handleSelectionUpdate);
       if (rafId !== null) cancelAnimationFrame(rafId);
     };
-  }, [editor, typewriterMode]);
+  }, [editor, typewriterMode, typewriterPosition]);
+
+  // Typewriter mode: scroll on click (optional)
+  useEffect(() => {
+    if (!editor || !typewriterMode || !typewriterScrollOnClick || !scrollRef.current) return;
+
+    const container = scrollRef.current;
+
+    const handleClick = () => {
+      const { view } = editor;
+      const { from } = view.state.selection;
+      const coords = view.coordsAtPos(from);
+      const containerRect = container.getBoundingClientRect();
+      const targetY = containerRect.height * typewriterPosition;
+      const delta = (coords.top - containerRect.top) - targetY;
+      container.scrollBy({ top: delta, behavior: "smooth" });
+    };
+
+    container.addEventListener("click", handleClick);
+    return () => container.removeEventListener("click", handleClick);
+  }, [editor, typewriterMode, typewriterScrollOnClick, typewriterPosition]);
 
   const handleEditorClick = useCallback(() => {
     editor?.chain().focus().run();
