@@ -19,3 +19,26 @@ export function parseManifest(raw: string): BinderManifest {
 export function serializeManifest(manifest: BinderManifest): string {
   return JSON.stringify(manifest, null, 2);
 }
+
+import { readFile, fileExists, saveJsonFile, registerTrustedScope } from "@/lib/tauri";
+import { joinPath } from "@/lib/path-utils";
+
+const MANIFEST_FILENAME = "lettera.json";
+
+export async function loadProjectManifest(projectDir: string): Promise<BinderManifest | null> {
+  await registerTrustedScope(projectDir);
+  const manifestPath = joinPath(projectDir, MANIFEST_FILENAME);
+  const exists = await fileExists(manifestPath);
+  if (!exists) return null;
+  try {
+    const raw = await readFile(manifestPath);
+    return parseManifest(raw);
+  } catch {
+    return null;
+  }
+}
+
+export async function saveProjectManifest(projectDir: string, manifest: BinderManifest): Promise<void> {
+  const manifestPath = joinPath(projectDir, MANIFEST_FILENAME);
+  await saveJsonFile(manifestPath, manifest);
+}
