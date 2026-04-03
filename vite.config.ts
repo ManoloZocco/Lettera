@@ -20,6 +20,9 @@ export default defineConfig(async () => ({
     setupFiles: ["./src/setupTests.ts"],
     exclude: ["external/**", "node_modules/**"],
   },
+  optimizeDeps: {
+    entries: ["src/**/*.{ts,tsx}"],
+  },
   clearScreen: false,
   server: {
     port: 1420,
