@@ -923,14 +923,10 @@
 
 /* ===== Writing Modes ===== */
 
-/* Typewriter mode: keep cursor line vertically centered */
+/* Typewriter mode: keep cursor at configurable vertical position */
 .typewriter-mode .tiptap {
-  padding-bottom: 50vh;
-}
-
-.typewriter-mode .ProseMirror .ProseMirror-cursor-wrapper,
-.typewriter-mode .ProseMirror-focused {
-  scroll-padding-block: 50vh;
+  padding-top: 50vh;
+  /* padding-bottom già presente globalmente su .tiptap */
 }
 
 /* Focus mode: dim all paragraphs except the one being edited */
