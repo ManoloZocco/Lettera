@@ -1,3 +1,8 @@
+import { readFile, fileExists, saveJsonFile, registerTrustedScope } from "@/lib/tauri";
+import { joinPath } from "@/lib/path-utils";
+
+const MANIFEST_FILENAME = "lettera.json";
+
 export interface BinderItem {
   id: string;
   type: "file" | "folder";
@@ -19,11 +24,6 @@ export function parseManifest(raw: string): BinderManifest {
 export function serializeManifest(manifest: BinderManifest): string {
   return JSON.stringify(manifest, null, 2);
 }
-
-import { readFile, fileExists, saveJsonFile, registerTrustedScope } from "@/lib/tauri";
-import { joinPath } from "@/lib/path-utils";
-
-const MANIFEST_FILENAME = "lettera.json";
 
 export async function loadProjectManifest(projectDir: string): Promise<BinderManifest | null> {
   await registerTrustedScope(projectDir);
