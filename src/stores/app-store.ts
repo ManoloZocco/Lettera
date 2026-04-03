@@ -80,6 +80,10 @@ export interface AppSettings {
   ambientSound: "rain" | "forest" | "whitenoise" | "none";
   typingVolume: number; // 0-1
   ambientVolume: number; // 0-1
+
+  // Typewriter settings
+  typewriterPosition: number;       // 0.0–1.0, default 0.5
+  typewriterScrollOnClick: boolean; // default false
 }
 
 // ── Multi-tab types ──────────────────────────────────────
@@ -227,6 +231,10 @@ interface AppState {
   importState: "idle" | "importing";
   setImportState: (state: "idle" | "importing") => void;
 
+  // Typewriter settings setters
+  setTypewriterPosition: (position: number) => void;
+  setTypewriterScrollOnClick: (enabled: boolean) => void;
+
   // Writing modes
   typewriterMode: boolean;
   toggleTypewriterMode: () => void;
@@ -282,6 +290,9 @@ const DEFAULT_SETTINGS: AppSettings = {
   ambientSound: "none",
   typingVolume: 0.5,
   ambientVolume: 0.3,
+
+  typewriterPosition: 0.5,
+  typewriterScrollOnClick: false,
 };
 
 // ── Helper: update active tab fields ─────────────────────
@@ -820,6 +831,17 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   // Writing modes
   typewriterMode: false,
   toggleTypewriterMode: () => set((state) => ({ typewriterMode: !state.typewriterMode })),
+  setTypewriterPosition: (position) =>
+    set((state) => ({
+      settings: {
+        ...state.settings,
+        typewriterPosition: Math.max(0, Math.min(1, position)),
+      },
+    })),
+  setTypewriterScrollOnClick: (enabled) =>
+    set((state) => ({
+      settings: { ...state.settings, typewriterScrollOnClick: enabled },
+    })),
   focusMode: false,
   toggleFocusMode: () => set((state) => ({ focusMode: !state.focusMode })),
   distractionFree: false,
