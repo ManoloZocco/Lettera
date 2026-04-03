@@ -15,12 +15,14 @@ import { LanguageSection } from "@/components/settings/sections/LanguageSection"
 import { ExportSection } from "@/components/settings/sections/ExportSection";
 import { PomodoroSection } from "@/components/settings/sections/PomodoroSection";
 import { ExperienceSection } from "@/components/settings/sections/ExperienceSection";
+import { TypewriterSection } from "@/components/settings/sections/TypewriterSection";
 import { useTheme } from "@/hooks/useTheme";
 
 const TAB_COMPONENTS: Partial<Record<SettingsTabId, ComponentType>> = {
   appearance: AppearanceSection,
   experience: ExperienceSection,
   editor: EditorSection,
+  typewriter: TypewriterSection,
   saving: SavingSection,
   shortcuts: ShortcutsSection,
   snippets: SnippetsSection,

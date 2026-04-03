@@ -12,12 +12,14 @@ import {
   Info,
   Timer,
   Headphones,
+  AlignCenter,
 } from "lucide-react";
 
 export type SettingsTabId =
   | "appearance"
   | "experience"
   | "editor"
+  | "typewriter"
   | "saving"
   | "shortcuts"
   | "snippets"
@@ -38,6 +40,7 @@ export const SETTINGS_TABS: TabDef[] = [
   { id: "appearance", labelKey: "settings.tabs.appearance", icon: <Palette size={16} />, enabled: true },
   { id: "experience", labelKey: "settings.tabs.experience", icon: <Headphones size={16} />, enabled: true },
   { id: "editor", labelKey: "settings.tabs.editor", icon: <Type size={16} />, enabled: true },
+  { id: "typewriter", labelKey: "settings.tabs.typewriter", icon: <AlignCenter size={16} />, enabled: true },
   { id: "saving", labelKey: "settings.tabs.saving", icon: <Save size={16} />, enabled: true },
   { id: "shortcuts", labelKey: "settings.tabs.shortcuts", icon: <Keyboard size={16} />, enabled: true },
   { id: "snippets", labelKey: "settings.tabs.snippets", icon: <TextCursorInput size={16} />, enabled: true },
