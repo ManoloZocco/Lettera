@@ -41,13 +41,18 @@
   flex: 1;
   overflow: hidden;
   position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0; /* Important for flex-shrink/grow behavior */
 }
 
 .card-zone-text .tiptap {
-  height: 100%;
+  flex: 1;
   outline: none;
   overflow: hidden;
   font-family: inherit;
+  min-height: 0;
+  padding-bottom: 0 !important; /* Override global 50vh padding */
 }
 
 .card-zone-text .tiptap p {

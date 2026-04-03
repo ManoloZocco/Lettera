@@ -244,7 +244,7 @@ marked.use({
       },
       tokenizer(src: string) {
         // Match $...$ but not $$...$$ (block) and not escaped \$
-        const match = src.match(/^\$([^\$\n]+?)\$/);
+        const match = src.match(/^\$([^$\n]+?)\$/);
         if (match) {
           return {
             type: "mathInline",

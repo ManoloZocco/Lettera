@@ -64,6 +64,9 @@ export function useAutoFitFont(
         const mid = (lo + hi) / 2;
         el.style.fontSize = `${mid}px`;
 
+        // Check overflow
+        // We compare scrollHeight (content) vs clientHeight (fixed box).
+        // If scrollHeight > clientHeight, it's overflowing.
         if (el.scrollHeight <= el.clientHeight) {
           // Fits — try larger
           bestFit = mid;

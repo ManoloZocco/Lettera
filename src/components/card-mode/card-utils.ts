@@ -1,7 +1,7 @@
 import type { CardSettings } from "./types";
 
 /** Relative luminance of a hex color (sRGB). Returns 0–1. */
-export function hexLuminance(hex: string): number {
+function hexLuminance(hex: string): number {
   const raw = hex.replace("#", "");
   const r = parseInt(raw.substring(0, 2), 16) / 255;
   const g = parseInt(raw.substring(2, 4), 16) / 255;

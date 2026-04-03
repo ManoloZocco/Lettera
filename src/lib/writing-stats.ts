@@ -37,19 +37,13 @@ export interface WritingStats {
   longestStreak: number;
 }
 
-export const DEFAULT_WRITING_STATS: WritingStats = {
-  daily: [],
-  monthly: [],
-  longestStreak: 0,
-};
-
 // ── Date helpers ──────────────────────────────────────────
 
 export function todayKey(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-export function daysAgo(n: number): string {
+function daysAgo(n: number): string {
   const d = new Date();
   d.setDate(d.getDate() - n);
   return d.toISOString().slice(0, 10);

@@ -1,4 +1,4 @@
-import { error as logError, warn, info } from "@tauri-apps/plugin-log";
+import { error as logError, info } from "@tauri-apps/plugin-log";
 import { invoke } from "@tauri-apps/api/core";
 
 // ── Ring buffer for recent logs (kept in memory for crash reports) ────
@@ -23,20 +23,14 @@ export function logCrashError(message: string, stack?: string) {
   logError(full).catch(() => {});
 }
 
-/** Log a warning. */
-export function logCrashWarn(message: string) {
-  pushLog("WARN", message);
-  warn(message).catch(() => {});
-}
-
 /** Log info. */
-export function logCrashInfo(message: string) {
+function logCrashInfo(message: string) {
   pushLog("INFO", message);
   info(message).catch(() => {});
 }
 
 /** Returns the in-memory recent log entries. */
-export function getRecentLogs(): string[] {
+function getRecentLogs(): string[] {
   return [...logRing];
 }
 
@@ -79,7 +73,7 @@ export function installGlobalErrorHandlers() {
 
 // ── Crash report builder ──────────────────────────────────────────────
 
-export interface CrashReport {
+interface CrashReport {
   timestamp: string;
   appVersion: string;
   systemInfo: string;

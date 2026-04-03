@@ -10,7 +10,7 @@ export function formatBackupTimestamp(): string {
 }
 
 /** Parse a backup directory name back to a Date (returns null if invalid) */
-export function parseBackupTimestamp(name: string): Date | null {
+function parseBackupTimestamp(name: string): Date | null {
   const match = name.match(/^(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})$/);
   if (!match) return null;
   const [, year, month, day, hour, minute] = match;

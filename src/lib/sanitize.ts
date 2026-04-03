@@ -2,15 +2,39 @@ import DOMPurify from 'dompurify';
 
 const config = {
   ALLOWED_TAGS: [
+    // Block elements
     'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'p', 'a', 'ul', 'ol',
     'nl', 'li', 'b', 'i', 'strong', 'em', 'strike', 'code', 'hr', 'br', 'div',
-    'table', 'thead', 'caption', 'tbody', 'tr', 'th', 'td', 'pre', 'img', 'span'
+    'pre', 'span',
+    // Inline formatting extensions (TipTap)
+    'mark',                                    // Highlight extension
+    'sup', 'sub',                              // Superscript / Subscript / Footnote
+    'u',                                       // Underline extension
+    's', 'del',                               // Strike extension aliases
+    // TaskList extension
+    'input', 'label',
+    // Table extension
+    'table', 'thead', 'caption', 'tbody', 'tr', 'th', 'td',
+    'colgroup', 'col',                         // Table column resize
+    // Image extension
+    'img', 'figure', 'figcaption',
   ],
   ALLOWED_ATTR: [
     'href', 'name', 'target', 'src', 'alt', 'title', 'class', 'style',
+    // Lettera custom data attributes
     'data-type', 'data-callout-type', 'data-footnote-ref', 'data-footnote-id',
     'data-footnote-content', 'data-width', 'data-width-preset', 'data-caption',
-    'data-relative-src'
+    'data-relative-src',
+    // TaskList checkbox state
+    'type', 'checked', 'data-checked',
+    // Table cells
+    'colspan', 'rowspan', 'colwidth',
+    // TextAlign extension
+    'data-text-align',
+    // Color extension
+    'data-color',
+    // CodeBlock language
+    'data-language',
   ],
 };
 

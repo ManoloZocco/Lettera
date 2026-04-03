@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 import type { ThemeMode } from "@/hooks/useTheme";
 import type { Editor } from "@tiptap/react";
-import { readFile, readImageBase64 } from "@/lib/tauri";
+import { readFile, readImageBase64, registerTrustedScope } from "@/lib/tauri";
 import { markdownToHtml, isMarkdownContent, resolveImagePaths } from "@/lib/markdown";
 import type { KeybindingsMap, ActionId } from "@/lib/keybindings";
 import type { SnippetsList } from "@/lib/snippets";
@@ -123,6 +123,12 @@ interface AppState {
   setExportPdfLineSpacing: (lineSpacing: ExportPdfLineSpacing) => void;
   setExportDocxStyle: (style: DocxStyle) => void;
 
+  // Audio settings setters
+  setTypingSound: (sound: AppSettings["typingSound"]) => void;
+  setAmbientSound: (sound: AppSettings["ambientSound"]) => void;
+  setTypingVolume: (volume: number) => void;
+  setAmbientVolume: (volume: number) => void;
+
   // Pomodoro settings setters
   setPomodoroWorkDuration: (duration: number) => void;
   setPomodoroShortBreakDuration: (duration: number) => void;
@@ -132,6 +138,7 @@ interface AppState {
 
   addRecentFile: (file: RecentFile) => void;
   loadSettings: (settings: Partial<AppSettings>) => void;
+  syncSettings: (settings: Partial<AppSettings>) => void;
 
   // Sidebar
   sidebarOpen: boolean;
@@ -179,6 +186,10 @@ interface AppState {
   // Settings dialog
   settingsOpen: boolean;
   setSettingsOpen: (open: boolean) => void;
+  openSettingsWindow: () => Promise<void>;
+
+  // Window info
+  windowLabel: string;
 
   // Keyboard shortcuts panel
   shortcutsOpen: boolean;
@@ -391,13 +402,13 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       return { settings: { ...state.settings, pinnedFiles: nextPinned } };
     }),
 
-  setTypingSound: (sound) =>
+  setTypingSound: (sound: AppSettings["typingSound"]) =>
     set((state) => ({ settings: { ...state.settings, typingSound: sound } })),
-  setAmbientSound: (sound) =>
+  setAmbientSound: (sound: AppSettings["ambientSound"]) =>
     set((state) => ({ settings: { ...state.settings, ambientSound: sound } })),
-  setTypingVolume: (volume) =>
+  setTypingVolume: (volume: number) =>
     set((state) => ({ settings: { ...state.settings, typingVolume: volume } })),
-  setAmbientVolume: (volume) =>
+  setAmbientVolume: (volume: number) =>
     set((state) => ({ settings: { ...state.settings, ambientVolume: volume } })),
 
   addRecentFile: (file) =>
@@ -413,6 +424,10 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       };
     }),
   loadSettings: (settings) =>
+    set((state) => ({
+      settings: { ...state.settings, ...settings },
+    })),
+  syncSettings: (settings) =>
     set((state) => ({
       settings: { ...state.settings, ...settings },
     })),
@@ -598,6 +613,10 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     const title = stripExtension(name);
 
     try {
+      // Register the file's parent directory as trusted before any fs access.
+      // This is required by the Rust TRUSTED_SCOPES security system.
+      await registerTrustedScope(folderPath);
+
       let content: string;
 
       if (isImageFile(name)) {
@@ -702,6 +721,38 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   // Settings dialog
   settingsOpen: false,
   setSettingsOpen: (open) => set({ settingsOpen: open }),
+  openSettingsWindow: async () => {
+    try {
+      const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+      const label = "settings";
+      const existing = await WebviewWindow.getByLabel(label);
+      
+      if (existing) {
+        await existing.setFocus();
+      } else {
+        const { LogicalPosition } = await import("@tauri-apps/api/dpi");
+        new WebviewWindow(label, {
+          url: "index.html",
+          title: i18n.t("settings.title", "Settings"),
+          width: 700,
+          height: 550,
+          resizable: true,
+          decorations: true,
+          center: true,
+          alwaysOnTop: true,
+          hiddenTitle: true,
+          titleBarStyle: "overlay",
+          trafficLightPosition: new LogicalPosition(14, 16),
+        });
+      }
+    } catch (err) {
+      console.error("Failed to open settings window:", err);
+      // Fallback to inline dialog if window creation fails
+      set({ settingsOpen: true });
+    }
+  },
+
+  windowLabel: "main", // Default, will be updated in main.tsx
 
   // Keyboard shortcuts panel
   shortcutsOpen: false,

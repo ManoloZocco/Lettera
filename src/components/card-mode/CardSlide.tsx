@@ -4,6 +4,7 @@ import type { Editor } from "@tiptap/core";
 import { GripVertical } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { BubbleToolbar } from "@/components/editor/BubbleToolbar";
+import { cn } from "@/lib/utils";
 
 import { getCardExtensions } from "./cardExtensions";
 import { useAutoFitFont } from "./useAutoFitFont";
@@ -196,13 +197,23 @@ export function CardSlide({
       {/* Card */}
       <div
         id={`card-slide-${slide.id}`}
-        className="card-slide"
+        className={cn(
+          "card-slide", 
+          currentFontSize <= settings.fontSizeMin + 1 && "ring-2 ring-red-500/60 shadow-[0_0_15px_rgba(239,68,68,0.3)] transition-all duration-300"
+        )}
         style={{
           aspectRatio,
           background,
           color: textColor,
         }}
       >
+        {currentFontSize <= settings.fontSizeMin + 1 && (
+          <div className="absolute -bottom-7 left-0 right-0 flex justify-center pointer-events-none">
+            <span className="bg-red-500/90 text-white text-[10px] uppercase font-medium px-2 py-0.5 rounded shadow-sm">
+              {t("cardMode.spaceWarning", "Spazio in esaurimento")}
+            </span>
+          </div>
+        )}
         {/* Inner container with safe margins */}
         <div
           className="card-slide-inner"

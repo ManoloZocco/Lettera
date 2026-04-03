@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { Editor } from "@tiptap/react";
 import { List, ChevronRight } from "lucide-react";
@@ -64,10 +64,23 @@ interface DocumentOutlineProps {
 
 export function DocumentOutline({ editor }: DocumentOutlineProps) {
   const { t } = useTranslation();
-  const headings = useMemo(() => {
-    return extractHeadings(editor);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editor, editor.state.doc]);
+
+  // Subscribe to editor updates so the outline re-renders on every document change.
+  // useMemo(deps=[editor.state.doc]) alone is NOT enough — React only evaluates deps
+  // when the component re-renders, and DocumentOutline's parent (Sidebar) never
+  // re-renders on editor changes because the `editor` store reference is stable.
+  const [headings, setHeadings] = useState(() => extractHeadings(editor));
+
+  useEffect(() => {
+    // Initial extraction when editor prop changes (e.g. tab switch)
+    setHeadings(extractHeadings(editor));
+
+    const handleUpdate = () => setHeadings(extractHeadings(editor));
+    editor.on("update", handleUpdate);
+    return () => {
+      editor.off("update", handleUpdate);
+    };
+  }, [editor]);
 
   const scrollToHeading = (pos: number) => {
     editor.chain().focus().setTextSelection(pos + 1).run();

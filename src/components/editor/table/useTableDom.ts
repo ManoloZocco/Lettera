@@ -1,17 +1,6 @@
-import type { Editor } from "@tiptap/react";
 
-export type TableCellIndex = { row: number; col: number };
 
-export function getActiveTableElement(editor: Editor): HTMLTableElement | null {
-  if (!editor.isActive("table")) return null;
-  const { from } = editor.state.selection;
-  const coords = editor.view.coordsAtPos(from);
-  const node = document.elementFromPoint(
-    Math.max(coords.left + 2, 0),
-    Math.max((coords.top + coords.bottom) / 2, 0),
-  );
-  return (node?.closest("div.tableWrapper table, table.lettera-table") as HTMLTableElement | null) ?? null;
-}
+type TableCellIndex = { row: number; col: number };
 
 export function getTableCells(table: HTMLTableElement): HTMLTableCellElement[][] {
   return Array.from(table.rows).map((row) =>
@@ -31,19 +20,6 @@ export function getCellIndex(
     if (c >= 0) return { row: r, col: c };
   }
   return null;
-}
-
-export function getCellAt(
-  table: HTMLTableElement,
-  row: number,
-  col: number,
-): HTMLTableCellElement | null {
-  const rows = getTableCells(table);
-  return rows[row]?.[col] ?? null;
-}
-
-export function getCellRect(cell: HTMLTableCellElement): DOMRect {
-  return cell.getBoundingClientRect();
 }
 
 export function getRectFromCells(cells: HTMLTableCellElement[]): DOMRect | null {

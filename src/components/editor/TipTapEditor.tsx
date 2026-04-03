@@ -33,9 +33,9 @@ import { useTranslation } from "react-i18next";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { useKeybindings } from "@/hooks/useKeybindings";
 import type { ActionId } from "@/lib/keybindings";
-import { writeFile } from "@/lib/tauri";
+import { writeFile, registerTrustedScope } from "@/lib/tauri";
 import { htmlToMarkdown } from "@/lib/markdown";
-import { NEW_FILE, getFileName, stripExtension } from "@/lib/path-utils";
+import { NEW_FILE, getFileName, getFolderPath, stripExtension } from "@/lib/path-utils";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { BubbleToolbar } from "./BubbleToolbar";
 import { TableHandles } from "./TableHandles";
@@ -223,9 +223,11 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
             saveDialog({
               filters: [{ name: t("dialog.markdown"), extensions: ["md"] }],
               defaultPath: "untitled.md",
-            }).then((path) => {
+            }).then(async (path) => {
               if (path) {
                 const markdown = htmlToMarkdown(editor.getHTML());
+                // Register the chosen directory as trusted before writing
+                await registerTrustedScope(getFolderPath(path));
                 writeFile(path, markdown).then(() => {
                   storeSetFile(path);
                   const name = getFileName(path);

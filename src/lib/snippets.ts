@@ -19,8 +19,6 @@ export interface Snippet {
 
 export type SnippetsList = Snippet[];
 
-export const DEFAULT_SNIPPETS: SnippetsList = [];
-
 export const MAX_SNIPPETS = 100;
 
 /** Validates a trigger: non-empty, no whitespace, max 20 chars. */

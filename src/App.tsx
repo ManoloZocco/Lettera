@@ -5,8 +5,9 @@ import { useTheme } from "@/hooks/useTheme";
 import { useCloseGuard } from "@/hooks/useCloseGuard";
 import { useBackup } from "@/hooks/useBackup";
 import { useSync } from "@/hooks/useSync";
+import { useAudio } from "@/hooks/useAudio";
 import { useAppStore } from "@/stores/app-store";
-import { loadSettings, saveSettings, loadJsonFile, saveJsonFile, getConfigDir } from "@/lib/tauri";
+import { loadSettings, saveSettings, loadJsonFile, saveJsonFile, getConfigDir, registerTrustedScope } from "@/lib/tauri";
 import { joinPath } from "@/lib/path-utils";
 import type { KeybindingsMap } from "@/lib/keybindings";
 import type { SnippetsList } from "@/lib/snippets";
@@ -28,6 +29,9 @@ let cachedConfigDir: string | null = null;
 async function getConfigDirCached(): Promise<string> {
   if (!cachedConfigDir) {
     cachedConfigDir = await getConfigDir();
+    // Register the config dir as trusted so atomicWriteFile (keybindings, snippets,
+    // writing-stats) can bypass the TRUSTED_SCOPES security gate.
+    registerTrustedScope(cachedConfigDir).catch(() => {});
   }
   return cachedConfigDir;
 }
@@ -79,6 +83,19 @@ export default function App() {
   // Sync config to/from cloud folder (depends on configLoaded state to re-trigger after local load)
   useSync(configLoaded);
 
+  // Listen for settings changes from external windows (Tauri v2)
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    async function setup() {
+      const { listen } = await import("@tauri-apps/api/event");
+      unlisten = await listen<import("@/stores/app-store").AppSettings>("settings-changed", (event) => {
+        useAppStore.getState().syncSettings(event.payload);
+      });
+    }
+    setup();
+    return () => { if (unlisten) unlisten(); };
+  }, []);
+
   // Load persisted settings on startup
   useEffect(() => {
     loadSettings()
@@ -127,7 +144,7 @@ export default function App() {
   // Auto-save settings, keybindings, and snippets on change (debounced, skips initial load)
   useEffect(() => {
     const unsubs = [
-      subscribeAutoSaveJson((s) => s.settings, "settings-autosave", configLoadedRef),
+      subscribeAutoSaveJson((s) => s.settings, "settings.json", configLoadedRef),
       subscribeAutoSaveJson((s) => s.keybindings, "keybindings.json", configLoadedRef),
       subscribeAutoSaveJson((s) => s.snippets, "snippets.json", configLoadedRef),
       subscribeAutoSaveJson((s) => s.writingStats, "writing-stats.json", configLoadedRef),
@@ -191,8 +208,8 @@ export default function App() {
         </main>
       </div>
 
-      <SettingsDialog />
       <ShortcutsPanel />
+      <SettingsDialog />
       <Toaster position="bottom-center" richColors closeButton />
     </div>
   );

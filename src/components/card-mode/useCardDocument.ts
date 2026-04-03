@@ -191,6 +191,8 @@ function measureContentHeight(
   container.style.fontSize = `${fontSize}px`;
   container.style.lineHeight = String(lineHeight);
   container.style.fontFamily = fontFamily;
+  container.style.paddingBottom = "0"; // Match card slide
+  container.style.boxSizing = "border-box";
   container.innerHTML = html;
 
   // Apply paragraph gap
@@ -248,7 +250,8 @@ export function buildCardDocumentFromHtmlByParagraphs(html: string, settings: Ca
       availableWidth,
       settings.fontSize,
       lineHeight,
-      paragraphGap
+      paragraphGap,
+      settings.fonts.body
     );
 
     if (measuredHeight > availableHeight && currentSlideBlocks.length > 0) {
@@ -279,8 +282,5 @@ export function isCardModeDocument(raw: string): boolean {
   // Check for frontmatter containing cardMode: true
   const fmMatch = normalized.match(/^---\n([\s\S]*?)\n---/);
   if (!fmMatch) return false;
-  return /cardMode:\s*true/.test(fmMatch[1]!);
-}
-lse;
   return /cardMode:\s*true/.test(fmMatch[1]!);
 }

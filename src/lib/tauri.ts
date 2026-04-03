@@ -1,7 +1,21 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { FileEntry, AppSettings } from "@/stores/app-store";
 
+/**
+ * Registers a directory path as trusted in the Rust backend's TRUSTED_SCOPES.
+ * Must be called before any filesystem operation on paths within that directory.
+ * This is the security gate: only paths the user explicitly chose get registered.
+ */
+export async function registerTrustedScope(path: string): Promise<void> {
+  return invoke<void>("register_trusted_scope", { path });
+}
+
+/**
+ * Reads a directory tree. Automatically registers the path as trusted first,
+ * since the user explicitly chose this folder (via dialog or recent list).
+ */
 export async function readDirectory(path: string): Promise<FileEntry[]> {
+  await registerTrustedScope(path);
   return invoke<FileEntry[]>("read_directory", { path });
 }
 

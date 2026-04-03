@@ -7,7 +7,7 @@ export interface ThemeDefinition {
   label: string;
 }
 
-export const THEMES: ThemeDefinition[] = [
+const THEMES: ThemeDefinition[] = [
   { id: "light", label: "Light" },
   { id: "dark", label: "Dark" },
   { id: "sepia", label: "Sepia" },
@@ -16,12 +16,6 @@ export const THEMES: ThemeDefinition[] = [
   { id: "dracula", label: "Dracula" },
   { id: "paper", label: "Paper" },
 ];
-
-/** Fast theme lookup by id */
-const THEMES_MAP = new Map(THEMES.map((t) => [t.id, t]));
-export function getThemeById(id: ResolvedTheme): ThemeDefinition | undefined {
-  return THEMES_MAP.get(id);
-}
 
 /** Primary color presets — applied as --primary override via JS */
 export const PRIMARY_COLORS: { id: AccentColor; labelKey: string; value: string; foreground: string }[] = [

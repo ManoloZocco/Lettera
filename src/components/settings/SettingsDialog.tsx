@@ -1,9 +1,8 @@
-import { useState, useEffect, type ComponentType } from "react";
+import { useState, useEffect, type ComponentType, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
-import { X } from "lucide-react";
+import { X, GripHorizontal } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
-import FocusTrap from "focus-trap-react";
 import { SettingsTabs, SETTINGS_TABS, type SettingsTabId } from "./SettingsTabs";
 import { AppearanceSection } from "./sections/AppearanceSection";
 import { EditorSection } from "./sections/EditorSection";
@@ -22,7 +21,7 @@ const TAB_COMPONENTS: Partial<Record<SettingsTabId, ComponentType>> = {
   appearance: AppearanceSection,
   experience: ExperienceSection,
   editor: EditorSection,
-...
+  saving: SavingSection,
   shortcuts: ShortcutsSection,
   snippets: SnippetsSection,
   statistics: StatisticsSection,
@@ -37,8 +36,9 @@ export function SettingsDialog() {
   const settingsOpen = useAppStore((s) => s.settingsOpen);
   const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
   const [activeTab, setActiveTab] = useState<SettingsTabId>("appearance");
-  const activeTabDef = SETTINGS_TABS.find((tab) => tab.id === activeTab);
+  const constraintsRef = useRef(null);
 
+  const activeTabDef = SETTINGS_TABS.find((tab) => tab.id === activeTab);
   const ActiveSection = TAB_COMPONENTS[activeTab];
 
   useEffect(() => {
@@ -53,36 +53,30 @@ export function SettingsDialog() {
   return (
     <AnimatePresence>
       {settingsOpen && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.15 }}
-          className="fixed inset-0 z-50 flex items-center justify-center"
-          role="dialog"
-          aria-modal="true"
-          aria-label={t("settings.title", "Settings")}
+        <div
+          ref={constraintsRef}
+          className="fixed inset-0 z-50 pointer-events-none flex items-center justify-center"
         >
-          {/* Backdrop */}
-          <div
-            className="absolute inset-0 bg-black/30 backdrop-blur-sm"
-            onClick={() => setSettingsOpen(false)}
-          />
-
-          {/* Dialog */}
-          <FocusTrap focusTrapOptions={{ allowOutsideClick: true, escapeDeactivates: false }}>
+          {/* Draggable Dialog Window */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
+            drag
+            dragMomentum={false}
+            dragConstraints={constraintsRef}
+            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: "spring", stiffness: 400, damping: 30 }}
-            className="relative z-10 w-full max-w-2xl h-[480px] bg-background rounded-xl border border-border shadow-2xl overflow-hidden flex flex-col"
+            className="pointer-events-auto relative w-full max-w-2xl h-[480px] bg-background/95 backdrop-blur-md rounded-xl border border-border shadow-2xl overflow-hidden flex flex-col"
+            style={{ x: 0, y: 0 }}
           >
-            {/* Header */}
-            <div className="flex items-center justify-between px-5 py-3 border-b border-border shrink-0">
-              <h2 className="text-sm font-medium text-foreground">
-                {activeTabDef ? t(activeTabDef.labelKey) : ""}
-              </h2>
+            {/* Header / Drag Handle */}
+            <div className="flex items-center justify-between px-4 py-2 border-b border-border shrink-0 bg-muted/30 group">
+              <div className="flex items-center gap-3 flex-1 cursor-grab active:cursor-grabbing h-full">
+                <GripHorizontal size={14} className="text-muted-foreground/50 group-hover:text-muted-foreground transition-colors" />
+                <h2 className="text-xs font-medium text-foreground uppercase tracking-wider select-none">
+                  {t("settings.title", "Settings")} — {activeTabDef ? t(activeTabDef.labelKey) : ""}
+                </h2>
+              </div>
               <button
                 onClick={() => setSettingsOpen(false)}
                 className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-foreground"
@@ -95,7 +89,7 @@ export function SettingsDialog() {
             {/* Body: tabs + content */}
             <div className="flex flex-1 min-h-0">
               <SettingsTabs activeTab={activeTab} onTabChange={setActiveTab} />
-              <div className="flex-1 overflow-y-auto p-5">
+              <div className="flex-1 overflow-y-auto p-5 scrollbar-thin">
                 {ActiveSection
                   ? <ActiveSection />
                   : <p className="text-sm text-muted-foreground italic">{t("settings.comingSoon")}</p>
@@ -103,8 +97,7 @@ export function SettingsDialog() {
               </div>
             </div>
           </motion.div>
-          </FocusTrap>
-        </motion.div>
+        </div>
       )}
     </AnimatePresence>
   );

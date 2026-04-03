@@ -7,7 +7,7 @@ import { TitlebarActions } from "./TitlebarActions";
 import { DocumentTitle } from "./DocumentTitle";
 import { FileText, X, Plus, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { NEW_FILE, getFolderPath, joinPath } from "@/lib/path-utils";
+import { NEW_FILE, getFolderPath, joinPath, stripExtension } from "@/lib/path-utils";
 import { renamePath } from "@/lib/tauri";
 
 /** Transparent 1×1 GIF used as drag image */
@@ -45,7 +45,7 @@ export function Titlebar() {
   const closeTab = useAppStore((s) => s.safeCloseTab);
   const reorderTabs = useAppStore((s) => s.reorderTabs);
   const newFile = useAppStore((s) => s.newFile);
-  const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
+  const openSettingsWindow = useAppStore((s) => s.openSettingsWindow);
 
   const hasOpenTabs = tabs.length > 0;
 
@@ -273,7 +273,7 @@ export function Titlebar() {
 
         {/* SLOT RIGHT — settings, always present */}
         <button
-          onClick={() => setSettingsOpen(true)}
+          onClick={() => openSettingsWindow()}
           className="p-1.5 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-foreground shrink-0 mr-1"
           aria-label={t("titlebar.settings")}
         >

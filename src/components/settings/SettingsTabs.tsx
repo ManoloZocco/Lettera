@@ -11,6 +11,7 @@ import {
   FileOutput,
   Info,
   Timer,
+  Headphones,
 } from "lucide-react";
 
 export type SettingsTabId =
@@ -35,6 +36,7 @@ interface TabDef {
 
 export const SETTINGS_TABS: TabDef[] = [
   { id: "appearance", labelKey: "settings.tabs.appearance", icon: <Palette size={16} />, enabled: true },
+  { id: "experience", labelKey: "settings.tabs.experience", icon: <Headphones size={16} />, enabled: true },
   { id: "editor", labelKey: "settings.tabs.editor", icon: <Type size={16} />, enabled: true },
   { id: "saving", labelKey: "settings.tabs.saving", icon: <Save size={16} />, enabled: true },
   { id: "shortcuts", labelKey: "settings.tabs.shortcuts", icon: <Keyboard size={16} />, enabled: true },
@@ -70,13 +72,6 @@ export function SettingsTabs({ activeTab, onTabChange }: SettingsTabsProps) {
           }`}
         >
           {tab.icon}
-          <span>{t(tab.labelKey)}</span>
-        </button>
-      ))}
-    </nav>
-  );
-}
-n}
           <span>{t(tab.labelKey)}</span>
         </button>
       ))}
