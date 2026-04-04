@@ -384,7 +384,7 @@ export function BlockHandle({ editor }: BlockHandleProps) {
         >
           {/* Block type label */}
           <div
-            className="flex items-center justify-center rounded text-muted-foreground/40 hover:text-muted-foreground/70 transition-colors cursor-default"
+            className="flex items-center justify-center rounded text-muted-foreground/25 hover:text-muted-foreground/50 transition-colors cursor-default"
             style={{ width: 22, height: 22, fontSize: 13, fontWeight: 600 }}
             title={nodeType}
           >
@@ -393,12 +393,12 @@ export function BlockHandle({ editor }: BlockHandleProps) {
 
           {/* Drag grip */}
           <div
-            className="flex items-center justify-center rounded cursor-grab active:cursor-grabbing text-muted-foreground/30 hover:text-muted-foreground/60 hover:bg-foreground/5 transition-colors select-none"
+            className="flex items-center justify-center rounded cursor-grab active:cursor-grabbing text-muted-foreground/20 hover:text-muted-foreground/50 hover:bg-foreground/4 transition-colors select-none"
             style={{ width: 26, height: 26 }} // larger hit area
             title="Trascina per riordinare"
             onMouseDown={handleGripMouseDown}
           >
-            <GripVertical size={18} />
+            <GripVertical size={14} />
           </div>
         </div>
       )}
