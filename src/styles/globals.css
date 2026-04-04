@@ -931,13 +931,14 @@
 
 /* Focus mode: dim all paragraphs except the one being edited */
 .focus-mode .tiptap > * {
-  opacity: 0.25;
+  opacity: var(--focus-dim-opacity, 0.25);
   transition: opacity 200ms ease;
 }
 
 .focus-mode .tiptap > .has-focus,
 .focus-mode .tiptap > *:has(.has-focus) {
   opacity: 1;
+  transition: opacity 200ms ease;
 }
 
 /* Distraction-free: hide all chrome */
