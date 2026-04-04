@@ -84,6 +84,7 @@ export interface AppSettings {
   // Typewriter settings
   typewriterPosition: number;       // 0.0–1.0, default 0.5
   typewriterScrollOnClick: boolean; // default false
+  focusModeOpacity: number; // 0.0–1.0, default 0.25
 
   // Sidebar
   sidebarWidth: number; // px, default 260
@@ -238,6 +239,7 @@ interface AppState {
   // Typewriter settings setters
   setTypewriterPosition: (position: number) => void;
   setTypewriterScrollOnClick: (enabled: boolean) => void;
+  setFocusModeOpacity: (opacity: number) => void;
 
   // Writing modes
   typewriterMode: boolean;
@@ -297,6 +299,7 @@ const DEFAULT_SETTINGS: AppSettings = {
 
   typewriterPosition: 0.5,
   typewriterScrollOnClick: false,
+  focusModeOpacity: 0.25,
   sidebarWidth: 260,
 };
 
@@ -853,6 +856,13 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   setTypewriterScrollOnClick: (enabled) =>
     set((state) => ({
       settings: { ...state.settings, typewriterScrollOnClick: enabled },
+    })),
+  setFocusModeOpacity: (opacity) =>
+    set((state) => ({
+      settings: {
+        ...state.settings,
+        focusModeOpacity: Math.max(0, Math.min(1, opacity)),
+      },
     })),
   focusMode: false,
   toggleFocusMode: () => set((state) => ({ focusMode: !state.focusMode })),
