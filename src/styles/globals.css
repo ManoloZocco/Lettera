@@ -66,7 +66,7 @@
   --accent-foreground: rgba(255, 255, 245, 0.92);
   --destructive: #ff4d6a;
   --destructive-foreground: rgba(255, 255, 245, 0.92);
-  --border: rgba(255, 255, 255, 0.06);
+  --border: rgba(255, 255, 255, 0.12);
   --input: transparent;
   --input-background: #2a2927;
   --switch-background: #615d59;
@@ -77,7 +77,7 @@
   --sidebar-primary-foreground: #1c1b1a;
   --sidebar-accent: rgba(255, 255, 255, 0.04);
   --sidebar-accent-foreground: rgba(255, 255, 245, 0.92);
-  --sidebar-border: rgba(255, 255, 255, 0.06);
+  --sidebar-border: rgba(255, 255, 255, 0.12);
   --sidebar-ring: rgba(77, 166, 255, 0.4);
   --scrollbar-thumb: rgba(255, 255, 255, 0.15);
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.30);

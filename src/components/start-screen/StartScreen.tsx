@@ -390,8 +390,8 @@ export function StartScreen() {
                 onClick={action.onClick}
                 disabled={action.disabled}
                 className={cn(
-                  "flex flex-col items-start gap-6 p-5 rounded-xl border border-border/40 transition-all text-left group",
-                  action.disabled ? "opacity-50 cursor-not-allowed" : "hover:border-border/70 hover:bg-foreground/[0.03] cursor-pointer"
+                  "flex flex-col items-start gap-6 p-5 rounded-xl border border-border/70 transition-all text-left group",
+                  action.disabled ? "opacity-50 cursor-not-allowed" : "hover:border-border hover:bg-foreground/[0.03] cursor-pointer"
                 )}
               >
                 <action.icon
