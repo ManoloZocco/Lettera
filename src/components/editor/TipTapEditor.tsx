@@ -322,6 +322,10 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
     };
 
     editor.on("selectionUpdate", handleSelectionUpdate);
+
+    // Scroll immediately on mount/activation so the cursor starts at the right position
+    handleSelectionUpdate();
+
     return () => {
       editor.off("selectionUpdate", handleSelectionUpdate);
       if (rafId !== null) cancelAnimationFrame(rafId);
