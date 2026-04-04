@@ -84,6 +84,9 @@ export interface AppSettings {
   // Typewriter settings
   typewriterPosition: number;       // 0.0–1.0, default 0.5
   typewriterScrollOnClick: boolean; // default false
+
+  // Sidebar
+  sidebarWidth: number; // px, default 260
 }
 
 // ── Multi-tab types ──────────────────────────────────────
@@ -148,6 +151,7 @@ interface AppState {
   sidebarOpen: boolean;
   toggleSidebar: () => void;
   setSidebarOpen: (open: boolean) => void;
+  setSidebarWidth: (width: number) => void;
   sidebarActiveTab: "files" | "outline" | "stats" | "card";
   setSidebarActiveTab: (tab: "files" | "outline" | "stats" | "card") => void;
 
@@ -293,6 +297,7 @@ const DEFAULT_SETTINGS: AppSettings = {
 
   typewriterPosition: 0.5,
   typewriterScrollOnClick: false,
+  sidebarWidth: 260,
 };
 
 // ── Helper: update active tab fields ─────────────────────
@@ -452,6 +457,13 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   sidebarOpen: false,
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
   setSidebarOpen: (open) => set({ sidebarOpen: open }),
+  setSidebarWidth: (width) =>
+    set((state) => ({
+      settings: {
+        ...state.settings,
+        sidebarWidth: Math.max(160, Math.min(600, width)),
+      },
+    })),
   sidebarActiveTab: "files",
   setSidebarActiveTab: (tab) => set({ sidebarActiveTab: tab }),
 
