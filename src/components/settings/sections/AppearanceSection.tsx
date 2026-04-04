@@ -1,7 +1,7 @@
 import { useTheme, type ThemeMode } from "@/hooks/useTheme";
 import { useAppStore } from "@/stores/app-store";
 import { ALL_THEME_OPTIONS, PRIMARY_COLORS } from "@/lib/themes";
-import { Monitor, Sun, Moon, BookOpen, Snowflake, Eclipse, Ghost, Scroll } from "lucide-react";
+import { Monitor, Sun, Moon, BookOpen } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -10,10 +10,6 @@ const THEME_ICONS: Record<ThemeMode, ReactNode> = {
   light: <Sun size={16} />,
   dark: <Moon size={16} />,
   sepia: <BookOpen size={16} />,
-  nord: <Snowflake size={16} />,
-  "solarized-dark": <Eclipse size={16} />,
-  dracula: <Ghost size={16} />,
-  paper: <Scroll size={16} />,
 };
 
 export function AppearanceSection() {
