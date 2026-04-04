@@ -44,30 +44,43 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
 
     const gap = 8;
 
-    // Use the DOM selection bounding rect for positioning — this works correctly
-    // for both mouse and keyboard selections (Cmd+A, shift+arrows, single line, multiline).
-    const domSelection = window.getSelection();
-    if (domSelection && domSelection.rangeCount > 0) {
-      const range = domSelection.getRangeAt(0);
-      const rect = range.getBoundingClientRect();
+    // Sample multiple positions across the selection to compute a reliable bounding box.
+    // This works correctly for both mouse and keyboard selections because it uses
+    // ProseMirror's own coordinate system, not the DOM selection API.
+    const step = Math.max(1, Math.floor((to - from) / 20)); // sample up to ~20 points
+    let minLeft = Infinity;
+    let maxRight = -Infinity;
+    let maxBottom = -Infinity;
 
-      // If rect is zero-sized (can happen with collapsed or off-screen selections),
-      // fall back to coordsAtPos
-      if (rect.width > 0 || rect.height > 0) {
-        setPosition({
-          top: rect.bottom + gap,
-          left: rect.left + rect.width / 2,
-        });
-        return;
+    for (let pos = from; pos <= to; pos += step) {
+      const clampedPos = Math.min(pos, to);
+      try {
+        const coords = editor.view.coordsAtPos(clampedPos);
+        if (coords.left < minLeft) minLeft = coords.left;
+        if (coords.right > maxRight) maxRight = coords.right;
+        if (coords.bottom > maxBottom) maxBottom = coords.bottom;
+      } catch {
+        // coordsAtPos can throw for invalid positions, skip
       }
     }
+    // Always include the exact end position
+    try {
+      const endCoords = editor.view.coordsAtPos(to);
+      if (endCoords.left < minLeft) minLeft = endCoords.left;
+      if (endCoords.right > maxRight) maxRight = endCoords.right;
+      if (endCoords.bottom > maxBottom) maxBottom = endCoords.bottom;
+    } catch { /* ignore */ }
 
-    // Fallback: use TipTap coordsAtPos
-    const start = editor.view.coordsAtPos(from);
-    const end = editor.view.coordsAtPos(to);
+    if (minLeft === Infinity) {
+      // Fallback if all coordsAtPos failed
+      const start = editor.view.coordsAtPos(from);
+      setPosition({ top: start.bottom + gap, left: start.left });
+      return;
+    }
+
     setPosition({
-      top: end.bottom + gap,
-      left: (start.left + end.left) / 2,
+      top: maxBottom + gap,
+      left: (minLeft + maxRight) / 2,
     });
   }, [editor]);
 
