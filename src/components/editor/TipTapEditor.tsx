@@ -26,6 +26,7 @@ import { Callout } from "./extensions/Callout";
 import { FootnoteRef, FootnoteContent, FootnoteRenumber } from "./extensions/Footnote";
 import { ImageDrop } from "./extensions/ImageDrop";
 import { SnippetExpander } from "./extensions/SnippetExpander";
+import Focus from "@tiptap/extension-focus";
 import "katex/dist/katex.min.css";
 import { useAppStore } from "@/stores/app-store";
 import { useEffect, useCallback, useState, useRef, useMemo } from "react";
@@ -143,6 +144,7 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
       FootnoteRenumber,
       ImageDrop,
       SnippetExpander,
+      Focus,
     ],
     content,
     editorProps: {
