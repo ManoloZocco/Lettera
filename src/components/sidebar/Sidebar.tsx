@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
@@ -72,6 +72,36 @@ export function Sidebar() {
   const activeTab = useAppStore((s) => s.sidebarActiveTab);
   const setActiveTab = useAppStore((s) => s.setSidebarActiveTab);
 
+  const sidebarWidth = useAppStore((s) => s.settings.sidebarWidth);
+  const setSidebarWidth = useAppStore((s) => s.setSidebarWidth);
+  const DEFAULT_SIDEBAR_WIDTH = 260;
+  const isResizing = useRef(false);
+
+  const handleResizeStart = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    isResizing.current = true;
+
+    const onMouseMove = (e: MouseEvent) => {
+      if (!isResizing.current) return;
+      const maxWidth = window.innerWidth * 0.3;
+      const newWidth = Math.max(160, Math.min(maxWidth, e.clientX));
+      setSidebarWidth(newWidth);
+    };
+
+    const onMouseUp = () => {
+      isResizing.current = false;
+      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mouseup", onMouseUp);
+    };
+
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("mouseup", onMouseUp);
+  }, [setSidebarWidth]);
+
+  const handleResizeDoubleClick = useCallback(() => {
+    setSidebarWidth(DEFAULT_SIDEBAR_WIDTH);
+  }, [setSidebarWidth]);
+
   const [searchQuery, setSearchQuery] = useState("");
 
   const handleOpenFolder = async () => {
@@ -120,12 +150,12 @@ export function Sidebar() {
 
   return (
     <motion.div
-      animate={{ width: sidebarOpen ? 260 : 0 }}
+      animate={{ width: sidebarOpen ? sidebarWidth : 0 }}
       transition={{ type: "spring", stiffness: 300, damping: 30 }}
-      className="sidebar-container shrink-0 overflow-hidden border-r border-border"
+      className="sidebar-container relative shrink-0 overflow-hidden border-r border-border"
       style={{ backgroundColor: "var(--sidebar)" }}
     >
-      <div className="flex flex-col h-full w-[260px]">
+      <div className="flex flex-col h-full" style={{ width: `${sidebarWidth}px` }}>
         {/* Tab switcher */}
         {(currentFolder || hasOpenTabs) && (
           <div className="flex items-center gap-0.5 px-2 pt-2 pb-1 overflow-x-auto scrollbar-none">
@@ -210,6 +240,15 @@ export function Sidebar() {
           </div>
         ) : null}
       </div>
+
+      {/* Resize handle */}
+      {sidebarOpen && (
+        <div
+          className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-primary/20 transition-colors z-10"
+          onMouseDown={handleResizeStart}
+          onDoubleClick={handleResizeDoubleClick}
+        />
+      )}
     </motion.div>
   );
 }
