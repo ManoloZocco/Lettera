@@ -256,11 +256,11 @@ function ThumbnailCell({
             {/* Main text zone — same classes as CardSlide */}
             <div
               className="card-zone-text"
+              data-alignment={alignment}
               style={{
                 fontSize: `${settings.fontSize}px`,
                 fontFamily: bodyFont,
                 lineHeight,
-                textAlign: alignment,
                 ["--paragraph-gap" as string]: `${paragraphGap}px`,
               }}
             >

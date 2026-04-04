@@ -39,6 +39,7 @@ import { htmlToMarkdown } from "@/lib/markdown";
 import { NEW_FILE, getFileName, getFolderPath, stripExtension } from "@/lib/path-utils";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { BubbleToolbar } from "./BubbleToolbar";
+import { BlockHandle } from "./BlockHandle";
 import { TableHandles } from "./TableHandles";
 import { FindReplace } from "./FindReplace";
 import { CommandPalette } from "./CommandPalette";
@@ -147,6 +148,7 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
       Focus,
     ],
     content,
+    autofocus: "start",
     editorProps: {
       handleKeyDown: (view, event) => {
         if (event.key === "Backspace" && (event.metaKey || event.ctrlKey) && editor?.isActive("table")) {
@@ -451,6 +453,7 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
           setSlashAnchor(null);
         }}
       />
+      <BlockHandle editor={editor} />
       <div
         ref={scrollRef}
         className="flex-1 overflow-y-auto scrollbar-auto-hide cursor-text"

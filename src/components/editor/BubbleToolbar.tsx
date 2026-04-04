@@ -17,6 +17,10 @@ import {
   Heading2,
   Heading3,
   Quote,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  AlignJustify,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
@@ -32,74 +36,118 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
   const [showLinkInput, setShowLinkInput] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
   const toolbarRef = useRef<HTMLDivElement>(null);
+  // Tracks whether the current selection was initiated by mouse or keyboard
+  const selectionSource = useRef<"mouse" | "keyboard" | "none">("none");
 
-  const updatePosition = useCallback(() => {
-    const { from, to, empty } = editor.state.selection;
-    if (empty) {
-      setVisible(false);
-      return;
-    }
+  // Position for mouse selections: use DOM range bounding rect (accurate for mouse)
+  const updatePositionMouse = useCallback(() => {
+    const { empty } = editor.state.selection;
+    if (empty) { setVisible(false); return; }
+
+    const domSelection = window.getSelection();
+    if (!domSelection || domSelection.rangeCount === 0) { setVisible(false); return; }
+
+    const rect = domSelection.getRangeAt(0).getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) { setVisible(false); return; }
 
     setVisible(true);
+    setPosition({ top: rect.bottom + 8, left: rect.left + rect.width / 2 });
+  }, [editor]);
 
-    const gap = 8;
+  // Position for keyboard selections: use coordsAtPos on actual characters (not block rect)
+  const updatePositionKeyboard = useCallback(() => {
+    const { from, to, empty } = editor.state.selection;
+    if (empty) { setVisible(false); return; }
 
-    // Sample multiple positions across the selection to compute a reliable bounding box.
-    // This works correctly for both mouse and keyboard selections because it uses
-    // ProseMirror's own coordinate system, not the DOM selection API.
-    const step = Math.max(1, Math.floor((to - from) / 20)); // sample up to ~20 points
-    let minLeft = Infinity;
-    let maxRight = -Infinity;
-    let maxBottom = -Infinity;
-
-    for (let pos = from; pos <= to; pos += step) {
-      const clampedPos = Math.min(pos, to);
-      try {
-        const coords = editor.view.coordsAtPos(clampedPos);
-        if (coords.left < minLeft) minLeft = coords.left;
-        if (coords.right > maxRight) maxRight = coords.right;
-        if (coords.bottom > maxBottom) maxBottom = coords.bottom;
-      } catch {
-        // coordsAtPos can throw for invalid positions, skip
-      }
-    }
-    // Always include the exact end position
     try {
-      const endCoords = editor.view.coordsAtPos(to);
-      if (endCoords.left < minLeft) minLeft = endCoords.left;
-      if (endCoords.right > maxRight) maxRight = endCoords.right;
-      if (endCoords.bottom > maxBottom) maxBottom = endCoords.bottom;
-    } catch { /* ignore */ }
-
-    if (minLeft === Infinity) {
-      // Fallback if all coordsAtPos failed
-      const start = editor.view.coordsAtPos(from);
-      setPosition({ top: start.bottom + gap, left: start.left });
-      return;
+      // coordsAtPos(from) → viewport coords of first selected char
+      // coordsAtPos(to, -1) → viewport coords of last selected char (bias -1 = look left of cursor)
+      const startCoords = editor.view.coordsAtPos(from);
+      const endCoords = editor.view.coordsAtPos(to, -1);
+      const centerX = (startCoords.left + endCoords.right) / 2;
+      const bottom = Math.max(startCoords.bottom, endCoords.bottom);
+      setVisible(true);
+      setPosition({ top: bottom + 8, left: centerX });
+    } catch {
+      setVisible(false);
     }
-
-    setPosition({
-      top: maxBottom + gap,
-      left: (minLeft + maxRight) / 2,
-    });
   }, [editor]);
 
   useEffect(() => {
-    editor.on("selectionUpdate", updatePosition);
+    const dom = editor.view.dom;
+
+    // --- Mouse tracking ---
+    const onMouseDown = () => { selectionSource.current = "mouse"; };
+    const onMouseUp = () => {
+      if (selectionSource.current === "mouse") {
+        setTimeout(updatePositionMouse, 10);
+      }
+    };
+
+    // --- Keyboard tracking ---
+    // Keys that extend a selection (Shift+anything directional, Cmd+A)
+    const isSelectionKey = (e: KeyboardEvent) =>
+      (e.shiftKey && (
+        e.key === "ArrowLeft" || e.key === "ArrowRight" ||
+        e.key === "ArrowUp" || e.key === "ArrowDown" ||
+        e.key === "Home" || e.key === "End" ||
+        e.key === "PageUp" || e.key === "PageDown"
+      )) ||
+      ((e.metaKey || e.ctrlKey) && e.key === "a");
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isSelectionKey(e)) {
+        selectionSource.current = "keyboard";
+      } else if (!e.shiftKey) {
+        // Any non-shift key resets source; selection will be empty → toolbar hides via selectionUpdate
+        selectionSource.current = "none";
+      }
+    };
+
+    // Fallback: Cmd+A may be caught at document level before reaching the editor DOM
+    const onDocKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "a") {
+        // Only act if the editor has focus
+        if (dom.contains(document.activeElement) || document.activeElement === dom) {
+          selectionSource.current = "keyboard";
+        }
+      }
+    };
+
+    dom.addEventListener("mousedown", onMouseDown);
+    dom.addEventListener("mouseup", onMouseUp);
+    dom.addEventListener("keydown", onKeyDown);
+    document.addEventListener("keydown", onDocKeyDown);
+
+    editor.on("selectionUpdate", () => {
+      if (selectionSource.current === "mouse") updatePositionMouse();
+      else if (selectionSource.current === "keyboard") updatePositionKeyboard();
+      else {
+        // Source unknown (e.g. Cmd+A intercepted before keydown fires) —
+        // if there's a non-empty selection, treat it as keyboard.
+        const { empty } = editor.state.selection;
+        if (empty) setVisible(false);
+        else updatePositionKeyboard();
+      }
+    });
+
     editor.on("blur", () => {
-      // Delay to allow toolbar clicks
       setTimeout(() => {
         if (!toolbarRef.current?.contains(document.activeElement)) {
           setVisible(false);
           setShowLinkInput(false);
+          selectionSource.current = "none";
         }
       }, 150);
     });
 
     return () => {
-      editor.off("selectionUpdate", updatePosition);
+      dom.removeEventListener("mousedown", onMouseDown);
+      dom.removeEventListener("mouseup", onMouseUp);
+      dom.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("keydown", onDocKeyDown);
     };
-  }, [editor, updatePosition]);
+  }, [editor, updatePositionMouse, updatePositionKeyboard]);
 
   const handleSetLink = () => {
     if (linkUrl.trim()) {
@@ -190,6 +238,31 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       action: () => editor.chain().focus().toggleBlockquote().run(),
       isActive: editor.isActive("blockquote"),
       title: t("toolbar.blockquote"),
+    },
+    { type: "separator" as const },
+    {
+      icon: AlignLeft,
+      action: () => editor.chain().focus().setTextAlign("left").run(),
+      isActive: editor.isActive({ textAlign: "left" }),
+      title: t("toolbar.alignLeft", "Align left"),
+    },
+    {
+      icon: AlignCenter,
+      action: () => editor.chain().focus().setTextAlign("center").run(),
+      isActive: editor.isActive({ textAlign: "center" }),
+      title: t("toolbar.alignCenter", "Align center"),
+    },
+    {
+      icon: AlignRight,
+      action: () => editor.chain().focus().setTextAlign("right").run(),
+      isActive: editor.isActive({ textAlign: "right" }),
+      title: t("toolbar.alignRight", "Align right"),
+    },
+    {
+      icon: AlignJustify,
+      action: () => editor.chain().focus().setTextAlign("justify").run(),
+      isActive: editor.isActive({ textAlign: "justify" }),
+      title: t("toolbar.alignJustify", "Justify"),
     },
     { type: "separator" as const },
     {

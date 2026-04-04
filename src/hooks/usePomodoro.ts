@@ -3,7 +3,7 @@ import { useAppStore } from "@/stores/app-store";
 import { NEW_FILE } from "@/lib/path-utils";
 import { todayKey, upsertDailyRecord } from "@/lib/writing-stats";
 
-type PomodoroPhase = "idle" | "work" | "break" | "longBreak";
+export type PomodoroPhase = "idle" | "work" | "break" | "longBreak";
 
 function formatClampMsToSec(msLeft: number): number {
   return Math.max(0, Math.ceil(msLeft / 1000));
@@ -31,19 +31,22 @@ export function usePomodoro() {
   const settings = useAppStore((s) => s.settings);
 
   const [phase, setPhase] = useState<PomodoroPhase>("idle");
+  const [paused, setPaused] = useState(false);
   const [timeLeftSec, setTimeLeftSec] = useState(0);
-
-  // Work sessions completed in the current cycle (excluding the in-progress one).
   const [workSessionsInCycle, setWorkSessionsInCycle] = useState(0);
 
   const phaseRef = useRef<PomodoroPhase>(phase);
+  const pausedRef = useRef(paused);
   const workSessionsInCycleRef = useRef(workSessionsInCycle);
+  // When paused: stores remaining ms at the moment of pause
+  const pausedMsLeftRef = useRef<number | null>(null);
   const targetTimeMsRef = useRef<number | null>(null);
 
   useEffect(() => { phaseRef.current = phase; }, [phase]);
+  useEffect(() => { pausedRef.current = paused; }, [paused]);
   useEffect(() => { workSessionsInCycleRef.current = workSessionsInCycle; }, [workSessionsInCycle]);
 
-  const isRunning = phase !== "idle";
+  const isRunning = phase !== "idle" && !paused;
 
   const durationsSec = useMemo(
     () => ({
@@ -56,18 +59,39 @@ export function usePomodoro() {
 
   const stop = useCallback(() => {
     setPhase("idle");
+    setPaused(false);
     setTimeLeftSec(0);
     setWorkSessionsInCycle(0);
     targetTimeMsRef.current = null;
+    pausedMsLeftRef.current = null;
   }, []);
 
   const start = useCallback(() => {
-    setPhase("work");
     const dur = durationsSec.work;
+    setPhase("work");
+    setPaused(false);
     setTimeLeftSec(dur);
     setWorkSessionsInCycle(0);
     targetTimeMsRef.current = Date.now() + dur * 1000;
+    pausedMsLeftRef.current = null;
   }, [durationsSec.work]);
+
+  const pause = useCallback(() => {
+    if (phaseRef.current === "idle") return;
+    if (pausedRef.current) {
+      // Resume: recalculate target from remaining ms
+      const msLeft = pausedMsLeftRef.current ?? 0;
+      targetTimeMsRef.current = Date.now() + msLeft;
+      pausedMsLeftRef.current = null;
+      setPaused(false);
+    } else {
+      // Pause: store remaining ms
+      const target = targetTimeMsRef.current;
+      pausedMsLeftRef.current = target ? Math.max(0, target - Date.now()) : 0;
+      targetTimeMsRef.current = null;
+      setPaused(true);
+    }
+  }, []);
 
   const toggle = useCallback(() => {
     if (phaseRef.current === "idle") start();
@@ -75,7 +99,7 @@ export function usePomodoro() {
   }, [start, stop]);
 
   useEffect(() => {
-    if (phase === "idle") return;
+    if (phase === "idle" || paused) return;
 
     const interval = window.setInterval(() => {
       const target = targetTimeMsRef.current;
@@ -87,24 +111,20 @@ export function usePomodoro() {
 
       if (msLeft > 0) return;
 
-      // We completed this phase.
       const completedPhase = phaseRef.current;
       targetTimeMsRef.current = null;
 
       if (completedPhase === "work") {
         const files = currentFile && currentFile !== NEW_FILE ? [currentFile] : [];
         const date = todayKey();
-
         updateWritingStats((stats) => upsertDailyRecord(stats, date, 0, 0, files, 1));
 
         const nextCount = workSessionsInCycleRef.current + 1;
         const isLongBreak = nextCount >= settings.pomodoroSessionsUntilLongBreak;
-
         setWorkSessionsInCycle(isLongBreak ? 0 : nextCount);
         setPhase(isLongBreak ? "longBreak" : "break");
         const nextDur = isLongBreak ? durationsSec.longBreak : durationsSec.break;
         setTimeLeftSec(nextDur);
-
         targetTimeMsRef.current = Date.now() + nextDur * 1000;
         void maybeNotify("Pomodoro", isLongBreak ? "Work completed. Long break!" : "Work completed. Short break!");
         return;
@@ -121,14 +141,17 @@ export function usePomodoro() {
     }, 250);
 
     return () => window.clearInterval(interval);
-  }, [phase, currentFile, durationsSec, updateWritingStats, settings.pomodoroSessionsUntilLongBreak]);
+  }, [phase, paused, currentFile, durationsSec, updateWritingStats, settings.pomodoroSessionsUntilLongBreak]);
 
   return {
     phase,
+    paused,
     timeLeftSec,
     isRunning,
+    start,
+    pause,
+    stop,
     toggle,
     workSessionsInCycle,
   };
 }
-

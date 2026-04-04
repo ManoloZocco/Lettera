@@ -135,7 +135,7 @@ export const DEFAULT_CARD_SETTINGS: CardSettings = {
   cardMode: true,
   aspectRatio: "9:16",
   background: { type: "solid", color: "#ffffff" },
-  fonts: { title: "Inter", body: "Inter", footer: "Inter" },
+  fonts: { title: "Inter", body: "Literata", footer: "Inter" },
   fontSize: 18,
   fontSizeMin: 7,
   spacing: { lineHeight: "normal", paragraphGap: "normal" },

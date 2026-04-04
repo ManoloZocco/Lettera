@@ -57,7 +57,28 @@
 
 .card-zone-text .tiptap p {
   margin: 0;
+  text-align: inherit; /* inherit from card-zone-text default, overridden by TipTap per-paragraph */
 }
+
+/* Global alignment default: applied per-paragraph so justify works and TipTap can override per-paragraph */
+.card-zone-text[data-alignment="left"] .tiptap p:not([style*="text-align"]) { text-align: left; }
+.card-zone-text[data-alignment="center"] .tiptap p:not([style*="text-align"]) { text-align: center; }
+.card-zone-text[data-alignment="right"] .tiptap p:not([style*="text-align"]) { text-align: right; }
+.card-zone-text[data-alignment="justify"] .tiptap p:not([style*="text-align"]) { text-align: justify; }
+
+/* Same for headings */
+.card-zone-text[data-alignment="left"] .tiptap h1:not([style*="text-align"]),
+.card-zone-text[data-alignment="left"] .tiptap h2:not([style*="text-align"]),
+.card-zone-text[data-alignment="left"] .tiptap h3:not([style*="text-align"]) { text-align: left; }
+.card-zone-text[data-alignment="center"] .tiptap h1:not([style*="text-align"]),
+.card-zone-text[data-alignment="center"] .tiptap h2:not([style*="text-align"]),
+.card-zone-text[data-alignment="center"] .tiptap h3:not([style*="text-align"]) { text-align: center; }
+.card-zone-text[data-alignment="right"] .tiptap h1:not([style*="text-align"]),
+.card-zone-text[data-alignment="right"] .tiptap h2:not([style*="text-align"]),
+.card-zone-text[data-alignment="right"] .tiptap h3:not([style*="text-align"]) { text-align: right; }
+.card-zone-text[data-alignment="justify"] .tiptap h1:not([style*="text-align"]),
+.card-zone-text[data-alignment="justify"] .tiptap h2:not([style*="text-align"]),
+.card-zone-text[data-alignment="justify"] .tiptap h3:not([style*="text-align"]) { text-align: justify; }
 
 .card-zone-text .tiptap p + p {
   margin-top: var(--paragraph-gap, 0px);
@@ -95,4 +116,10 @@
 .card-slide-export {
   box-shadow: none !important;
   border-radius: 0 !important;
+}
+
+/* Selection color adapts to card background luminance */
+.card-slide *::selection {
+  background-color: var(--card-selection-bg, rgba(0, 0, 0, 0.2));
+  color: inherit;
 }

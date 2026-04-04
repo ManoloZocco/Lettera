@@ -85,6 +85,12 @@ export const ImageDrop = Extension.create({
           handleDrop(view, event) {
             if (!event.dataTransfer) return false;
 
+            console.log("[ImageDrop] handleDrop called", {
+              files: event.dataTransfer.files.length,
+              types: Array.from(event.dataTransfer.types),
+              textPlain: event.dataTransfer.getData("text/plain"),
+            });
+
             // Handle files dropped from OS
             const files = Array.from(event.dataTransfer.files);
             const imageFiles = files.filter((f) =>

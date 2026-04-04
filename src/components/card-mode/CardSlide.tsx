@@ -17,7 +17,7 @@ import { LINE_HEIGHT_VALUES, PARAGRAPH_GAP_VALUES } from "./types";
 
 import "./card-mode.css";
 
-import { contrastText, cardBackground, dominantColor } from "./card-utils";
+import { contrastText, cardBackground, dominantColor, selectionColor } from "./card-utils";
 
 // ---------------------------------------------------------------------------
 // Props
@@ -92,6 +92,7 @@ export function CardSlide({
   const aspectRatio = settings.aspectRatio.replace(":", "/");
   const background = cardBackground(settings.background);
   const textColor = contrastText(dominantColor(settings.background));
+  const selColor = selectionColor(settings.background);
   const lineHeight = LINE_HEIGHT_VALUES[settings.spacing.lineHeight];
   const paragraphGap = PARAGRAPH_GAP_VALUES[settings.spacing.paragraphGap];
   const margins = settings.safeMargins;
@@ -205,6 +206,7 @@ export function CardSlide({
           aspectRatio,
           background,
           color: textColor,
+          ["--card-selection-bg" as string]: selColor,
         }}
       >
         {currentFontSize <= settings.fontSizeMin + 1 && (
@@ -242,11 +244,11 @@ export function CardSlide({
           <div
             ref={textZoneRef}
             className="card-zone-text"
+            data-alignment={alignment}
             style={{
               fontSize: `${currentFontSize}px`,
               fontFamily: bodyFont,
               lineHeight,
-              textAlign: alignment,
               ["--paragraph-gap" as string]: `${paragraphGap}px`,
             }}
           >

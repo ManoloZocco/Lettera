@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useReducer } from "react";
 import { useTranslation } from "react-i18next";
 import type { Editor } from "@tiptap/react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -7,7 +7,7 @@ import { useSessionStats } from "@/hooks/useSessionStats";
 import { getTodayRecord } from "@/lib/writing-stats";
 import {
   Target, X, Eye, Maximize, Pen, Check, Loader2, Timer,
-  LayoutTemplate, AlignCenter,
+  LayoutTemplate, AlignCenter, Play, Pause, Square,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePomodoro } from "@/hooks/usePomodoro";
@@ -25,6 +25,16 @@ function formatMmSs(totalSeconds: number): string {
 
 export function StatusBar({ editor }: StatusBarProps) {
   const { t } = useTranslation();
+  // Force re-render on every editor update so word/char counts stay in sync
+  const [, rerender] = useReducer((x: number) => x + 1, 0);
+  useEffect(() => {
+    editor.on("update", rerender);
+    editor.on("selectionUpdate", rerender);
+    return () => {
+      editor.off("update", rerender);
+      editor.off("selectionUpdate", rerender);
+    };
+  }, [editor]);
   const isUnsaved = useAppStore((s) => s.isUnsaved);
   const saveState = useAppStore((s) => s.saveState);
   const dailyWordGoal = useAppStore((s) => s.settings.dailyWordGoal);
@@ -37,11 +47,38 @@ export function StatusBar({ editor }: StatusBarProps) {
   const isCardMode = useAppStore((s) => s.tabs.find(tab => tab.id === activeTabId)?.isCardMode ?? false);
   const {
     phase: pomodoroPhase,
+    paused: pomodoroPaused,
     timeLeftSec: pomodoroTimeLeftSec,
-    toggle: togglePomodoro,
+    start: pomodoroStart,
+    pause: pomodoroPause,
+    stop: pomodoroStop,
     workSessionsInCycle,
   } = usePomodoro();
   const pomodoroSessionsUntilLongBreak = useAppStore((s) => s.settings.pomodoroSessionsUntilLongBreak);
+  const setPomodoroWorkDuration = useAppStore((s) => s.setPomodoroWorkDuration);
+  const setPomodoroShortBreakDuration = useAppStore((s) => s.setPomodoroShortBreakDuration);
+  const setPomodoroLongBreakDuration = useAppStore((s) => s.setPomodoroLongBreakDuration);
+  const setPomodoroSessionsUntilLongBreak = useAppStore((s) => s.setPomodoroSessionsUntilLongBreak);
+  const pomodoroWorkDuration = useAppStore((s) => s.settings.pomodoroWorkDuration);
+  const pomodoroShortBreakDuration = useAppStore((s) => s.settings.pomodoroShortBreakDuration);
+  const pomodoroLongBreakDuration = useAppStore((s) => s.settings.pomodoroLongBreakDuration);
+  const [pomodoroPopoverOpen, setPomodoroPopoverOpen] = useState(false);
+  const pomodoroPopoverRef = useRef<HTMLDivElement>(null);
+  const pomodoroButtonRef = useRef<HTMLButtonElement>(null);
+
+  // Close pomodoro popover on outside click
+  useEffect(() => {
+    if (!pomodoroPopoverOpen) return;
+    const handler = (e: MouseEvent) => {
+      if (
+        pomodoroPopoverRef.current?.contains(e.target as Node) ||
+        pomodoroButtonRef.current?.contains(e.target as Node)
+      ) return;
+      setPomodoroPopoverOpen(false);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [pomodoroPopoverOpen]);
   const [showGoalInput, setShowGoalInput] = useState(false);
   const [goalInput, setGoalInput] = useState("");
   const { getStats } = useSessionStats();
@@ -133,28 +170,125 @@ export function StatusBar({ editor }: StatusBarProps) {
 
         {/* Pomodoro */}
         <span className="text-muted-foreground/20">|</span>
-        <button
-          onClick={togglePomodoro}
-          className={cn(
-            "flex items-center gap-1.5 px-1.5 py-0.5 rounded transition-colors group",
-            pomodoroPhase === "work" && "text-orange-500 bg-orange-500/5 hover:bg-orange-500/10",
-            (pomodoroPhase === "break" || pomodoroPhase === "longBreak") && "text-teal-500 bg-teal-500/5 hover:bg-teal-500/10",
-            pomodoroPhase === "idle" && "text-muted-foreground/40 hover:text-muted-foreground hover:bg-foreground/5"
-          )}
-          title={pomodoroPhase === "idle" ? t("status.pomodoroStart") : t("status.pomodoroStop")}
-        >
-          <Timer size={10} className={cn(pomodoroPhase !== "idle" && "animate-pulse")} />
-          <div className="flex items-center gap-1.5 tabular-nums">
-            <span className="font-medium">
-              {pomodoroPhase === "idle" ? t("status.pomodoro") : formatMmSs(pomodoroTimeLeftSec)}
-            </span>
-            {pomodoroPhase !== "idle" && (
-              <span className="opacity-40 text-[9px] font-normal border-l border-current pl-1.5">
-                {workSessionsInCycle + (pomodoroPhase === "work" ? 1 : 0)}/{pomodoroSessionsUntilLongBreak}
-              </span>
+        <div className="relative">
+          <button
+            ref={pomodoroButtonRef}
+            onClick={() => setPomodoroPopoverOpen((v) => !v)}
+            className={cn(
+              "flex items-center gap-1.5 px-1.5 py-0.5 rounded transition-colors group",
+              pomodoroPhase === "work" && !pomodoroPaused && "text-orange-500 bg-orange-500/5 hover:bg-orange-500/10",
+              pomodoroPhase === "work" && pomodoroPaused && "text-orange-400/60 bg-orange-500/5 hover:bg-orange-500/10",
+              (pomodoroPhase === "break" || pomodoroPhase === "longBreak") && "text-teal-500 bg-teal-500/5 hover:bg-teal-500/10",
+              pomodoroPhase === "idle" && "text-muted-foreground/40 hover:text-muted-foreground hover:bg-foreground/5"
             )}
-          </div>
-        </button>
+          >
+            <Timer size={10} className={cn(pomodoroPhase !== "idle" && !pomodoroPaused && "animate-pulse")} />
+            <div className="flex items-center gap-1.5 tabular-nums">
+              <span className="font-medium">
+                {pomodoroPhase === "idle" ? t("status.pomodoro") : formatMmSs(pomodoroTimeLeftSec)}
+              </span>
+              {pomodoroPhase !== "idle" && (
+                <span className="opacity-40 text-[9px] font-normal border-l border-current pl-1.5">
+                  {workSessionsInCycle + (pomodoroPhase === "work" ? 1 : 0)}/{pomodoroSessionsUntilLongBreak}
+                </span>
+              )}
+            </div>
+          </button>
+
+          {/* Pomodoro popover */}
+          <AnimatePresence>
+            {pomodoroPopoverOpen && (
+              <motion.div
+                ref={pomodoroPopoverRef}
+                initial={{ opacity: 0, y: 4, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 4, scale: 0.97 }}
+                transition={{ duration: 0.12 }}
+                className="absolute bottom-full mb-2 left-0 z-50 w-56 rounded-lg border border-border bg-background shadow-lg p-3 text-[11px]"
+              >
+                {/* Timer display */}
+                <div className={cn(
+                  "text-center text-2xl font-mono font-semibold mb-2 tabular-nums",
+                  pomodoroPhase === "work" && !pomodoroPaused && "text-orange-500",
+                  pomodoroPhase === "work" && pomodoroPaused && "text-orange-400/60",
+                  (pomodoroPhase === "break" || pomodoroPhase === "longBreak") && "text-teal-500",
+                  pomodoroPhase === "idle" && "text-muted-foreground/40",
+                )}>
+                  {pomodoroPhase === "idle"
+                    ? formatMmSs(pomodoroWorkDuration * 60)
+                    : formatMmSs(pomodoroTimeLeftSec)}
+                </div>
+
+                {/* Phase label */}
+                <div className="text-center text-muted-foreground/50 mb-3 text-[10px]">
+                  {pomodoroPhase === "idle" && "Pronto"}
+                  {pomodoroPhase === "work" && !pomodoroPaused && `Sessione ${workSessionsInCycle + 1}/${pomodoroSessionsUntilLongBreak}`}
+                  {pomodoroPhase === "work" && pomodoroPaused && "In pausa"}
+                  {pomodoroPhase === "break" && "Pausa breve"}
+                  {pomodoroPhase === "longBreak" && "Pausa lunga"}
+                </div>
+
+                {/* Controls */}
+                <div className="flex items-center justify-center gap-2 mb-3">
+                  {pomodoroPhase === "idle" ? (
+                    <button
+                      onClick={pomodoroStart}
+                      className="flex items-center gap-1 px-3 py-1 rounded bg-orange-500 text-white hover:bg-orange-600 transition-colors text-[11px] font-medium"
+                    >
+                      <Play size={10} />
+                      Avvia
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        onClick={pomodoroPause}
+                        className="flex items-center gap-1 px-2 py-1 rounded bg-foreground/8 hover:bg-foreground/15 transition-colors text-foreground/70"
+                        title={pomodoroPaused ? "Riprendi" : "Pausa"}
+                      >
+                        {pomodoroPaused ? <Play size={10} /> : <Pause size={10} />}
+                      </button>
+                      <button
+                        onClick={pomodoroStop}
+                        className="flex items-center gap-1 px-2 py-1 rounded bg-foreground/8 hover:bg-foreground/15 transition-colors text-foreground/70"
+                        title="Stop"
+                      >
+                        <Square size={10} />
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {/* Settings */}
+                <div className="border-t border-border pt-2 space-y-1.5">
+                  <PomodoroSetting
+                    label="Sessione (min)"
+                    value={pomodoroWorkDuration}
+                    min={1} max={90}
+                    onChange={setPomodoroWorkDuration}
+                  />
+                  <PomodoroSetting
+                    label="Pausa breve (min)"
+                    value={pomodoroShortBreakDuration}
+                    min={1} max={30}
+                    onChange={setPomodoroShortBreakDuration}
+                  />
+                  <PomodoroSetting
+                    label="Pausa lunga (min)"
+                    value={pomodoroLongBreakDuration}
+                    min={1} max={60}
+                    onChange={setPomodoroLongBreakDuration}
+                  />
+                  <PomodoroSetting
+                    label="Sessioni per ciclo"
+                    value={pomodoroSessionsUntilLongBreak}
+                    min={1} max={10}
+                    onChange={setPomodoroSessionsUntilLongBreak}
+                  />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
 
         {/* Daily word goal progress */}
         <AnimatePresence mode="wait">
@@ -359,5 +493,33 @@ export function StatusBar({ editor }: StatusBarProps) {
         </AnimatePresence>
       </div>
     </motion.div>
+  );
+}
+
+// Small stepper control used inside the pomodoro popover
+function PomodoroSetting({
+  label, value, min, max, onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className="text-muted-foreground/60 flex-1">{label}</span>
+      <div className="flex items-center gap-1">
+        <button
+          onClick={() => onChange(Math.max(min, value - 1))}
+          className="w-4 h-4 flex items-center justify-center rounded hover:bg-foreground/10 text-muted-foreground/60 hover:text-foreground transition-colors text-base leading-none"
+        >−</button>
+        <span className="w-6 text-center tabular-nums text-foreground/80">{value}</span>
+        <button
+          onClick={() => onChange(Math.min(max, value + 1))}
+          className="w-4 h-4 flex items-center justify-center rounded hover:bg-foreground/10 text-muted-foreground/60 hover:text-foreground transition-colors text-base leading-none"
+        >+</button>
+      </div>
+    </div>
   );
 }

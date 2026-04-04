@@ -865,11 +865,14 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       },
     })),
   focusMode: false,
-  toggleFocusMode: () => set((state) => ({ focusMode: !state.focusMode })),
+  toggleFocusMode: () => set((state) => ({
+    focusMode: !state.focusMode,
+    distractionFree: false, // focus e distraction-free si escludono
+  })),
   distractionFree: false,
   toggleDistractionFree: () => set((state) => {
     const next = !state.distractionFree;
-    if (next) return { distractionFree: true, sidebarOpen: false };
+    if (next) return { distractionFree: true, focusMode: false, sidebarOpen: false };
     return { distractionFree: false };
   }),
   setWritingMode: (mode) => set(() => {

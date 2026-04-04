@@ -29,3 +29,12 @@ export function dominantColor(bg: CardSettings["background"]): string {
   if (bg.type === "gradient" && bg.gradient) return bg.gradient.from;
   return bg.color;
 }
+
+/** Returns a CSS rgba value for text selection that contrasts with the card background. */
+export function selectionColor(bg: CardSettings["background"]): string {
+  const color = dominantColor(bg);
+  const light = hexLuminance(color) >= 0.5;
+  // On light backgrounds: dark semi-transparent selection
+  // On dark backgrounds: light semi-transparent selection
+  return light ? "rgba(0, 0, 0, 0.2)" : "rgba(255, 255, 255, 0.25)";
+}
