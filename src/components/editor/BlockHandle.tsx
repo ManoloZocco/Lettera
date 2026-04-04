@@ -62,6 +62,7 @@ interface DraggingState {
   blockHeight: number;
   nodeStart: number;
   nodeEnd: number;
+  node: any; // ProseMirror Node
 }
 
 interface DropTarget {
@@ -95,20 +96,17 @@ function getTopLevelBlockAt(editor: Editor, clientX: number, clientY: number): B
 }
 
 /**
- * Executes a ProseMirror transaction to move a top-level block from `fromPos`
- * to `insertPos`. Handles offset adjustment for the deletion.
+ * Executes a ProseMirror transaction to move a top-level block.
+ * Handles offset adjustment for the deletion.
  */
-function moveBlock(editor: Editor, fromPos: number, insertPos: number) {
+function moveBlock(editor: Editor, nodeStart: number, nodeEnd: number, insertPos: number) {
   const { state } = editor.view;
   const { doc, tr } = state;
-  const $from = doc.resolve(fromPos);
-  const nodeStart = $from.before(1);
-  const node = $from.node(1);
-  const nodeEnd = nodeStart + node.nodeSize;
+  const nodeSize = nodeEnd - nodeStart;
 
   // Adjust insertPos for the upcoming deletion
   let adjusted = insertPos;
-  if (adjusted > nodeEnd) adjusted -= node.nodeSize;
+  if (adjusted > nodeEnd) adjusted -= nodeSize;
   if (adjusted < 0) adjusted = 0;
 
   const slice = doc.slice(nodeStart, nodeEnd);
@@ -180,7 +178,6 @@ export function BlockHandle({ editor }: BlockHandleProps) {
       const midY = rect.top + rect.height / 2;
 
       if (clientY <= midY) {
-        // Insert BEFORE this block
         try {
           const pmPos = editor.view.posAtDOM(child, 0);
           const $pos = doc.resolve(pmPos);
@@ -190,7 +187,6 @@ export function BlockHandle({ editor }: BlockHandleProps) {
         break;
       }
 
-      // If we're past the last block, insert AFTER it
       if (i === children.length - 1) {
         try {
           const pmPos = editor.view.posAtDOM(child, 0);
@@ -201,7 +197,6 @@ export function BlockHandle({ editor }: BlockHandleProps) {
       }
     }
 
-    // Fallback: above the first block
     if (!bestTarget) {
       const firstChild = children[0]!;
       const firstRect = firstChild.getBoundingClientRect();
@@ -236,6 +231,7 @@ export function BlockHandle({ editor }: BlockHandleProps) {
 
   /** Window mouseup handler — finalize drag. */
   const handleWindowMouseUp = useCallback(() => {
+    console.log("[BlockHandle] Window mouseup, finalizing drag");
     window.removeEventListener("mousemove", handleWindowMouseMove);
     window.removeEventListener("mouseup", handleWindowMouseUp as EventListener);
     document.body.classList.remove("lettera-dragging-block");
@@ -243,13 +239,17 @@ export function BlockHandle({ editor }: BlockHandleProps) {
     const drag = draggingRef.current;
     const target = dropTargetRef.current;
 
+    console.log("[BlockHandle] Drag state at mouseup:", { drag, target });
+
     if (drag && target) {
-      // Don't move if dropping in the exact same position
       const isNoop =
         target.insertPos === drag.nodeStart ||
         target.insertPos === drag.nodeEnd;
       if (!isNoop) {
-        moveBlock(editor, drag.pmPos, target.insertPos);
+        console.log(`[BlockHandle] Moving block from ${drag.nodeStart} (end ${drag.nodeEnd}) to ${target.insertPos}`);
+        moveBlock(editor, drag.nodeStart, drag.nodeEnd, target.insertPos);
+      } else {
+        console.log("[BlockHandle] Dropping in the same place, noop.");
       }
     }
 
@@ -260,6 +260,7 @@ export function BlockHandle({ editor }: BlockHandleProps) {
 
   /** Called when the user presses mousedown on the grip icon. */
   const handleGripMouseDown = useCallback((e: React.MouseEvent) => {
+    console.log("[BlockHandle] Grip mousedown triggered");
     e.preventDefault();
     e.stopPropagation();
 
@@ -269,16 +270,20 @@ export function BlockHandle({ editor }: BlockHandleProps) {
     const rect = block.dom.getBoundingClientRect();
     const editorRect = editor.view.dom.getBoundingClientRect();
 
-    const $from = editor.state.doc.resolve(block.pmPos);
-    const nodeStart = $from.before(1);
-    const node = $from.node(1);
+    // block.pmPos from getTopLevelBlockAt is ALREADY the position BEFORE the node (nodeStart).
+    // And block.node is the actual ProseMirror node.
+    const nodeStart = block.pmPos;
+    const node = block.node;
     const nodeEnd = nodeStart + node.nodeSize;
 
+    console.log(`[BlockHandle] Drag started for block at PM pos: ${nodeStart}, size: ${node.nodeSize}`);
+
     draggingRef.current = {
-      pmPos: block.pmPos,
+      pmPos: nodeStart, // Keep existing variable name for less ripples
       blockHeight: rect.height,
       nodeStart,
       nodeEnd,
+      node, // Store it to use in moveBlock
     };
 
     setGhostStyle({
@@ -305,30 +310,52 @@ export function BlockHandle({ editor }: BlockHandleProps) {
     // Walk up to the scroll container: ProseMirror → EditorContent → mx-auto → overflow-y-auto
     const scrollContainer = dom.closest(".overflow-y-auto") ?? dom.parentElement?.parentElement?.parentElement ?? dom;
 
-    const onMouseMove = (e: MouseEvent) => {
-      // If dragging, skip block detection (handled by window handler)
-      if (draggingRef.current) return;
+    let rafId: number | null = null;
 
-      // Cancel any pending hide — the mouse is still in the editor zone
+    const onMouseMove = (e: MouseEvent) => {
+      if (draggingRef.current) return;
       cancelHide();
 
-      const editorRect = dom.getBoundingClientRect();
-      // Clamp X into the editor so posAtCoords works even when mouse is in the margin
-      const clampedX = Math.max(editorRect.left + 10, Math.min(e.clientX, editorRect.right - 10));
+      // Debounce via rAF to prevent rapid flickering from continuous computation
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        const editorRect = dom.getBoundingClientRect();
+        // Allow a slightly wider grab margin (e.g. 80px left)
+        const leftBound = editorRect.left - 80;
+        const rightBound = editorRect.right;
+        
+        // If entirely outside horizontal zone, don't show
+        if (e.clientX < leftBound || e.clientX > rightBound) {
+          hideHandle();
+          return;
+        }
 
-      const block = getTopLevelBlockAt(editor, clampedX, e.clientY);
-      if (!block) {
-        hideHandle();
-        return;
-      }
+        // Clamp X to Editor's internal rect so posAtCoords detects the block
+        const clampedX = Math.max(editorRect.left + 10, Math.min(e.clientX, editorRect.right - 10));
 
-      const rect = block.dom.getBoundingClientRect();
+        const block = getTopLevelBlockAt(editor, clampedX, e.clientY);
+        if (!block) {
+          hideHandle();
+          return;
+        }
 
-      setHoveredBlock(block);
-      hoveredBlockRef.current = block;
-      setHandlePos({
-        top: rect.top + rect.height / 2 - 11, // 11 = half of 22px handle height
-        left: editorRect.left - 52,
+        // Check if the handle wants to move. Compare Y position to avoid needless updates.
+        const rect = block.dom.getBoundingClientRect();
+        const topPos = rect.top + rect.height / 2 - 11;
+        const leftPos = editorRect.left - 52;
+        
+        // Only set state if block actually changed, avoiding react render loop flicker
+        if (hoveredBlockRef.current?.pmPos === block.pmPos) {
+           return; 
+        }
+
+        console.log(`[BlockHandle] Detected new block hover at Y:${rect.top}`);
+        setHoveredBlock(block);
+        hoveredBlockRef.current = block;
+        setHandlePos({ top: topPos, left: leftPos });
+        
+        // Ensure handle hide is cancelled right after state setting
+        cancelHide();
       });
     };
 
@@ -366,18 +393,20 @@ export function BlockHandle({ editor }: BlockHandleProps) {
         <div
           style={{
             position: "fixed",
-            top: handlePos.top,
+            top: handlePos.top - 6, // adjust for padding
             left: handlePos.left,
             display: "flex",
             alignItems: "center",
+            padding: 6, // expand the reactive area to prevent flickering
             gap: 2,
             zIndex: 40,
             pointerEvents: "auto",
+            cursor: "grab",
           }}
           className="block-handle-container"
           onMouseEnter={() => { cancelHide(); }}
           onMouseLeave={() => {
-            // Hide immediately when leaving the handle (unless back on editor)
+            // Hide immediately when leaving the expanded handle zone
             if (!draggingRef.current) {
               hideHandle();
             }
@@ -395,11 +424,11 @@ export function BlockHandle({ editor }: BlockHandleProps) {
           {/* Drag grip */}
           <div
             className="flex items-center justify-center rounded cursor-grab active:cursor-grabbing text-muted-foreground/30 hover:text-muted-foreground/60 hover:bg-foreground/5 transition-colors select-none"
-            style={{ width: 22, height: 22 }}
+            style={{ width: 26, height: 26 }} // larger hit area
             title="Trascina per riordinare"
             onMouseDown={handleGripMouseDown}
           >
-            <GripVertical size={17} />
+            <GripVertical size={18} />
           </div>
         </div>
       )}
@@ -412,9 +441,10 @@ export function BlockHandle({ editor }: BlockHandleProps) {
             top: dropTarget.top,
             left: editorRect.left,
             width: editorRect.width,
-            height: 2,
-            background: "hsl(var(--primary))",
-            borderRadius: 1,
+            height: 3, // slightly thicker line
+            background: "var(--primary)", // strictly valid CSS across all themes
+            boxShadow: "0 0 0 1px var(--background)", // small border to stand out against text
+            borderRadius: 2,
             pointerEvents: "none",
             zIndex: 50,
             transition: "top 60ms ease",
