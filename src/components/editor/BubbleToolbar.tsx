@@ -298,11 +298,15 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 4, scale: 0.95 }}
           transition={{ duration: 0.12 }}
-          className="fixed z-50 flex items-center gap-0.5 rounded-lg border border-border bg-background p-1 shadow-lg"
+          className="fixed z-50 flex items-center gap-0.5 rounded-lg border border-border p-1"
           style={{
             top: `${position.top}px`,
             left: `${position.left}px`,
             transform: "translateX(-50%)",
+            backgroundColor: "color-mix(in srgb, var(--background) 95%, transparent)",
+            backdropFilter: "blur(12px)",
+            WebkitBackdropFilter: "blur(12px)",
+            boxShadow: "var(--shadow-deep)",
           }}
         >
           {showLinkInput ? (
@@ -356,8 +360,8 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
                   className={cn(
                     "p-1.5 rounded-md transition-colors",
                     b.isActive
-                      ? "bg-primary/15 text-primary"
-                      : "text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
+                      ? "bg-primary/10 text-primary"
+                      : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
                   )}
                 >
                   <b.icon size={14} />
