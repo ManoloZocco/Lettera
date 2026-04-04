@@ -137,7 +137,8 @@ export function StatusBar({ editor }: StatusBarProps) {
       initial={{ opacity: 0, y: 5 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.2, type: "spring", stiffness: 300, damping: 30 }}
-      className="statusbar-container flex items-center justify-between px-4 py-1.5 border-t border-border text-[11px] text-muted-foreground/60 select-none shrink-0"
+      className="statusbar-container flex items-center justify-between px-4 py-1.5 text-[11px] text-muted-foreground/60 select-none shrink-0"
+      style={{ backgroundColor: "rgba(0, 0, 0, 0.02)" }}
     >
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-1">
