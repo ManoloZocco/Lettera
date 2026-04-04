@@ -26,6 +26,8 @@ export function EditorSection() {
   const setSpellcheck = useAppStore((s) => s.setSpellcheck);
   const setSmartTypography = useAppStore((s) => s.setSmartTypography);
   const setAutoCloseBrackets = useAppStore((s) => s.setAutoCloseBrackets);
+  const focusModeOpacity = useAppStore((s) => s.settings.focusModeOpacity);
+  const setFocusModeOpacity = useAppStore((s) => s.setFocusModeOpacity);
 
   const [systemFontOptions, setSystemFontOptions] = useState<{ value: string; label: string }[]>([]);
 
@@ -153,6 +155,23 @@ export function EditorSection() {
       <SettingRow label={t("settings.editor.autoCloseBrackets")}>
         <Toggle checked={autoCloseBrackets} onChange={setAutoCloseBrackets} />
       </SettingRow>
+
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-medium">Opacità modalità concentrazione</p>
+          <span className="text-xs text-muted-foreground">{Math.round(focusModeOpacity * 100)}%</span>
+        </div>
+        <p className="text-xs text-muted-foreground">Quanto sbiadire i paragrafi non attivi</p>
+        <input
+          type="range"
+          min={0}
+          max={80}
+          step={5}
+          value={Math.round(focusModeOpacity * 100)}
+          onChange={(e) => setFocusModeOpacity(Number(e.target.value) / 100)}
+          className="w-full accent-primary"
+        />
+      </div>
     </div>
   );
 }

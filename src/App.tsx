@@ -177,6 +177,7 @@ export default function App() {
   const skipStartScreen = useAppStore((s) => s.settings.skipStartScreen);
   const typewriterMode = useAppStore((s) => s.typewriterMode);
   const focusMode = useAppStore((s) => s.focusMode);
+  const focusModeOpacity = useAppStore((s) => s.settings.focusModeOpacity);
   const distractionFree = useAppStore((s) => s.distractionFree);
   const newFile = useAppStore((s) => s.newFile);
 
@@ -190,12 +191,15 @@ export default function App() {
   const showEditor = tabCount > 0;
 
   return (
-    <div className={cn(
+    <div
+      className={cn(
         "flex flex-col h-screen overflow-hidden bg-background",
         typewriterMode && "typewriter-mode",
         focusMode && "focus-mode",
         distractionFree && "distraction-free",
-      )}>
+      )}
+      style={{ "--focus-dim-opacity": focusModeOpacity } as React.CSSProperties}
+    >
       <Titlebar />
 
       <div className="flex flex-1 min-h-0">
