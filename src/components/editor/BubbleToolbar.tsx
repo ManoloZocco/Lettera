@@ -42,31 +42,33 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
 
     setVisible(true);
 
-    const start = editor.view.coordsAtPos(from);
-    const end = editor.view.coordsAtPos(to);
     const gap = 8;
 
-    // coordsAtPos returns viewport-based rects.
-    const isMultiline = Math.abs(end.top - start.top) > 4;
-
-    // For multiline selections (keyboard or mouse), center horizontally
-    // over the selected text using the DOM range bounding rect — this works
-    // correctly for both mouse and keyboard selections (Cmd+A, shift+arrows, etc.)
-    let leftPx: number;
-    let topPx: number;
-
+    // Use the DOM selection bounding rect for positioning — this works correctly
+    // for both mouse and keyboard selections (Cmd+A, shift+arrows, single line, multiline).
     const domSelection = window.getSelection();
-    if (isMultiline && domSelection && domSelection.rangeCount > 0) {
+    if (domSelection && domSelection.rangeCount > 0) {
       const range = domSelection.getRangeAt(0);
       const rect = range.getBoundingClientRect();
-      leftPx = rect.left + rect.width / 2;
-      topPx = rect.bottom + gap;
-    } else {
-      leftPx = (start.left + end.right) / 2;
-      topPx = end.bottom + gap;
+
+      // If rect is zero-sized (can happen with collapsed or off-screen selections),
+      // fall back to coordsAtPos
+      if (rect.width > 0 || rect.height > 0) {
+        setPosition({
+          top: rect.bottom + gap,
+          left: rect.left + rect.width / 2,
+        });
+        return;
+      }
     }
 
-    setPosition({ top: topPx, left: leftPx });
+    // Fallback: use TipTap coordsAtPos
+    const start = editor.view.coordsAtPos(from);
+    const end = editor.view.coordsAtPos(to);
+    setPosition({
+      top: end.bottom + gap,
+      left: (start.left + end.left) / 2,
+    });
   }, [editor]);
 
   useEffect(() => {
