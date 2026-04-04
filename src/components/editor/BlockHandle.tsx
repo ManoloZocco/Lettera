@@ -129,8 +129,23 @@ export function BlockHandle({ editor }: BlockHandleProps) {
   const draggingRef = useRef<DraggingState | null>(null);
   const hoveredBlockRef = useRef<BlockInfo | null>(null);
   const dropTargetRef = useRef<DropTarget | null>(null);
-  /** True while the pointer is physically over the handle widget itself. */
-  const mouseOnHandleRef = useRef(false);
+  /** Timeout ID for delayed hide when mouse crosses the gap to the handle. */
+  const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  /** Cancel any pending hide. */
+  const cancelHide = useCallback(() => {
+    if (hideTimeoutRef.current) {
+      clearTimeout(hideTimeoutRef.current);
+      hideTimeoutRef.current = null;
+    }
+  }, []);
+
+  /** Hide handle and clear hovered block state. */
+  const hideHandle = useCallback(() => {
+    setHandlePos(null);
+    setHoveredBlock(null);
+    hoveredBlockRef.current = null;
+  }, []);
 
   // Keep hoveredBlockRef in sync with state
   useEffect(() => {
@@ -308,13 +323,13 @@ export function BlockHandle({ editor }: BlockHandleProps) {
     };
 
     const onMouseLeave = () => {
-      // Don't hide when the pointer moves onto the handle widget itself
-      if (mouseOnHandleRef.current) return;
-      if (!draggingRef.current) {
-        setHandlePos(null);
-        setHoveredBlock(null);
-        hoveredBlockRef.current = null;
-      }
+      if (draggingRef.current) return;
+      // Delay hiding so the user has time to cross the gap to the handle
+      cancelHide();
+      hideTimeoutRef.current = setTimeout(() => {
+        hideTimeoutRef.current = null;
+        hideHandle();
+      }, 150);
     };
 
     dom.addEventListener("mousemove", onMouseMove);
@@ -322,8 +337,9 @@ export function BlockHandle({ editor }: BlockHandleProps) {
     return () => {
       dom.removeEventListener("mousemove", onMouseMove);
       dom.removeEventListener("mouseleave", onMouseLeave);
+      cancelHide();
     };
-  }, [editor]);
+  }, [editor, cancelHide, hideHandle]);
 
   // Derive block meta for the label/icon
   const nodeType = hoveredBlock?.node.type.name ?? "paragraph";
@@ -349,14 +365,11 @@ export function BlockHandle({ editor }: BlockHandleProps) {
             pointerEvents: "auto",
           }}
           className="block-handle-container"
-          onMouseEnter={() => { mouseOnHandleRef.current = true; }}
+          onMouseEnter={() => { cancelHide(); }}
           onMouseLeave={() => {
-            mouseOnHandleRef.current = false;
-            // Hide once the pointer leaves the handle entirely (and isn't back on the editor)
+            // Hide immediately when leaving the handle (unless back on editor)
             if (!draggingRef.current) {
-              setHandlePos(null);
-              setHoveredBlock(null);
-              hoveredBlockRef.current = null;
+              hideHandle();
             }
           }}
         >
