@@ -163,10 +163,10 @@
   --font-serif: "Literata", Georgia, serif;
   --font-mono: "JetBrains Mono", Consolas, monospace;
   --spacing-titlebar: var(--titlebar-height);
-  --radius-sm: 0.225rem;
-  --radius-md: 0.425rem;
-  --radius-lg: 0.625rem;
-  --radius-xl: 1.025rem;
+  --radius-sm: 0.25rem;  /* 4px — micro: buttons, inputs */
+  --radius-md: 0.5rem;   /* 8px — standard: small cards */
+  --radius-lg: 0.75rem;  /* 12px — comfortable: cards, dialogs */
+  --radius-xl: 1rem;     /* 16px — large: hero cards */
 }
 
 /* ── Typography/Prose overrides ── */
