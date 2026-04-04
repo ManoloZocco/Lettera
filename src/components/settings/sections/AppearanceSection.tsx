@@ -1,7 +1,7 @@
 import { useTheme, type ThemeMode } from "@/hooks/useTheme";
 import { useAppStore } from "@/stores/app-store";
 import { ALL_THEME_OPTIONS, PRIMARY_COLORS } from "@/lib/themes";
-import { Monitor, Sun, Moon, BookOpen } from "lucide-react";
+import { Monitor, Sun, Moon, BookOpen, Eye } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -10,6 +10,8 @@ const THEME_ICONS: Record<ThemeMode, ReactNode> = {
   light: <Sun size={16} />,
   dark: <Moon size={16} />,
   sepia: <BookOpen size={16} />,
+  "high-contrast-light": <Eye size={16} />,
+  "high-contrast-dark": <Eye size={16} />,
 };
 
 export function AppearanceSection() {
@@ -25,7 +27,7 @@ export function AppearanceSection() {
         <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3">
           {t("settings.appearance.theme")}
         </h3>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           {ALL_THEME_OPTIONS.map((theme) => (
             <button
               key={theme.value}

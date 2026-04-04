@@ -127,6 +127,105 @@
   --shadow-deep: 0 1px 3px rgba(0,0,0,0.01), 0 3px 7px rgba(0,0,0,0.02), 0 7px 15px rgba(0,0,0,0.02), 0 14px 28px rgba(0,0,0,0.04), 0 23px 52px rgba(0,0,0,0.05);
 }
 
+/* ── High Contrast Light ──────────────────────────────────────
+ * WCAG AAA: all text ≥ 7:1 against background.
+ * No translucent borders — everything is solid.
+ * Focus indicators are 3px solid for keyboard navigation.
+ */
+[data-theme="high-contrast-light"] {
+  --background: #ffffff;
+  --foreground: #000000;
+  --card: #ffffff;
+  --card-foreground: #000000;
+  --popover: #ffffff;
+  --popover-foreground: #000000;
+  --primary: #0050a0;
+  --primary-foreground: #ffffff;
+  --secondary: #f0f0f0;
+  --secondary-foreground: #000000;
+  --muted: #e8e8e8;
+  --muted-foreground: #333333;
+  --accent: #e8e8e8;
+  --accent-foreground: #000000;
+  --destructive: #b30000;
+  --destructive-foreground: #ffffff;
+  --border: #666666;
+  --input: transparent;
+  --input-background: #f0f0f0;
+  --switch-background: #666666;
+  --ring: #0050a0;
+  --sidebar: #f0f0f0;
+  --sidebar-foreground: #000000;
+  --sidebar-primary: #0050a0;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e0e0e0;
+  --sidebar-accent-foreground: #000000;
+  --sidebar-border: #666666;
+  --sidebar-ring: #0050a0;
+  --scrollbar-thumb: rgba(0, 0, 0, 0.5);
+  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.7);
+  --shadow-soft: 0 1px 3px rgba(0,0,0,0.15), 0 2px 6px rgba(0,0,0,0.1);
+  --shadow-deep: 0 2px 4px rgba(0,0,0,0.15), 0 4px 10px rgba(0,0,0,0.12), 0 8px 20px rgba(0,0,0,0.1);
+}
+
+/* ── High Contrast Dark ───────────────────────────────────────
+ * WCAG AAA: all text ≥ 7:1 against background.
+ * Pure black background, pure white text (21:1).
+ * Solid white borders for maximum element delineation.
+ */
+[data-theme="high-contrast-dark"] {
+  --background: #000000;
+  --foreground: #ffffff;
+  --card: #000000;
+  --card-foreground: #ffffff;
+  --popover: #0a0a0a;
+  --popover-foreground: #ffffff;
+  --primary: #66bbff;
+  --primary-foreground: #000000;
+  --secondary: #1a1a1a;
+  --secondary-foreground: #ffffff;
+  --muted: #1a1a1a;
+  --muted-foreground: #cccccc;
+  --accent: #1a1a1a;
+  --accent-foreground: #ffffff;
+  --destructive: #ff4d4d;
+  --destructive-foreground: #000000;
+  --border: #999999;
+  --input: transparent;
+  --input-background: #1a1a1a;
+  --switch-background: #999999;
+  --ring: #66bbff;
+  --sidebar: #0a0a0a;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #66bbff;
+  --sidebar-primary-foreground: #000000;
+  --sidebar-accent: #1a1a1a;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #999999;
+  --sidebar-ring: #66bbff;
+  --scrollbar-thumb: rgba(255, 255, 255, 0.5);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.7);
+  --shadow-soft: 0 1px 3px rgba(255,255,255,0.05), 0 2px 6px rgba(255,255,255,0.03);
+  --shadow-deep: 0 2px 4px rgba(255,255,255,0.05), 0 4px 10px rgba(255,255,255,0.04), 0 8px 20px rgba(255,255,255,0.03);
+}
+
+
+/* ── High Contrast accessibility overrides ────────────────── */
+[data-theme="high-contrast-light"],
+[data-theme="high-contrast-dark"] {
+  /* Stronger focus indicator — 3px solid ring */
+  & *:focus-visible {
+    outline: 3px solid var(--ring) !important;
+    outline-offset: 2px !important;
+  }
+  /* Links always underlined for discoverability */
+  & a { text-decoration: underline; }
+  /* Selection must be clearly visible */
+  & ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+}
 
 /* ── Bridge: map bare CSS vars to Tailwind v4 utility classes ── */
 @theme inline {

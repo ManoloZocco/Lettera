@@ -347,6 +347,8 @@
   "themes.light": "Light",
   "themes.dark": "Dark",
   "themes.sepia": "Sepia",
+  "themes.high-contrast-light": "High Contrast Light",
+  "themes.high-contrast-dark": "High Contrast Dark",
   "themes.nord": "Nord",
   "themes.solarized": "Solarized",
   "themes.dracula": "Dracula",

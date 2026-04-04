@@ -2,8 +2,8 @@ import { useEffect, useCallback } from "react";
 import { useAppStore, type AccentColor } from "@/stores/app-store";
 import { PRIMARY_COLORS } from "@/lib/themes";
 
-export type ThemeMode = "auto" | "light" | "dark" | "sepia";
-export type ResolvedTheme = "light" | "dark" | "sepia";
+export type ThemeMode = "auto" | "light" | "dark" | "sepia" | "high-contrast-light" | "high-contrast-dark";
+export type ResolvedTheme = "light" | "dark" | "sepia" | "high-contrast-light" | "high-contrast-dark";
 
 function resolveTheme(mode: ThemeMode, systemDark: boolean): ResolvedTheme {
   if (mode === "auto") return systemDark ? "dark" : "light";

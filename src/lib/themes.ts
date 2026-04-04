@@ -11,6 +11,8 @@ const THEMES: ThemeDefinition[] = [
   { id: "light", label: "Light" },
   { id: "dark", label: "Dark" },
   { id: "sepia", label: "Sepia" },
+  { id: "high-contrast-light", label: "High Contrast Light" },
+  { id: "high-contrast-dark", label: "High Contrast Dark" },
 ];
 
 /** Primary color presets — applied as --primary override via JS */
