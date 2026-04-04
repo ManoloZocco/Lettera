@@ -941,11 +941,30 @@
   transition: opacity 200ms ease;
 }
 
+/* ===== Block Drag Handle ===== */
+
+/* Custom pointer-events based block handle (fixed positioned via React) */
+.block-handle-container {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  z-index: 40;
+}
+
+/* Prevent text selection and force grabbing cursor during block drag */
+body.lettera-dragging-block,
+body.lettera-dragging-block * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  cursor: grabbing !important;
+}
+
 /* Distraction-free: hide all chrome */
 .distraction-free .titlebar-container,
 .distraction-free .sidebar-container,
-.distraction-free .statusbar-container {
-  opacity: 0;
+.distraction-free .statusbar-container,
+.distraction-free .block-handle-container {
+  opacity: 0 !important;
   pointer-events: none;
   transition: opacity 300ms ease;
 }
@@ -953,6 +972,6 @@
 .distraction-free .titlebar-container:hover,
 .distraction-free .sidebar-container:hover,
 .distraction-free .statusbar-container:hover {
-  opacity: 1;
+  opacity: 1 !important;
   pointer-events: auto;
 }
