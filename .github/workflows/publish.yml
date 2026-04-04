@@ -56,6 +56,6 @@ jobs:
           tagName: app-v__VERSION__
           releaseName: 'Lettera v__VERSION__'
           releaseBody: 'Scarica Lettera per Mac o Windows dai link sottostanti.'
-          releaseDraft: true
+          releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
