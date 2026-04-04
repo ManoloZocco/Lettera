@@ -68,14 +68,14 @@ export function StatsPanel() {
   return (
     <div className="flex flex-col h-full">
       {/* View mode tabs */}
-      <div className="flex items-center gap-0.5 px-3 py-2 border-b border-border">
+      <div className="flex items-center gap-0.5 px-3 py-2" style={{ borderBottom: "1px solid var(--border)" }}>
         {VIEW_TABS.map(({ key, labelKey }) => (
           <button
             key={key}
             onClick={() => setViewMode(key)}
             className={`px-2 py-1 rounded-md text-[11px] transition-colors ${
               viewMode === key
-                ? "bg-foreground/10 text-foreground font-medium"
+                ? "bg-foreground/5 text-foreground font-medium"
                 : "text-muted-foreground/50 hover:text-muted-foreground"
             }`}
           >
@@ -247,7 +247,7 @@ export function StatsPanel() {
 
         {/* ── Streaks (always visible) ───────────── */}
         {dailyWordGoal > 0 && (
-          <div className="pt-3 border-t border-border space-y-2">
+          <div className="pt-3 space-y-2" style={{ borderTop: "1px solid var(--border)" }}>
             <div className="flex items-center gap-1.5">
               <Flame size={12} className="text-orange-500" />
               <span className="text-[10px] uppercase tracking-wider text-muted-foreground/50">
@@ -272,7 +272,7 @@ export function StatsPanel() {
         )}
 
         {/* ── Quick stats summary ────────────────── */}
-        <div className="pt-3 border-t border-border space-y-1.5">
+        <div className="pt-3 space-y-1.5" style={{ borderTop: "1px solid var(--border)" }}>
           <div className="flex items-center justify-between">
             <span className="text-[10px] text-muted-foreground/40 flex items-center gap-1">
               <Calendar size={10} />

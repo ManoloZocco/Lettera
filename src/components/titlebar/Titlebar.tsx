@@ -150,7 +150,7 @@ export function Titlebar() {
   // ── Unified titlebar with fixed slots ────────────────────
   return (
     <div
-      className="titlebar-container flex items-center h-titlebar border-b border-border/50 select-none shrink-0"
+      className="titlebar-container flex items-center h-titlebar border-b border-border/30 select-none shrink-0"
       style={{
         backgroundColor: "var(--sidebar)",
         pointerEvents: isMac ? "none" : undefined,
@@ -169,7 +169,7 @@ export function Titlebar() {
         {hasOpenTabs ? (
           <>
             {/* Divider */}
-            <div className="w-px h-4 bg-border/50 mx-1 shrink-0" />
+            <div className="w-px h-4 bg-border/30 mx-1 shrink-0" />
 
             {/* SLOT CENTER — tab bar */}
             <div className="flex items-center gap-0.5 flex-1 min-w-0 overflow-x-auto scrollbar-none">
@@ -196,7 +196,7 @@ export function Titlebar() {
                     className={cn(
                       "group flex items-center gap-2 px-3 py-1.5 rounded-md text-xs cursor-pointer transition-colors min-w-0 max-w-[200px]",
                       isActive
-                        ? "bg-foreground/[0.07] text-foreground"
+                        ? "bg-foreground/[0.05] text-foreground"
                         : "text-muted-foreground hover:bg-foreground/[0.04]",
                     )}
                   >
@@ -274,7 +274,7 @@ export function Titlebar() {
         {/* SLOT RIGHT — settings, always present */}
         <button
           onClick={() => openSettingsWindow()}
-          className="p-1.5 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-foreground shrink-0 mr-1"
+          className="p-1.5 rounded-md hover:bg-foreground/5 transition-colors text-muted-foreground hover:text-foreground shrink-0 mr-1"
           aria-label={t("titlebar.settings")}
         >
           <Settings size={16} />
