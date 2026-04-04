@@ -11,20 +11,14 @@ const THEMES: ThemeDefinition[] = [
   { id: "light", label: "Light" },
   { id: "dark", label: "Dark" },
   { id: "sepia", label: "Sepia" },
-  { id: "nord", label: "Nord" },
-  { id: "solarized-dark", label: "Solarized" },
-  { id: "dracula", label: "Dracula" },
-  { id: "paper", label: "Paper" },
 ];
 
 /** Primary color presets — applied as --primary override via JS */
 export const PRIMARY_COLORS: { id: AccentColor; labelKey: string; value: string; foreground: string }[] = [
-  { id: "blue", labelKey: "themes.accent.blue", value: "#3b82f6", foreground: "#ffffff" },
-  { id: "purple", labelKey: "themes.accent.purple", value: "#8b5cf6", foreground: "#ffffff" },
-  { id: "green", labelKey: "themes.accent.green", value: "#22c55e", foreground: "#ffffff" },
-  { id: "orange", labelKey: "themes.accent.orange", value: "#f97316", foreground: "#ffffff" },
-  { id: "rose", labelKey: "themes.accent.rose", value: "#f43f5e", foreground: "#ffffff" },
-  { id: "teal", labelKey: "themes.accent.teal", value: "#14b8a6", foreground: "#ffffff" },
+  { id: "blue", labelKey: "themes.accent.blue", value: "#0075de", foreground: "#ffffff" },
+  { id: "purple", labelKey: "themes.accent.purple", value: "#7c3aad", foreground: "#ffffff" },
+  { id: "green", labelKey: "themes.accent.green", value: "#2a9d8f", foreground: "#ffffff" },
+  { id: "teal", labelKey: "themes.accent.teal", value: "#c77d1a", foreground: "#ffffff" },
 ];
 
 /** Line height numeric values */
@@ -66,5 +60,5 @@ export function resolveEditorFontCss(fontFamily: FontFamily | string): string {
 /** All theme options for the appearance picker (Auto + all themes) */
 export const ALL_THEME_OPTIONS: { value: ThemeMode; labelKey: string }[] = [
   { value: "auto", labelKey: "themes.auto" },
-  ...THEMES.map((t) => ({ value: t.id as ThemeMode, labelKey: `themes.${t.id === "solarized-dark" ? "solarized" : t.id}` })),
+  ...THEMES.map((t) => ({ value: t.id as ThemeMode, labelKey: `themes.${t.id}` })),
 ];
