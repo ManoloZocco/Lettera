@@ -66,11 +66,11 @@ export function SettingsDialog() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: "spring", stiffness: 400, damping: 30 }}
-            className="pointer-events-auto relative w-full max-w-2xl h-[480px] bg-background/95 backdrop-blur-md rounded-xl border border-border shadow-2xl overflow-hidden flex flex-col"
-            style={{ x: 0, y: 0 }}
+            className="pointer-events-auto relative w-full max-w-2xl h-[480px] bg-background/95 backdrop-blur-xl rounded-xl overflow-hidden flex flex-col"
+            style={{ x: 0, y: 0, boxShadow: "var(--shadow-deep)", border: "1px solid var(--border)" }}
           >
             {/* Header / Drag Handle */}
-            <div className="flex items-center justify-between px-4 py-2 border-b border-border shrink-0 bg-muted/30 group">
+            <div className="flex items-center justify-between px-4 py-2 shrink-0 group" style={{ borderBottom: "1px solid var(--border)", backgroundColor: "rgba(0,0,0,0.02)" }}>
               <div className="flex items-center gap-3 flex-1 cursor-grab active:cursor-grabbing h-full">
                 <GripHorizontal size={14} className="text-muted-foreground/50 group-hover:text-muted-foreground transition-colors" />
                 <h2 className="text-xs font-medium text-foreground uppercase tracking-wider select-none">
@@ -79,7 +79,7 @@ export function SettingsDialog() {
               </div>
               <button
                 onClick={() => setSettingsOpen(false)}
-                className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-foreground"
+                className="p-1 rounded-md hover:bg-foreground/5 transition-colors text-muted-foreground hover:text-foreground"
                 aria-label={t("settings.close")}
               >
                 <X size={16} />

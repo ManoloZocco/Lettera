@@ -60,7 +60,7 @@ export function SettingsTabs({ activeTab, onTabChange }: SettingsTabsProps) {
   const { t } = useTranslation();
 
   return (
-    <nav className="w-44 shrink-0 border-r border-border py-2 px-2 space-y-0.5">
+    <nav className="w-44 shrink-0 py-2 px-2 space-y-0.5" style={{ borderRight: "1px solid var(--border)" }}>
       {SETTINGS_TABS.map((tab) => (
         <button
           key={tab.id}
@@ -68,7 +68,7 @@ export function SettingsTabs({ activeTab, onTabChange }: SettingsTabsProps) {
           disabled={!tab.enabled}
           className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors ${
             activeTab === tab.id
-              ? "bg-primary/10 text-primary font-medium"
+              ? "bg-primary/8 text-primary font-medium"
               : tab.enabled
                 ? "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
                 : "text-muted-foreground/40 cursor-not-allowed"

@@ -390,8 +390,8 @@ export function StartScreen() {
                 onClick={action.onClick}
                 disabled={action.disabled}
                 className={cn(
-                  "flex flex-col items-start gap-6 p-5 rounded-xl border border-border/60 transition-all text-left group",
-                  action.disabled ? "opacity-50 cursor-not-allowed" : "hover:border-border hover:bg-accent/30 cursor-pointer"
+                  "flex flex-col items-start gap-6 p-5 rounded-xl border border-border/40 transition-all text-left group",
+                  action.disabled ? "opacity-50 cursor-not-allowed" : "hover:border-border/70 hover:bg-foreground/[0.03] cursor-pointer"
                 )}
               >
                 <action.icon
@@ -438,7 +438,7 @@ export function StartScreen() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={t("start.searchPlaceholder")}
-                    className="pl-9 pr-4 py-2 rounded-lg bg-muted/40 border border-border/40 text-sm w-48 focus:outline-none focus:border-border placeholder:text-muted-foreground/60 transition-all"
+                    className="pl-9 pr-4 py-2 rounded-lg bg-foreground/[0.03] border border-border/30 text-sm w-48 focus:outline-none focus:border-primary/30 placeholder:text-muted-foreground/50 transition-all"
                   />
                 </div>
               </div>
@@ -451,7 +451,7 @@ export function StartScreen() {
                     <button
                       key={file.path}
                       onClick={() => openFile(file.path)}
-                      className="flex items-center gap-4 py-4 px-2 hover:bg-accent/20 rounded-lg cursor-pointer transition-colors -mx-2 text-left w-[calc(100%+16px)]"
+                      className="flex items-center gap-4 py-4 px-2 hover:bg-foreground/[0.03] rounded-lg cursor-pointer transition-colors -mx-2 text-left w-[calc(100%+16px)]"
                     >
                       <FileText
                         size={20}

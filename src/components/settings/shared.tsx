@@ -10,7 +10,7 @@ export function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: 
       aria-checked={checked}
       onClick={() => onChange(!checked)}
       className={`relative w-9 h-5 rounded-full transition-colors ${
-        checked ? "bg-primary" : "bg-foreground/20"
+        checked ? "bg-primary" : "bg-foreground/15"
       }`}
     >
       <motion.div
