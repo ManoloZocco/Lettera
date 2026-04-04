@@ -295,24 +295,34 @@ export function BlockHandle({ editor }: BlockHandleProps) {
     window.addEventListener("mouseup", handleWindowMouseUp as EventListener);
   }, [editor, handleWindowMouseMove, handleWindowMouseUp]);
 
-  /** Mousemove handler on the editor DOM — detects hovered block. */
+  /** Mousemove handler on the scroll container — detects hovered block.
+   *  We listen on the scroll container (full-width) rather than just the
+   *  narrow ProseMirror DOM so the handle stays visible while the mouse
+   *  is in the left margin area where the handle lives.
+   */
   useEffect(() => {
     const dom = editor.view.dom;
+    // Walk up to the scroll container: ProseMirror → EditorContent → mx-auto → overflow-y-auto
+    const scrollContainer = dom.closest(".overflow-y-auto") ?? dom.parentElement?.parentElement?.parentElement ?? dom;
 
     const onMouseMove = (e: MouseEvent) => {
       // If dragging, skip block detection (handled by window handler)
       if (draggingRef.current) return;
 
-      const block = getTopLevelBlockAt(editor, e.clientX, e.clientY);
+      // Cancel any pending hide — the mouse is still in the editor zone
+      cancelHide();
+
+      const editorRect = dom.getBoundingClientRect();
+      // Clamp X into the editor so posAtCoords works even when mouse is in the margin
+      const clampedX = Math.max(editorRect.left + 10, Math.min(e.clientX, editorRect.right - 10));
+
+      const block = getTopLevelBlockAt(editor, clampedX, e.clientY);
       if (!block) {
-        setHandlePos(null);
-        setHoveredBlock(null);
-        hoveredBlockRef.current = null;
+        hideHandle();
         return;
       }
 
       const rect = block.dom.getBoundingClientRect();
-      const editorRect = dom.getBoundingClientRect();
 
       setHoveredBlock(block);
       hoveredBlockRef.current = block;
@@ -324,19 +334,19 @@ export function BlockHandle({ editor }: BlockHandleProps) {
 
     const onMouseLeave = () => {
       if (draggingRef.current) return;
-      // Delay hiding so the user has time to cross the gap to the handle
+      // Delay hiding so user can cross small gaps
       cancelHide();
       hideTimeoutRef.current = setTimeout(() => {
         hideTimeoutRef.current = null;
         hideHandle();
-      }, 150);
+      }, 200);
     };
 
-    dom.addEventListener("mousemove", onMouseMove);
-    dom.addEventListener("mouseleave", onMouseLeave);
+    (scrollContainer as HTMLElement).addEventListener("mousemove", onMouseMove as EventListener);
+    (scrollContainer as HTMLElement).addEventListener("mouseleave", onMouseLeave as EventListener);
     return () => {
-      dom.removeEventListener("mousemove", onMouseMove);
-      dom.removeEventListener("mouseleave", onMouseLeave);
+      (scrollContainer as HTMLElement).removeEventListener("mousemove", onMouseMove as EventListener);
+      (scrollContainer as HTMLElement).removeEventListener("mouseleave", onMouseLeave as EventListener);
       cancelHide();
     };
   }, [editor, cancelHide, hideHandle]);
