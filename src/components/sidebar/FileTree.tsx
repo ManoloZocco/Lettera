@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { FileContextMenu } from "./FileContextMenu";
 import { renamePath, readDirectory } from "@/lib/tauri";
 import { getFileName, joinPath } from "@/lib/path-utils";
+import * as Tooltip from "@radix-ui/react-tooltip";
 
 interface FileTreeProps {
   entries: FileEntryType[];
@@ -150,60 +151,76 @@ function FileTreeItem({
   };
 
   return (
-    <div>
-      <button
-        draggable
-        onDragStart={() => onDragStart(index)}
-        onDragOver={(e) => onDragOver(e, index)}
-        onDrop={() => onDrop(index)}
-        onDragEnd={onDragEnd}
-        onClick={handleClick}
-        onContextMenu={handleContextMenu}
-        className={cn(
-          "flex items-center gap-1 w-full px-1.5 py-[3px] rounded-md text-xs transition-colors text-left",
-          isActive
-            ? "bg-primary/15 text-primary"
-            : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
-          isDragOver && "ring-1 ring-primary/40 bg-primary/5",
-        )}
-        style={{ paddingLeft: `${depth * 12 + 6}px` }}
-      >
-        {entry.isDirectory ? (
-          <>
-            <ChevronRight
-              size={12}
+    <Tooltip.Provider delayDuration={600}>
+      <Tooltip.Root>
+        <div>
+          <Tooltip.Trigger asChild>
+            <button
+              draggable
+              onDragStart={() => onDragStart(index)}
+              onDragOver={(e) => onDragOver(e, index)}
+              onDrop={() => onDrop(index)}
+              onDragEnd={onDragEnd}
+              onClick={handleClick}
+              onContextMenu={handleContextMenu}
               className={cn(
-                "shrink-0 transition-transform duration-150",
-                expanded && "rotate-90"
+                "flex items-center gap-1 w-full px-1.5 py-[3px] rounded-md text-xs transition-colors text-left",
+                isActive
+                  ? "bg-primary/15 text-primary"
+                  : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
+                isDragOver && "ring-1 ring-primary/40 bg-primary/5",
               )}
+              style={{ paddingLeft: `${depth * 12 + 6}px` }}
+            >
+              {entry.isDirectory ? (
+                <>
+                  <ChevronRight
+                    size={12}
+                    className={cn(
+                      "shrink-0 transition-transform duration-150",
+                      expanded && "rotate-90"
+                    )}
+                  />
+                  <Folder size={14} className="shrink-0" />
+                </>
+              ) : (
+                <>
+                  <span className="w-3 shrink-0" />
+                  {(() => {
+                    const Icon = getFileIcon(entry.name);
+                    return <Icon size={14} className={cn("shrink-0", !openable && "opacity-50")} />;
+                  })()}
+                </>
+              )}
+              <span className="truncate">{entry.name}</span>
+            </button>
+          </Tooltip.Trigger>
+
+          <Tooltip.Portal>
+            <Tooltip.Content
+              side="right"
+              sideOffset={8}
+              className="z-50 rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
+            >
+              {entry.name}
+            </Tooltip.Content>
+          </Tooltip.Portal>
+
+          {contextMenu && (
+            <FileContextMenu
+              x={contextMenu.x}
+              y={contextMenu.y}
+              targetPath={contextMenu.path}
+              isDirectory={contextMenu.isDirectory}
+              onClose={() => setContextMenu(null)}
             />
-            <Folder size={14} className="shrink-0" />
-          </>
-        ) : (
-          <>
-            <span className="w-3 shrink-0" /> {/* Spacer to align with chevron */}
-            {(() => {
-              const Icon = getFileIcon(entry.name);
-              return <Icon size={14} className={cn("shrink-0", !openable && "opacity-50")} />;
-            })()}
-          </>
-        )}
-        <span className="truncate">{entry.name}</span>
-      </button>
+          )}
 
-      {contextMenu && (
-        <FileContextMenu
-          x={contextMenu.x}
-          y={contextMenu.y}
-          targetPath={contextMenu.path}
-          isDirectory={contextMenu.isDirectory}
-          onClose={() => setContextMenu(null)}
-        />
-      )}
-
-      {entry.isDirectory && expanded && entry.children && (
-        <FileTree entries={entry.children} depth={depth + 1} parentPath={entry.path} />
-      )}
-    </div>
+          {entry.isDirectory && expanded && entry.children && (
+            <FileTree entries={entry.children} depth={depth + 1} parentPath={entry.path} />
+          )}
+        </div>
+      </Tooltip.Root>
+    </Tooltip.Provider>
   );
 }
