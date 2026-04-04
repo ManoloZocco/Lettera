@@ -127,16 +127,6 @@ export function BlockHandle({ editor }: BlockHandleProps) {
   const draggingRef = useRef<DraggingState | null>(null);
   const hoveredBlockRef = useRef<BlockInfo | null>(null);
   const dropTargetRef = useRef<DropTarget | null>(null);
-  /** Timeout ID for delayed hide when mouse crosses the gap to the handle. */
-  const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  /** Cancel any pending hide. */
-  const cancelHide = useCallback(() => {
-    if (hideTimeoutRef.current) {
-      clearTimeout(hideTimeoutRef.current);
-      hideTimeoutRef.current = null;
-    }
-  }, []);
 
   /** Hide handle and clear hovered block state. */
   const hideHandle = useCallback(() => {
@@ -300,37 +290,41 @@ export function BlockHandle({ editor }: BlockHandleProps) {
     window.addEventListener("mouseup", handleWindowMouseUp as EventListener);
   }, [editor, handleWindowMouseMove, handleWindowMouseUp]);
 
-  /** Mousemove handler on the scroll container — detects hovered block.
-   *  We listen on the scroll container (full-width) rather than just the
-   *  narrow ProseMirror DOM so the handle stays visible while the mouse
-   *  is in the left margin area where the handle lives.
+  /** 
+   * Window mousemove handler — detects hovered block using global coordinates.
+   * We use window instead of scrollContainer so the handle itself (which has pointer-events: auto)
+   * doesn't steal the hover and cause flickering when moving the mouse over it.
    */
   useEffect(() => {
     const dom = editor.view.dom;
-    // Walk up to the scroll container: ProseMirror → EditorContent → mx-auto → overflow-y-auto
-    const scrollContainer = dom.closest(".overflow-y-auto") ?? dom.parentElement?.parentElement?.parentElement ?? dom;
-
     let rafId: number | null = null;
 
     const onMouseMove = (e: MouseEvent) => {
       if (draggingRef.current) return;
-      cancelHide();
 
-      // Debounce via rAF to prevent rapid flickering from continuous computation
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(() => {
         const editorRect = dom.getBoundingClientRect();
-        // Allow a slightly wider grab margin (e.g. 80px left)
-        const leftBound = editorRect.left - 80;
-        const rightBound = editorRect.right;
         
-        // If entirely outside horizontal zone, don't show
-        if (e.clientX < leftBound || e.clientX > rightBound) {
+        // Define the valid hover zone: horizontally from the handle area to the right margin,
+        // and vertically within the editor's visible area.
+        const leftBound = editorRect.left - 80;
+        const rightBound = editorRect.right + 20;
+        const topBound = editorRect.top - 20;
+        const bottomBound = editorRect.bottom + 20;
+        
+        // If mouse is outside the editor area, hide handle immediately.
+        if (
+          e.clientX < leftBound || 
+          e.clientX > rightBound || 
+          e.clientY < topBound || 
+          e.clientY > bottomBound
+        ) {
           hideHandle();
           return;
         }
 
-        // Clamp X to Editor's internal rect so posAtCoords detects the block
+        // Clamp X to Editor's internal rect so posAtCoords detects the current block line
         const clampedX = Math.max(editorRect.left + 10, Math.min(e.clientX, editorRect.right - 10));
 
         const block = getTopLevelBlockAt(editor, clampedX, e.clientY);
@@ -339,44 +333,27 @@ export function BlockHandle({ editor }: BlockHandleProps) {
           return;
         }
 
-        // Check if the handle wants to move. Compare Y position to avoid needless updates.
         const rect = block.dom.getBoundingClientRect();
         const topPos = rect.top + rect.height / 2 - 11;
-        const leftPos = editorRect.left - 52;
+        const leftPos = editorRect.left - 54;
         
-        // Only set state if block actually changed, avoiding react render loop flicker
+        // Skip state update if we're still over the same block (prevents React jitter)
         if (hoveredBlockRef.current?.pmPos === block.pmPos) {
            return; 
         }
 
-        console.log(`[BlockHandle] Detected new block hover at Y:${rect.top}`);
         setHoveredBlock(block);
         hoveredBlockRef.current = block;
         setHandlePos({ top: topPos, left: leftPos });
-        
-        // Ensure handle hide is cancelled right after state setting
-        cancelHide();
       });
     };
 
-    const onMouseLeave = () => {
-      if (draggingRef.current) return;
-      // Delay hiding so user can cross small gaps
-      cancelHide();
-      hideTimeoutRef.current = setTimeout(() => {
-        hideTimeoutRef.current = null;
-        hideHandle();
-      }, 200);
-    };
-
-    (scrollContainer as HTMLElement).addEventListener("mousemove", onMouseMove as EventListener);
-    (scrollContainer as HTMLElement).addEventListener("mouseleave", onMouseLeave as EventListener);
+    window.addEventListener("mousemove", onMouseMove);
     return () => {
-      (scrollContainer as HTMLElement).removeEventListener("mousemove", onMouseMove as EventListener);
-      (scrollContainer as HTMLElement).removeEventListener("mouseleave", onMouseLeave as EventListener);
-      cancelHide();
+      window.removeEventListener("mousemove", onMouseMove);
+      if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [editor, cancelHide, hideHandle]);
+  }, [editor, hideHandle]);
 
   // Derive block meta for the label/icon
   const nodeType = hoveredBlock?.node.type.name ?? "paragraph";
@@ -404,13 +381,6 @@ export function BlockHandle({ editor }: BlockHandleProps) {
             cursor: "grab",
           }}
           className="block-handle-container"
-          onMouseEnter={() => { cancelHide(); }}
-          onMouseLeave={() => {
-            // Hide immediately when leaving the expanded handle zone
-            if (!draggingRef.current) {
-              hideHandle();
-            }
-          }}
         >
           {/* Block type label */}
           <div
