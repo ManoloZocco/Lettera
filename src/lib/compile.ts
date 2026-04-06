@@ -1,0 +1,226 @@
+import { readFile, fileExists } from "@/lib/tauri";
+import { joinPath } from "@/lib/path-utils";
+import { markdownToHtml, isMarkdownContent } from "@/lib/markdown";
+import type { BinderItem, CompileConfig } from "@/lib/binder";
+
+export interface CompileDocument {
+  id: string;
+  title: string;
+  path: string;
+  markdown: string;
+  html: string;
+  wordCount: number;
+  missing: boolean;
+}
+
+/**
+ * Flatten a BinderItem tree into an ordered list of file items (no folders).
+ */
+export function flattenBinderTree(tree: BinderItem[]): BinderItem[] {
+  const result: BinderItem[] = [];
+  for (const item of tree) {
+    if (item.type === "file") {
+      result.push(item);
+    }
+    if (item.children) {
+      result.push(...flattenBinderTree(item.children));
+    }
+  }
+  return result;
+}
+
+/**
+ * Load all documents from disk, returning CompileDocument[].
+ */
+export async function loadCompileDocuments(
+  projectDir: string,
+  items: BinderItem[],
+): Promise<CompileDocument[]> {
+  const docs: CompileDocument[] = [];
+
+  for (const item of items) {
+    if (item.type !== "file" || !item.path) continue;
+
+    const fullPath = joinPath(projectDir, item.path);
+    const exists = await fileExists(fullPath);
+
+    if (!exists) {
+      docs.push({
+        id: item.id,
+        title: item.title,
+        path: item.path,
+        markdown: "",
+        html: "",
+        wordCount: 0,
+        missing: true,
+      });
+      continue;
+    }
+
+    try {
+      const raw = await readFile(fullPath);
+      const html = isMarkdownContent(raw) ? markdownToHtml(raw) : `<p>${escapeHtml(raw)}</p>`;
+      const wordCount = raw.split(/\s+/).filter(Boolean).length;
+
+      docs.push({
+        id: item.id,
+        title: item.title,
+        path: item.path,
+        markdown: raw,
+        html,
+        wordCount,
+        missing: false,
+      });
+    } catch {
+      docs.push({
+        id: item.id,
+        title: item.title,
+        path: item.path,
+        markdown: "",
+        html: "",
+        wordCount: 0,
+        missing: true,
+      });
+    }
+  }
+
+  return docs;
+}
+
+/**
+ * Build the compiled HTML from selected documents and config.
+ */
+export function buildCompiledHtml(
+  docs: CompileDocument[],
+  config: CompileConfig,
+): string {
+  const parts: string[] = [];
+
+  for (let i = 0; i < docs.length; i++) {
+    const doc = docs[i];
+    if (doc.missing) continue;
+
+    // Add separator before each chapter (except the first)
+    if (i > 0) {
+      switch (config.separator) {
+        case "pageBreak":
+          parts.push('<div style="break-before: page;"></div>');
+          break;
+        case "horizontalRule":
+          parts.push("<hr />");
+          break;
+        case "extraSpace":
+          parts.push('<div style="height: 3em;"></div>');
+          break;
+      }
+    }
+
+    // Optional auto heading
+    if (config.autoHeading) {
+      const tag = `h${config.headingLevel}`;
+      parts.push(`<${tag}>${escapeHtml(doc.title)}</${tag}>`);
+    }
+
+    parts.push(doc.html);
+  }
+
+  return parts.join("\n");
+}
+
+/**
+ * Build the compiled markdown from selected documents and config.
+ */
+export function buildCompiledMarkdown(
+  docs: CompileDocument[],
+  config: CompileConfig,
+): string {
+  const parts: string[] = [];
+
+  for (let i = 0; i < docs.length; i++) {
+    const doc = docs[i];
+    if (doc.missing) continue;
+
+    if (i > 0) {
+      switch (config.separator) {
+        case "pageBreak":
+        case "horizontalRule":
+          parts.push("\n\n---\n\n");
+          break;
+        case "extraSpace":
+          parts.push("\n\n\n");
+          break;
+      }
+    }
+
+    if (config.autoHeading) {
+      const prefix = "#".repeat(config.headingLevel);
+      parts.push(`${prefix} ${doc.title}\n\n`);
+    }
+
+    parts.push(doc.markdown);
+  }
+
+  return parts.join("\n");
+}
+
+/**
+ * Build a full standalone HTML page for the compiled manuscript.
+ */
+export function buildCompiledHtmlPage(
+  compiledHtml: string,
+  title: string,
+  config: CompileConfig,
+): string {
+  const marginCss = config.margins === "narrow" ? "0.7in"
+    : config.margins === "wide" ? "1.3in"
+    : "1in";
+
+  const lineHeight = config.lineSpacing === "single" ? "1.4"
+    : config.lineSpacing === "double" ? "2.0"
+    : "1.6";
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(title)}</title>
+  <style>
+    @page { margin: ${marginCss}; }
+    body {
+      font-family: '${config.fontFamily}', Georgia, serif;
+      font-size: ${config.fontSizePt}pt;
+      line-height: ${lineHeight};
+      color: #1a1a1a;
+      max-width: 65ch;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+    h1 { font-size: 2rem; font-weight: 700; margin-top: 2.5rem; }
+    h2 { font-size: 1.5rem; font-weight: 600; margin-top: 2rem; }
+    h3 { font-size: 1.25rem; font-weight: 600; margin-top: 1.5rem; }
+    blockquote { border-left: 3px solid #e5e7eb; padding-left: 1rem; color: #6b7280; font-style: italic; }
+    code { background: #f5f5f5; padding: 0.15em 0.35em; border-radius: 4px; font-size: 0.85em; }
+    pre { background: #f5f5f5; padding: 1rem; border-radius: 8px; overflow-x: auto; }
+    pre code { background: none; padding: 0; }
+    hr { border: none; border-top: 1px solid #e5e7eb; margin: 2rem 0; }
+    img { max-width: 100%; height: auto; }
+    mark { background-color: rgba(255, 213, 79, 0.4); border-radius: 2px; }
+    @media print {
+      body { margin: 0 !important; padding: 0 !important; max-width: none !important; }
+    }
+  </style>
+</head>
+<body>
+${compiledHtml}
+</body>
+</html>`;
+}
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
