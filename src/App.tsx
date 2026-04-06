@@ -19,6 +19,7 @@ import { Sidebar } from "@/components/sidebar/Sidebar";
 import { StartScreen } from "@/components/start-screen/StartScreen";
 import { EditorCanvas } from "@/components/editor/EditorCanvas";
 import { SettingsDialog } from "@/components/settings/SettingsDialog";
+import { CompileDialog } from "@/components/compile/CompileDialog";
 import { ShortcutsPanel } from "@/components/editor/ShortcutsPanel";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Toaster } from "sonner";
@@ -230,6 +231,7 @@ export default function App() {
 
       <ShortcutsPanel />
       <SettingsDialog />
+      <CompileDialog />
       <Toaster position="bottom-center" richColors closeButton />
     </div>
   );

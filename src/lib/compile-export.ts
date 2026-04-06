@@ -22,7 +22,7 @@ export async function exportDocxFromHtml(
   const children: Paragraph[] = [];
 
   for (let i = 0; i < docs.length; i++) {
-    const doc = docs[i];
+    const doc = docs[i]!
     if (doc.missing) continue;
 
     // Page break between chapters (except first)
@@ -70,7 +70,7 @@ export async function exportDocxFromHtml(
       // Simple markdown heading detection
       const headingMatch = trimmed.match(/^(#{1,3})\s+(.+)/);
       if (headingMatch) {
-        const level = headingMatch[1].length;
+        const level = headingMatch[1]!.length;
         const headingLevel =
           level === 1
             ? HeadingLevel.HEADING_1
