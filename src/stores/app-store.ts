@@ -476,25 +476,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
 
   // File system
   currentFolder: null,
-  setCurrentFolder: (path) => {
-    set({ currentFolder: path });
-    // Auto-detect Binder project manifest
-    if (path) {
-      import("@/lib/binder").then(({ loadProjectManifest }) => {
-        loadProjectManifest(path).then((manifest) => {
-          if (manifest) {
-            set({ activeProjectDir: path, projectManifest: manifest });
-          } else {
-            set({ activeProjectDir: null, projectManifest: null });
-          }
-        }).catch(() => {
-          set({ activeProjectDir: null, projectManifest: null });
-        });
-      });
-    } else {
-      set({ activeProjectDir: null, projectManifest: null });
-    }
-  },
+  setCurrentFolder: (path) => set({ currentFolder: path }),
   fileTree: [],
   setFileTree: (tree) => set({ fileTree: tree }),
 

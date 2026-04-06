@@ -292,6 +292,16 @@ export function StartScreen() {
         const tree = await readDirectory(selected as string);
         setFileTree(tree);
         setSidebarOpen(true);
+        // Auto-detect Binder project
+        try {
+          const { loadProjectManifest } = await import("@/lib/binder");
+          const manifest = await loadProjectManifest(selected as string);
+          if (manifest) {
+            useAppStore.getState().openProject(selected as string, manifest);
+          }
+        } catch {
+          // Not a Binder project — that's fine
+        }
       }
     } catch {
       // Dev mode fallback

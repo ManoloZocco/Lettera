@@ -126,6 +126,14 @@ const COMMANDS_DEF = [
               useAppStore.getState().setFileTree(tree)
             )
           );
+          // Auto-detect Binder project
+          import("@/lib/binder").then(({ loadProjectManifest }) =>
+            loadProjectManifest(selected as string).then((manifest) => {
+              if (manifest) {
+                useAppStore.getState().openProject(selected as string, manifest);
+              }
+            })
+          ).catch(() => {});
         }
       })
     ).catch(() => {});
