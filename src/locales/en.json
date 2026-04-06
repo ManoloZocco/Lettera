@@ -232,6 +232,7 @@
   "settings.editor.spellcheck": "Spellcheck",
   "settings.editor.smartTypography": "Smart typography",
   "settings.editor.autoCloseBrackets": "Auto-close brackets",
+  "settings.editor.mermaidSplitView": "Diagrams: show code and preview",
   "settings.editor.compact": "Compact",
   "settings.editor.normal": "Normal",
   "settings.editor.airy": "Airy",

@@ -26,6 +26,8 @@ export function EditorSection() {
   const setSpellcheck = useAppStore((s) => s.setSpellcheck);
   const setSmartTypography = useAppStore((s) => s.setSmartTypography);
   const setAutoCloseBrackets = useAppStore((s) => s.setAutoCloseBrackets);
+  const mermaidSplitView = useAppStore((s) => s.settings.mermaidSplitView);
+  const setMermaidSplitView = useAppStore((s) => s.setMermaidSplitView);
   const focusModeOpacity = useAppStore((s) => s.settings.focusModeOpacity);
   const setFocusModeOpacity = useAppStore((s) => s.setFocusModeOpacity);
 
@@ -154,6 +156,10 @@ export function EditorSection() {
 
       <SettingRow label={t("settings.editor.autoCloseBrackets")}>
         <Toggle checked={autoCloseBrackets} onChange={setAutoCloseBrackets} />
+      </SettingRow>
+
+      <SettingRow label={t("settings.editor.mermaidSplitView")}>
+        <Toggle checked={mermaidSplitView} onChange={setMermaidSplitView} />
       </SettingRow>
 
       <div className="space-y-2">

@@ -23,6 +23,7 @@ import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import { common, createLowlight } from "lowlight";
 import { MathBlock } from "./extensions/MathBlock";
 import { MathInline } from "./extensions/MathInline";
+import { MermaidDiagram } from "./extensions/MermaidDiagram";
 import { Callout } from "./extensions/Callout";
 import { FootnoteRef, FootnoteContent, FootnoteRenumber } from "./extensions/Footnote";
 import { ImageDrop } from "./extensions/ImageDrop";
@@ -141,6 +142,7 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
       }),
       MathBlock,
       MathInline,
+      MermaidDiagram,
       Callout,
       FootnoteRef,
       FootnoteContent,

@@ -156,4 +156,14 @@ describe('markdownToHtml', () => {
     expect(html).toContain('<code>codice</code>');
     expect(html).toContain('data-type="math-inline"');
   });
+
+  it('should round-trip mermaid blocks: MD → HTML → MD preserves diagram source', () => {
+    const md = '```mermaid\ngraph TD\n  A --> B\n```';
+    const html = markdownToHtml(md);
+    expect(html).toContain('data-type="mermaid-diagram"');
+    expect(html).toContain('graph TD');
+    const backToMd = htmlToMarkdown(html);
+    expect(backToMd).toContain('```mermaid');
+    expect(backToMd).toContain('A --> B');
+  });
 });

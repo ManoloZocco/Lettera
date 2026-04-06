@@ -275,6 +275,16 @@ function escapeHtml(str: string): string {
 
 // Configure marked for our extensions
 marked.use({
+  renderer: {
+    // Intercept fenced code blocks with lang "mermaid" → emit diagram div
+    code({ text, lang }: { text: string; lang?: string | undefined }) {
+      if (lang === "mermaid") {
+        return `<div data-type="mermaid-diagram" class="lettera-mermaid-diagram"><pre><code>${escapeHtml(text)}</code></pre></div>\n`;
+      }
+      // Default: return false to let marked handle it
+      return false;
+    },
+  },
   extensions: [
     // Callout blocks: > [!type]
     {
@@ -329,29 +339,6 @@ marked.use({
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       renderer(token: any) {
         return `<div data-type="math-block" class="lettera-math-block">${escapeHtml(token.text)}</div>\n`;
-      },
-    },
-    // Mermaid diagram blocks: ```mermaid ... ```
-    {
-      name: "mermaidBlock",
-      level: "block",
-      start(src: string) {
-        return src.match(/^```mermaid/m)?.index;
-      },
-      tokenizer(src: string) {
-        const match = src.match(/^```mermaid\n([\s\S]*?)```/);
-        if (match) {
-          return {
-            type: "mermaidBlock",
-            raw: match[0],
-            text: match[1]!.trim(),
-          };
-        }
-        return undefined;
-      },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      renderer(token: any) {
-        return `<div data-type="mermaid-diagram" class="lettera-mermaid-diagram"><code>${escapeHtml(token.text)}</code></div>\n`;
       },
     },
     // Inline math: $...$

@@ -232,6 +232,7 @@
   "settings.editor.spellcheck": "Controllo ortografico",
   "settings.editor.smartTypography": "Tipografia intelligente",
   "settings.editor.autoCloseBrackets": "Chiusura automatica parentesi",
+  "settings.editor.mermaidSplitView": "Diagrammi: mostra codice e anteprima",
   "settings.editor.compact": "Compatta",
   "settings.editor.normal": "Normale",
   "settings.editor.airy": "Ariosa",

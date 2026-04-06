@@ -836,6 +836,114 @@
   font-size: 0.85em;
 }
 
+/* ── Mermaid Diagram blocks ─────────────────────────────── */
+.tiptap .lettera-mermaid-diagram {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin: 1.5rem 0;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tiptap .lettera-mermaid-diagram:hover {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 20%, transparent);
+}
+
+.tiptap .lettera-mermaid-diagram.is-editing {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 15%, transparent);
+}
+
+.tiptap .lettera-mermaid-preview {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 2rem;
+  min-height: 80px;
+  background: color-mix(in srgb, var(--foreground) 2%, transparent);
+  overflow-x: auto;
+  overflow-y: visible;
+  border-radius: 8px 8px 0 0;
+}
+
+.tiptap .lettera-mermaid-preview svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Give edge labels (e.g. "Sì", "No" on arrows) more breathing room and visibility */
+.tiptap .lettera-mermaid-preview .edgeLabel {
+  padding: 4px 8px;
+}
+
+/* Force edge label text to be visible in dark themes */
+.tiptap .lettera-mermaid-preview .edgeLabel span,
+.tiptap .lettera-mermaid-preview .edgeLabel p {
+  color: var(--foreground) !important;
+  background: transparent !important;
+}
+
+/* Make edge label background match the preview area */
+.tiptap .lettera-mermaid-preview .edgeLabel .label-container {
+  fill: color-mix(in srgb, var(--foreground) 5%, var(--background)) !important;
+}
+
+.tiptap .lettera-mermaid-input {
+  margin: 0;
+  padding: 1rem 1.25rem;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 4%, transparent);
+  border: none;
+  border-top: 1px solid var(--border);
+  outline: none;
+  white-space: pre-wrap;
+  overflow-x: auto;
+  min-height: 60px;
+  cursor: text;
+}
+
+.tiptap .lettera-mermaid-input:focus {
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+
+.tiptap .lettera-mermaid-placeholder {
+  color: var(--muted-foreground);
+  opacity: 0.5;
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+.tiptap .lettera-mermaid-error {
+  color: hsl(0 70% 55%);
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 0.78rem;
+  white-space: pre-wrap;
+  padding: 0.5rem;
+  background: color-mix(in srgb, hsl(0 70% 55%) 8%, transparent);
+  border-radius: 4px;
+}
+
+/* Split mode: code on top, preview below — both visible */
+.tiptap .lettera-mermaid-diagram.is-split {
+  cursor: default;
+}
+
+.tiptap .lettera-mermaid-diagram.is-split .lettera-mermaid-input {
+  max-height: 200px;
+  overflow-y: auto;
+  border-top: none;
+  border-bottom: 1px solid var(--border);
+}
+
+.tiptap .lettera-mermaid-diagram.is-split .lettera-mermaid-preview {
+  padding: 1rem;
+}
+
 /* Callout / Admonition blocks */
 .tiptap .lettera-callout {
   border-radius: 8px;
