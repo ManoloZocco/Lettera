@@ -7,7 +7,7 @@ import {
   Heading1, Heading2, Heading3, List, ListOrdered, Quote,
   Settings, AlignCenter, Eye, Maximize, PanelLeft,
   FileText, Search, Replace, Minus, Download, Keyboard, LayoutTemplate, Layers,
-  Bug, Table2, Pilcrow, MessageSquareQuote, FolderOpen, Languages, Hash, Clipboard,
+  Bug, Table2, Pilcrow, MessageSquareQuote, FolderOpen, Languages, Hash, Clipboard, BookOpen,
 } from "lucide-react";
 import type { Editor } from "@tiptap/react";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
@@ -131,6 +131,12 @@ const COMMANDS_DEF = [
     ).catch(() => {});
   }},
   { id: "settings", labelKey: "command.openSettings", icon: <Settings size={14} />, categoryKey: "command.category.app", action: () => useAppStore.getState().setSettingsOpen(true) },
+  { id: "compile-project", labelKey: "command.compileProject", icon: <BookOpen size={14} />, categoryKey: "command.category.file", keywords: ["compile", "compila", "manuscript", "manoscritto", "binder", "progetto"], action: () => {
+    const store = useAppStore.getState();
+    if (store.activeProjectDir) {
+      store.setCompileDialogOpen(true);
+    }
+  }},
   { id: "shortcuts", labelKey: "command.keyboardShortcuts", shortcut: "Ctrl+/", icon: <Keyboard size={14} />, categoryKey: "command.category.app", action: () => useAppStore.getState().setShortcutsOpen(true) },
   { id: "crash-report", labelKey: "command.copyCrashReport", icon: <Bug size={14} />, categoryKey: "command.category.app", action: () => {
     buildCrashReport().then((report) => {
