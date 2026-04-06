@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { markdownToHtml } from './markdown';
+import { markdownToHtml, htmlToMarkdown } from './markdown';
 
 describe('markdownToHtml', () => {
   it('should correctly render legitimate Markdown', () => {
@@ -46,5 +46,114 @@ describe('markdownToHtml', () => {
     const html = markdownToHtml(md);
     expect(html).toContain('data-type="math-block"');
     expect(html).toContain('E = mc^2');
+  });
+
+  it('should parse superscript ^text^', () => {
+    const md = 'E = mc^2^';
+    const html = markdownToHtml(md);
+    expect(html).toContain('<sup>2</sup>');
+  });
+
+  it('should parse subscript ~text~', () => {
+    const md = 'H~2~O';
+    const html = markdownToHtml(md);
+    expect(html).toContain('<sub>2</sub>');
+  });
+
+  it('should not confuse subscript with strikethrough ~~text~~', () => {
+    const md = '~~barrato~~';
+    const html = markdownToHtml(md);
+    expect(html).toContain('<del>barrato</del>');
+    expect(html).not.toContain('<sub>');
+  });
+
+  it('should parse footnote definitions without double numbering', () => {
+    const md = 'Testo[^1].\n\n[^1]: Questa è la nota.';
+    const html = markdownToHtml(md);
+    // Should contain footnote content div, not an ordered list
+    expect(html).toContain('data-footnote-content');
+    expect(html).not.toMatch(/<ol>/);
+    expect(html).not.toMatch(/<li>/);
+  });
+
+  it('should handle multiple footnotes', () => {
+    const md = 'A[^1] e B[^2].\n\n[^1]: Prima nota.\n[^2]: Seconda nota.';
+    const html = markdownToHtml(md);
+    expect(html).toContain('data-footnote-id="fn-loaded-1"');
+    expect(html).toContain('data-footnote-id="fn-loaded-2"');
+    // Two footnote content blocks, not list items
+    const fnContentCount = (html.match(/data-footnote-content/g) || []).length;
+    // 2 refs + 2 defs = 4 occurrences of data-footnote
+    expect(fnContentCount).toBeGreaterThanOrEqual(2);
+  });
+
+  it('should render inline formatting inside ==highlight==', () => {
+    const md = '==testo con **grassetto** e *corsivo*==';
+    const html = markdownToHtml(md);
+    expect(html).toContain('<mark>');
+    expect(html).toContain('<strong>grassetto</strong>');
+    expect(html).toContain('<em>corsivo</em>');
+  });
+
+  it('should parse markdown tables to HTML tables', () => {
+    const md = '| A | B |\n|---|---|\n| 1 | 2 |';
+    const html = markdownToHtml(md);
+    console.log('TABLE HTML:', html);
+    expect(html).toContain('<table>');
+    expect(html).toContain('<th>');
+    expect(html).toContain('<td>');
+  });
+
+  it('should round-trip tables: MD → HTML → MD preserves pipe syntax', () => {
+    const md = '| A | B |\n|---|---|\n| 1 | 2 |';
+    const html = markdownToHtml(md);
+    const backToMd = htmlToMarkdown(html);
+    // Should contain pipe table syntax
+    expect(backToMd).toContain('|');
+    expect(backToMd).toContain('---');
+    expect(backToMd).toContain('A');
+    expect(backToMd).toContain('B');
+    expect(backToMd).toContain('1');
+    expect(backToMd).toContain('2');
+    // Should re-parse to HTML table
+    const html2 = markdownToHtml(backToMd);
+    expect(html2).toContain('<table>');
+  });
+
+  it('should round-trip inline math: MD → HTML → MD preserves LaTeX', () => {
+    const md = 'Formula $e^{i\\pi} + 1 = 0$ qui.';
+    const html = markdownToHtml(md);
+    expect(html).toContain('data-type="math-inline"');
+    const backToMd = htmlToMarkdown(html);
+    expect(backToMd).toContain('$e^{i\\pi} + 1 = 0$');
+  });
+
+  it('should round-trip block math: MD → HTML → MD preserves LaTeX backslashes', () => {
+    const md = '$$\n\\mathbf{F} = m\\mathbf{a}\n$$';
+    const html = markdownToHtml(md);
+    expect(html).toContain('data-type="math-block"');
+    const backToMd = htmlToMarkdown(html);
+    // Backslashes must survive
+    expect(backToMd).toContain('\\mathbf{F}');
+    expect(backToMd).toContain('\\mathbf{a}');
+    expect(backToMd).toContain('$$');
+  });
+
+  it('should round-trip callouts: MD → HTML → MD preserves type and content', () => {
+    const md = '> [!warning]\n> Testo con *corsivo* dentro.';
+    const html = markdownToHtml(md);
+    expect(html).toContain('data-callout-type="warning"');
+    const backToMd = htmlToMarkdown(html);
+    expect(backToMd).toContain('[!warning]');
+    expect(backToMd).toContain('Testo con');
+  });
+
+  it('should render inline formatting inside callouts', () => {
+    const md = '> [!info]\n> Testo **grassetto**, *corsivo*, `codice` e $E = mc^2$.';
+    const html = markdownToHtml(md);
+    expect(html).toContain('<strong>grassetto</strong>');
+    expect(html).toContain('<em>corsivo</em>');
+    expect(html).toContain('<code>codice</code>');
+    expect(html).toContain('data-type="math-inline"');
   });
 });

@@ -61,7 +61,23 @@ turndown.addRule("callout", {
   },
 });
 
-// Math blocks
+// Mermaid diagrams — use raw textContent to preserve diagram source
+turndown.addRule("mermaidDiagram", {
+  filter: (node) => {
+    return (
+      node.nodeName === "DIV" &&
+      node.getAttribute("data-type") === "mermaid-diagram"
+    );
+  },
+  replacement: (_content, node) => {
+    const el = node as HTMLElement;
+    const code = el.querySelector("code");
+    const source = (code ?? el).textContent?.trim() ?? "";
+    return `\n\`\`\`mermaid\n${source}\n\`\`\`\n\n`;
+  },
+});
+
+// Math blocks — use raw textContent to preserve LaTeX backslashes
 turndown.addRule("mathBlock", {
   filter: (node) => {
     return (
@@ -69,12 +85,16 @@ turndown.addRule("mathBlock", {
       node.getAttribute("data-type") === "math-block"
     );
   },
-  replacement: (content) => {
-    return `\n$$\n${content.trim()}\n$$\n\n`;
+  replacement: (_content, node) => {
+    // Extract raw LaTeX from the DOM node to avoid Turndown escaping backslashes
+    const el = node as HTMLElement;
+    const code = el.querySelector("code");
+    const latex = (code ?? el).textContent?.trim() ?? "";
+    return `\n$$\n${latex}\n$$\n\n`;
   },
 });
 
-// Math inline
+// Math inline — use raw textContent to preserve LaTeX backslashes
 turndown.addRule("mathInline", {
   filter: (node) => {
     return (
@@ -82,7 +102,10 @@ turndown.addRule("mathInline", {
       node.getAttribute("data-type") === "math-inline"
     );
   },
-  replacement: (content) => `$${content.trim()}$`,
+  replacement: (_content, node) => {
+    const latex = (node as HTMLElement).textContent?.trim() ?? "";
+    return `$${latex}$`;
+  },
 });
 
 // Footnote references
@@ -134,6 +157,74 @@ turndown.addRule("subscript", {
 turndown.addRule("underline", {
   filter: "u",
   replacement: (content) => `<u>${content}</u>`,
+});
+
+// GFM Tables: serialize <table> → pipe-table markdown
+// We handle the full <table> in one rule to keep header-separator-body together.
+turndown.addRule("gfmTable", {
+  filter: "table",
+  replacement: (_content, node) => {
+    const el = node as HTMLElement;
+    const rows = Array.from(el.querySelectorAll("tr"));
+    if (rows.length === 0) return "";
+
+    const matrix: string[][] = [];
+    for (const row of rows) {
+      const cells = Array.from(row.querySelectorAll("th, td"));
+      matrix.push(
+        cells.map((c) => {
+          // Use turndown to convert cell HTML → inline markdown
+          const cellMd = turndown.turndown(c.innerHTML).replace(/\n/g, " ").trim();
+          return cellMd;
+        }),
+      );
+    }
+
+    // Ensure all rows have the same column count
+    const colCount = Math.max(...matrix.map((r) => r.length));
+    for (const row of matrix) {
+      while (row.length < colCount) row.push("");
+    }
+
+    // Calculate column widths for alignment
+    const widths: number[] = [];
+    for (let c = 0; c < colCount; c++) {
+      widths.push(Math.max(3, ...matrix.map((r) => (r[c] ?? "").length)));
+    }
+
+    const formatRow = (row: string[]) =>
+      "| " + row.map((cell, i) => cell.padEnd(widths[i]!)).join(" | ") + " |";
+
+    // Detect header: if first row uses <th> cells
+    const firstRowCells = rows[0]!.querySelectorAll("th, td");
+    const hasHeader = firstRowCells.length > 0 && firstRowCells[0]!.nodeName === "TH";
+
+    const lines: string[] = [];
+    if (hasHeader && matrix.length >= 1) {
+      lines.push(formatRow(matrix[0]!));
+      lines.push("| " + widths.map((w) => "-".repeat(w)).join(" | ") + " |");
+      for (let i = 1; i < matrix.length; i++) {
+        lines.push(formatRow(matrix[i]!));
+      }
+    } else {
+      // No header — create an empty header row for valid GFM
+      const emptyHeader = new Array(colCount).fill("");
+      lines.push(formatRow(emptyHeader));
+      lines.push("| " + widths.map((w) => "-".repeat(w)).join(" | ") + " |");
+      for (const row of matrix) {
+        lines.push(formatRow(row));
+      }
+    }
+
+    return "\n\n" + lines.join("\n") + "\n\n";
+  },
+});
+
+// Prevent turndown from processing table sub-elements individually
+// (they are handled by the gfmTable rule above)
+turndown.addRule("tableSection", {
+  filter: ["thead", "tbody", "tfoot", "tr", "th", "td", "caption", "colgroup", "col"],
+  replacement: () => "",
 });
 
 // Images: serialize with relative src + metadata as JSON comment
@@ -194,22 +285,27 @@ marked.use({
       },
       tokenizer(src: string) {
         const match = src.match(
-          /^> \[!(info|warning|error|success|note)\]\n((?:> .*(?:\n|$))*)/
+          /^> \[!(info|warning|error|success|note|tip|caution|important)\]\n((?:> .*(?:\n|$))*)/
         );
         if (match) {
           const content = match[2]!.replace(/^> ?/gm, "").trim();
-          return {
+          const token = {
             type: "callout",
             raw: match[0],
             calloutType: match[1],
             text: content,
+            tokens: [] as ReturnType<typeof marked.Lexer.prototype.inlineTokens>,
           };
+          // Parse inline tokens so bold/italic/code/math render inside callouts
+          (this as any).lexer.inlineTokens(content, token.tokens);
+          return token;
         }
         return undefined;
       },
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       renderer(token: any) {
-        return `<div data-type="callout" class="lettera-callout" data-callout-type="${token.calloutType}"><p>${escapeHtml(token.text)}</p></div>\n`;
+        const body = (this as any).parser.parseInline(token.tokens);
+        return `<div data-type="callout" class="lettera-callout" data-callout-type="${token.calloutType}"><p>${body}</p></div>\n`;
       },
     },
     // Math blocks: $$...$$
@@ -233,6 +329,29 @@ marked.use({
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       renderer(token: any) {
         return `<div data-type="math-block" class="lettera-math-block">${escapeHtml(token.text)}</div>\n`;
+      },
+    },
+    // Mermaid diagram blocks: ```mermaid ... ```
+    {
+      name: "mermaidBlock",
+      level: "block",
+      start(src: string) {
+        return src.match(/^```mermaid/m)?.index;
+      },
+      tokenizer(src: string) {
+        const match = src.match(/^```mermaid\n([\s\S]*?)```/);
+        if (match) {
+          return {
+            type: "mermaidBlock",
+            raw: match[0],
+            text: match[1]!.trim(),
+          };
+        }
+        return undefined;
+      },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      renderer(token: any) {
+        return `<div data-type="mermaid-diagram" class="lettera-mermaid-diagram"><code>${escapeHtml(token.text)}</code></div>\n`;
       },
     },
     // Inline math: $...$
@@ -269,8 +388,37 @@ marked.use({
       tokenizer(src: string) {
         const match = src.match(/^==([^=]+)==/);
         if (match) {
-          return {
+          const token = {
             type: "highlight",
+            raw: match[0],
+            text: match[1]!,
+            tokens: [] as ReturnType<typeof marked.Lexer.prototype.inlineTokens>,
+          };
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (this as any).lexer.inlineTokens(token.text, token.tokens);
+          return token;
+        }
+        return undefined;
+      },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      renderer(token: any) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        return `<mark>${(this as any).parser.parseInline(token.tokens)}</mark>`;
+      },
+    },
+    // Superscript: ^text^
+    {
+      name: "superscript",
+      level: "inline",
+      start(src: string) {
+        return src.match(/\^/)?.index;
+      },
+      tokenizer(src: string) {
+        // Match ^text^ but not ^^, not ^^ at start, and don't match inside math $...$
+        const match = src.match(/^\^([^\^\s]+?)\^/);
+        if (match) {
+          return {
+            type: "superscript",
             raw: match[0],
             text: match[1],
           };
@@ -279,7 +427,31 @@ marked.use({
       },
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       renderer(token: any) {
-        return `<mark>${escapeHtml(token.text)}</mark>`;
+        return `<sup>${escapeHtml(token.text)}</sup>`;
+      },
+    },
+    // Subscript: ~text~
+    {
+      name: "subscript",
+      level: "inline",
+      start(src: string) {
+        return src.match(/~/)?.index;
+      },
+      tokenizer(src: string) {
+        // Match ~text~ but not ~~text~~ (strikethrough)
+        const match = src.match(/^~([^~\s]+?)~(?!~)/);
+        if (match) {
+          return {
+            type: "subscript",
+            raw: match[0],
+            text: match[1],
+          };
+        }
+        return undefined;
+      },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      renderer(token: any) {
+        return `<sub>${escapeHtml(token.text)}</sub>`;
       },
     },
     // Footnote references: [^1]
@@ -307,20 +479,24 @@ marked.use({
       },
     },
     // Footnote definitions: [^1]: text
+    // Must be registered before marked's built-in list tokenizer can
+    // interpret "[^N]: text" as the start of an ordered list.
     {
       name: "footnoteDef",
       level: "block",
       start(src: string) {
-        return src.match(/^\[\^\d+\]:/)?.index;
+        return src.match(/\[\^\d+\]:/)?.index;
       },
       tokenizer(src: string) {
-        const match = src.match(/^\[\^(\d+)\]:\s+(.*)/);
+        // Match [^N]: followed by text, consuming continuation lines
+        // that are indented or part of the same paragraph
+        const match = src.match(/^\[\^(\d+)\]:\s+([^\n]+(?:\n(?!\[\^\d+\]:|\n)[^\n]+)*)/);
         if (match) {
           return {
             type: "footnoteDef",
             raw: match[0],
             index: match[1],
-            text: match[2],
+            text: match[2]!.replace(/\n\s*/g, " ").trim(),
           };
         }
         return undefined;

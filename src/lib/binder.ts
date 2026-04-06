@@ -76,3 +76,28 @@ export async function saveProjectManifest(projectDir: string, manifest: BinderMa
   const manifestPath = joinPath(projectDir, MANIFEST_FILENAME);
   await saveJsonFile(manifestPath, manifest);
 }
+
+/**
+ * Starting from `startDir`, walk up to `maxDepth` parent directories looking
+ * for a `lettera.json` manifest.  Returns the project root path and parsed
+ * manifest on the first hit, or `null` if no project is found.
+ */
+export async function findProjectRoot(
+  startDir: string,
+  maxDepth = 2,
+): Promise<{ dir: string; manifest: BinderManifest } | null> {
+  let dir = startDir;
+  for (let i = 0; i < maxDepth; i++) {
+    try {
+      const manifest = await loadProjectManifest(dir);
+      if (manifest) return { dir, manifest };
+    } catch {
+      // Not a project at this level
+    }
+    // Go up one directory
+    const parent = dir.replace(/[/\\][^/\\]+$/, "");
+    if (parent === dir) break; // Reached filesystem root
+    dir = parent;
+  }
+  return null;
+}

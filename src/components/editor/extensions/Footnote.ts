@@ -28,7 +28,15 @@ export const FootnoteRef = Node.create({
   },
 
   parseHTML() {
-    return [{ tag: "sup[data-footnote-ref]" }];
+    return [
+      {
+        tag: "sup[data-footnote-ref]",
+        getAttrs: (el: HTMLElement) => ({
+          id: el.getAttribute("data-footnote-id"),
+          index: parseInt(el.textContent || "1", 10),
+        }),
+      },
+    ];
   },
 
   renderHTML({ HTMLAttributes }) {
@@ -88,7 +96,21 @@ export const FootnoteContent = Node.create<FootnoteOptions>({
   },
 
   parseHTML() {
-    return [{ tag: "div[data-footnote-content]" }];
+    return [
+      {
+        tag: "div[data-footnote-content]",
+        contentElement: ".lettera-footnote-text",
+        getAttrs: (el: HTMLElement) => {
+          const id = el.getAttribute("data-footnote-id");
+          const backRef = el.querySelector(".lettera-footnote-back");
+          const indexText = backRef?.textContent?.replace(/\.\s*$/, "").trim();
+          return {
+            id,
+            index: indexText ? parseInt(indexText, 10) : 1,
+          };
+        },
+      },
+    ];
   },
 
   renderHTML({ HTMLAttributes }) {

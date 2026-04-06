@@ -1,0 +1,199 @@
+import { Node, mergeAttributes } from "@tiptap/core";
+import katex from "katex";
+
+export interface MathInlineOptions {
+  HTMLAttributes: Record<string, unknown>;
+}
+
+declare module "@tiptap/core" {
+  interface Commands<ReturnType> {
+    mathInline: {
+      setMathInline: () => ReturnType;
+    };
+  }
+}
+
+export const MathInline = Node.create<MathInlineOptions>({
+  name: "mathInline",
+  group: "inline",
+  inline: true,
+  atom: true,
+  content: "text*",
+  marks: "",
+  code: true,
+
+  addOptions() {
+    return {
+      HTMLAttributes: {
+        class: "lettera-math-inline",
+      },
+    };
+  },
+
+  parseHTML() {
+    return [
+      {
+        tag: "span[data-type='math-inline']",
+      },
+    ];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return [
+      "span",
+      mergeAttributes(this.options.HTMLAttributes, HTMLAttributes, {
+        "data-type": "math-inline",
+      }),
+      0,
+    ];
+  },
+
+  addCommands() {
+    return {
+      setMathInline:
+        () =>
+        ({ commands }) => {
+          return commands.setNode(this.name);
+        },
+    };
+  },
+
+  addNodeView() {
+    return ({ node, editor, getPos }) => {
+      const container = document.createElement("span");
+      container.classList.add("lettera-math-inline");
+      container.setAttribute("data-type", "math-inline");
+
+      const preview = document.createElement("span");
+      preview.classList.add("lettera-math-inline-preview");
+
+      const input = document.createElement("span");
+      input.classList.add("lettera-math-inline-input");
+      input.setAttribute("contenteditable", "true");
+      input.setAttribute("spellcheck", "false");
+
+      const renderMath = (latex: string) => {
+        if (!latex.trim()) {
+          preview.innerHTML =
+            '<span class="lettera-math-placeholder">$…$</span>';
+          preview.classList.add("is-empty");
+          return;
+        }
+        try {
+          preview.innerHTML = katex.renderToString(latex, {
+            displayMode: false,
+            throwOnError: false,
+            strict: false,
+          });
+          preview.classList.remove("is-empty");
+        } catch {
+          preview.innerHTML = `<span class="lettera-math-error">${latex}</span>`;
+          preview.classList.remove("is-empty");
+        }
+      };
+
+      const latex = node.textContent;
+      renderMath(latex);
+      input.textContent = latex;
+
+      // Toggle between preview and edit modes
+      let isEditing = false;
+
+      const showEdit = () => {
+        if (isEditing) return;
+        isEditing = true;
+        container.classList.add("is-editing");
+        input.style.display = "inline";
+        preview.style.display = "none";
+        // Place cursor at end
+        requestAnimationFrame(() => {
+          input.focus();
+          const range = document.createRange();
+          const sel = window.getSelection();
+          range.selectNodeContents(input);
+          range.collapse(false);
+          sel?.removeAllRanges();
+          sel?.addRange(range);
+        });
+      };
+
+      const showPreview = () => {
+        if (!isEditing) return;
+        isEditing = false;
+        container.classList.remove("is-editing");
+        input.style.display = "none";
+        preview.style.display = "inline";
+        renderMath(input.textContent || "");
+      };
+
+      preview.addEventListener("click", (e) => {
+        if (!editor.isEditable) return;
+        e.stopPropagation();
+        showEdit();
+      });
+
+      input.addEventListener("blur", showPreview);
+
+      input.addEventListener("input", () => {
+        if (typeof getPos === "function") {
+          const pos = getPos();
+          if (pos == null) return;
+          const text = input.textContent || "";
+          const { tr } = editor.view.state;
+          tr.replaceWith(
+            pos + 1,
+            pos + node.nodeSize - 1,
+            text ? editor.view.state.schema.text(text) : []
+          );
+          editor.view.dispatch(tr);
+        }
+      });
+
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          showPreview();
+          editor.commands.focus();
+        }
+        if (e.key === "Enter") {
+          e.preventDefault();
+          showPreview();
+          editor.commands.focus();
+        }
+      });
+
+      // Start in preview mode
+      input.style.display = "none";
+
+      container.appendChild(preview);
+      container.appendChild(input);
+
+      return {
+        dom: container,
+        contentDOM: undefined,
+        stopEvent: (event: Event) => {
+          // Allow input events inside the editable span
+          if (isEditing && container.contains(event.target as HTMLElement)) {
+            return true;
+          }
+          return false;
+        },
+        update: (updatedNode) => {
+          if (updatedNode.type.name !== this.name) return false;
+          const newLatex = updatedNode.textContent;
+          if (!isEditing) {
+            renderMath(newLatex);
+          }
+          return true;
+        },
+        destroy: () => {
+          // Cleanup
+        },
+      };
+    };
+  },
+
+  addInputRules() {
+    return [];
+  },
+});

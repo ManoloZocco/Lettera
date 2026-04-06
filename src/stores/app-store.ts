@@ -88,6 +88,9 @@ export interface AppSettings {
 
   // Sidebar
   sidebarWidth: number; // px, default 260
+
+  // Diagrams
+  mermaidSplitView: boolean; // show code + preview side by side (default false)
 }
 
 // ── Multi-tab types ──────────────────────────────────────
@@ -120,6 +123,7 @@ interface AppState {
   setAccentColor: (color: AccentColor) => void;
   setSmartTypography: (enabled: boolean) => void;
   setAutoCloseBrackets: (enabled: boolean) => void;
+  setMermaidSplitView: (enabled: boolean) => void;
   setDailyWordGoal: (goal: number) => void;
   setAutoSaveInterval: (ms: number) => void;
   setBackupFolder: (path: string) => void;
@@ -305,6 +309,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   typewriterScrollOnClick: false,
   focusModeOpacity: 0.25,
   sidebarWidth: 260,
+  mermaidSplitView: false,
 };
 
 // ── Helper: update active tab fields ─────────────────────
@@ -365,6 +370,10 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   setAutoCloseBrackets: (enabled) =>
     set((state) => ({
       settings: { ...state.settings, autoCloseBrackets: enabled },
+    })),
+  setMermaidSplitView: (enabled) =>
+    set((state) => ({
+      settings: { ...state.settings, mermaidSplitView: enabled },
     })),
   setDailyWordGoal: (goal) =>
     set((state) => ({
@@ -728,6 +737,24 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
         folderPath,
         lastOpened: new Date().toISOString(),
       });
+
+      // Auto-open project folder in sidebar when a file belongs to a Lettera project
+      if (!get().currentFolder) {
+        try {
+          const { findProjectRoot } = await import("@/lib/binder");
+          const { readDirectory } = await import("@/lib/tauri");
+          const project = await findProjectRoot(folderPath);
+          if (project) {
+            const tree = await readDirectory(project.dir);
+            set({ currentFolder: project.dir });
+            get().setFileTree(tree);
+            get().openProject(project.dir, project.manifest);
+            get().setSidebarOpen(true);
+          }
+        } catch {
+          // Not a project or detection failed — that's fine
+        }
+      }
     } catch (err) {
       console.error("Failed to open file:", err);
     }

@@ -491,6 +491,12 @@
   font-size: 0.85em;
 }
 
+/* Remove Tailwind Typography decorative backticks around inline code */
+.tiptap code::before,
+.tiptap code::after {
+  content: none;
+}
+
 /* Tables */
 .tiptap .tableWrapper table,
 .tiptap .lettera-table {
@@ -782,11 +788,52 @@
 .tiptap .katex { color: var(--foreground); }
 .tiptap .katex .mord { color: var(--foreground); }
 
-/* Inline math — rendered with KaTeX on load, displayed as styled span in editor */
+/* Inline math — KaTeX rendered NodeView */
 .tiptap .lettera-math-inline {
-  font-family: "KaTeX_Math", "Times New Roman", serif;
+  display: inline;
+  cursor: pointer;
+  border-radius: 3px;
+  transition: background 0.15s ease;
+}
+
+.tiptap .lettera-math-inline:hover {
+  background: var(--secondary);
+}
+
+.tiptap .lettera-math-inline .lettera-math-inline-preview {
+  display: inline;
+}
+
+.tiptap .lettera-math-inline .lettera-math-inline-preview .katex {
+  font-size: 1em;
+}
+
+.tiptap .lettera-math-inline .lettera-math-inline-input {
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 0.85em;
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+  outline: none;
+  min-width: 2em;
+  color: var(--foreground);
+}
+
+.tiptap .lettera-math-inline.is-editing {
+  background: transparent;
+}
+
+.tiptap .lettera-math-inline .lettera-math-placeholder {
+  color: var(--muted-foreground);
   font-style: italic;
-  padding: 0 0.15em;
+  font-family: inherit;
+}
+
+.tiptap .lettera-math-inline .lettera-math-error {
+  color: var(--destructive, #e74c3c);
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 0.85em;
 }
 
 /* Callout / Admonition blocks */

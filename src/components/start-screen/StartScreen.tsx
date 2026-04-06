@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { TemplateSelector } from "@/components/editor/TemplateSelector";
 import { markdownToHtml } from "@/lib/markdown";
-import { getExtension } from "@/lib/path-utils";
+import { getExtension, getFileName } from "@/lib/path-utils";
 import { cn } from "@/lib/utils";
 
 /* ── Morphing title animation system ──────────────────────────── */
@@ -263,6 +263,49 @@ export function StartScreen() {
      
   }, []);
 
+  // Detect project names for recent files (async, non-blocking)
+  const [projectNames, setProjectNames] = useState<Record<string, string>>({});
+  const detectedFolders = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    let cancelled = false;
+    const detect = async () => {
+      // Only check folders we haven't already checked
+      const foldersToCheck = new Set<string>();
+      for (const f of recentFiles) {
+        if (!detectedFolders.current.has(f.folderPath)) {
+          foldersToCheck.add(f.folderPath);
+        }
+      }
+      if (foldersToCheck.size === 0) return;
+
+      try {
+        const { findProjectRoot } = await import("@/lib/binder");
+        const results: Record<string, string> = {};
+        for (const folder of foldersToCheck) {
+          if (cancelled) return;
+          try {
+            const project = await findProjectRoot(folder);
+            if (project) {
+              // Map this folder → project folder name
+              results[folder] = getFileName(project.dir);
+            }
+          } catch {
+            // Detection failed for this folder — skip
+          }
+          detectedFolders.current.add(folder);
+        }
+        if (!cancelled && Object.keys(results).length > 0) {
+          setProjectNames((prev) => ({ ...prev, ...results }));
+        }
+      } catch {
+        // Binder module not available — skip
+      }
+    };
+    detect();
+    return () => { cancelled = true; };
+  }, [recentFiles]);
+
   const filteredFiles = useMemo(() => {
     if (!searchQuery.trim()) return recentFiles;
     const q = searchQuery.toLowerCase();
@@ -469,6 +512,11 @@ export function StartScreen() {
                       />
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-foreground truncate">
+                          {projectNames[file.folderPath] && (
+                            <span className="text-[10px] text-muted-foreground/40 font-medium mr-1.5 tracking-wide uppercase">
+                              {projectNames[file.folderPath]} ›
+                            </span>
+                          )}
                           {file.name.replace(/\.[^.]+$/, "")}
                         </p>
                         <p className="text-xs text-muted-foreground/60 truncate mt-0.5">
