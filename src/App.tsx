@@ -173,6 +173,22 @@ export default function App() {
     };
   }, []);
 
+  // Global shortcut to prevent Cmd+W from closing the window natively.
+  // We ALWAYS want Cmd+W to close the active tab, and never the application window.
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "w") {
+        e.preventDefault();
+        const { activeTabId, safeCloseTab } = useAppStore.getState();
+        if (activeTabId) {
+          safeCloseTab(activeTabId);
+        }
+      }
+    };
+    window.addEventListener("keydown", handleGlobalKeyDown, { capture: true });
+    return () => window.removeEventListener("keydown", handleGlobalKeyDown, { capture: true });
+  }, []);
+
   const tabCount = useAppStore((s) => s.tabs.length);
   const skipStartScreen = useAppStore((s) => s.settings.skipStartScreen);
   const typewriterMode = useAppStore((s) => s.typewriterMode);
