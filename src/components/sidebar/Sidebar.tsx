@@ -6,7 +6,7 @@ import { FileTree } from "./FileTree";
 import { SearchFilter } from "./SearchFilter";
 import { DocumentOutline } from "./DocumentOutline";
 import { StatsPanel } from "./StatsPanel";
-import { FolderOpen, Files, ListTree, BarChart3, LayoutTemplate, Pin } from "lucide-react";
+import { FolderOpen, Files, ListTree, BarChart3, LayoutTemplate, Pin, BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FileEntry } from "@/stores/app-store";
 import type { LucideIcon } from "lucide-react";
@@ -67,6 +67,7 @@ export function Sidebar() {
   const isCardMode = useAppStore((s) => s.tabs.find(t => t.id === activeTabId)?.isCardMode ?? false);
   const activeCardSettings = useAppStore((s) => s.activeCardSettings);
   const setActiveCardSettings = useAppStore((s) => s.setActiveCardSettings);
+  const activeProjectDir = useAppStore((s) => s.activeProjectDir);
 
   // Global sidebar tab state
   const activeTab = useAppStore((s) => s.sidebarActiveTab);
@@ -239,6 +240,19 @@ export function Sidebar() {
             </button>
           </div>
         ) : null}
+
+        {/* Compile button — only when a Binder project is open */}
+        {activeProjectDir && (
+          <div className="px-2 py-2 shrink-0" style={{ borderTop: "1px solid var(--border)" }}>
+            <button
+              onClick={() => useAppStore.getState().setCompileDialogOpen(true)}
+              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors"
+            >
+              <BookOpen size={14} className="opacity-60" />
+              {t("compile.title", "Compila Progetto")}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Resize handle */}
