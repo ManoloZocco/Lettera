@@ -97,7 +97,7 @@ export function buildCompiledHtml(
   const parts: string[] = [];
 
   for (let i = 0; i < docs.length; i++) {
-    const doc = docs[i];
+    const doc = docs[i]!
     if (doc.missing) continue;
 
     // Add separator before each chapter (except the first)
@@ -137,7 +137,7 @@ export function buildCompiledMarkdown(
   const parts: string[] = [];
 
   for (let i = 0; i < docs.length; i++) {
-    const doc = docs[i];
+    const doc = docs[i]!
     if (doc.missing) continue;
 
     if (i > 0) {
