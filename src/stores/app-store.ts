@@ -259,6 +259,10 @@ interface AppState {
   addCardPreset: (preset: CardPreset) => void;
   removeCardPreset: (id: string) => void;
   updateCardPreset: (id: string, preset: Partial<CardPreset>) => void;
+
+  // Compile Dialog
+  compileDialogOpen: boolean;
+  setCompileDialogOpen: (open: boolean) => void;
 }
 
 const DEFAULT_SETTINGS: AppSettings = {
@@ -932,4 +936,8 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   updateCardPreset: (id, updates) => set((s) => ({
     cardPresets: s.cardPresets.map((p) => p.id === id ? { ...p, ...updates } : p),
   })),
+
+  // Compile Dialog
+  compileDialogOpen: false,
+  setCompileDialogOpen: (open) => set({ compileDialogOpen: open }),
 })));
