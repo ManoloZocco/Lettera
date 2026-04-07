@@ -119,6 +119,13 @@ export interface Tab {
   isCardMode?: boolean; // true if file has cardMode: true in frontmatter
 }
 
+export interface PaneState {
+  tabs: Tab[];
+  activeTabId: string | null;
+}
+
+export type SplitMode = "none" | "horizontal" | "vertical";
+
 let nextTabId = 1;
 function generateTabId(): string {
   return `tab-${nextTabId++}`;
@@ -192,7 +199,7 @@ interface AppState {
   projectManifest: import("../lib/binder").BinderManifest | null;
   openProject: (dir: string, manifest: import("../lib/binder").BinderManifest) => Promise<void>;
 
-  // ── Tabs ──────────────────────────────────────────────
+  // ── Tabs (backward-compat: proxied from panes[activePaneIndex]) ──
   tabs: Tab[];
   activeTabId: string | null;
   switchTab: (tabId: string) => void;
@@ -200,6 +207,24 @@ interface AppState {
   safeCloseTab: (tabId: string) => Promise<void>;
   closeOtherTabs: (tabId: string) => void;
   reorderTabs: (fromIndex: number, toIndex: number) => void;
+
+  // ── Split View ────────────────────────────────────────
+  splitMode: SplitMode;
+  panes: [PaneState, PaneState];
+  activePaneIndex: 0 | 1;
+  splitRatio: number;
+  toggleSplit: () => void;
+  closeSplit: () => void;
+  toggleSplitOrientation: () => void;
+  setActivePaneIndex: (index: 0 | 1) => void;
+  setSplitRatio: (ratio: number) => void;
+  openFileInPane: (path: string, paneIndex: 0 | 1) => Promise<void>;
+  moveTabToOtherPane: (tabId: string) => void;
+  getPaneTabs: (paneIndex: 0 | 1) => Tab[];
+  getPaneActiveTabId: (paneIndex: 0 | 1) => string | null;
+  switchTabInPane: (tabId: string, paneIndex: 0 | 1) => void;
+  closeTabInPane: (tabId: string, paneIndex: 0 | 1) => void;
+  reorderTabsInPane: (fromIndex: number, toIndex: number, paneIndex: 0 | 1) => void;
 
   // Derived from active tab (backward-compatible)
   currentFile: string | null;
@@ -340,13 +365,19 @@ const DEFAULT_SETTINGS: AppSettings = {
 
 // ── Helper: update active tab fields ─────────────────────
 function updateActiveTab(
-  state: { tabs: Tab[]; activeTabId: string | null },
+  state: { tabs: Tab[]; activeTabId: string | null; panes: [PaneState, PaneState]; activePaneIndex: 0 | 1 },
   patch: Partial<Tab>,
 ) {
+  const pi = state.activePaneIndex;
+  const pane = state.panes[pi];
+  const updatedTabs = pane.tabs.map((t) =>
+    t.id === pane.activeTabId ? { ...t, ...patch } : t
+  );
+  const newPanes = [...state.panes] as [PaneState, PaneState];
+  newPanes[pi] = { ...newPanes[pi], tabs: updatedTabs };
   return {
-    tabs: state.tabs.map((t) =>
-      t.id === state.activeTabId ? { ...t, ...patch } : t
-    ),
+    tabs: updatedTabs,
+    panes: newPanes,
   };
 }
 
@@ -572,16 +603,21 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     });
   },
 
-  // ── Tabs ──────────────────────────────────────────────
+  // ── Tabs (backward-compat: operate on active pane) ──────
   tabs: [],
   activeTabId: null,
 
   switchTab: (tabId) => {
-    const tab = get().tabs.find((t) => t.id === tabId);
+    const state = get();
+    const pi = state.activePaneIndex;
+    const tab = state.panes[pi].tabs.find((t) => t.id === tabId);
     if (!tab) return;
+    const newPanes = [...state.panes] as [PaneState, PaneState];
+    newPanes[pi] = { ...newPanes[pi], activeTabId: tabId };
     set({
+      panes: newPanes,
+      tabs: newPanes[pi].tabs,
       activeTabId: tabId,
-      // Sync derived fields for backward compatibility
       currentFile: tab.path,
       fileContent: tab.content,
       isUnsaved: tab.isUnsaved,
@@ -591,14 +627,33 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
 
   closeTab: (tabId) => {
     const state = get();
-    const idx = state.tabs.findIndex((t) => t.id === tabId);
+    const pi = state.activePaneIndex;
+    const pane = state.panes[pi];
+    const idx = pane.tabs.findIndex((t) => t.id === tabId);
     if (idx === -1) return;
 
-    const newTabs = state.tabs.filter((t) => t.id !== tabId);
+    const newTabs = pane.tabs.filter((t) => t.id !== tabId);
+    const newPanes = [...state.panes] as [PaneState, PaneState];
 
     if (newTabs.length === 0) {
-      // No tabs left — go back to start screen
+      newPanes[pi] = { tabs: [], activeTabId: null };
+      // If this is the split pane and it's empty, close the split
+      if (pi === 1 && state.splitMode !== "none") {
+        set({
+          splitMode: "none",
+          panes: [state.panes[0], { tabs: [], activeTabId: null }],
+          activePaneIndex: 0,
+          tabs: state.panes[0].tabs,
+          activeTabId: state.panes[0].activeTabId,
+          currentFile: state.panes[0].tabs.find((t) => t.id === state.panes[0].activeTabId)?.path ?? null,
+          fileContent: state.panes[0].tabs.find((t) => t.id === state.panes[0].activeTabId)?.content ?? null,
+          isUnsaved: state.panes[0].tabs.find((t) => t.id === state.panes[0].activeTabId)?.isUnsaved ?? false,
+          documentTitle: state.panes[0].tabs.find((t) => t.id === state.panes[0].activeTabId)?.title ?? "Lettera",
+        });
+        return;
+      }
       set({
+        panes: newPanes,
         tabs: [],
         activeTabId: null,
         currentFile: null,
@@ -609,25 +664,32 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       return;
     }
 
-    // If closing the active tab, switch to adjacent
-    if (state.activeTabId === tabId) {
+    if (pane.activeTabId === tabId) {
       const newIdx = Math.min(idx, newTabs.length - 1);
       const newActive = newTabs[newIdx]!;
+      newPanes[pi] = { tabs: newTabs, activeTabId: newActive.id };
       set({
-        tabs: newTabs,
-        activeTabId: newActive.id,
+        panes: newPanes,
+        tabs: newPanes[state.activePaneIndex].tabs,
+        activeTabId: newPanes[state.activePaneIndex].activeTabId,
         currentFile: newActive.path,
         fileContent: newActive.content,
         isUnsaved: newActive.isUnsaved,
         documentTitle: newActive.title,
       });
     } else {
-      set({ tabs: newTabs });
+      newPanes[pi] = { tabs: newTabs, activeTabId: pane.activeTabId };
+      set({
+        panes: newPanes,
+        tabs: newPanes[state.activePaneIndex].tabs,
+      });
     }
   },
 
   safeCloseTab: async (tabId) => {
-    const tab = get().tabs.find((t) => t.id === tabId);
+    const state = get();
+    const pi = state.activePaneIndex;
+    const tab = state.panes[pi].tabs.find((t) => t.id === tabId);
     if (!tab) return;
     if (tab.isUnsaved) {
       try {
@@ -645,9 +707,14 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   },
 
   closeOtherTabs: (tabId) => {
-    const tab = get().tabs.find((t) => t.id === tabId);
+    const state = get();
+    const pi = state.activePaneIndex;
+    const tab = state.panes[pi].tabs.find((t) => t.id === tabId);
     if (!tab) return;
+    const newPanes = [...state.panes] as [PaneState, PaneState];
+    newPanes[pi] = { tabs: [tab], activeTabId: tab.id };
     set({
+      panes: newPanes,
       tabs: [tab],
       activeTabId: tab.id,
       currentFile: tab.path,
@@ -659,11 +726,215 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
 
   reorderTabs: (fromIndex, toIndex) => {
     set((state) => {
-      const newTabs = [...state.tabs];
+      const pi = state.activePaneIndex;
+      const pane = state.panes[pi];
+      const newTabs = [...pane.tabs];
       const [moved] = newTabs.splice(fromIndex, 1);
       if (!moved) return state;
       newTabs.splice(toIndex, 0, moved);
-      return { tabs: newTabs };
+      const newPanes = [...state.panes] as [PaneState, PaneState];
+      newPanes[pi] = { ...newPanes[pi], tabs: newTabs };
+      return { panes: newPanes, tabs: pi === state.activePaneIndex ? newTabs : state.tabs };
+    });
+  },
+
+  // ── Split View ────────────────────────────────────────
+  splitMode: "none" as SplitMode,
+  panes: [
+    { tabs: [], activeTabId: null },
+    { tabs: [], activeTabId: null },
+  ] as [PaneState, PaneState],
+  activePaneIndex: 0 as 0 | 1,
+  splitRatio: 0.5,
+
+  toggleSplit: () => {
+    const state = get();
+    if (state.splitMode !== "none") {
+      // Close split — merge pane 1 into pane 0
+      get().closeSplit();
+      return;
+    }
+    // Open split — duplicate active tab into pane 1
+    const activeTab = state.panes[0].tabs.find((t) => t.id === state.panes[0].activeTabId);
+    const pane1: PaneState = activeTab
+      ? { tabs: [{ ...activeTab, id: generateTabId() }], activeTabId: null }
+      : { tabs: [], activeTabId: null };
+    if (pane1.tabs.length > 0) pane1.activeTabId = pane1.tabs[0]!.id;
+    set({
+      splitMode: "horizontal",
+      panes: [state.panes[0], pane1],
+    });
+  },
+
+  closeSplit: () => {
+    const state = get();
+    // Merge pane 1 tabs into pane 0, avoiding duplicates by path
+    const pane0Paths = new Set(state.panes[0].tabs.map((t) => t.path));
+    const uniquePane1Tabs = state.panes[1].tabs.filter((t) => !pane0Paths.has(t.path));
+    const mergedTabs = [...state.panes[0].tabs, ...uniquePane1Tabs];
+    const activeId = state.panes[0].activeTabId ?? mergedTabs[0]?.id ?? null;
+    const activeTab = mergedTabs.find((t) => t.id === activeId);
+    set({
+      splitMode: "none",
+      panes: [{ tabs: mergedTabs, activeTabId: activeId }, { tabs: [], activeTabId: null }],
+      activePaneIndex: 0,
+      tabs: mergedTabs,
+      activeTabId: activeId,
+      currentFile: activeTab?.path ?? null,
+      fileContent: activeTab?.content ?? null,
+      isUnsaved: activeTab?.isUnsaved ?? false,
+      documentTitle: activeTab?.title ?? "Lettera",
+    });
+  },
+
+  toggleSplitOrientation: () => {
+    const state = get();
+    if (state.splitMode === "none") return;
+    set({ splitMode: state.splitMode === "horizontal" ? "vertical" : "horizontal" });
+  },
+
+  setActivePaneIndex: (index) => {
+    const state = get();
+    const pane = state.panes[index];
+    const activeTab = pane.tabs.find((t) => t.id === pane.activeTabId);
+    set({
+      activePaneIndex: index,
+      tabs: pane.tabs,
+      activeTabId: pane.activeTabId,
+      currentFile: activeTab?.path ?? null,
+      fileContent: activeTab?.content ?? null,
+      isUnsaved: activeTab?.isUnsaved ?? false,
+      documentTitle: activeTab?.title ?? "Lettera",
+    });
+  },
+
+  setSplitRatio: (ratio) => set({ splitRatio: Math.max(0.2, Math.min(0.8, ratio)) }),
+
+  openFileInPane: async (path, paneIndex) => {
+    // Check if the file is already open in this pane
+    const state = get();
+    const pane = state.panes[paneIndex];
+    const existing = pane.tabs.find((t) => t.path === path);
+    if (existing) {
+      get().switchTabInPane(existing.id, paneIndex);
+      return;
+    }
+
+    const name = getFileName(path);
+    const folderPath = getFolderPath(path);
+    const title = stripExtension(name);
+
+    try {
+      await registerTrustedScope(folderPath);
+
+      let content: string;
+      if (isImageFile(name)) {
+        try {
+          const dataUri = await readImageBase64(path);
+          content = `__IMAGE__:${dataUri}`;
+        } catch {
+          content = "__IMAGE_ERROR__";
+        }
+      } else {
+        const raw = await readFile(path);
+        const { isCardModeDocument } = await import("@/components/card-mode/useCardDocument");
+        if (isCardModeDocument(raw)) {
+          const newTab: Tab = { id: generateTabId(), path, content: raw, title, isUnsaved: false, isCardMode: true };
+          const newPanes = [...get().panes] as [PaneState, PaneState];
+          newPanes[paneIndex] = { tabs: [...newPanes[paneIndex].tabs, newTab], activeTabId: newTab.id };
+          set({ panes: newPanes });
+          if (paneIndex === get().activePaneIndex) {
+            set({ tabs: newPanes[paneIndex].tabs, activeTabId: newTab.id, currentFile: path });
+          }
+          return;
+        }
+        const html = isMarkdownContent(raw) ? markdownToHtml(raw) : raw;
+        content = resolveImagePaths(html, folderPath);
+      }
+
+      const newTab: Tab = { id: generateTabId(), path, content, title, isUnsaved: false };
+      const newPanes = [...get().panes] as [PaneState, PaneState];
+      newPanes[paneIndex] = { tabs: [...newPanes[paneIndex].tabs, newTab], activeTabId: newTab.id };
+      const update: Partial<AppState> = { panes: newPanes };
+      if (paneIndex === get().activePaneIndex) {
+        update.tabs = newPanes[paneIndex].tabs;
+        update.activeTabId = newTab.id;
+        update.currentFile = path;
+        update.fileContent = content;
+        update.documentTitle = title;
+        update.isUnsaved = false;
+      }
+      set(update as any);
+    } catch (err) {
+      console.error("Failed to open file in pane:", err);
+    }
+  },
+
+  moveTabToOtherPane: (tabId) => {
+    const state = get();
+    if (state.splitMode === "none") return;
+    const srcIdx = state.activePaneIndex;
+    const dstIdx = srcIdx === 0 ? 1 : 0;
+    const srcPane = state.panes[srcIdx];
+    const tab = srcPane.tabs.find((t) => t.id === tabId);
+    if (!tab) return;
+
+    const newPanes = [...state.panes] as [PaneState, PaneState];
+    // Remove from source
+    const srcTabs = srcPane.tabs.filter((t) => t.id !== tabId);
+    const srcActive = srcPane.activeTabId === tabId
+      ? (srcTabs[Math.min(srcPane.tabs.findIndex((t) => t.id === tabId), srcTabs.length - 1)]?.id ?? null)
+      : srcPane.activeTabId;
+    newPanes[srcIdx] = { tabs: srcTabs, activeTabId: srcActive };
+    // Add to destination
+    newPanes[dstIdx] = { tabs: [...newPanes[dstIdx].tabs, tab], activeTabId: tab.id };
+    set({ panes: newPanes, tabs: newPanes[state.activePaneIndex].tabs, activeTabId: newPanes[state.activePaneIndex].activeTabId });
+  },
+
+  getPaneTabs: (paneIndex) => get().panes[paneIndex].tabs,
+  getPaneActiveTabId: (paneIndex) => get().panes[paneIndex].activeTabId,
+
+  switchTabInPane: (tabId, paneIndex) => {
+    const state = get();
+    const pane = state.panes[paneIndex];
+    const tab = pane.tabs.find((t) => t.id === tabId);
+    if (!tab) return;
+    const newPanes = [...state.panes] as [PaneState, PaneState];
+    newPanes[paneIndex] = { ...newPanes[paneIndex], activeTabId: tabId };
+    const update: Partial<AppState> = { panes: newPanes };
+    if (paneIndex === state.activePaneIndex) {
+      update.tabs = newPanes[paneIndex].tabs;
+      update.activeTabId = tabId;
+      update.currentFile = tab.path;
+      update.fileContent = tab.content;
+      update.isUnsaved = tab.isUnsaved;
+      update.documentTitle = tab.title;
+    }
+    set(update as any);
+  },
+
+  closeTabInPane: (tabId, paneIndex) => {
+    // Set active pane then delegate to closeTab
+    const state = get();
+    if (state.activePaneIndex !== paneIndex) {
+      get().setActivePaneIndex(paneIndex as 0 | 1);
+    }
+    get().closeTab(tabId);
+  },
+
+  reorderTabsInPane: (fromIndex, toIndex, paneIndex) => {
+    set((state) => {
+      const pane = state.panes[paneIndex];
+      const newTabs = [...pane.tabs];
+      const [moved] = newTabs.splice(fromIndex, 1);
+      if (!moved) return state;
+      newTabs.splice(toIndex, 0, moved);
+      const newPanes = [...state.panes] as [PaneState, PaneState];
+      newPanes[paneIndex] = { ...newPanes[paneIndex], tabs: newTabs };
+      return {
+        panes: newPanes,
+        ...(paneIndex === state.activePaneIndex ? { tabs: newTabs } : {}),
+      };
     });
   },
 
@@ -698,10 +969,12 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   editor: null,
   setEditor: (editor) => set({ editor }),
 
-  // File operations — tab-aware
+  // File operations — pane-aware
   openFile: async (path: string) => {
-    // If a tab for this path already exists, switch to it
-    const existing = get().tabs.find((t) => t.path === path);
+    const state = get();
+    const pi = state.activePaneIndex;
+    // If a tab for this path already exists in the active pane, switch to it
+    const existing = state.panes[pi].tabs.find((t) => t.path === path);
     if (existing) {
       get().switchTab(existing.id);
       return;
@@ -743,11 +1016,17 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
             isUnsaved: false,
             isCardMode: true,
           };
-          set((s) => ({
-            tabs: [...s.tabs, newTab],
-            activeTabId: newTab.id,
-            currentFile: path,
-          }));
+          set((s) => {
+            const pi2 = s.activePaneIndex;
+            const newPanes = [...s.panes] as [PaneState, PaneState];
+            newPanes[pi2] = { tabs: [...newPanes[pi2].tabs, newTab], activeTabId: newTab.id };
+            return {
+              panes: newPanes,
+              tabs: newPanes[pi2].tabs,
+              activeTabId: newTab.id,
+              currentFile: path,
+            };
+          });
           get().addRecentFile({
             name: getFileName(path),
             path,
@@ -770,14 +1049,20 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
         isUnsaved: false,
       };
 
-      set((state) => ({
-        tabs: [...state.tabs, newTab],
-        activeTabId: newTab.id,
-        currentFile: path,
-        fileContent: content,
-        documentTitle: title,
-        isUnsaved: false,
-      }));
+      set((state) => {
+        const pi2 = state.activePaneIndex;
+        const newPanes = [...state.panes] as [PaneState, PaneState];
+        newPanes[pi2] = { tabs: [...newPanes[pi2].tabs, newTab], activeTabId: newTab.id };
+        return {
+          panes: newPanes,
+          tabs: newPanes[pi2].tabs,
+          activeTabId: newTab.id,
+          currentFile: path,
+          fileContent: content,
+          documentTitle: title,
+          isUnsaved: false,
+        };
+      });
 
       get().addRecentFile({
         name,
@@ -817,14 +1102,20 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       isUnsaved: false,
     };
 
-    set((state) => ({
-      tabs: [...state.tabs, newTab],
-      activeTabId: newTab.id,
-      currentFile: NEW_FILE,
-      fileContent: "",
-      documentTitle: "Untitled",
-      isUnsaved: false,
-    }));
+    set((state) => {
+      const pi = state.activePaneIndex;
+      const newPanes = [...state.panes] as [PaneState, PaneState];
+      newPanes[pi] = { tabs: [...newPanes[pi].tabs, newTab], activeTabId: newTab.id };
+      return {
+        panes: newPanes,
+        tabs: newPanes[pi].tabs,
+        activeTabId: newTab.id,
+        currentFile: NEW_FILE,
+        fileContent: "",
+        documentTitle: "Untitled",
+        isUnsaved: false,
+      };
+    });
   },
 
   // Document title (derived from active tab)
