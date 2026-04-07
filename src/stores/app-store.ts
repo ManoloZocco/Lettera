@@ -1315,3 +1315,25 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   compileDialogOpen: false,
   setCompileDialogOpen: (open) => set({ compileDialogOpen: open }),
 })));
+
+// ── Auto-sync: tabs → panes[activePaneIndex] ────────────
+// When legacy code updates `tabs` directly (e.g., CardModeView), 
+// this subscriber propagates the change to the active pane.
+useAppStore.subscribe(
+  (state) => state.tabs,
+  (tabs, prevTabs) => {
+    if (tabs === prevTabs) return;
+    const state = useAppStore.getState();
+    const pi = state.activePaneIndex;
+    // Only sync if tabs differ from what the pane already has
+    if (state.panes[pi].tabs !== tabs) {
+      const newPanes = [...state.panes] as [PaneState, PaneState];
+      newPanes[pi] = { ...newPanes[pi], tabs };
+      // Also sync activeTabId if it was updated
+      if (state.activeTabId !== newPanes[pi].activeTabId) {
+        newPanes[pi] = { ...newPanes[pi], activeTabId: state.activeTabId };
+      }
+      useAppStore.setState({ panes: newPanes });
+    }
+  },
+);
