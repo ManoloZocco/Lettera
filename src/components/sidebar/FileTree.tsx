@@ -239,3 +239,256 @@ function FileTreeItem({
     </Tooltip.Provider>
   );
 }
+
+// ── Card View ──────────────────────────────────────────────
+
+import { useEffect } from "react";
+import { getExtension, stripExtension } from "@/lib/path-utils";
+import { relativeDate } from "@/lib/date-utils";
+import { getFilePreviews } from "@/lib/tauri";
+
+interface FileCardListProps {
+  entries: FileEntryType[];
+  depth: number;
+  parentPath?: string | null;
+}
+
+export function FileCardList({ entries, depth, parentPath = null }: FileCardListProps) {
+  const reorderFileTree = useAppStore((s) => s.reorderFileTree);
+  const language = useAppStore((s) => s.settings.language);
+  const dragState = useRef<{ index: number; path: string } | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const [previews, setPreviews] = useState<Record<string, string>>({});
+
+  // Lazy-load previews for visible file entries
+  useEffect(() => {
+    const filePaths = entries
+      .filter((e) => !e.isDirectory)
+      .map((e) => e.path);
+    if (filePaths.length === 0) return;
+
+    let cancelled = false;
+    getFilePreviews(filePaths)
+      .then((result) => {
+        if (!cancelled) setPreviews(result);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [entries]);
+
+  const handleDragStart = useCallback((index: number, path: string) => {
+    dragState.current = { index, path };
+  }, []);
+
+  const handleDragOver = useCallback((e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    setDragOverIndex(index);
+  }, []);
+
+  const handleDrop = useCallback(
+    async (targetIndex: number, targetEntry: FileEntryType) => {
+      if (!dragState.current) return;
+      const sourcePath = dragState.current.path;
+
+      if (targetEntry.isDirectory && sourcePath !== targetEntry.path) {
+        try {
+          const fileName = getFileName(sourcePath);
+          const newPath = joinPath(targetEntry.path, fileName);
+          await renamePath(sourcePath, newPath);
+          await refreshTree();
+        } catch (err) {
+          console.error("Move failed:", err);
+        }
+      } else if (dragState.current.index !== targetIndex) {
+        reorderFileTree(parentPath ?? null, dragState.current.index, targetIndex);
+      }
+
+      dragState.current = null;
+      setDragOverIndex(null);
+    },
+    [parentPath, reorderFileTree],
+  );
+
+  const handleDragEnd = useCallback(() => {
+    dragState.current = null;
+    setDragOverIndex(null);
+  }, []);
+
+  return (
+    <div>
+      {entries.map((entry, index) => {
+        if (entry.isDirectory) {
+          return (
+            <CardFolder
+              key={entry.path}
+              entry={entry}
+              depth={depth}
+              index={index}
+              isDragOver={dragOverIndex === index}
+              onDragStart={(idx) => handleDragStart(idx, entry.path)}
+              onDragOver={handleDragOver}
+              onDrop={(idx) => handleDrop(idx, entry)}
+              onDragEnd={handleDragEnd}
+              language={language}
+            />
+          );
+        }
+        return (
+          <FileCard
+            key={entry.path}
+            entry={entry}
+            index={index}
+            isDragOver={dragOverIndex === index}
+            preview={previews[entry.path]}
+            language={language}
+            onDragStart={(idx) => handleDragStart(idx, entry.path)}
+            onDragOver={handleDragOver}
+            onDrop={(idx) => handleDrop(idx, entry)}
+            onDragEnd={handleDragEnd}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+// ── FileCard (single file) ─────────────────────────────────
+
+interface FileCardProps {
+  entry: FileEntryType;
+  index: number;
+  isDragOver: boolean;
+  preview?: string;
+  language: string;
+  onDragStart: (index: number) => void;
+  onDragOver: (e: React.DragEvent, index: number) => void;
+  onDrop: (index: number) => void;
+  onDragEnd: () => void;
+}
+
+function FileCard({
+  entry, index, isDragOver, preview, language,
+  onDragStart, onDragOver, onDrop, onDragEnd,
+}: FileCardProps) {
+  const currentFile = useAppStore((s) => s.currentFile);
+  const openFile = useAppStore((s) => s.openFile);
+  const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
+
+  const isActive = currentFile === entry.path;
+  const ext = getExtension(entry.path);
+  const title = stripExtension(entry.name);
+  const dateStr = entry.modifiedAt ? relativeDate(entry.modifiedAt, language) : "";
+
+  const handleContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setContextMenu({ x: e.clientX, y: e.clientY, path: entry.path, isDirectory: false });
+  };
+
+  return (
+    <>
+      <button
+        draggable
+        onDragStart={() => onDragStart(index)}
+        onDragOver={(e) => onDragOver(e, index)}
+        onDrop={() => onDrop(index)}
+        onDragEnd={onDragEnd}
+        onClick={() => openFile(entry.path)}
+        onContextMenu={handleContextMenu}
+        className={cn(
+          "file-card",
+          isActive && "is-active",
+          isDragOver && "file-card-drag-over",
+        )}
+      >
+        <div className="file-card-header">
+          <span className="file-card-ext">{ext ? `.${ext}` : ""}</span>
+          <span className="file-card-date">{dateStr}</span>
+        </div>
+        <div className="file-card-title">{title}</div>
+        {preview && (
+          <div className="file-card-preview">{preview}</div>
+        )}
+      </button>
+
+      {contextMenu && (
+        <FileContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          targetPath={contextMenu.path}
+          isDirectory={contextMenu.isDirectory}
+          onClose={() => setContextMenu(null)}
+        />
+      )}
+    </>
+  );
+}
+
+// ── CardFolder (compact directory accordion) ───────────────
+
+interface CardFolderProps {
+  entry: FileEntryType;
+  depth: number;
+  index: number;
+  isDragOver: boolean;
+  language: string;
+  onDragStart: (index: number) => void;
+  onDragOver: (e: React.DragEvent, index: number) => void;
+  onDrop: (index: number) => void;
+  onDragEnd: () => void;
+}
+
+function CardFolder({
+  entry, depth, index, isDragOver,
+  onDragStart, onDragOver, onDrop, onDragEnd,
+}: CardFolderProps) {
+  const [expanded, setExpanded] = useState(depth < 1);
+  const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
+
+  const handleContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setContextMenu({ x: e.clientX, y: e.clientY, path: entry.path, isDirectory: true });
+  };
+
+  return (
+    <div>
+      <button
+        draggable
+        onDragStart={() => onDragStart(index)}
+        onDragOver={(e) => onDragOver(e, index)}
+        onDrop={() => onDrop(index)}
+        onDragEnd={onDragEnd}
+        onClick={() => setExpanded(!expanded)}
+        onContextMenu={handleContextMenu}
+        className={cn(
+          "flex items-center gap-1 w-full px-3 py-[5px] text-xs transition-colors text-left text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
+          isDragOver && "ring-1 ring-primary/40 bg-primary/5",
+        )}
+      >
+        <ChevronRight
+          size={12}
+          className={cn(
+            "shrink-0 transition-transform duration-150",
+            expanded && "rotate-90",
+          )}
+        />
+        <Folder size={14} className="shrink-0" />
+        <span className="truncate font-medium">{entry.name}</span>
+      </button>
+
+      {contextMenu && (
+        <FileContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          targetPath={contextMenu.path}
+          isDirectory={contextMenu.isDirectory}
+          onClose={() => setContextMenu(null)}
+        />
+      )}
+
+      {expanded && entry.children && (
+        <FileCardList entries={entry.children} depth={depth + 1} parentPath={entry.path} />
+      )}
+    </div>
+  );
+}
