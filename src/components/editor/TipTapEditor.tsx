@@ -60,7 +60,7 @@ interface TipTapEditorProps {
   paneIndex?: 0 | 1;
 }
 
-export function TipTapEditor({ content = "", onUpdate, paneIndex: _paneIndex }: TipTapEditorProps) {
+export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditorProps) {
   const { t } = useTranslation();
   const setUnsaved = useAppStore((s) => s.setUnsaved);
   const setEditor = useAppStore((s) => s.setEditor);
@@ -257,6 +257,69 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex: _paneIndex }: 
   useEffect(() => {
     if (editor) setDialogueFocusEnabled(editor, dialogueFocus);
   }, [editor, dialogueFocus]);
+
+  // ── Split View: same-file sync between panes ──────────
+  const syncLockRef = useRef(false);
+
+  // Wrap onUpdate to flag sync lock
+  useEffect(() => {
+    if (!editor || paneIndex === undefined) return;
+
+    const origOnUpdate = () => {
+      syncLockRef.current = true;
+      // Propagate content to the store for this pane's tab
+      const state = useAppStore.getState();
+      const pi = paneIndex;
+      const pane = state.panes[pi];
+      const tab = pane.tabs.find((t) => t.id === pane.activeTabId);
+      if (tab) {
+        const newHtml = editor.getHTML();
+        const newPanes = [...state.panes] as [import("@/stores/app-store").PaneState, import("@/stores/app-store").PaneState];
+        newPanes[pi] = {
+          ...newPanes[pi],
+          tabs: newPanes[pi].tabs.map((t) =>
+            t.id === tab.id ? { ...t, content: newHtml } : t
+          ),
+        };
+        useAppStore.setState({ panes: newPanes });
+      }
+      // Clear the lock after a brief delay
+      setTimeout(() => { syncLockRef.current = false; }, 50);
+    };
+
+    editor.on("update", origOnUpdate);
+    return () => { editor.off("update", origOnUpdate); };
+  }, [editor, paneIndex]);
+
+  // Watch other pane for content changes to same file
+  useEffect(() => {
+    if (!editor || paneIndex === undefined) return;
+
+    const otherPaneIdx = paneIndex === 0 ? 1 : 0;
+
+    const unsub = useAppStore.subscribe(
+      (state) => {
+        const myPane = state.panes[paneIndex];
+        const myTab = myPane.tabs.find((t) => t.id === myPane.activeTabId);
+        if (!myTab) return null;
+
+        const otherPane = state.panes[otherPaneIdx];
+        const otherTab = otherPane.tabs.find((t) => t.path === myTab.path);
+        return otherTab?.content ?? null;
+      },
+      (otherContent) => {
+        if (syncLockRef.current || !otherContent || !editor) return;
+        const currentHtml = editor.getHTML();
+        if (otherContent !== currentHtml) {
+          syncLockRef.current = true;
+          editor.commands.setContent(otherContent, { emitUpdate: false });
+          setTimeout(() => { syncLockRef.current = false; }, 50);
+        }
+      },
+    );
+
+    return unsub;
+  }, [editor, paneIndex]);
 
   // Auto-save
   const getContent = useCallback(() => {
