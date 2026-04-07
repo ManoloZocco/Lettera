@@ -17,6 +17,7 @@ export interface FileEntry {
   path: string;
   isDirectory: boolean;
   children?: FileEntry[];
+  modifiedAt?: number;
 }
 
 export interface RecentFile {
@@ -88,6 +89,7 @@ export interface AppSettings {
 
   // Sidebar
   sidebarWidth: number; // px, default 260
+  sidebarFileView: "tree" | "card";
 
   // Diagrams
   mermaidSplitView: boolean; // show code + preview side by side (default false)
@@ -157,6 +159,7 @@ interface AppState {
   toggleSidebar: () => void;
   setSidebarOpen: (open: boolean) => void;
   setSidebarWidth: (width: number) => void;
+  setSidebarFileView: (view: "tree" | "card") => void;
   sidebarActiveTab: "files" | "outline" | "stats" | "card";
   setSidebarActiveTab: (tab: "files" | "outline" | "stats" | "card") => void;
 
@@ -309,6 +312,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   typewriterScrollOnClick: false,
   focusModeOpacity: 0.25,
   sidebarWidth: 260,
+  sidebarFileView: "tree" as const,
   mermaidSplitView: false,
 };
 
@@ -479,6 +483,10 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
         ...state.settings,
         sidebarWidth: Math.max(160, Math.min(600, width)),
       },
+    })),
+  setSidebarFileView: (view) =>
+    set((state) => ({
+      settings: { ...state.settings, sidebarFileView: view },
     })),
   sidebarActiveTab: "files",
   setSidebarActiveTab: (tab) => set({ sidebarActiveTab: tab }),

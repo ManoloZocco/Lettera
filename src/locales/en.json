@@ -192,6 +192,8 @@
   "sidebar.contextMenu.reveal": "Reveal in Finder",
   "sidebar.contextMenu.newFolderName": "New folder name",
   "sidebar.contextMenu.newFileName": "New file name",
+  "sidebar.treeView": "Tree view",
+  "sidebar.cardView": "Card view",
   "stats.today": "Today",
   "stats.week": "Week",
   "stats.month": "Month",

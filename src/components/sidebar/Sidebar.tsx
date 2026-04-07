@@ -2,11 +2,11 @@ import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
-import { FileTree } from "./FileTree";
+import { FileTree, FileCardList } from "./FileTree";
 import { SearchFilter } from "./SearchFilter";
 import { DocumentOutline } from "./DocumentOutline";
 import { StatsPanel } from "./StatsPanel";
-import { FolderOpen, Files, ListTree, BarChart3, LayoutTemplate, Pin, BookOpen } from "lucide-react";
+import { FolderOpen, Files, ListTree, BarChart3, LayoutTemplate, Pin, BookOpen, List, LayoutList } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FileEntry } from "@/stores/app-store";
 import type { LucideIcon } from "lucide-react";
@@ -75,6 +75,8 @@ export function Sidebar() {
 
   const sidebarWidth = useAppStore((s) => s.settings.sidebarWidth);
   const setSidebarWidth = useAppStore((s) => s.setSidebarWidth);
+  const fileView = useAppStore((s) => s.settings.sidebarFileView);
+  const setSidebarFileView = useAppStore((s) => s.setSidebarFileView);
   const DEFAULT_SIDEBAR_WIDTH = 260;
   const isResizing = useRef(false);
 
@@ -185,6 +187,17 @@ export function Sidebar() {
                 {t(labelKey, key === "card" ? { defaultValue: "Card Mode" } : undefined)}
               </button>
             ))}
+
+            {/* Card/Tree view toggle — only in Files tab with a folder open */}
+            {activeTab === "files" && currentFolder && (
+              <button
+                onClick={() => setSidebarFileView(fileView === "tree" ? "card" : "tree")}
+                className="ml-auto p-1 rounded-md text-muted-foreground/50 hover:text-muted-foreground hover:bg-foreground/5 transition-colors shrink-0"
+                title={t(fileView === "tree" ? "sidebar.cardView" : "sidebar.treeView")}
+              >
+                {fileView === "tree" ? <LayoutList size={13} /> : <List size={13} />}
+              </button>
+            )}
           </div>
         )}
 
@@ -234,7 +247,11 @@ export function Sidebar() {
             <SearchFilter value={searchQuery} onChange={setSearchQuery} />
             <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2">
               <PinnedSection />
-              <FileTree entries={filteredTree} depth={0} />
+              {fileView === "card" ? (
+                <FileCardList entries={filteredTree} depth={0} />
+              ) : (
+                <FileTree entries={filteredTree} depth={0} />
+              )}
             </div>
           </div>
         ) : activeTab === "files" && !currentFolder ? (

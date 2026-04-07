@@ -1102,3 +1102,76 @@ body.lettera-dragging-block * {
   opacity: 1 !important;
   pointer-events: auto;
 }
+
+/* ── Sidebar Card View ── */
+.file-card {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background-color 150ms ease;
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+
+.file-card:last-child {
+  border-bottom: none;
+}
+
+.file-card:hover {
+  background-color: var(--sidebar-accent);
+}
+
+.file-card.is-active {
+  background-color: color-mix(in srgb, var(--primary) 8%, transparent);
+  border-left: 2px solid var(--primary);
+  padding-left: 10px;
+}
+
+.file-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2px;
+}
+
+.file-card-ext {
+  font-size: 10px;
+  color: var(--muted-foreground);
+  opacity: 0.6;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.file-card-date {
+  font-size: 10px;
+  color: var(--muted-foreground);
+  opacity: 0.6;
+}
+
+.file-card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sidebar-foreground);
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-bottom: 2px;
+}
+
+.file-card-preview {
+  font-size: 11px;
+  color: var(--muted-foreground);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.file-card-drag-over {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent);
+  background-color: color-mix(in srgb, var(--primary) 5%, transparent);
+}
+
