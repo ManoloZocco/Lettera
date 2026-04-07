@@ -329,6 +329,7 @@
   "settings.experience.dfBg.pureDark": "Pure Dark",
   "df.fontSize": "Text size",
   "df.width": "Column width",
+  "df.exit": "Exit",
   "settings.about.skipStartScreen": "Skip start screen",
   "settings.language.title": "Interface Language",
   "settings.language.description": "Select the user interface language. Italian and English are included. To add more languages, copy the English locale file, translate the strings, and save it in the sync folder under locales/.",

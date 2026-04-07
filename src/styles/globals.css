@@ -1202,6 +1202,27 @@ body.lettera-dragging-block * {
   color: rgba(255, 255, 255, 0.5);
 }
 
+.df-exit-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.df-exit-button:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.9);
+}
+
 /* Distraction-free background presets */
 .distraction-free[data-df-bg="warm-paper"] {
   background: linear-gradient(145deg, #f5f0e8, #e8dfd0) !important;
