@@ -405,11 +405,36 @@ function resolvePos(segments: TextSegment[], offset: number): number | null {
 }
 
 function scrollToResult(editor: Editor, result: SearchResult) {
-  // Use dispatch directly to avoid stealing focus from the search field
+  // Set selection via dispatch (without stealing focus from the search field)
   const { tr } = editor.state;
   tr.setSelection(TextSelection.create(editor.state.doc, result.from, result.to));
-  tr.scrollIntoView();
   editor.view.dispatch(tr);
+
+  // Scroll the match into view using DOM coordinates
+  requestAnimationFrame(() => {
+    try {
+      const coords = editor.view.coordsAtPos(result.from);
+      // Walk up the DOM to find the scrollable container (overflow-y: auto/scroll)
+      let scrollContainer: HTMLElement | null = editor.view.dom.parentElement;
+      while (scrollContainer) {
+        const overflow = getComputedStyle(scrollContainer).overflowY;
+        if (overflow === "auto" || overflow === "scroll") break;
+        scrollContainer = scrollContainer.parentElement;
+      }
+      if (!scrollContainer) return;
+
+      const containerRect = scrollContainer.getBoundingClientRect();
+      const isAbove = coords.top < containerRect.top;
+      const isBelow = coords.bottom > containerRect.bottom;
+
+      if (isAbove || isBelow) {
+        const scrollTarget = scrollContainer.scrollTop + (coords.top - containerRect.top) - containerRect.height / 3;
+        scrollContainer.scrollTo({ top: scrollTarget, behavior: "smooth" });
+      }
+    } catch {
+      // coordsAtPos can fail for positions at doc boundaries
+    }
+  });
 }
 
 const findHighlightKey = new PluginKey("find-highlight");
