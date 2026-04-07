@@ -93,7 +93,19 @@ export interface AppSettings {
 
   // Diagrams
   mermaidSplitView: boolean; // show code + preview side by side (default false)
+
+  // Distraction-free background
+  distractionFreeBackground: DistractionFreeBackground;
 }
+
+export type DistractionFreeBackground =
+  | "default"
+  | "warm-paper"
+  | "cool-night"
+  | "deep-ocean"
+  | "forest-mist"
+  | "sunset-glow"
+  | "pure-dark";
 
 // ── Multi-tab types ──────────────────────────────────────
 export interface Tab {
@@ -148,6 +160,7 @@ interface AppState {
   setPomodoroShortBreakDuration: (duration: number) => void;
   setPomodoroLongBreakDuration: (duration: number) => void;
   setPomodoroSessionsUntilLongBreak: (sessions: number) => void;
+  setDistractionFreeBackground: (bg: DistractionFreeBackground) => void;
   togglePinnedFile: (path: string) => void;
 
   addRecentFile: (file: RecentFile) => void;
@@ -316,6 +329,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   sidebarWidth: 260,
   sidebarFileView: "tree" as const,
   mermaidSplitView: false,
+  distractionFreeBackground: "default",
 };
 
 // ── Helper: update active tab fields ─────────────────────
@@ -453,6 +467,9 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     set((state) => ({ settings: { ...state.settings, typingVolume: volume } })),
   setAmbientVolume: (volume: number) =>
     set((state) => ({ settings: { ...state.settings, ambientVolume: volume } })),
+
+  setDistractionFreeBackground: (bg: DistractionFreeBackground) =>
+    set((state) => ({ settings: { ...state.settings, distractionFreeBackground: bg } })),
 
   addRecentFile: (file) =>
     set((state) => {

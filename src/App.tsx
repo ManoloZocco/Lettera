@@ -197,6 +197,7 @@ export default function App() {
   const focusModeOpacity = useAppStore((s) => s.settings.focusModeOpacity);
   const distractionFree = useAppStore((s) => s.distractionFree);
   const dialogueFocus = useAppStore((s) => s.dialogueFocus);
+  const dfBackground = useAppStore((s) => s.settings.distractionFreeBackground);
   const newFile = useAppStore((s) => s.newFile);
 
   // When skipStartScreen is enabled and no tabs exist, create one
@@ -218,6 +219,7 @@ export default function App() {
         distractionFree && "distraction-free",
       )}
       style={{ "--focus-dim-opacity": focusModeOpacity } as React.CSSProperties}
+      {...(distractionFree && dfBackground !== "default" ? { "data-df-bg": dfBackground } : {})}
     >
       <Titlebar />
 

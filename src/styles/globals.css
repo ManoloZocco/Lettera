@@ -1119,6 +1119,73 @@ body.lettera-dragging-block * {
   pointer-events: auto;
 }
 
+/* Distraction-free background presets */
+.distraction-free[data-df-bg="warm-paper"] {
+  background: linear-gradient(145deg, #f5f0e8, #e8dfd0) !important;
+  color: #3d3429 !important;
+}
+.distraction-free[data-df-bg="warm-paper"] main {
+  background: transparent !important;
+}
+.distraction-free[data-df-bg="warm-paper"] .tiptap {
+  color: #3d3429 !important;
+}
+
+.distraction-free[data-df-bg="cool-night"] {
+  background: linear-gradient(145deg, #1a1c2e, #252840) !important;
+  color: #c5c8d9 !important;
+}
+.distraction-free[data-df-bg="cool-night"] main {
+  background: transparent !important;
+}
+.distraction-free[data-df-bg="cool-night"] .tiptap {
+  color: #c5c8d9 !important;
+}
+
+.distraction-free[data-df-bg="deep-ocean"] {
+  background: linear-gradient(145deg, #0d1b2a, #1b2838) !important;
+  color: #a8c4d9 !important;
+}
+.distraction-free[data-df-bg="deep-ocean"] main {
+  background: transparent !important;
+}
+.distraction-free[data-df-bg="deep-ocean"] .tiptap {
+  color: #a8c4d9 !important;
+}
+
+.distraction-free[data-df-bg="forest-mist"] {
+  background: linear-gradient(145deg, #1a2e1a, #253525) !important;
+  color: #b5ccb5 !important;
+}
+.distraction-free[data-df-bg="forest-mist"] main {
+  background: transparent !important;
+}
+.distraction-free[data-df-bg="forest-mist"] .tiptap {
+  color: #b5ccb5 !important;
+}
+
+.distraction-free[data-df-bg="sunset-glow"] {
+  background: linear-gradient(145deg, #2d1a1a, #3a2020) !important;
+  color: #d9b8a8 !important;
+}
+.distraction-free[data-df-bg="sunset-glow"] main {
+  background: transparent !important;
+}
+.distraction-free[data-df-bg="sunset-glow"] .tiptap {
+  color: #d9b8a8 !important;
+}
+
+.distraction-free[data-df-bg="pure-dark"] {
+  background: #0a0a0a !important;
+  color: #999 !important;
+}
+.distraction-free[data-df-bg="pure-dark"] main {
+  background: transparent !important;
+}
+.distraction-free[data-df-bg="pure-dark"] .tiptap {
+  color: #999 !important;
+}
+
 /* ── Sidebar Card View ── */
 .file-card {
   padding: 10px 12px;
