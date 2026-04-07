@@ -1102,6 +1102,18 @@ body.lettera-dragging-block * {
   cursor: grabbing !important;
 }
 
+/* ── Find & Replace highlights ── */
+.find-highlight {
+  background-color: rgba(255, 213, 79, 0.4);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(255, 213, 79, 0.3);
+}
+
+.find-highlight-current {
+  background-color: rgba(255, 152, 0, 0.6);
+  box-shadow: 0 0 0 2px rgba(255, 152, 0, 0.4);
+}
+
 /* Distraction-free: hide all chrome */
 .distraction-free .titlebar-container,
 .distraction-free .sidebar-container,

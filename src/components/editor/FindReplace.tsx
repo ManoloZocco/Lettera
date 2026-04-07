@@ -1,9 +1,10 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Editor } from "@tiptap/react";
 import { X, ChevronDown, ChevronUp, Replace, ReplaceAll } from "lucide-react";
-import { TextSelection } from "@tiptap/pm/state";
+import { TextSelection, Plugin, PluginKey } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { cn } from "@/lib/utils";
 
 interface FindReplaceProps {
@@ -33,6 +34,34 @@ export function FindReplace({
   const [useRegex, setUseRegex] = useState(false);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
+  const pluginRegistered = useRef(false);
+
+  // Register the highlight plugin once
+  useEffect(() => {
+    if (pluginRegistered.current) return;
+    if (!editor.view.state.plugins.some((p) => p.spec.key === findHighlightKey)) {
+      const plugin = new Plugin({
+        key: findHighlightKey,
+        state: {
+          init() { return DecorationSet.empty; },
+          apply(tr, decos) {
+            const meta = tr.getMeta(findHighlightKey);
+            if (meta) return meta;
+            return decos.map(tr.mapping, tr.doc);
+          },
+        },
+        props: {
+          decorations(state) {
+            return this.getState(state);
+          },
+        },
+      });
+      editor.view.updateState(
+        editor.view.state.reconfigure({ plugins: [...editor.view.state.plugins, plugin] })
+      );
+    }
+    pluginRegistered.current = true;
+  }, [editor]);
 
   const search = useCallback(() => {
     if (!searchTerm.trim()) {
@@ -75,9 +104,11 @@ export function FindReplace({
     setResults(found);
     if (found.length > 0) {
       setCurrentIndex(0);
+      applyHighlights(editor, found, 0);
       scrollToResult(editor, found[0]!);
     } else {
       setCurrentIndex(-1);
+      applyHighlights(editor, [], -1);
     }
   }, [searchTerm, caseSensitive, wholeWord, useRegex, editor]);
 
@@ -93,6 +124,7 @@ export function FindReplace({
     if (results.length === 0) return;
     const next = (currentIndex + 1) % results.length;
     setCurrentIndex(next);
+    applyHighlights(editor, results, next);
     scrollToResult(editor, results[next]!);
   };
 
@@ -100,6 +132,7 @@ export function FindReplace({
     if (results.length === 0) return;
     const prev = (currentIndex - 1 + results.length) % results.length;
     setCurrentIndex(prev);
+    applyHighlights(editor, results, prev);
     scrollToResult(editor, results[prev]!);
   };
 
@@ -357,6 +390,21 @@ function scrollToResult(editor: Editor, result: SearchResult) {
   editor.view.dispatch(tr);
 }
 
-function clearHighlights(_editor: Editor) {
-  // TipTap handles selection clearing automatically
+const findHighlightKey = new PluginKey("find-highlight");
+
+function applyHighlights(editor: Editor, results: SearchResult[], currentIdx: number) {
+  const decorations = results.map((r, i) =>
+    Decoration.inline(r.from, r.to, {
+      class: i === currentIdx ? "find-highlight find-highlight-current" : "find-highlight",
+    })
+  );
+  const { tr } = editor.state;
+  tr.setMeta(findHighlightKey, DecorationSet.create(editor.state.doc, decorations));
+  editor.view.dispatch(tr);
+}
+
+function clearHighlights(editor: Editor) {
+  const { tr } = editor.state;
+  tr.setMeta(findHighlightKey, DecorationSet.empty);
+  editor.view.dispatch(tr);
 }
