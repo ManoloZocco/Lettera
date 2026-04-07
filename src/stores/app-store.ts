@@ -96,6 +96,8 @@ export interface AppSettings {
 
   // Distraction-free background
   distractionFreeBackground: DistractionFreeBackground;
+  distractionFreeFontSize: number;  // 14–36, default 20
+  distractionFreeWidth: number;     // 500–1200, default 720
 }
 
 export type DistractionFreeBackground =
@@ -161,6 +163,8 @@ interface AppState {
   setPomodoroLongBreakDuration: (duration: number) => void;
   setPomodoroSessionsUntilLongBreak: (sessions: number) => void;
   setDistractionFreeBackground: (bg: DistractionFreeBackground) => void;
+  setDistractionFreeFontSize: (size: number) => void;
+  setDistractionFreeWidth: (width: number) => void;
   togglePinnedFile: (path: string) => void;
 
   addRecentFile: (file: RecentFile) => void;
@@ -330,6 +334,8 @@ const DEFAULT_SETTINGS: AppSettings = {
   sidebarFileView: "tree" as const,
   mermaidSplitView: false,
   distractionFreeBackground: "default",
+  distractionFreeFontSize: 20,
+  distractionFreeWidth: 720,
 };
 
 // ── Helper: update active tab fields ─────────────────────
@@ -470,6 +476,21 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
 
   setDistractionFreeBackground: (bg: DistractionFreeBackground) =>
     set((state) => ({ settings: { ...state.settings, distractionFreeBackground: bg } })),
+
+  setDistractionFreeFontSize: (size: number) =>
+    set((state) => ({
+      settings: {
+        ...state.settings,
+        distractionFreeFontSize: Math.max(14, Math.min(36, size)),
+      },
+    })),
+  setDistractionFreeWidth: (width: number) =>
+    set((state) => ({
+      settings: {
+        ...state.settings,
+        distractionFreeWidth: Math.max(500, Math.min(1200, width)),
+      },
+    })),
 
   addRecentFile: (file) =>
     set((state) => {
