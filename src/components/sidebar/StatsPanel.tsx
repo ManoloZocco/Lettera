@@ -9,15 +9,17 @@ import {
   calculateCurrentStreak,
   formatDuration,
 } from "@/lib/writing-stats";
+import { analyzeWordFrequency, extractPlainText } from "@/lib/word-frequency";
 import { getFileName } from "@/lib/path-utils";
-import { Flame, Calendar, TrendingUp } from "lucide-react";
+import { Flame, Calendar, TrendingUp, BarChart3 } from "lucide-react";
 
-type ViewMode = "daily" | "weekly" | "monthly";
+type ViewMode = "daily" | "weekly" | "monthly" | "frequency";
 
 const VIEW_TABS: { key: ViewMode; labelKey: string }[] = [
   { key: "daily", labelKey: "stats.today" },
   { key: "weekly", labelKey: "stats.week" },
   { key: "monthly", labelKey: "stats.month" },
+  { key: "frequency", labelKey: "stats.frequency" },
 ];
 
 /** Map a word count to a color intensity level (0-4) for the contribution grid */
@@ -64,6 +66,15 @@ export function StatsPanel() {
   const maxDayWords7 = useMemo(() => Math.max(...last7Days.map((d) => d.words), 1), [last7Days]);
   const maxDayWords30 = useMemo(() => Math.max(...last30Days.map((d) => d.words), 1), [last30Days]);
   const allTimeWords = useMemo(() => getAllTimeWords(writingStats), [writingStats]);
+
+  // Word frequency analysis
+  const editor = useAppStore((s) => s.editor);
+  const language = useAppStore((s) => s.settings.language);
+  const wordFrequency = useMemo(() => {
+    if (viewMode !== "frequency" || !editor) return null;
+    const text = extractPlainText(editor);
+    return analyzeWordFrequency(text, language);
+  }, [viewMode, editor, language]);
 
   return (
     <div className="flex flex-col h-full">
@@ -241,6 +252,79 @@ export function StatsPanel() {
                 />
               ))}
               <span className="text-[8px] text-muted-foreground/30">{t("stats.more")}</span>
+            </div>
+          </>
+        )}
+
+        {/* ── Frequency View ───────────────────────── */}
+        {viewMode === "frequency" && wordFrequency && (
+          <>
+            {/* Summary stats */}
+            <div className="grid grid-cols-3 gap-2">
+              <div className="flex flex-col items-center p-2 rounded-lg bg-foreground/5">
+                <span className="text-sm font-medium text-foreground tabular-nums">
+                  {wordFrequency.totalWords.toLocaleString()}
+                </span>
+                <span className="text-[9px] text-muted-foreground/50">{t("stats.freqTotal")}</span>
+              </div>
+              <div className="flex flex-col items-center p-2 rounded-lg bg-foreground/5">
+                <span className="text-sm font-medium text-foreground tabular-nums">
+                  {wordFrequency.uniqueWords.toLocaleString()}
+                </span>
+                <span className="text-[9px] text-muted-foreground/50">{t("stats.freqUnique")}</span>
+              </div>
+              <div className="flex flex-col items-center p-2 rounded-lg bg-foreground/5">
+                <span className="text-sm font-medium text-foreground tabular-nums">
+                  {wordFrequency.totalAnalyzed.toLocaleString()}
+                </span>
+                <span className="text-[9px] text-muted-foreground/50">{t("stats.freqAnalyzed")}</span>
+              </div>
+            </div>
+
+            {/* Top words list */}
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-1.5 mb-2">
+                <BarChart3 size={12} className="text-primary" />
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground/50">
+                  {t("stats.freqTopWords")}
+                </span>
+              </div>
+              {wordFrequency.entries.slice(0, 50).map((entry, i) => {
+                const maxCount = wordFrequency.entries[0]?.count ?? 1;
+                const barWidth = (entry.count / maxCount) * 100;
+                return (
+                  <div
+                    key={entry.word}
+                    className="flex items-center gap-2 py-0.5 group"
+                  >
+                    <span className="text-[9px] text-muted-foreground/30 w-4 text-right tabular-nums">
+                      {i + 1}
+                    </span>
+                    <span className="text-[11px] text-foreground font-medium w-24 truncate" title={entry.word}>
+                      {entry.word}
+                    </span>
+                    <div className="flex-1 h-3 rounded-sm bg-foreground/5 overflow-hidden">
+                      <motion.div
+                        className="h-full rounded-sm bg-primary/40"
+                        initial={{ width: 0 }}
+                        animate={{ width: `${barWidth}%` }}
+                        transition={{ type: "spring", stiffness: 300, damping: 30, delay: i * 0.01 }}
+                      />
+                    </div>
+                    <span className="text-[10px] text-muted-foreground/60 tabular-nums w-8 text-right">
+                      {entry.count}
+                    </span>
+                    <span className="text-[9px] text-muted-foreground/30 tabular-nums w-10 text-right">
+                      {entry.percent.toFixed(1)}%
+                    </span>
+                  </div>
+                );
+              })}
+              {wordFrequency.entries.length === 0 && (
+                <div className="text-center text-[11px] text-muted-foreground/40 py-4">
+                  {t("stats.freqEmpty")}
+                </div>
+              )}
             </div>
           </>
         )}
