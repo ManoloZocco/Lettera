@@ -151,6 +151,12 @@ export async function saveAllDocuments(): Promise<void> {
   }
 }
 
+// ── File previews (sidebar card view) ─────────────────────
+
+export async function getFilePreviews(paths: string[]): Promise<Record<string, string>> {
+  return invoke<Record<string, string>>("get_file_previews", { paths });
+}
+
 // ── Generic JSON file I/O ─────────────────────────────────
 
 export async function atomicWriteFile(path: string, content: string): Promise<void> {
