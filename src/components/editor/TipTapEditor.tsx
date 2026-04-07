@@ -47,6 +47,7 @@ import { TableHandles } from "./TableHandles";
 import { FindReplace } from "./FindReplace";
 import { CommandPalette } from "./CommandPalette";
 import { StatusBar } from "./StatusBar";
+import { DistractionFreeControls } from "./DistractionFreeControls";
 import { TableSelectionLayer } from "./table/TableSelectionLayer";
 import { useTableSelectionController } from "./table/useTableSelectionController";
 import { resolveEditorFontCss, LINE_HEIGHT_VALUES, EDITOR_WIDTH_VALUES } from "@/lib/themes";
@@ -74,6 +75,8 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
   const distractionFree = useAppStore((s) => s.distractionFree);
   const dfFontSize = useAppStore((s) => s.settings.distractionFreeFontSize);
   const dfWidth = useAppStore((s) => s.settings.distractionFreeWidth);
+  const setDfFontSize = useAppStore((s) => s.setDistractionFreeFontSize);
+  const setDfWidth = useAppStore((s) => s.setDistractionFreeWidth);
   const [findVisible, setFindVisible] = useState(false);
   const [findShowReplace, setFindShowReplace] = useState(false);
   const [commandPaletteVisible, setCommandPaletteVisible] = useState(false);
@@ -91,6 +94,39 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
       maxWidth: activeWidth,
     };
   }, [fontFamily, fontSize, lineHeight, editorWidth, distractionFree, dfFontSize, dfWidth]);
+
+  // DF keyboard shortcuts: Cmd+=/- for font, Cmd+Shift+=/- for width
+  useEffect(() => {
+    if (!distractionFree) return;
+    const handler = (e: KeyboardEvent) => {
+      const meta = e.metaKey || e.ctrlKey;
+      if (!meta) return;
+
+      if (e.shiftKey && (e.key === "=" || e.key === "+")) {
+        e.preventDefault();
+        const next = Math.min(1200, dfWidth + 40);
+        setDfWidth(next);
+        import("sonner").then(({ toast }) => toast(`${next}px`, { duration: 1500 }));
+      } else if (e.shiftKey && e.key === "-") {
+        e.preventDefault();
+        const next = Math.max(500, dfWidth - 40);
+        setDfWidth(next);
+        import("sonner").then(({ toast }) => toast(`${next}px`, { duration: 1500 }));
+      } else if (!e.shiftKey && (e.key === "=" || e.key === "+")) {
+        e.preventDefault();
+        const next = Math.min(36, dfFontSize + 2);
+        setDfFontSize(next);
+        import("sonner").then(({ toast }) => toast(`${next}px`, { duration: 1500 }));
+      } else if (!e.shiftKey && e.key === "-") {
+        e.preventDefault();
+        const next = Math.max(14, dfFontSize - 2);
+        setDfFontSize(next);
+        import("sonner").then(({ toast }) => toast(`${next}px`, { duration: 1500 }));
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [distractionFree, dfFontSize, dfWidth, setDfFontSize, setDfWidth]);
 
   const editor = useEditor({
     extensions: [
@@ -489,6 +525,7 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
           <EditorContent editor={editor} />
         </div>
       </div>
+      <DistractionFreeControls />
       <StatusBar editor={editor} />
     </div>
   );

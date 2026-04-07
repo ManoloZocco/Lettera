@@ -1131,6 +1131,77 @@ body.lettera-dragging-block * {
   pointer-events: auto;
 }
 
+/* ── Distraction-free floating controls ── */
+.df-controls {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 50;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.distraction-free .df-controls {
+  /* Expand hover zone so the panel is easier to discover */
+  padding: 40px;
+  margin: -40px;
+  pointer-events: auto;
+}
+
+.distraction-free .df-controls:hover,
+.distraction-free .df-controls:focus-within {
+  opacity: 1;
+}
+
+.df-controls-inner {
+  background: rgba(30, 30, 30, 0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 200px;
+}
+
+.df-control-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.df-control-row input[type="range"] {
+  flex: 1;
+  height: 4px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 2px;
+  outline: none;
+}
+
+.df-control-row input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: white;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+.df-control-value {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  min-width: 42px;
+  text-align: right;
+  color: rgba(255, 255, 255, 0.5);
+}
+
 /* Distraction-free background presets */
 .distraction-free[data-df-bg="warm-paper"] {
   background: linear-gradient(145deg, #f5f0e8, #e8dfd0) !important;

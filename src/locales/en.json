@@ -327,6 +327,8 @@
   "settings.experience.dfBg.forestMist": "Forest Mist",
   "settings.experience.dfBg.sunsetGlow": "Sunset Glow",
   "settings.experience.dfBg.pureDark": "Pure Dark",
+  "df.fontSize": "Text size",
+  "df.width": "Column width",
   "settings.about.skipStartScreen": "Skip start screen",
   "settings.language.title": "Interface Language",
   "settings.language.description": "Select the user interface language. Italian and English are included. To add more languages, copy the English locale file, translate the strings, and save it in the sync folder under locales/.",
