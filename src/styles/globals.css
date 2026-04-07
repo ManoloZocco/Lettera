@@ -286,7 +286,7 @@
   --tw-prose-pre-bg: var(--secondary);
   --tw-prose-th-borders: var(--border);
   --tw-prose-td-borders: var(--border);
-  max-width: 65ch;
+  max-width: inherit;
   font-family: Literata, Georgia, serif;
   font-size: inherit;
   line-height: 1.8;
