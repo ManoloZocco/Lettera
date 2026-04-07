@@ -7,7 +7,7 @@ import { useSessionStats } from "@/hooks/useSessionStats";
 import { getTodayRecord } from "@/lib/writing-stats";
 import {
   Target, X, Eye, Maximize, Pen, Check, Loader2, Timer,
-  LayoutTemplate, AlignCenter, Play, Pause, Square,
+  LayoutTemplate, AlignCenter, Play, Pause, Square, MessageSquareQuote,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePomodoro } from "@/hooks/usePomodoro";
@@ -42,6 +42,7 @@ export function StatusBar({ editor }: StatusBarProps) {
   const writingStats = useAppStore((s) => s.writingStats);
   const typewriterMode = useAppStore((s) => s.typewriterMode);
   const focusMode = useAppStore((s) => s.focusMode);
+  const dialogueFocus = useAppStore((s) => s.dialogueFocus);
   const distractionFree = useAppStore((s) => s.distractionFree);
   const activeTabId = useAppStore((s) => s.activeTabId);
   const isCardMode = useAppStore((s) => s.tabs.find(tab => tab.id === activeTabId)?.isCardMode ?? false);
@@ -129,7 +130,7 @@ export function StatusBar({ editor }: StatusBarProps) {
   const handleToggleCardMode = () => useAppStore.getState().toggleCardMode(editor);
 
   // Current writing mode for the segmented toggle
-  const writingMode = distractionFree ? "distraction" : focusMode ? "focus" : "normal";
+  const writingMode = distractionFree ? "distraction" : dialogueFocus ? "dialogue" : focusMode ? "focus" : "normal";
   const setWritingMode = useAppStore((s) => s.setWritingMode);
 
   return (
@@ -372,6 +373,18 @@ export function StatusBar({ editor }: StatusBarProps) {
             title={t("status.distractionFree")}
           >
             <Maximize size={11} />
+          </button>
+          <button
+            onClick={() => setWritingMode("dialogue")}
+            className={cn(
+              "p-0.5 rounded transition-colors",
+              writingMode === "dialogue"
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground/50 hover:text-muted-foreground"
+            )}
+            title={t("status.dialogueFocus")}
+          >
+            <MessageSquareQuote size={11} />
           </button>
         </div>
 

@@ -81,6 +81,7 @@ const COMMANDS_DEF = [
   { id: "typewriter", labelKey: "command.toggleTypewriter", icon: <AlignCenter size={14} />, categoryKey: "command.category.view", action: () => useAppStore.getState().toggleTypewriterMode() },
   { id: "focus", labelKey: "command.toggleFocus", icon: <Eye size={14} />, categoryKey: "command.category.view", action: () => useAppStore.getState().toggleFocusMode() },
   { id: "distraction-free", labelKey: "command.toggleDistractionFree", icon: <Maximize size={14} />, categoryKey: "command.category.view", action: () => useAppStore.getState().toggleDistractionFree() },
+  { id: "dialogue-focus", labelKey: "command.toggleDialogueFocus", icon: <MessageSquareQuote size={14} />, categoryKey: "command.category.view", keywords: ["dialogo", "dialogue", "quotes", "virgolette"], action: () => useAppStore.getState().toggleDialogueFocus() },
   { id: "sidebar", labelKey: "command.toggleSidebar", icon: <PanelLeft size={14} />, categoryKey: "command.category.view", action: () => useAppStore.getState().toggleSidebar() },
   { id: "card-mode", labelKey: "cardMode.toggle", icon: <LayoutTemplate size={14} />, categoryKey: "command.category.view", action: (editor: Editor) => {
     const store = useAppStore.getState();
