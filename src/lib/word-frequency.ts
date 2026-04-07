@@ -93,10 +93,7 @@ const STOP_WORDS_EN = new Set([
   "s", "t", "re", "ve", "ll", "d", "m",
 ]);
 
-const STOP_WORDS: Record<string, Set<string>> = {
-  it: STOP_WORDS_IT,
-  en: STOP_WORDS_EN,
-};
+const ALL_STOP_WORDS = new Set([...STOP_WORDS_IT, ...STOP_WORDS_EN]);
 
 // ── Analysis ──────────────────────────────────────────────
 
@@ -125,26 +122,27 @@ function tokenize(text: string): string[] {
 /**
  * Analyze word frequency in text.
  *
+ * Stop-words for all supported languages (IT + EN) are always filtered,
+ * so the analysis works regardless of the document language.
+ *
  * @param text Plain text to analyze
- * @param lang Language code for stop-word filtering ("it" | "en")
+ * @param _lang Unused (kept for API compat) — all stop-word lists are merged
  * @param minLength Minimum word length to include (default: 2)
  * @returns Sorted frequency analysis
  */
 export function analyzeWordFrequency(
   text: string,
-  lang: string = "it",
+  _lang: string = "it",
   minLength: number = 2,
 ): WordFrequencyResult {
   const words = tokenize(text);
   const totalWords = words.length;
 
-  const stopWords = STOP_WORDS[lang] ?? STOP_WORDS_IT;
-
-  // Count frequencies, excluding stop-words
+  // Count frequencies, excluding stop-words from ALL languages
   const counts = new Map<string, number>();
   for (const word of words) {
     if (word.length < minLength) continue;
-    if (stopWords.has(word)) continue;
+    if (ALL_STOP_WORDS.has(word)) continue;
     counts.set(word, (counts.get(word) ?? 0) + 1);
   }
 
