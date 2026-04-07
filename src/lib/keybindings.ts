@@ -38,7 +38,8 @@ export type ActionId =
   // Writing modes
   | "mode.typewriter"
   | "mode.focus"
-  | "mode.distractionFree";
+  | "mode.distractionFree"
+  | "mode.dialogueFocus";
 
 export interface ActionDefinition {
   id: ActionId;
@@ -91,7 +92,8 @@ export const ACTIONS: ActionDefinition[] = [
   // Writing Modes
   { id: "mode.typewriter",      labelKey: "keybindings.action.writingModes.typewriter",      groupKey: "keybindings.group.writingModes", defaultKey: "" },
   { id: "mode.focus",           labelKey: "keybindings.action.writingModes.focus",            groupKey: "keybindings.group.writingModes", defaultKey: "" },
-  { id: "mode.distractionFree", labelKey: "keybindings.action.writingModes.distractionFree", groupKey: "keybindings.group.writingModes", defaultKey: "" },
+  { id: "mode.distractionFree", labelKey: "keybindings.action.mode.distractionFree", groupKey: "keybindings.group.writingModes", defaultKey: "" },
+  { id: "mode.dialogueFocus",   labelKey: "keybindings.action.mode.dialogueFocus",   groupKey: "keybindings.group.writingModes", defaultKey: "" },
 ];
 
 const ACTIONS_MAP = new Map(ACTIONS.map((a) => [a.id, a]));

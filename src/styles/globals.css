@@ -1068,6 +1068,22 @@
   transition: opacity 200ms ease;
 }
 
+/* Dialogue Focus mode: dim everything except quoted dialogue text */
+.dialogue-focus .tiptap > * {
+  opacity: var(--focus-dim-opacity, 0.25);
+  transition: opacity 200ms ease;
+}
+
+.dialogue-focus .tiptap > *:has(.dialogue-text) {
+  opacity: 1;
+}
+
+.dialogue-focus .tiptap .dialogue-text {
+  opacity: 1;
+  color: var(--foreground);
+  font-weight: inherit;
+}
+
 /* ===== Block Drag Handle ===== */
 
 /* Custom pointer-events based block handle (fixed positioned via React) */

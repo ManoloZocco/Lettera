@@ -28,6 +28,7 @@ import { Callout } from "./extensions/Callout";
 import { FootnoteRef, FootnoteContent, FootnoteRenumber } from "./extensions/Footnote";
 import { ImageDrop } from "./extensions/ImageDrop";
 import { SnippetExpander } from "./extensions/SnippetExpander";
+import { DialogueFocus, setDialogueFocusEnabled } from "./extensions/DialogueFocus";
 import Focus from "@tiptap/extension-focus";
 import "katex/dist/katex.min.css";
 import { useAppStore } from "@/stores/app-store";
@@ -149,6 +150,7 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
       FootnoteRenumber,
       ImageDrop,
       SnippetExpander,
+      DialogueFocus,
       Focus,
     ],
     content,
@@ -207,6 +209,12 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
     setEditor(editor);
     return () => setEditor(null);
   }, [editor, setEditor]);
+
+  // Sync dialogue focus state with TipTap extension
+  const dialogueFocus = useAppStore((s) => s.dialogueFocus);
+  useEffect(() => {
+    if (editor) setDialogueFocusEnabled(editor, dialogueFocus);
+  }, [editor, dialogueFocus]);
 
   // Auto-save
   const getContent = useCallback(() => {
@@ -293,6 +301,9 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
           break;
         case "mode.distractionFree":
           useAppStore.getState().toggleDistractionFree();
+          break;
+        case "mode.dialogueFocus":
+          useAppStore.getState().toggleDialogueFocus();
           break;
         // TipTap handles these natively via StarterKit keymaps:
         // edit.undo, edit.redo, format.bold, format.italic, format.underline,

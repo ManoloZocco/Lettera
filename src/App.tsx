@@ -196,6 +196,7 @@ export default function App() {
   const focusMode = useAppStore((s) => s.focusMode);
   const focusModeOpacity = useAppStore((s) => s.settings.focusModeOpacity);
   const distractionFree = useAppStore((s) => s.distractionFree);
+  const dialogueFocus = useAppStore((s) => s.dialogueFocus);
   const newFile = useAppStore((s) => s.newFile);
 
   // When skipStartScreen is enabled and no tabs exist, create one
@@ -213,6 +214,7 @@ export default function App() {
         "flex flex-col h-screen overflow-hidden bg-background",
         typewriterMode && "typewriter-mode",
         focusMode && "focus-mode",
+        dialogueFocus && "dialogue-focus",
         distractionFree && "distraction-free",
       )}
       style={{ "--focus-dim-opacity": focusModeOpacity } as React.CSSProperties}
