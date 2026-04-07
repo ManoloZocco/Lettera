@@ -88,11 +88,13 @@ export function FindReplace({
         pattern = new RegExp(term, caseSensitive ? "g" : "gi");
       }
 
+      // Build text-offset → PM-position map in a single walk
+      const posMap = buildTextPosMap(doc);
+
       let match: RegExpExecArray | null;
       while ((match = pattern.exec(text)) !== null) {
-        // Convert text offset to ProseMirror position
-        const from = findPosFromTextOffset(doc, match.index);
-        const to = findPosFromTextOffset(doc, match.index + match[0].length);
+        const from = resolvePos(posMap, match.index);
+        const to = resolvePos(posMap, match.index + match[0].length);
         if (from !== null && to !== null) {
           found.push({ from, to });
         }
@@ -112,8 +114,10 @@ export function FindReplace({
     }
   }, [searchTerm, caseSensitive, wholeWord, useRegex, editor]);
 
+  // Debounce search to avoid lag while typing
   useEffect(() => {
-    search();
+    const timeout = setTimeout(search, 150);
+    return () => clearTimeout(timeout);
   }, [search]);
 
   useEffect(() => {
@@ -346,40 +350,58 @@ function OptionButton({
   );
 }
 
-function findPosFromTextOffset(
-  doc: import("@tiptap/pm/model").Node,
-  offset: number
-): number | null {
-  let pos = 0;
-  let textSeen = 0;
+/** A segment mapping: textContent offset range → ProseMirror position */
+interface TextSegment {
+  textStart: number;  // offset in textContent
+  textEnd: number;
+  pmStart: number;    // corresponding PM doc position
+}
 
-  function walk(node: import("@tiptap/pm/model").Node, startPos: number): boolean {
+/**
+ * Build a mapping table from textContent offsets to ProseMirror positions
+ * in a single document walk. O(nodes).
+ */
+function buildTextPosMap(doc: import("@tiptap/pm/model").Node): TextSegment[] {
+  const segments: TextSegment[] = [];
+  let textOffset = 0;
+
+  doc.descendants((node, pos) => {
     if (node.isText && node.text) {
-      const end = textSeen + node.text.length;
-      if (offset >= textSeen && offset <= end) {
-        pos = startPos + (offset - textSeen);
-        return true;
-      }
-      textSeen = end;
-    } else if (node.isBlock && textSeen > 0) {
-      // Account for block boundaries as newlines in textContent
+      segments.push({
+        textStart: textOffset,
+        textEnd: textOffset + node.text.length,
+        pmStart: pos,
+      });
+      textOffset += node.text.length;
     }
+    // Don't recurse into text nodes (they have no children anyway)
+  });
 
-    for (let i = 0; i < node.childCount; i++) {
-      const child = node.child(i);
-      // Calculate actual position within the document
-      let currentPos = startPos;
-      for (let j = 0; j < i; j++) {
-        currentPos += node.child(j).nodeSize;
-      }
-      currentPos += 1; // opening tag
-      if (walk(child, currentPos)) return true;
+  return segments;
+}
+
+/**
+ * Resolve a textContent offset to a ProseMirror position using the segment map.
+ * Uses binary search for O(log n).
+ */
+function resolvePos(segments: TextSegment[], offset: number): number | null {
+  let lo = 0;
+  let hi = segments.length - 1;
+
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const seg = segments[mid]!;
+    if (offset < seg.textStart) {
+      hi = mid - 1;
+    } else if (offset > seg.textEnd) {
+      lo = mid + 1;
+    } else {
+      // offset is within this segment
+      return seg.pmStart + (offset - seg.textStart);
     }
-    return false;
   }
 
-  walk(doc, 0);
-  return pos;
+  return null;
 }
 
 function scrollToResult(editor: Editor, result: SearchResult) {
