@@ -39,7 +39,10 @@ export type ActionId =
   | "mode.typewriter"
   | "mode.focus"
   | "mode.distractionFree"
-  | "mode.dialogueFocus";
+  | "mode.dialogueFocus"
+  // Split view
+  | "view.splitToggle"
+  | "view.splitOrientation";
 
 export interface ActionDefinition {
   id: ActionId;
@@ -94,6 +97,9 @@ export const ACTIONS: ActionDefinition[] = [
   { id: "mode.focus",           labelKey: "keybindings.action.writingModes.focus",            groupKey: "keybindings.group.writingModes", defaultKey: "" },
   { id: "mode.distractionFree", labelKey: "keybindings.action.mode.distractionFree", groupKey: "keybindings.group.writingModes", defaultKey: "" },
   { id: "mode.dialogueFocus",   labelKey: "keybindings.action.mode.dialogueFocus",   groupKey: "keybindings.group.writingModes", defaultKey: "" },
+  // Split View
+  { id: "view.splitToggle",      labelKey: "keybindings.action.view.splitToggle",      groupKey: "keybindings.group.view", defaultKey: "Mod+Shift+\\" },
+  { id: "view.splitOrientation", labelKey: "keybindings.action.view.splitOrientation", groupKey: "keybindings.group.view", defaultKey: "Mod+Alt+\\" },
 ];
 
 const ACTIONS_MAP = new Map(ACTIONS.map((a) => [a.id, a]));

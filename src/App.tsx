@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { Titlebar } from "@/components/titlebar/Titlebar";
 import { Sidebar } from "@/components/sidebar/Sidebar";
 import { StartScreen } from "@/components/start-screen/StartScreen";
-import { EditorCanvas } from "@/components/editor/EditorCanvas";
+import { SplitContainer } from "@/components/editor/SplitContainer";
 import { SettingsDialog } from "@/components/settings/SettingsDialog";
 import { CompileDialog } from "@/components/compile/CompileDialog";
 import { ShortcutsPanel } from "@/components/editor/ShortcutsPanel";
@@ -228,7 +228,7 @@ export default function App() {
 
         <main className="flex-1 flex flex-col min-w-0" style={{ backgroundColor: "var(--background)" }}>
           <ErrorBoundary>
-            {showEditor ? <EditorCanvas /> : <StartScreen />}
+            {showEditor ? <SplitContainer /> : <StartScreen />}
           </ErrorBoundary>
         </main>
       </div>

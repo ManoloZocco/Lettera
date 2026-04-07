@@ -57,9 +57,10 @@ const lowlight = createLowlight(common);
 interface TipTapEditorProps {
   content?: string;
   onUpdate?: (content: string) => void;
+  paneIndex?: 0 | 1;
 }
 
-export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
+export function TipTapEditor({ content = "", onUpdate, paneIndex: _paneIndex }: TipTapEditorProps) {
   const { t } = useTranslation();
   const setUnsaved = useAppStore((s) => s.setUnsaved);
   const setEditor = useAppStore((s) => s.setEditor);
@@ -345,6 +346,12 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
           break;
         case "mode.dialogueFocus":
           useAppStore.getState().toggleDialogueFocus();
+          break;
+        case "view.splitToggle":
+          useAppStore.getState().toggleSplit();
+          break;
+        case "view.splitOrientation":
+          useAppStore.getState().toggleSplitOrientation();
           break;
         // TipTap handles these natively via StarterKit keymaps:
         // edit.undo, edit.redo, format.bold, format.italic, format.underline,
