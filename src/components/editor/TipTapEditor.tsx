@@ -71,6 +71,9 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
   const lineHeight = useAppStore((s) => s.settings.lineHeight);
   const editorWidth = useAppStore((s) => s.settings.editorWidth);
   const paragraphIndent = useAppStore((s) => s.settings.paragraphIndent);
+  const distractionFree = useAppStore((s) => s.distractionFree);
+  const dfFontSize = useAppStore((s) => s.settings.distractionFreeFontSize);
+  const dfWidth = useAppStore((s) => s.settings.distractionFreeWidth);
   const [findVisible, setFindVisible] = useState(false);
   const [findShowReplace, setFindShowReplace] = useState(false);
   const [commandPaletteVisible, setCommandPaletteVisible] = useState(false);
@@ -79,13 +82,15 @@ export function TipTapEditor({ content = "", onUpdate }: TipTapEditorProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const editorStyles = useMemo(() => {
+    const activeFontSize = distractionFree ? dfFontSize : fontSize;
+    const activeWidth = distractionFree ? `${dfWidth}px` : (EDITOR_WIDTH_VALUES[editorWidth] ?? "65ch");
     return {
       fontFamily: resolveEditorFontCss(fontFamily),
-      fontSize: `${fontSize}px`,
+      fontSize: `${activeFontSize}px`,
       lineHeight: LINE_HEIGHT_VALUES[lineHeight] ?? 1.6,
-      maxWidth: EDITOR_WIDTH_VALUES[editorWidth] ?? "65ch",
+      maxWidth: activeWidth,
     };
-  }, [fontFamily, fontSize, lineHeight, editorWidth]);
+  }, [fontFamily, fontSize, lineHeight, editorWidth, distractionFree, dfFontSize, dfWidth]);
 
   const editor = useEditor({
     extensions: [
