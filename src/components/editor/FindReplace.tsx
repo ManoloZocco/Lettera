@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Editor } from "@tiptap/react";
 import { X, ChevronDown, ChevronUp, Replace, ReplaceAll } from "lucide-react";
+import { TextSelection } from "@tiptap/pm/state";
 import { cn } from "@/lib/utils";
 
 interface FindReplaceProps {
@@ -168,7 +169,14 @@ export function FindReplace({
               onChange={(e) => setSearchTerm(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
+                  e.preventDefault();
                   e.shiftKey ? goToPrev() : goToNext();
+                } else if (e.key === "ArrowDown" || (e.key === "ArrowRight" && e.altKey)) {
+                  e.preventDefault();
+                  goToNext();
+                } else if (e.key === "ArrowUp" || (e.key === "ArrowLeft" && e.altKey)) {
+                  e.preventDefault();
+                  goToPrev();
                 }
               }}
               placeholder={t("find.placeholder")}
@@ -182,6 +190,7 @@ export function FindReplace({
             </span>
             <button
               onClick={goToPrev}
+              tabIndex={-1}
               className="p-1 rounded hover:bg-foreground/10 text-muted-foreground"
               title={t("find.previous")}
             >
@@ -189,6 +198,7 @@ export function FindReplace({
             </button>
             <button
               onClick={goToNext}
+              tabIndex={-1}
               className="p-1 rounded hover:bg-foreground/10 text-muted-foreground"
               title={t("find.next")}
             >
@@ -340,11 +350,11 @@ function findPosFromTextOffset(
 }
 
 function scrollToResult(editor: Editor, result: SearchResult) {
-  editor
-    .chain()
-    .setTextSelection({ from: result.from, to: result.to })
-    .scrollIntoView()
-    .run();
+  // Use dispatch directly to avoid stealing focus from the search field
+  const { tr } = editor.state;
+  tr.setSelection(TextSelection.create(editor.state.doc, result.from, result.to));
+  tr.scrollIntoView();
+  editor.view.dispatch(tr);
 }
 
 function clearHighlights(_editor: Editor) {
