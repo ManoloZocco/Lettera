@@ -253,9 +253,11 @@ interface AppState {
   toggleTypewriterMode: () => void;
   focusMode: boolean;
   toggleFocusMode: () => void;
+  dialogueFocus: boolean;
+  toggleDialogueFocus: () => void;
   distractionFree: boolean;
   toggleDistractionFree: () => void;
-  setWritingMode: (mode: "normal" | "focus" | "distraction") => void;
+  setWritingMode: (mode: "normal" | "focus" | "dialogue" | "distraction") => void;
 
   // Card Mode
   activeCardSettings: CardSettings | null;
@@ -906,18 +908,26 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   focusMode: false,
   toggleFocusMode: () => set((state) => ({
     focusMode: !state.focusMode,
+    dialogueFocus: false,
     distractionFree: false, // focus e distraction-free si escludono
+  })),
+  dialogueFocus: false,
+  toggleDialogueFocus: () => set((state) => ({
+    dialogueFocus: !state.dialogueFocus,
+    focusMode: false,
+    distractionFree: false,
   })),
   distractionFree: false,
   toggleDistractionFree: () => set((state) => {
     const next = !state.distractionFree;
-    if (next) return { distractionFree: true, focusMode: false, sidebarOpen: false };
+    if (next) return { distractionFree: true, focusMode: false, dialogueFocus: false, sidebarOpen: false };
     return { distractionFree: false };
   }),
   setWritingMode: (mode) => set(() => {
-    if (mode === "focus") return { focusMode: true, distractionFree: false };
-    if (mode === "distraction") return { focusMode: false, distractionFree: true, sidebarOpen: false };
-    return { focusMode: false, distractionFree: false };
+    if (mode === "focus") return { focusMode: true, dialogueFocus: false, distractionFree: false };
+    if (mode === "dialogue") return { focusMode: false, dialogueFocus: true, distractionFree: false };
+    if (mode === "distraction") return { focusMode: false, dialogueFocus: false, distractionFree: true, sidebarOpen: false };
+    return { focusMode: false, dialogueFocus: false, distractionFree: false };
   }),
 
   // Card Mode

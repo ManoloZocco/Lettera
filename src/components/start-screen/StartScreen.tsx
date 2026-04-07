@@ -55,12 +55,12 @@ function isDarkMode(): boolean {
 }
 
 function getTextColor(): string {
-  const palette = isDarkMode() ? DARK_HIGHLIGHT_COLORS : LIGHT_HIGHLIGHT_COLORS;
+  const palette = isDarkMode() ? DARK_TEXT_COLORS : LIGHT_TEXT_COLORS;
   return randomPick(palette);
 }
 
 function getHighlightColor(): string {
-  const palette = isDarkMode() ? DARK_TEXT_COLORS : LIGHT_TEXT_COLORS;
+  const palette = isDarkMode() ? DARK_HIGHLIGHT_COLORS : LIGHT_HIGHLIGHT_COLORS;
   return randomPick(palette);
 }
 
