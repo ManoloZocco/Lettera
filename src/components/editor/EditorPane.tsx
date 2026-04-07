@@ -4,6 +4,7 @@ import { NEW_FILE } from "@/lib/path-utils";
 import { TipTapEditor } from "./TipTapEditor";
 import { ImageViewer } from "./ImageViewer";
 import { CardModeView } from "../card-mode/CardModeView";
+import { PaneTabBar } from "./PaneTabBar";
 import { cn } from "@/lib/utils";
 
 interface EditorPaneProps {
@@ -14,7 +15,9 @@ export function EditorPane({ paneIndex }: EditorPaneProps) {
   const pane = useAppStore((s) => s.panes[paneIndex]);
   const activePaneIndex = useAppStore((s) => s.activePaneIndex);
   const setActivePaneIndex = useAppStore((s) => s.setActivePaneIndex);
+  const splitMode = useAppStore((s) => s.splitMode);
   const isActive = activePaneIndex === paneIndex;
+  const isSplit = splitMode !== "none";
 
   const activeTab = pane.tabs.find((t) => t.id === pane.activeTabId);
 
@@ -32,7 +35,7 @@ export function EditorPane({ paneIndex }: EditorPaneProps) {
   if (!activeTab) {
     return (
       <div
-        className={cn("editor-pane editor-pane-empty", isActive && "editor-pane-active")}
+        className={cn("editor-pane editor-pane-empty", isActive && isSplit && "editor-pane-active")}
         onClick={handleClick}
       >
         <span className="text-muted-foreground/40 text-sm">Nessun file aperto</span>
@@ -46,9 +49,10 @@ export function EditorPane({ paneIndex }: EditorPaneProps) {
 
   return (
     <div
-      className={cn("editor-pane", isActive && "editor-pane-active")}
+      className={cn("editor-pane", isActive && isSplit && "editor-pane-active")}
       onClick={handleClick}
     >
+      {isSplit && <PaneTabBar paneIndex={paneIndex} />}
       {isImage ? (
         <ImageViewer key={editorKey} content={content} filePath={activeTab.path} />
       ) : activeTab.isCardMode ? (

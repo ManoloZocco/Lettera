@@ -1181,6 +1181,67 @@ body.lettera-dragging-block * {
   cursor: row-resize;
 }
 
+/* ── Pane Tab Bar ── */
+.pane-tab-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 6px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.02);
+  overflow-x: auto;
+  flex-shrink: 0;
+  scrollbar-width: none;
+}
+
+.pane-tab-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.pane-tab {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  cursor: pointer;
+  color: var(--muted-foreground);
+  transition: background 0.12s ease, color 0.12s ease;
+  white-space: nowrap;
+  max-width: 140px;
+  user-select: none;
+}
+
+.pane-tab:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.pane-tab-active {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--foreground);
+}
+
+.pane-tab-close {
+  display: flex;
+  align-items: center;
+  padding: 1px;
+  border-radius: 2px;
+  opacity: 0;
+  transition: opacity 0.12s ease, background 0.12s ease;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.pane-tab:hover .pane-tab-close {
+  opacity: 0.6;
+}
+
+.pane-tab-close:hover {
+  opacity: 1 !important;
+  background: rgba(255, 255, 255, 0.1);
+}
+
 /* ── Distraction-free mode ── */
 .distraction-free .titlebar-container,
 .distraction-free .sidebar-container,

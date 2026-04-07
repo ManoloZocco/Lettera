@@ -5,7 +5,7 @@ import { useAppStore } from "@/stores/app-store";
 import { WindowControls } from "./WindowControls";
 import { TitlebarActions } from "./TitlebarActions";
 import { DocumentTitle } from "./DocumentTitle";
-import { FileText, X, Plus, Settings } from "lucide-react";
+import { FileText, X, Plus, Settings, Columns2, ArrowRightLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NEW_FILE, getFolderPath, joinPath, stripExtension } from "@/lib/path-utils";
 import { renamePath } from "@/lib/tauri";
@@ -46,8 +46,29 @@ export function Titlebar() {
   const reorderTabs = useAppStore((s) => s.reorderTabs);
   const newFile = useAppStore((s) => s.newFile);
   const openSettingsWindow = useAppStore((s) => s.openSettingsWindow);
+  const splitMode = useAppStore((s) => s.splitMode);
+  const openFileInPane = useAppStore((s) => s.openFileInPane);
+  const moveTabToOtherPane = useAppStore((s) => s.moveTabToOtherPane);
 
   const hasOpenTabs = tabs.length > 0;
+
+  // ── Context menu state ─────────────────────────────────
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; tabId: string } | null>(null);
+  const ctxRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!contextMenu) return;
+    const handler = (e: MouseEvent) => {
+      if (!ctxRef.current?.contains(e.target as Node)) setContextMenu(null);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [contextMenu]);
+
+  const handleContextMenu = useCallback((e: React.MouseEvent, tabId: string) => {
+    e.preventDefault();
+    setContextMenu({ x: e.clientX, y: e.clientY, tabId });
+  }, []);
 
   useEffect(() => {
     if (renamingTabId && inputRef.current) {
@@ -185,6 +206,7 @@ export function Titlebar() {
                     onDragOver={(e) => handleDragOver(e, index)}
                     onDragEnd={handleDragEnd}
                     onMouseDown={(e) => handleMiddleClick(e, tab.id)}
+                    onContextMenu={(e) => handleContextMenu(e, tab.id)}
                     onClick={() => {
                       if (isActive && !isNew) {
                         setRenamingTabId(tab.id);
@@ -263,6 +285,52 @@ export function Titlebar() {
                 <Plus size={14} />
               </button>
             </div>
+
+            {/* Context menu */}
+            {contextMenu && (
+              <div
+                ref={ctxRef}
+                className="fixed z-[100] min-w-[180px] rounded-lg border border-border bg-background shadow-xl py-1 text-xs text-foreground"
+                style={{ top: contextMenu.y, left: contextMenu.x }}
+              >
+                {splitMode !== "none" && (
+                  <>
+                    <button
+                      className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors"
+                      onClick={() => {
+                        const tab = rawTabs.find((t) => t.id === contextMenu.tabId);
+                        if (tab && tab.path !== NEW_FILE) openFileInPane(tab.path, useAppStore.getState().activePaneIndex === 0 ? 1 : 0);
+                        setContextMenu(null);
+                      }}
+                    >
+                      <Columns2 size={13} className="text-muted-foreground/60" />
+                      {t("split.openInOtherPane")}
+                    </button>
+                    <button
+                      className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors"
+                      onClick={() => {
+                        moveTabToOtherPane(contextMenu.tabId);
+                        setContextMenu(null);
+                      }}
+                    >
+                      <ArrowRightLeft size={13} className="text-muted-foreground/60" />
+                      {t("split.moveToOtherPane")}
+                    </button>
+                    <div className="h-px bg-border my-1" />
+                  </>
+                )}
+                <button
+                  className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors text-red-400"
+                  onClick={() => {
+                    closeTab(contextMenu.tabId);
+                    setContextMenu(null);
+                  }}
+                >
+                  <X size={13} />
+                  {t("tabs.close", "Chiudi tab")}
+                </button>
+              </div>
+            )}
           </>
         ) : (
           /* SLOT CENTER — branding */
