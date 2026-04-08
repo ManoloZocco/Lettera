@@ -1,7 +1,7 @@
-import { useCallback } from "react";
+import { useCallback, useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
-import { FileText, X } from "lucide-react";
+import { FileText, X, Plus, Columns2, ArrowRightLeft } from "lucide-react";
 import { NEW_FILE } from "@/lib/path-utils";
 import { cn } from "@/lib/utils";
 
@@ -11,7 +11,7 @@ interface PaneTabBarProps {
 
 /**
  * Mini tab bar rendered inside each split pane.
- * Shows only when the pane has more than one tab.
+ * Always shown in split mode so the user sees which file each pane has.
  */
 export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
   const { t } = useTranslation();
@@ -20,18 +20,34 @@ export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
   const setActivePaneIndex = useAppStore((s) => s.setActivePaneIndex);
   const switchTab = useAppStore((s) => s.switchTab);
   const closeTab = useAppStore((s) => s.safeCloseTab);
+  const newFile = useAppStore((s) => s.newFile);
+  const moveTabToOtherPane = useAppStore((s) => s.moveTabToOtherPane);
+  const openFileInPane = useAppStore((s) => s.openFileInPane);
+
+  // Context menu
+  const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; tabId: string } | null>(null);
+  const ctxRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!ctxMenu) return;
+    const handler = (e: MouseEvent) => {
+      if (!ctxRef.current?.contains(e.target as Node)) setCtxMenu(null);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [ctxMenu]);
 
   const handleTabClick = useCallback(
     (tabId: string) => {
-      // Make this pane active first, then switch tab
       if (activePaneIndex !== paneIndex) setActivePaneIndex(paneIndex);
       switchTab(tabId);
     },
     [activePaneIndex, paneIndex, setActivePaneIndex, switchTab],
   );
 
-  // Only show when pane has ≥2 tabs
-  if (pane.tabs.length < 2) return null;
+  if (pane.tabs.length === 0) return null;
+
+  const otherPaneIdx = paneIndex === 0 ? 1 : 0;
 
   return (
     <div className="pane-tab-bar">
@@ -43,6 +59,10 @@ export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
           <div
             key={tab.id}
             onClick={() => handleTabClick(tab.id)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              setCtxMenu({ x: e.clientX, y: e.clientY, tabId: tab.id });
+            }}
             className={cn(
               "pane-tab",
               isActive && "pane-tab-active",
@@ -67,6 +87,65 @@ export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
           </div>
         );
       })}
+
+      {/* New tab in this pane */}
+      <button
+        onClick={() => {
+          if (activePaneIndex !== paneIndex) setActivePaneIndex(paneIndex);
+          newFile();
+        }}
+        className="pane-tab-new"
+        aria-label={t("tabs.newTab")}
+        title={t("tabs.newTab")}
+      >
+        <Plus size={11} />
+      </button>
+
+      {/* Pane tab context menu */}
+      {ctxMenu && (
+        <div
+          ref={ctxRef}
+          className="fixed z-[100] min-w-[170px] rounded-lg border border-border bg-background shadow-xl py-1 text-xs text-foreground"
+          style={{ top: ctxMenu.y, left: ctxMenu.x }}
+        >
+          <button
+            className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors"
+            onClick={() => {
+              const tab = pane.tabs.find((t) => t.id === ctxMenu.tabId);
+              if (tab && tab.path !== NEW_FILE) {
+                openFileInPane(tab.path, otherPaneIdx);
+              }
+              setCtxMenu(null);
+            }}
+          >
+            <Columns2 size={13} className="text-muted-foreground/60" />
+            {t("split.openInOtherPane")}
+          </button>
+          <button
+            className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors"
+            onClick={() => {
+              if (activePaneIndex !== paneIndex) setActivePaneIndex(paneIndex);
+              moveTabToOtherPane(ctxMenu.tabId);
+              setCtxMenu(null);
+            }}
+          >
+            <ArrowRightLeft size={13} className="text-muted-foreground/60" />
+            {t("split.moveToOtherPane")}
+          </button>
+          <div className="h-px bg-border my-1" />
+          <button
+            className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors text-red-400"
+            onClick={() => {
+              if (activePaneIndex !== paneIndex) setActivePaneIndex(paneIndex);
+              closeTab(ctxMenu.tabId);
+              setCtxMenu(null);
+            }}
+          >
+            <X size={13} />
+            {t("tabs.close", "Chiudi tab")}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

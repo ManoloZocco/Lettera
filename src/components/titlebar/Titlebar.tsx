@@ -5,7 +5,7 @@ import { useAppStore } from "@/stores/app-store";
 import { WindowControls } from "./WindowControls";
 import { TitlebarActions } from "./TitlebarActions";
 import { DocumentTitle } from "./DocumentTitle";
-import { FileText, X, Plus, Settings, Columns2, ArrowRightLeft } from "lucide-react";
+import { FileText, X, Plus, Settings, Columns2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NEW_FILE, getFolderPath, joinPath, stripExtension } from "@/lib/path-utils";
 import { renamePath } from "@/lib/tauri";
@@ -48,7 +48,6 @@ export function Titlebar() {
   const openSettingsWindow = useAppStore((s) => s.openSettingsWindow);
   const splitMode = useAppStore((s) => s.splitMode);
   const openFileInPane = useAppStore((s) => s.openFileInPane);
-  const moveTabToOtherPane = useAppStore((s) => s.moveTabToOtherPane);
 
   const hasOpenTabs = tabs.length > 0;
 
@@ -187,12 +186,12 @@ export function Titlebar() {
         {/* SLOT LEFT — always present */}
         <TitlebarActions side="left" />
 
-        {hasOpenTabs ? (
+        {hasOpenTabs && splitMode === "none" ? (
           <>
             {/* Divider */}
             <div className="w-px h-4 bg-border/30 mx-1 shrink-0" />
 
-            {/* SLOT CENTER — tab bar */}
+            {/* SLOT CENTER — tab bar (single pane mode only) */}
             <div className="flex items-center gap-0.5 flex-1 min-w-0 overflow-x-auto scrollbar-none">
               {tabs.map((tab, index) => {
                 const isActive = tab.id === activeTabId;
@@ -299,9 +298,7 @@ export function Titlebar() {
                     const tab = rawTabs.find((t) => t.id === contextMenu.tabId);
                     if (tab && tab.path !== NEW_FILE) {
                       const store = useAppStore.getState();
-                      // Activate split if not already active
                       if (store.splitMode === "none") store.toggleSplit();
-                      // Open in the other pane
                       const otherPane = store.activePaneIndex === 0 ? 1 : 0;
                       openFileInPane(tab.path, otherPane);
                     }
@@ -311,18 +308,6 @@ export function Titlebar() {
                   <Columns2 size={13} className="text-muted-foreground/60" />
                   {t("split.openInOtherPane")}
                 </button>
-                {splitMode !== "none" && (
-                  <button
-                    className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors"
-                    onClick={() => {
-                      moveTabToOtherPane(contextMenu.tabId);
-                      setContextMenu(null);
-                    }}
-                  >
-                    <ArrowRightLeft size={13} className="text-muted-foreground/60" />
-                    {t("split.moveToOtherPane")}
-                  </button>
-                )}
                 <div className="h-px bg-border my-1" />
                 <button
                   className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors text-red-400"
@@ -337,6 +322,11 @@ export function Titlebar() {
               </div>
             )}
           </>
+        ) : hasOpenTabs ? (
+          /* SLOT CENTER — split mode: just show title, tabs are in pane bars */
+          <div className="flex-1 flex justify-center">
+            <DocumentTitle />
+          </div>
         ) : (
           /* SLOT CENTER — branding */
           <div className="flex-1 flex justify-center">
