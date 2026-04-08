@@ -18,7 +18,7 @@ export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
   const pane = useAppStore((s) => s.panes[paneIndex]);
   const activePaneIndex = useAppStore((s) => s.activePaneIndex);
   const setActivePaneIndex = useAppStore((s) => s.setActivePaneIndex);
-  const switchTab = useAppStore((s) => s.switchTab);
+  const switchTabInPane = useAppStore((s) => s.switchTabInPane);
   const closeTab = useAppStore((s) => s.safeCloseTab);
   const newFile = useAppStore((s) => s.newFile);
   const moveTabToOtherPane = useAppStore((s) => s.moveTabToOtherPane);
@@ -39,10 +39,11 @@ export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
 
   const handleTabClick = useCallback(
     (tabId: string) => {
-      if (activePaneIndex !== paneIndex) setActivePaneIndex(paneIndex);
-      switchTab(tabId);
+      // Set active pane first, then switch tab in that specific pane
+      setActivePaneIndex(paneIndex);
+      switchTabInPane(tabId, paneIndex);
     },
-    [activePaneIndex, paneIndex, setActivePaneIndex, switchTab],
+    [paneIndex, setActivePaneIndex, switchTabInPane],
   );
 
   if (pane.tabs.length === 0) return null;
