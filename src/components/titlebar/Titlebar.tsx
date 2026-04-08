@@ -293,32 +293,37 @@ export function Titlebar() {
                 className="fixed z-[100] min-w-[180px] rounded-lg border border-border bg-background shadow-xl py-1 text-xs text-foreground"
                 style={{ top: contextMenu.y, left: contextMenu.x }}
               >
+                <button
+                  className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors"
+                  onClick={() => {
+                    const tab = rawTabs.find((t) => t.id === contextMenu.tabId);
+                    if (tab && tab.path !== NEW_FILE) {
+                      const store = useAppStore.getState();
+                      // Activate split if not already active
+                      if (store.splitMode === "none") store.toggleSplit();
+                      // Open in the other pane
+                      const otherPane = store.activePaneIndex === 0 ? 1 : 0;
+                      openFileInPane(tab.path, otherPane);
+                    }
+                    setContextMenu(null);
+                  }}
+                >
+                  <Columns2 size={13} className="text-muted-foreground/60" />
+                  {t("split.openInOtherPane")}
+                </button>
                 {splitMode !== "none" && (
-                  <>
-                    <button
-                      className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors"
-                      onClick={() => {
-                        const tab = rawTabs.find((t) => t.id === contextMenu.tabId);
-                        if (tab && tab.path !== NEW_FILE) openFileInPane(tab.path, useAppStore.getState().activePaneIndex === 0 ? 1 : 0);
-                        setContextMenu(null);
-                      }}
-                    >
-                      <Columns2 size={13} className="text-muted-foreground/60" />
-                      {t("split.openInOtherPane")}
-                    </button>
-                    <button
-                      className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors"
-                      onClick={() => {
-                        moveTabToOtherPane(contextMenu.tabId);
-                        setContextMenu(null);
-                      }}
-                    >
-                      <ArrowRightLeft size={13} className="text-muted-foreground/60" />
-                      {t("split.moveToOtherPane")}
-                    </button>
-                    <div className="h-px bg-border my-1" />
-                  </>
+                  <button
+                    className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors"
+                    onClick={() => {
+                      moveTabToOtherPane(contextMenu.tabId);
+                      setContextMenu(null);
+                    }}
+                  >
+                    <ArrowRightLeft size={13} className="text-muted-foreground/60" />
+                    {t("split.moveToOtherPane")}
+                  </button>
                 )}
+                <div className="h-px bg-border my-1" />
                 <button
                   className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors text-red-400"
                   onClick={() => {
