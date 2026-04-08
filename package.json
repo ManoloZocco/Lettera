@@ -100,6 +100,7 @@
     "@types/node": "^25.5.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
+    "@types/ws": "^8.18.1",
     "@vitejs/plugin-react": "^4.3.4",
     "eslint": "^9.39.4",
     "eslint-plugin-react-hooks": "^7.0.1",
@@ -111,6 +112,7 @@
     "typescript": "^5.7.2",
     "typescript-eslint": "^8.57.2",
     "vite": "^6.0.0",
-    "vitest": "^4.1.2"
+    "vitest": "^4.1.2",
+    "ws": "^8.20.0"
   }
 }
