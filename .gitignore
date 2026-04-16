@@ -18,7 +18,11 @@ Thumbs.db
 # Env
 .env
 .env.local
+.env.production.local
 .worktrees
 
 # Test project for Binder compile
 test-project/
+
+# Export artifacts from CLI tools / ad-hoc runs
+cli-exports/

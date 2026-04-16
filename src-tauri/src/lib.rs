@@ -1,8 +1,10 @@
 mod commands;
+mod menu;
 
 use commands::diagnostics;
 use commands::files;
 use commands::fonts;
+use commands::search;
 use commands::settings;
 use tauri::Manager;
 use tauri::http::Response;
@@ -114,13 +116,22 @@ pub fn run() {
         eprintln!("[PANIC] {} at {}", payload, location);
     }));
 
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
-        .plugin(tauri_plugin_os::init())
+        .plugin(tauri_plugin_os::init());
+
+    #[cfg(desktop)]
+    let builder = builder
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init());
+
+    builder
         .register_uri_scheme_protocol("localfile", |_app, request| {
             handle_localfile_request(&request)
         })
+        .menu(|app| menu::build_menu(app))
+        .on_menu_event(menu::on_menu_event)
         .setup(|app| {
             // Logging always enabled — Warn in production, Debug in dev
             let log_level = if cfg!(debug_assertions) {
@@ -187,6 +198,7 @@ pub fn run() {
             diagnostics::read_crash_logs,
             diagnostics::get_system_info,
             fonts::list_system_font_families,
+            search::workspace_search,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
