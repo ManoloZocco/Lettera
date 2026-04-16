@@ -81,14 +81,14 @@ export const DialogueFocus = Extension.create({
   },
 
   addProseMirrorPlugins() {
-    const extension = this;
+    const { storage } = this;
 
     return [
       new Plugin({
         key: DIALOGUE_FOCUS_KEY,
         state: {
           init(_, { doc }) {
-            return buildDecorations(doc, extension.storage.enabled);
+            return buildDecorations(doc, storage.enabled);
           },
           apply(tr, oldSet) {
             // Check if the enabled state changed via meta
@@ -99,7 +99,7 @@ export const DialogueFocus = Extension.create({
 
             // If document changed, rebuild decorations
             if (tr.docChanged) {
-              return buildDecorations(tr.doc, extension.storage.enabled);
+              return buildDecorations(tr.doc, storage.enabled);
             }
 
             return oldSet;

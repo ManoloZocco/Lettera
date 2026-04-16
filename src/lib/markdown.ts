@@ -402,7 +402,7 @@ marked.use({
       },
       tokenizer(src: string) {
         // Match ^text^ but not ^^, not ^^ at start, and don't match inside math $...$
-        const match = src.match(/^\^([^\^\s]+?)\^/);
+        const match = src.match(/^\^([^^\s]+?)\^/);
         if (match) {
           return {
             type: "superscript",

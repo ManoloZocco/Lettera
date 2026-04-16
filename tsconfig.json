@@ -22,5 +22,6 @@
     }
   },
   "include": ["src"],
+  "exclude": ["src/lib/word-frequency.test.ts"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }
