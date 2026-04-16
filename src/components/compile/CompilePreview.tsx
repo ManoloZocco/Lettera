@@ -30,6 +30,7 @@ export function CompilePreview({ documents, config }: CompilePreviewProps) {
       html += doc.html;
       return { id: doc.id, title: doc.title, html, wordCount: doc.wordCount };
     });
+    // eslint-disable-next-line react-hooks/preserve-manual-memoization -- `selectedDocs` is derived from `documents` each render; manual deps are intentional
   }, [selectedDocs, config.autoHeading, config.headingLevel]);
 
   const marginCss =

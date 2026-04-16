@@ -25,6 +25,7 @@ export function SnippetsSection() {
   const [content, setContent] = useState("");
   const [error, setError] = useState<string | null>(null);
 
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- `t` is stable across renders but not included in deps by design
   const openAdd = useCallback(() => {
     if (snippets.length >= MAX_SNIPPETS) {
       setError(t("settings.snippets.maxReached", { count: MAX_SNIPPETS }));
@@ -50,6 +51,7 @@ export function SnippetsSection() {
     setError(null);
   }, []);
 
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- `t` is stable across renders but not included in deps by design
   const save = useCallback(() => {
     if (!isValidTrigger(trigger)) {
       setError(t("settings.snippets.triggerInvalid"));

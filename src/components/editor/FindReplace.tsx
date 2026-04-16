@@ -1,8 +1,10 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Editor } from "@tiptap/react";
 import { X, ChevronDown, ChevronUp, Replace, ReplaceAll } from "lucide-react";
+import { TextSelection, Plugin, PluginKey } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { cn } from "@/lib/utils";
 
 interface FindReplaceProps {
@@ -32,6 +34,34 @@ export function FindReplace({
   const [useRegex, setUseRegex] = useState(false);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
+  const pluginRegistered = useRef(false);
+
+  // Register the highlight plugin once
+  useEffect(() => {
+    if (pluginRegistered.current) return;
+    if (!editor.view.state.plugins.some((p) => p.spec.key === findHighlightKey)) {
+      const plugin = new Plugin({
+        key: findHighlightKey,
+        state: {
+          init() { return DecorationSet.empty; },
+          apply(tr, decos) {
+            const meta = tr.getMeta(findHighlightKey);
+            if (meta) return meta;
+            return decos.map(tr.mapping, tr.doc);
+          },
+        },
+        props: {
+          decorations(state) {
+            return this.getState(state);
+          },
+        },
+      });
+      editor.view.updateState(
+        editor.view.state.reconfigure({ plugins: [...editor.view.state.plugins, plugin] })
+      );
+    }
+    pluginRegistered.current = true;
+  }, [editor]);
 
   const search = useCallback(() => {
     if (!searchTerm.trim()) {
@@ -58,11 +88,13 @@ export function FindReplace({
         pattern = new RegExp(term, caseSensitive ? "g" : "gi");
       }
 
+      // Build text-offset → PM-position map in a single walk
+      const posMap = buildTextPosMap(doc);
+
       let match: RegExpExecArray | null;
       while ((match = pattern.exec(text)) !== null) {
-        // Convert text offset to ProseMirror position
-        const from = findPosFromTextOffset(doc, match.index);
-        const to = findPosFromTextOffset(doc, match.index + match[0].length);
+        const from = resolvePos(posMap, match.index);
+        const to = resolvePos(posMap, match.index + match[0].length);
         if (from !== null && to !== null) {
           found.push({ from, to });
         }
@@ -74,14 +106,18 @@ export function FindReplace({
     setResults(found);
     if (found.length > 0) {
       setCurrentIndex(0);
+      applyHighlights(editor, found, 0);
       scrollToResult(editor, found[0]!);
     } else {
       setCurrentIndex(-1);
+      applyHighlights(editor, [], -1);
     }
   }, [searchTerm, caseSensitive, wholeWord, useRegex, editor]);
 
+  // Debounce search to avoid lag while typing
   useEffect(() => {
-    search();
+    const timeout = setTimeout(search, 150);
+    return () => clearTimeout(timeout);
   }, [search]);
 
   useEffect(() => {
@@ -92,6 +128,7 @@ export function FindReplace({
     if (results.length === 0) return;
     const next = (currentIndex + 1) % results.length;
     setCurrentIndex(next);
+    applyHighlights(editor, results, next);
     scrollToResult(editor, results[next]!);
   };
 
@@ -99,6 +136,7 @@ export function FindReplace({
     if (results.length === 0) return;
     const prev = (currentIndex - 1 + results.length) % results.length;
     setCurrentIndex(prev);
+    applyHighlights(editor, results, prev);
     scrollToResult(editor, results[prev]!);
   };
 
@@ -168,20 +206,38 @@ export function FindReplace({
               onChange={(e) => setSearchTerm(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
-                  e.shiftKey ? goToPrev() : goToNext();
+                  e.preventDefault();
+                  if (e.shiftKey) {
+                    goToPrev();
+                  } else {
+                    goToNext();
+                  }
+                } else if (e.key === "ArrowDown" || (e.key === "ArrowRight" && e.altKey)) {
+                  e.preventDefault();
+                  goToNext();
+                } else if (e.key === "ArrowUp" || (e.key === "ArrowLeft" && e.altKey)) {
+                  e.preventDefault();
+                  goToPrev();
                 }
               }}
               placeholder={t("find.placeholder")}
+              aria-label={t("findReplace.searchInput", "Find")}
               className="flex-1 h-7 px-2 text-sm rounded border border-border bg-secondary text-foreground outline-hidden focus:border-primary"
               autoFocus
             />
-            <span className="text-xs text-muted-foreground min-w-[50px] text-center">
+            <span
+              className="text-xs text-muted-foreground min-w-[50px] text-center"
+              aria-live="polite"
+              aria-atomic="true"
+            >
               {results.length > 0
                 ? `${currentIndex + 1}/${results.length}`
                 : "0/0"}
             </span>
             <button
               onClick={goToPrev}
+              onMouseDown={(e) => e.preventDefault()}
+              aria-label={t("findReplace.previousMatch", "Previous match")}
               className="p-1 rounded hover:bg-foreground/10 text-muted-foreground"
               title={t("find.previous")}
             >
@@ -189,6 +245,8 @@ export function FindReplace({
             </button>
             <button
               onClick={goToNext}
+              onMouseDown={(e) => e.preventDefault()}
+              aria-label={t("findReplace.nextMatch", "Next match")}
               className="p-1 rounded hover:bg-foreground/10 text-muted-foreground"
               title={t("find.next")}
             >
@@ -196,6 +254,7 @@ export function FindReplace({
             </button>
             <button
               onClick={handleClose}
+              aria-label={t("findReplace.close", "Close")}
               className="p-1 rounded hover:bg-foreground/10 text-muted-foreground"
               title={t("find.close")}
             >
@@ -210,18 +269,21 @@ export function FindReplace({
               active={caseSensitive}
               onClick={() => setCaseSensitive(!caseSensitive)}
               title={t("find.caseSensitive")}
+              ariaLabel={t("findReplace.matchCase", "Match case")}
             />
             <OptionButton
               label="W"
               active={wholeWord}
               onClick={() => setWholeWord(!wholeWord)}
               title={t("find.wholeWord")}
+              ariaLabel={t("findReplace.matchWholeWord", "Match whole word")}
             />
             <OptionButton
               label=".*"
               active={useRegex}
               onClick={() => setUseRegex(!useRegex)}
               title={t("find.regex")}
+              ariaLabel={t("findReplace.useRegex", "Use regular expression")}
             />
             <button
               onClick={() => setShowReplace(!showReplace)}
@@ -250,10 +312,12 @@ export function FindReplace({
                       if (e.key === "Enter") handleReplace();
                     }}
                     placeholder={t("find.replacePlaceholder")}
+                    aria-label={t("findReplace.replaceInput", "Replace with")}
                     className="flex-1 h-7 px-2 text-sm rounded border border-border bg-secondary text-foreground outline-hidden focus:border-primary"
                   />
                   <button
                     onClick={handleReplace}
+                    aria-label={t("findReplace.replaceOne", "Replace one")}
                     className="p-1 rounded hover:bg-foreground/10 text-muted-foreground"
                     title={t("find.replace")}
                   >
@@ -261,6 +325,7 @@ export function FindReplace({
                   </button>
                   <button
                     onClick={handleReplaceAll}
+                    aria-label={t("findReplace.replaceAll", "Replace all")}
                     className="p-1 rounded hover:bg-foreground/10 text-muted-foreground"
                     title={t("find.replaceAll")}
                   >
@@ -281,16 +346,20 @@ function OptionButton({
   active,
   onClick,
   title,
+  ariaLabel,
 }: {
   label: string;
   active: boolean;
   onClick: () => void;
   title: string;
+  ariaLabel?: string;
 }) {
   return (
     <button
       onClick={onClick}
       title={title}
+      aria-label={ariaLabel ?? title}
+      aria-pressed={active}
       className={cn(
         "px-1.5 py-0.5 text-xs rounded font-mono transition-colors",
         active
@@ -303,50 +372,108 @@ function OptionButton({
   );
 }
 
-function findPosFromTextOffset(
-  doc: import("@tiptap/pm/model").Node,
-  offset: number
-): number | null {
-  let pos = 0;
-  let textSeen = 0;
+/** A segment mapping: textContent offset range → ProseMirror position */
+interface TextSegment {
+  textStart: number;  // offset in textContent
+  textEnd: number;
+  pmStart: number;    // corresponding PM doc position
+}
 
-  function walk(node: import("@tiptap/pm/model").Node, startPos: number): boolean {
+/**
+ * Build a mapping table from textContent offsets to ProseMirror positions
+ * in a single document walk. O(nodes).
+ */
+function buildTextPosMap(doc: import("@tiptap/pm/model").Node): TextSegment[] {
+  const segments: TextSegment[] = [];
+  let textOffset = 0;
+
+  doc.descendants((node, pos) => {
     if (node.isText && node.text) {
-      const end = textSeen + node.text.length;
-      if (offset >= textSeen && offset <= end) {
-        pos = startPos + (offset - textSeen);
-        return true;
-      }
-      textSeen = end;
-    } else if (node.isBlock && textSeen > 0) {
-      // Account for block boundaries as newlines in textContent
+      segments.push({
+        textStart: textOffset,
+        textEnd: textOffset + node.text.length,
+        pmStart: pos,
+      });
+      textOffset += node.text.length;
     }
+    // Don't recurse into text nodes (they have no children anyway)
+  });
 
-    for (let i = 0; i < node.childCount; i++) {
-      const child = node.child(i);
-      // Calculate actual position within the document
-      let currentPos = startPos;
-      for (let j = 0; j < i; j++) {
-        currentPos += node.child(j).nodeSize;
-      }
-      currentPos += 1; // opening tag
-      if (walk(child, currentPos)) return true;
+  return segments;
+}
+
+/**
+ * Resolve a textContent offset to a ProseMirror position using the segment map.
+ * Uses binary search for O(log n).
+ */
+function resolvePos(segments: TextSegment[], offset: number): number | null {
+  let lo = 0;
+  let hi = segments.length - 1;
+
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const seg = segments[mid]!;
+    if (offset < seg.textStart) {
+      hi = mid - 1;
+    } else if (offset > seg.textEnd) {
+      lo = mid + 1;
+    } else {
+      // offset is within this segment
+      return seg.pmStart + (offset - seg.textStart);
     }
-    return false;
   }
 
-  walk(doc, 0);
-  return pos;
+  return null;
 }
 
 function scrollToResult(editor: Editor, result: SearchResult) {
-  editor
-    .chain()
-    .setTextSelection({ from: result.from, to: result.to })
-    .scrollIntoView()
-    .run();
+  // Set selection via dispatch (without stealing focus from the search field)
+  const { tr } = editor.state;
+  tr.setSelection(TextSelection.create(editor.state.doc, result.from, result.to));
+  editor.view.dispatch(tr);
+
+  // Scroll the match into view using DOM coordinates
+  requestAnimationFrame(() => {
+    try {
+      const coords = editor.view.coordsAtPos(result.from);
+      // Walk up the DOM to find the scrollable container (overflow-y: auto/scroll)
+      let scrollContainer: HTMLElement | null = editor.view.dom.parentElement;
+      while (scrollContainer) {
+        const overflow = getComputedStyle(scrollContainer).overflowY;
+        if (overflow === "auto" || overflow === "scroll") break;
+        scrollContainer = scrollContainer.parentElement;
+      }
+      if (!scrollContainer) return;
+
+      const containerRect = scrollContainer.getBoundingClientRect();
+      const isAbove = coords.top < containerRect.top;
+      const isBelow = coords.bottom > containerRect.bottom;
+
+      if (isAbove || isBelow) {
+        const scrollTarget = scrollContainer.scrollTop + (coords.top - containerRect.top) - containerRect.height / 3;
+        scrollContainer.scrollTo({ top: scrollTarget, behavior: "smooth" });
+      }
+    } catch {
+      // coordsAtPos can fail for positions at doc boundaries
+    }
+  });
 }
 
-function clearHighlights(_editor: Editor) {
-  // TipTap handles selection clearing automatically
+const findHighlightKey = new PluginKey("find-highlight");
+
+function applyHighlights(editor: Editor, results: SearchResult[], currentIdx: number) {
+  const decorations = results.map((r, i) =>
+    Decoration.inline(r.from, r.to, {
+      class: i === currentIdx ? "find-highlight find-highlight-current" : "find-highlight",
+    })
+  );
+  const { tr } = editor.state;
+  tr.setMeta(findHighlightKey, DecorationSet.create(editor.state.doc, decorations));
+  editor.view.dispatch(tr);
+}
+
+function clearHighlights(editor: Editor) {
+  const { tr } = editor.state;
+  tr.setMeta(findHighlightKey, DecorationSet.empty);
+  editor.view.dispatch(tr);
 }

@@ -1,13 +1,12 @@
-import { useRef, useMemo } from "react";
+import { useRef, useMemo, useState, useEffect, useCallback } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import type { Editor } from "@tiptap/core";
-import { GripVertical } from "lucide-react";
+import { GripVertical, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { BubbleToolbar } from "@/components/editor/BubbleToolbar";
 import { cn } from "@/lib/utils";
 
 import { getCardExtensions } from "./cardExtensions";
-import { useAutoFitFont } from "./useAutoFitFont";
 import type {
   CardSettings,
   SlideData,
@@ -32,6 +31,7 @@ interface CardSlideProps {
   onFocus: (id: string, editor: Editor) => void;
   onBlur: () => void;
   onDelete?: (id: string) => void;
+  onRequestRepaginate?: () => void;
   dragHandleProps?: Record<string, unknown>;
 }
 
@@ -47,10 +47,13 @@ export function CardSlide({
   onContentChange,
   onFocus,
   onBlur,
+  onDelete,
+  onRequestRepaginate,
   dragHandleProps,
 }: CardSlideProps) {
   const { t } = useTranslation();
   const textZoneRef = useRef<HTMLDivElement>(null);
+  const [isOverflowing, setIsOverflowing] = useState(false);
 
   // Effective values (per-slide overrides win)
   const alignment: TextAlignment =
@@ -60,11 +63,23 @@ export function CardSlide({
   const hideFooter = slide.overrides?.hideFooter ?? false;
   const titleText = slide.overrides?.title ?? "";
 
-  // Auto-fit font
-  const { currentFontSize, recalculate } = useAutoFitFont(textZoneRef, {
-    maxFontSize: settings.fontSize,
-    minFontSize: settings.fontSizeMin,
-  });
+  // Fixed font size — never auto-shrunk
+  const currentFontSize = settings.fontSize;
+
+  // Overflow detection — check if text zone content exceeds available height
+  const checkOverflow = useCallback(() => {
+    const el = textZoneRef.current;
+    if (!el) return;
+    // Allow 2px tolerance for sub-pixel rendering
+    setIsOverflowing(el.scrollHeight > el.clientHeight + 2);
+  }, []);
+
+  // Recheck overflow when settings that affect layout change
+  useEffect(() => {
+    // Small delay for DOM to settle after settings change
+    const timer = setTimeout(checkOverflow, 100);
+    return () => clearTimeout(timer);
+  }, [settings.fontSize, settings.spacing, settings.safeMargins, settings.aspectRatio, checkOverflow]);
 
   // TipTap editor
   const extensions = useMemo(
@@ -76,8 +91,9 @@ export function CardSlide({
     extensions,
     content: slide.content,
     onUpdate: ({ editor: ed }) => {
-      recalculate();
       onContentChange(slide.id, ed.getHTML());
+      // Check overflow after a brief delay for render
+      setTimeout(checkOverflow, 50);
     },
     onFocus: ({ editor: ed }) => {
       onFocus(slide.id, ed);
@@ -195,12 +211,28 @@ export function CardSlide({
         <GripVertical size={16} />
       </div>
 
+      {/* Delete button (outside card, top-right) */}
+      {onDelete && (
+        <button
+          type="button"
+          className="card-delete-btn"
+          aria-label={t("cardMode.deleteCard", "Delete card")}
+          title={t("cardMode.deleteCard", "Delete card")}
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete(slide.id);
+          }}
+        >
+          <Trash2 size={14} />
+        </button>
+      )}
+
       {/* Card */}
       <div
         id={`card-slide-${slide.id}`}
         className={cn(
           "card-slide", 
-          currentFontSize <= settings.fontSizeMin + 1 && "ring-2 ring-red-500/60 shadow-[0_0_15px_rgba(239,68,68,0.3)] transition-all duration-300"
+          isOverflowing && "ring-2 ring-red-500/60 shadow-[0_0_15px_rgba(239,68,68,0.3)] transition-all duration-300"
         )}
         style={{
           aspectRatio,
@@ -209,11 +241,15 @@ export function CardSlide({
           ["--card-selection-bg" as string]: selColor,
         }}
       >
-        {currentFontSize <= settings.fontSizeMin + 1 && (
-          <div className="absolute -bottom-7 left-0 right-0 flex justify-center pointer-events-none">
-            <span className="bg-red-500/90 text-white text-[10px] uppercase font-medium px-2 py-0.5 rounded shadow-sm">
-              {t("cardMode.spaceWarning", "Spazio in esaurimento")}
-            </span>
+        {isOverflowing && (
+          <div className="absolute -bottom-7 left-0 right-0 flex justify-center z-10">
+            <button
+              type="button"
+              onClick={onRequestRepaginate}
+              className="bg-red-500/90 hover:bg-red-600 text-white text-[10px] uppercase font-medium px-3 py-0.5 rounded shadow-sm cursor-pointer transition-colors"
+            >
+              {t("cardMode.redistribute", "Redistribuisci")}
+            </button>
           </div>
         )}
         {/* Inner container with safe margins */}

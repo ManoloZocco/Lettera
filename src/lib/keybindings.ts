@@ -38,7 +38,11 @@ export type ActionId =
   // Writing modes
   | "mode.typewriter"
   | "mode.focus"
-  | "mode.distractionFree";
+  | "mode.distractionFree"
+  | "mode.dialogueFocus"
+  // Split view
+  | "view.splitToggle"
+  | "view.splitOrientation";
 
 export interface ActionDefinition {
   id: ActionId;
@@ -89,9 +93,13 @@ export const ACTIONS: ActionDefinition[] = [
   { id: "view.commandPalette", labelKey: "keybindings.action.view.commandPalette", groupKey: "keybindings.group.view", defaultKey: "Mod+K" },
   { id: "view.shortcuts",      labelKey: "keybindings.action.view.shortcuts",      groupKey: "keybindings.group.view", defaultKey: "Mod+/" },
   // Writing Modes
-  { id: "mode.typewriter",      labelKey: "keybindings.action.writingModes.typewriter",      groupKey: "keybindings.group.writingModes", defaultKey: "" },
-  { id: "mode.focus",           labelKey: "keybindings.action.writingModes.focus",            groupKey: "keybindings.group.writingModes", defaultKey: "" },
-  { id: "mode.distractionFree", labelKey: "keybindings.action.writingModes.distractionFree", groupKey: "keybindings.group.writingModes", defaultKey: "" },
+  { id: "mode.typewriter",      labelKey: "keybindings.action.writingModes.typewriter",      groupKey: "keybindings.group.writingModes", defaultKey: "Mod+Alt+T" },
+  { id: "mode.focus",           labelKey: "keybindings.action.writingModes.focus",            groupKey: "keybindings.group.writingModes", defaultKey: "Mod+Alt+F" },
+  { id: "mode.distractionFree", labelKey: "keybindings.action.mode.distractionFree", groupKey: "keybindings.group.writingModes", defaultKey: "Mod+Alt+Enter" },
+  { id: "mode.dialogueFocus",   labelKey: "keybindings.action.mode.dialogueFocus",   groupKey: "keybindings.group.writingModes", defaultKey: "Mod+Alt+D" },
+  // Split View
+  { id: "view.splitToggle",      labelKey: "keybindings.action.view.splitToggle",      groupKey: "keybindings.group.view", defaultKey: "Mod+Shift+\\" },
+  { id: "view.splitOrientation", labelKey: "keybindings.action.view.splitOrientation", groupKey: "keybindings.group.view", defaultKey: "Mod+Alt+\\" },
 ];
 
 const ACTIONS_MAP = new Map(ACTIONS.map((a) => [a.id, a]));

@@ -17,6 +17,7 @@ export interface FileEntry {
   path: string;
   isDirectory: boolean;
   children?: FileEntry[];
+  modifiedAt?: number;
 }
 
 export interface RecentFile {
@@ -41,6 +42,9 @@ export type AccentColor = "blue" | "purple" | "green" | "teal";
 export type PdfMargins = "narrow" | "normal" | "wide";
 export type ExportPdfLineSpacing = "single" | "onePointFive" | "double";
 export type DocxStyle = "classic" | "modern";
+export type FocusModeScope = "sentence" | "paragraph" | "line";
+export type SpellcheckLanguage = "disabled" | "en" | "it" | "fr" | "es" | "de" | "pt";
+export type UpdateChannel = "stable" | "beta" | "dev";
 
 export interface AppSettings {
   themeMode: ThemeMode;
@@ -48,6 +52,12 @@ export interface AppSettings {
   recentFiles: RecentFile[];
   pinnedFiles: string[];
   fontSize: number; // editor font size in px (default 18)
+  /**
+   * Editor zoom multiplier applied on top of `fontSize` (and the rest of
+   * the editor content). Clamped to [0.5, 2.0] in steps of 0.1. Default 1.
+   * Scoped to the `.ProseMirror` surface — does NOT scale the surrounding UI.
+   */
+  editorZoom: number;
   spellcheck: boolean;
   fontFamily: FontFamily;
   lineHeight: LineHeight;
@@ -85,13 +95,60 @@ export interface AppSettings {
   typewriterPosition: number;       // 0.0–1.0, default 0.5
   typewriterScrollOnClick: boolean; // default false
   focusModeOpacity: number; // 0.0–1.0, default 0.25
+  focusModeScope: FocusModeScope; // default "paragraph"
+  spellcheckLanguage: SpellcheckLanguage; // default "en"
 
   // Sidebar
   sidebarWidth: number; // px, default 260
+  sidebarFileView: "tree" | "card";
 
   // Diagrams
   mermaidSplitView: boolean; // show code + preview side by side (default false)
+
+  // Distraction-free background
+  distractionFreeBackground: DistractionFreeBackground;
+  distractionFreeFontSize: number;  // 14–36, default 20
+  distractionFreeWidth: number;     // 500–1200, default 720
+
+  // Theme scheduler (auto dark mode between darkFrom → darkTo). HH:MM strings.
+  themeSchedule: ThemeSchedule;
+
+  // Max entries to retain in recentFiles (1–20, default 5)
+  recentFilesLimit: number;
+
+  // Updates / What's New
+  updateChannel: UpdateChannel; // default "stable"
+  /**
+   * Version string of the most recent "What's New" dialog the user has seen.
+   * `null` on a fresh install — in that case we silently record the current
+   * version without auto-opening the dialog.
+   */
+  lastSeenVersion: string | null;
+
+  /**
+   * `true` once the user has completed or skipped the first-run onboarding
+   * tour. Default `false` so fresh installs trigger the tour once; the
+   * in-app "Replay onboarding" action flips it back to `false`.
+   */
+  onboardingSeen: boolean;
 }
+
+export interface ThemeSchedule {
+  enabled: boolean;
+  /** Time of day (HH:MM, 24h) when dark mode starts. */
+  darkFrom: string;
+  /** Time of day (HH:MM, 24h) when dark mode ends. */
+  darkTo: string;
+}
+
+export type DistractionFreeBackground =
+  | "default"
+  | "warm-paper"
+  | "cool-night"
+  | "deep-ocean"
+  | "forest-mist"
+  | "sunset-glow"
+  | "pure-dark";
 
 // ── Multi-tab types ──────────────────────────────────────
 export interface Tab {
@@ -102,6 +159,13 @@ export interface Tab {
   isUnsaved: boolean;
   isCardMode?: boolean; // true if file has cardMode: true in frontmatter
 }
+
+export interface PaneState {
+  tabs: Tab[];
+  activeTabId: string | null;
+}
+
+export type SplitMode = "none" | "horizontal" | "vertical";
 
 let nextTabId = 1;
 function generateTabId(): string {
@@ -115,6 +179,8 @@ interface AppState {
   setThemeMode: (mode: ThemeMode) => void;
   setSkipStartScreen: (skip: boolean) => void;
   setFontSize: (size: number) => void;
+  setEditorZoom: (zoom: number) => void;
+  resetEditorZoom: () => void;
   setSpellcheck: (enabled: boolean) => void;
   setFontFamily: (family: FontFamily) => void;
   setLineHeight: (height: LineHeight) => void;
@@ -146,19 +212,51 @@ interface AppState {
   setPomodoroShortBreakDuration: (duration: number) => void;
   setPomodoroLongBreakDuration: (duration: number) => void;
   setPomodoroSessionsUntilLongBreak: (sessions: number) => void;
+  setDistractionFreeBackground: (bg: DistractionFreeBackground) => void;
+  setDistractionFreeFontSize: (size: number) => void;
+  setDistractionFreeWidth: (width: number) => void;
+  setThemeSchedule: (schedule: Partial<ThemeSchedule>) => void;
+  setRecentFilesLimit: (limit: number) => void;
+  setUpdateChannel: (channel: UpdateChannel) => void;
+  setLastSeenVersion: (version: string | null) => void;
+  setOnboardingSeen: (seen: boolean) => void;
   togglePinnedFile: (path: string) => void;
 
   addRecentFile: (file: RecentFile) => void;
   loadSettings: (settings: Partial<AppSettings>) => void;
   syncSettings: (settings: Partial<AppSettings>) => void;
 
+  /** Reset all settings to their defaults, preserving recentFiles & pinnedFiles. */
+  resetSettings: () => void;
+  /** Deep-merge an imported settings payload over the defaults. */
+  importSettings: (incoming: Partial<AppSettings>) => void;
+
   // Sidebar
   sidebarOpen: boolean;
   toggleSidebar: () => void;
   setSidebarOpen: (open: boolean) => void;
   setSidebarWidth: (width: number) => void;
-  sidebarActiveTab: "files" | "outline" | "stats" | "card";
-  setSidebarActiveTab: (tab: "files" | "outline" | "stats" | "card") => void;
+  setSidebarFileView: (view: "tree" | "card") => void;
+  sidebarActiveTab: "files" | "outline" | "stats" | "card" | "search";
+  setSidebarActiveTab: (
+    tab: "files" | "outline" | "stats" | "card" | "search",
+  ) => void;
+
+  // Workspace full-text search (transient; not persisted)
+  workspaceSearchQuery: string;
+  setWorkspaceSearchQuery: (query: string) => void;
+  workspaceSearchOptions: {
+    caseSensitive: boolean;
+    wholeWord: boolean;
+    regex: boolean;
+  };
+  setWorkspaceSearchOptions: (
+    options: Partial<{
+      caseSensitive: boolean;
+      wholeWord: boolean;
+      regex: boolean;
+    }>,
+  ) => void;
 
   // File system
   currentFolder: string | null;
@@ -172,7 +270,7 @@ interface AppState {
   projectManifest: import("../lib/binder").BinderManifest | null;
   openProject: (dir: string, manifest: import("../lib/binder").BinderManifest) => Promise<void>;
 
-  // ── Tabs ──────────────────────────────────────────────
+  // ── Tabs (backward-compat: proxied from panes[activePaneIndex]) ──
   tabs: Tab[];
   activeTabId: string | null;
   switchTab: (tabId: string) => void;
@@ -180,6 +278,24 @@ interface AppState {
   safeCloseTab: (tabId: string) => Promise<void>;
   closeOtherTabs: (tabId: string) => void;
   reorderTabs: (fromIndex: number, toIndex: number) => void;
+
+  // ── Split View ────────────────────────────────────────
+  splitMode: SplitMode;
+  panes: [PaneState, PaneState];
+  activePaneIndex: 0 | 1;
+  splitRatio: number;
+  toggleSplit: () => void;
+  closeSplit: () => void;
+  toggleSplitOrientation: () => void;
+  setActivePaneIndex: (index: 0 | 1) => void;
+  setSplitRatio: (ratio: number) => void;
+  openFileInPane: (path: string, paneIndex: 0 | 1) => Promise<void>;
+  moveTabToOtherPane: (tabId: string) => void;
+  getPaneTabs: (paneIndex: 0 | 1) => Tab[];
+  getPaneActiveTabId: (paneIndex: 0 | 1) => string | null;
+  switchTabInPane: (tabId: string, paneIndex: 0 | 1) => void;
+  closeTabInPane: (tabId: string, paneIndex: 0 | 1) => void;
+  reorderTabsInPane: (fromIndex: number, toIndex: number, paneIndex: 0 | 1) => void;
 
   // Derived from active tab (backward-compatible)
   currentFile: string | null;
@@ -205,6 +321,10 @@ interface AppState {
   settingsOpen: boolean;
   setSettingsOpen: (open: boolean) => void;
   openSettingsWindow: () => Promise<void>;
+
+  // What's New dialog (transient; not persisted)
+  whatsNewOpen: boolean;
+  setWhatsNewOpen: (open: boolean) => void;
 
   // Window info
   windowLabel: string;
@@ -244,19 +364,25 @@ interface AppState {
   setTypewriterPosition: (position: number) => void;
   setTypewriterScrollOnClick: (enabled: boolean) => void;
   setFocusModeOpacity: (opacity: number) => void;
+  setFocusModeScope: (scope: FocusModeScope) => void;
+  setSpellcheckLanguage: (lang: SpellcheckLanguage) => void;
 
   // Writing modes
   typewriterMode: boolean;
   toggleTypewriterMode: () => void;
   focusMode: boolean;
   toggleFocusMode: () => void;
+  dialogueFocus: boolean;
+  toggleDialogueFocus: () => void;
   distractionFree: boolean;
   toggleDistractionFree: () => void;
-  setWritingMode: (mode: "normal" | "focus" | "distraction") => void;
+  setWritingMode: (mode: "normal" | "focus" | "dialogue" | "distraction") => void;
 
   // Card Mode
   activeCardSettings: CardSettings | null;
   setActiveCardSettings: (settings: CardSettings | null) => void;
+  presenterMode: boolean;
+  setPresenterMode: (value: boolean) => void;
   /** Toggle card mode for the active tab. Pass the live editor for fresh HTML. */
   toggleCardMode: (editor: Editor | null) => void;
   cardPresets: CardPreset[];
@@ -267,6 +393,22 @@ interface AppState {
   // Compile Dialog
   compileDialogOpen: boolean;
   setCompileDialogOpen: (open: boolean) => void;
+
+  // Transient UI requests (nonce-based) — consumed by TipTapEditor
+  findRequest: { nonce: number; showReplace: boolean } | null;
+  goToLineRequest: { nonce: number } | null;
+  requestFind: (showReplace?: boolean) => void;
+  requestGoToLine: () => void;
+
+  // Command palette (global; mounted at App level)
+  commandPaletteVisible: boolean;
+  setCommandPaletteVisible: (visible: boolean) => void;
+  commandPaletteInitialQuery: string;
+  setCommandPaletteInitialQuery: (query: string) => void;
+
+  // Outline scroll-spy
+  activeHeadingId: string | null;
+  setActiveHeadingId: (id: string | null) => void;
 }
 
 const DEFAULT_SETTINGS: AppSettings = {
@@ -275,6 +417,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   recentFiles: [],
   pinnedFiles: [],
   fontSize: 18,
+  editorZoom: 1,
   spellcheck: true,
   fontFamily: "Literata",
   lineHeight: "normal",
@@ -308,19 +451,43 @@ const DEFAULT_SETTINGS: AppSettings = {
   typewriterPosition: 0.5,
   typewriterScrollOnClick: false,
   focusModeOpacity: 0.25,
+  focusModeScope: "paragraph",
+  spellcheckLanguage: "en",
   sidebarWidth: 260,
+  sidebarFileView: "tree" as const,
   mermaidSplitView: false,
+  distractionFreeBackground: "default",
+  distractionFreeFontSize: 20,
+  distractionFreeWidth: 720,
+
+  themeSchedule: {
+    enabled: false,
+    darkFrom: "20:00",
+    darkTo: "07:00",
+  },
+  recentFilesLimit: 5,
+
+  updateChannel: "stable",
+  lastSeenVersion: null,
+
+  onboardingSeen: false,
 };
 
 // ── Helper: update active tab fields ─────────────────────
 function updateActiveTab(
-  state: { tabs: Tab[]; activeTabId: string | null },
+  state: { tabs: Tab[]; activeTabId: string | null; panes: [PaneState, PaneState]; activePaneIndex: 0 | 1 },
   patch: Partial<Tab>,
 ) {
+  const pi = state.activePaneIndex;
+  const pane = state.panes[pi];
+  const updatedTabs = pane.tabs.map((t) =>
+    t.id === pane.activeTabId ? { ...t, ...patch } : t
+  );
+  const newPanes = [...state.panes] as [PaneState, PaneState];
+  newPanes[pi] = { ...newPanes[pi], tabs: updatedTabs };
   return {
-    tabs: state.tabs.map((t) =>
-      t.id === state.activeTabId ? { ...t, ...patch } : t
-    ),
+    tabs: updatedTabs,
+    panes: newPanes,
   };
 }
 
@@ -339,6 +506,16 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     set((state) => ({
       settings: { ...state.settings, fontSize: Math.max(12, Math.min(28, size)) },
     })),
+  setEditorZoom: (zoom) =>
+    set((state) => {
+      // Clamp to [0.5, 2.0] and snap to the nearest 0.1 step to avoid
+      // floating-point drift when the user repeatedly hits zoom-in/out.
+      const clamped = Math.max(0.5, Math.min(2.0, zoom));
+      const snapped = Math.round(clamped * 10) / 10;
+      return { settings: { ...state.settings, editorZoom: snapped } };
+    }),
+  resetEditorZoom: () =>
+    set((state) => ({ settings: { ...state.settings, editorZoom: 1 } })),
   setSpellcheck: (enabled) =>
     set((state) => ({
       settings: { ...state.settings, spellcheck: enabled },
@@ -448,15 +625,64 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   setAmbientVolume: (volume: number) =>
     set((state) => ({ settings: { ...state.settings, ambientVolume: volume } })),
 
+  setDistractionFreeBackground: (bg: DistractionFreeBackground) =>
+    set((state) => ({ settings: { ...state.settings, distractionFreeBackground: bg } })),
+
+  setDistractionFreeFontSize: (size: number) =>
+    set((state) => ({
+      settings: {
+        ...state.settings,
+        distractionFreeFontSize: Math.max(14, Math.min(36, size)),
+      },
+    })),
+  setDistractionFreeWidth: (width: number) =>
+    set((state) => ({
+      settings: {
+        ...state.settings,
+        distractionFreeWidth: Math.max(500, Math.min(1200, width)),
+      },
+    })),
+  setThemeSchedule: (patch) =>
+    set((state) => ({
+      settings: {
+        ...state.settings,
+        themeSchedule: { ...state.settings.themeSchedule, ...patch },
+      },
+    })),
+  setRecentFilesLimit: (limit) =>
+    set((state) => {
+      const clamped = Math.max(1, Math.min(20, Math.round(limit)));
+      return {
+        settings: {
+          ...state.settings,
+          recentFilesLimit: clamped,
+          recentFiles: state.settings.recentFiles.slice(0, clamped),
+        },
+      };
+    }),
+  setUpdateChannel: (channel) =>
+    set((state) => ({
+      settings: { ...state.settings, updateChannel: channel },
+    })),
+  setLastSeenVersion: (version) =>
+    set((state) => ({
+      settings: { ...state.settings, lastSeenVersion: version },
+    })),
+  setOnboardingSeen: (seen) =>
+    set((state) => ({
+      settings: { ...state.settings, onboardingSeen: seen },
+    })),
+
   addRecentFile: (file) =>
     set((state) => {
       const filtered = state.settings.recentFiles.filter(
         (f) => f.path !== file.path
       );
+      const limit = state.settings.recentFilesLimit ?? 5;
       return {
         settings: {
           ...state.settings,
-          recentFiles: [file, ...filtered].slice(0, 10),
+          recentFiles: [file, ...filtered].slice(0, limit),
         },
       };
     }),
@@ -469,6 +695,36 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       settings: { ...state.settings, ...settings },
     })),
 
+  resetSettings: () =>
+    set((state) => ({
+      settings: {
+        ...DEFAULT_SETTINGS,
+        // Preserve items that aren't "preferences" — user data stays intact.
+        recentFiles: state.settings.recentFiles,
+        pinnedFiles: state.settings.pinnedFiles,
+      },
+    })),
+  importSettings: (incoming) =>
+    set((state) => {
+      const safe: Partial<AppSettings> = { ...incoming };
+      // Don't let imports destroy user data (recents / pinned).
+      delete (safe as Record<string, unknown>).recentFiles;
+      delete (safe as Record<string, unknown>).pinnedFiles;
+      const merged: AppSettings = {
+        ...DEFAULT_SETTINGS,
+        ...safe,
+        // keep existing user data
+        recentFiles: state.settings.recentFiles,
+        pinnedFiles: state.settings.pinnedFiles,
+        // deep-merge nested objects
+        themeSchedule: {
+          ...DEFAULT_SETTINGS.themeSchedule,
+          ...(safe.themeSchedule ?? {}),
+        },
+      };
+      return { settings: merged };
+    }),
+
   // Sidebar
   sidebarOpen: false,
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
@@ -480,8 +736,24 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
         sidebarWidth: Math.max(160, Math.min(600, width)),
       },
     })),
+  setSidebarFileView: (view) =>
+    set((state) => ({
+      settings: { ...state.settings, sidebarFileView: view },
+    })),
   sidebarActiveTab: "files",
   setSidebarActiveTab: (tab) => set({ sidebarActiveTab: tab }),
+
+  workspaceSearchQuery: "",
+  setWorkspaceSearchQuery: (query) => set({ workspaceSearchQuery: query }),
+  workspaceSearchOptions: {
+    caseSensitive: false,
+    wholeWord: false,
+    regex: false,
+  },
+  setWorkspaceSearchOptions: (options) =>
+    set((s) => ({
+      workspaceSearchOptions: { ...s.workspaceSearchOptions, ...options },
+    })),
 
   // File system
   currentFolder: null,
@@ -524,16 +796,21 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     });
   },
 
-  // ── Tabs ──────────────────────────────────────────────
+  // ── Tabs (backward-compat: operate on active pane) ──────
   tabs: [],
   activeTabId: null,
 
   switchTab: (tabId) => {
-    const tab = get().tabs.find((t) => t.id === tabId);
+    const state = get();
+    const pi = state.activePaneIndex;
+    const tab = state.panes[pi].tabs.find((t) => t.id === tabId);
     if (!tab) return;
+    const newPanes = [...state.panes] as [PaneState, PaneState];
+    newPanes[pi] = { ...newPanes[pi], activeTabId: tabId };
     set({
+      panes: newPanes,
+      tabs: newPanes[pi].tabs,
       activeTabId: tabId,
-      // Sync derived fields for backward compatibility
       currentFile: tab.path,
       fileContent: tab.content,
       isUnsaved: tab.isUnsaved,
@@ -543,14 +820,33 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
 
   closeTab: (tabId) => {
     const state = get();
-    const idx = state.tabs.findIndex((t) => t.id === tabId);
+    const pi = state.activePaneIndex;
+    const pane = state.panes[pi];
+    const idx = pane.tabs.findIndex((t) => t.id === tabId);
     if (idx === -1) return;
 
-    const newTabs = state.tabs.filter((t) => t.id !== tabId);
+    const newTabs = pane.tabs.filter((t) => t.id !== tabId);
+    const newPanes = [...state.panes] as [PaneState, PaneState];
 
     if (newTabs.length === 0) {
-      // No tabs left — go back to start screen
+      newPanes[pi] = { tabs: [], activeTabId: null };
+      // If this is the split pane and it's empty, close the split
+      if (pi === 1 && state.splitMode !== "none") {
+        set({
+          splitMode: "none",
+          panes: [state.panes[0], { tabs: [], activeTabId: null }],
+          activePaneIndex: 0,
+          tabs: state.panes[0].tabs,
+          activeTabId: state.panes[0].activeTabId,
+          currentFile: state.panes[0].tabs.find((t) => t.id === state.panes[0].activeTabId)?.path ?? null,
+          fileContent: state.panes[0].tabs.find((t) => t.id === state.panes[0].activeTabId)?.content ?? null,
+          isUnsaved: state.panes[0].tabs.find((t) => t.id === state.panes[0].activeTabId)?.isUnsaved ?? false,
+          documentTitle: state.panes[0].tabs.find((t) => t.id === state.panes[0].activeTabId)?.title ?? "Lettera",
+        });
+        return;
+      }
       set({
+        panes: newPanes,
         tabs: [],
         activeTabId: null,
         currentFile: null,
@@ -561,25 +857,32 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       return;
     }
 
-    // If closing the active tab, switch to adjacent
-    if (state.activeTabId === tabId) {
+    if (pane.activeTabId === tabId) {
       const newIdx = Math.min(idx, newTabs.length - 1);
       const newActive = newTabs[newIdx]!;
+      newPanes[pi] = { tabs: newTabs, activeTabId: newActive.id };
       set({
-        tabs: newTabs,
-        activeTabId: newActive.id,
+        panes: newPanes,
+        tabs: newPanes[state.activePaneIndex].tabs,
+        activeTabId: newPanes[state.activePaneIndex].activeTabId,
         currentFile: newActive.path,
         fileContent: newActive.content,
         isUnsaved: newActive.isUnsaved,
         documentTitle: newActive.title,
       });
     } else {
-      set({ tabs: newTabs });
+      newPanes[pi] = { tabs: newTabs, activeTabId: pane.activeTabId };
+      set({
+        panes: newPanes,
+        tabs: newPanes[state.activePaneIndex].tabs,
+      });
     }
   },
 
   safeCloseTab: async (tabId) => {
-    const tab = get().tabs.find((t) => t.id === tabId);
+    const state = get();
+    const pi = state.activePaneIndex;
+    const tab = state.panes[pi].tabs.find((t) => t.id === tabId);
     if (!tab) return;
     if (tab.isUnsaved) {
       try {
@@ -597,9 +900,14 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   },
 
   closeOtherTabs: (tabId) => {
-    const tab = get().tabs.find((t) => t.id === tabId);
+    const state = get();
+    const pi = state.activePaneIndex;
+    const tab = state.panes[pi].tabs.find((t) => t.id === tabId);
     if (!tab) return;
+    const newPanes = [...state.panes] as [PaneState, PaneState];
+    newPanes[pi] = { tabs: [tab], activeTabId: tab.id };
     set({
+      panes: newPanes,
       tabs: [tab],
       activeTabId: tab.id,
       currentFile: tab.path,
@@ -611,11 +919,215 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
 
   reorderTabs: (fromIndex, toIndex) => {
     set((state) => {
-      const newTabs = [...state.tabs];
+      const pi = state.activePaneIndex;
+      const pane = state.panes[pi];
+      const newTabs = [...pane.tabs];
       const [moved] = newTabs.splice(fromIndex, 1);
       if (!moved) return state;
       newTabs.splice(toIndex, 0, moved);
-      return { tabs: newTabs };
+      const newPanes = [...state.panes] as [PaneState, PaneState];
+      newPanes[pi] = { ...newPanes[pi], tabs: newTabs };
+      return { panes: newPanes, tabs: pi === state.activePaneIndex ? newTabs : state.tabs };
+    });
+  },
+
+  // ── Split View ────────────────────────────────────────
+  splitMode: "none" as SplitMode,
+  panes: [
+    { tabs: [], activeTabId: null },
+    { tabs: [], activeTabId: null },
+  ] as [PaneState, PaneState],
+  activePaneIndex: 0 as 0 | 1,
+  splitRatio: 0.5,
+
+  toggleSplit: () => {
+    const state = get();
+    if (state.splitMode !== "none") {
+      // Close split — merge pane 1 into pane 0
+      get().closeSplit();
+      return;
+    }
+    // Open split — duplicate active tab into pane 1
+    const activeTab = state.panes[0].tabs.find((t) => t.id === state.panes[0].activeTabId);
+    const pane1: PaneState = activeTab
+      ? { tabs: [{ ...activeTab, id: generateTabId() }], activeTabId: null }
+      : { tabs: [], activeTabId: null };
+    if (pane1.tabs.length > 0) pane1.activeTabId = pane1.tabs[0]!.id;
+    set({
+      splitMode: "horizontal",
+      panes: [state.panes[0], pane1],
+    });
+  },
+
+  closeSplit: () => {
+    const state = get();
+    // Merge pane 1 tabs into pane 0, avoiding duplicates by path
+    const pane0Paths = new Set(state.panes[0].tabs.map((t) => t.path));
+    const uniquePane1Tabs = state.panes[1].tabs.filter((t) => !pane0Paths.has(t.path));
+    const mergedTabs = [...state.panes[0].tabs, ...uniquePane1Tabs];
+    const activeId = state.panes[0].activeTabId ?? mergedTabs[0]?.id ?? null;
+    const activeTab = mergedTabs.find((t) => t.id === activeId);
+    set({
+      splitMode: "none",
+      panes: [{ tabs: mergedTabs, activeTabId: activeId }, { tabs: [], activeTabId: null }],
+      activePaneIndex: 0,
+      tabs: mergedTabs,
+      activeTabId: activeId,
+      currentFile: activeTab?.path ?? null,
+      fileContent: activeTab?.content ?? null,
+      isUnsaved: activeTab?.isUnsaved ?? false,
+      documentTitle: activeTab?.title ?? "Lettera",
+    });
+  },
+
+  toggleSplitOrientation: () => {
+    const state = get();
+    if (state.splitMode === "none") return;
+    set({ splitMode: state.splitMode === "horizontal" ? "vertical" : "horizontal" });
+  },
+
+  setActivePaneIndex: (index) => {
+    const state = get();
+    const pane = state.panes[index];
+    const activeTab = pane.tabs.find((t) => t.id === pane.activeTabId);
+    set({
+      activePaneIndex: index,
+      tabs: pane.tabs,
+      activeTabId: pane.activeTabId,
+      currentFile: activeTab?.path ?? null,
+      fileContent: activeTab?.content ?? null,
+      isUnsaved: activeTab?.isUnsaved ?? false,
+      documentTitle: activeTab?.title ?? "Lettera",
+    });
+  },
+
+  setSplitRatio: (ratio) => set({ splitRatio: Math.max(0.2, Math.min(0.8, ratio)) }),
+
+  openFileInPane: async (path, paneIndex) => {
+    // Check if the file is already open in this pane
+    const state = get();
+    const pane = state.panes[paneIndex];
+    const existing = pane.tabs.find((t) => t.path === path);
+    if (existing) {
+      get().switchTabInPane(existing.id, paneIndex);
+      return;
+    }
+
+    const name = getFileName(path);
+    const folderPath = getFolderPath(path);
+    const title = stripExtension(name);
+
+    try {
+      await registerTrustedScope(folderPath);
+
+      let content: string;
+      if (isImageFile(name)) {
+        try {
+          const dataUri = await readImageBase64(path);
+          content = `__IMAGE__:${dataUri}`;
+        } catch {
+          content = "__IMAGE_ERROR__";
+        }
+      } else {
+        const raw = await readFile(path);
+        const { isCardModeDocument } = await import("@/components/card-mode/useCardDocument");
+        if (isCardModeDocument(raw)) {
+          const newTab: Tab = { id: generateTabId(), path, content: raw, title, isUnsaved: false, isCardMode: true };
+          const newPanes = [...get().panes] as [PaneState, PaneState];
+          newPanes[paneIndex] = { tabs: [...newPanes[paneIndex].tabs, newTab], activeTabId: newTab.id };
+          set({ panes: newPanes });
+          if (paneIndex === get().activePaneIndex) {
+            set({ tabs: newPanes[paneIndex].tabs, activeTabId: newTab.id, currentFile: path });
+          }
+          return;
+        }
+        const html = isMarkdownContent(raw) ? markdownToHtml(raw) : raw;
+        content = resolveImagePaths(html, folderPath);
+      }
+
+      const newTab: Tab = { id: generateTabId(), path, content, title, isUnsaved: false };
+      const newPanes = [...get().panes] as [PaneState, PaneState];
+      newPanes[paneIndex] = { tabs: [...newPanes[paneIndex].tabs, newTab], activeTabId: newTab.id };
+      const update: Partial<AppState> = { panes: newPanes };
+      if (paneIndex === get().activePaneIndex) {
+        update.tabs = newPanes[paneIndex].tabs;
+        update.activeTabId = newTab.id;
+        update.currentFile = path;
+        update.fileContent = content;
+        update.documentTitle = title;
+        update.isUnsaved = false;
+      }
+      set(update as any);
+    } catch (err) {
+      console.error("Failed to open file in pane:", err);
+    }
+  },
+
+  moveTabToOtherPane: (tabId) => {
+    const state = get();
+    if (state.splitMode === "none") return;
+    const srcIdx = state.activePaneIndex;
+    const dstIdx = srcIdx === 0 ? 1 : 0;
+    const srcPane = state.panes[srcIdx];
+    const tab = srcPane.tabs.find((t) => t.id === tabId);
+    if (!tab) return;
+
+    const newPanes = [...state.panes] as [PaneState, PaneState];
+    // Remove from source
+    const srcTabs = srcPane.tabs.filter((t) => t.id !== tabId);
+    const srcActive = srcPane.activeTabId === tabId
+      ? (srcTabs[Math.min(srcPane.tabs.findIndex((t) => t.id === tabId), srcTabs.length - 1)]?.id ?? null)
+      : srcPane.activeTabId;
+    newPanes[srcIdx] = { tabs: srcTabs, activeTabId: srcActive };
+    // Add to destination
+    newPanes[dstIdx] = { tabs: [...newPanes[dstIdx].tabs, tab], activeTabId: tab.id };
+    set({ panes: newPanes, tabs: newPanes[state.activePaneIndex].tabs, activeTabId: newPanes[state.activePaneIndex].activeTabId });
+  },
+
+  getPaneTabs: (paneIndex) => get().panes[paneIndex].tabs,
+  getPaneActiveTabId: (paneIndex) => get().panes[paneIndex].activeTabId,
+
+  switchTabInPane: (tabId, paneIndex) => {
+    const state = get();
+    const pane = state.panes[paneIndex];
+    const tab = pane.tabs.find((t) => t.id === tabId);
+    if (!tab) return;
+    const newPanes = [...state.panes] as [PaneState, PaneState];
+    newPanes[paneIndex] = { ...newPanes[paneIndex], activeTabId: tabId };
+    const update: Partial<AppState> = { panes: newPanes };
+    if (paneIndex === state.activePaneIndex) {
+      update.tabs = newPanes[paneIndex].tabs;
+      update.activeTabId = tabId;
+      update.currentFile = tab.path;
+      update.fileContent = tab.content;
+      update.isUnsaved = tab.isUnsaved;
+      update.documentTitle = tab.title;
+    }
+    set(update as any);
+  },
+
+  closeTabInPane: (tabId, paneIndex) => {
+    // Set active pane then delegate to closeTab
+    const state = get();
+    if (state.activePaneIndex !== paneIndex) {
+      get().setActivePaneIndex(paneIndex as 0 | 1);
+    }
+    get().closeTab(tabId);
+  },
+
+  reorderTabsInPane: (fromIndex, toIndex, paneIndex) => {
+    set((state) => {
+      const pane = state.panes[paneIndex];
+      const newTabs = [...pane.tabs];
+      const [moved] = newTabs.splice(fromIndex, 1);
+      if (!moved) return state;
+      newTabs.splice(toIndex, 0, moved);
+      const newPanes = [...state.panes] as [PaneState, PaneState];
+      newPanes[paneIndex] = { ...newPanes[paneIndex], tabs: newTabs };
+      return {
+        panes: newPanes,
+        ...(paneIndex === state.activePaneIndex ? { tabs: newTabs } : {}),
+      };
     });
   },
 
@@ -650,10 +1162,12 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   editor: null,
   setEditor: (editor) => set({ editor }),
 
-  // File operations — tab-aware
+  // File operations — pane-aware
   openFile: async (path: string) => {
-    // If a tab for this path already exists, switch to it
-    const existing = get().tabs.find((t) => t.path === path);
+    const state = get();
+    const pi = state.activePaneIndex;
+    // If a tab for this path already exists in the active pane, switch to it
+    const existing = state.panes[pi].tabs.find((t) => t.path === path);
     if (existing) {
       get().switchTab(existing.id);
       return;
@@ -695,11 +1209,17 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
             isUnsaved: false,
             isCardMode: true,
           };
-          set((s) => ({
-            tabs: [...s.tabs, newTab],
-            activeTabId: newTab.id,
-            currentFile: path,
-          }));
+          set((s) => {
+            const pi2 = s.activePaneIndex;
+            const newPanes = [...s.panes] as [PaneState, PaneState];
+            newPanes[pi2] = { tabs: [...newPanes[pi2].tabs, newTab], activeTabId: newTab.id };
+            return {
+              panes: newPanes,
+              tabs: newPanes[pi2].tabs,
+              activeTabId: newTab.id,
+              currentFile: path,
+            };
+          });
           get().addRecentFile({
             name: getFileName(path),
             path,
@@ -722,14 +1242,20 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
         isUnsaved: false,
       };
 
-      set((state) => ({
-        tabs: [...state.tabs, newTab],
-        activeTabId: newTab.id,
-        currentFile: path,
-        fileContent: content,
-        documentTitle: title,
-        isUnsaved: false,
-      }));
+      set((state) => {
+        const pi2 = state.activePaneIndex;
+        const newPanes = [...state.panes] as [PaneState, PaneState];
+        newPanes[pi2] = { tabs: [...newPanes[pi2].tabs, newTab], activeTabId: newTab.id };
+        return {
+          panes: newPanes,
+          tabs: newPanes[pi2].tabs,
+          activeTabId: newTab.id,
+          currentFile: path,
+          fileContent: content,
+          documentTitle: title,
+          isUnsaved: false,
+        };
+      });
 
       get().addRecentFile({
         name,
@@ -769,14 +1295,20 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       isUnsaved: false,
     };
 
-    set((state) => ({
-      tabs: [...state.tabs, newTab],
-      activeTabId: newTab.id,
-      currentFile: NEW_FILE,
-      fileContent: "",
-      documentTitle: "Untitled",
-      isUnsaved: false,
-    }));
+    set((state) => {
+      const pi = state.activePaneIndex;
+      const newPanes = [...state.panes] as [PaneState, PaneState];
+      newPanes[pi] = { tabs: [...newPanes[pi].tabs, newTab], activeTabId: newTab.id };
+      return {
+        panes: newPanes,
+        tabs: newPanes[pi].tabs,
+        activeTabId: newTab.id,
+        currentFile: NEW_FILE,
+        fileContent: "",
+        documentTitle: "Untitled",
+        isUnsaved: false,
+      };
+    });
   },
 
   // Document title (derived from active tab)
@@ -820,6 +1352,10 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       set({ settingsOpen: true });
     }
   },
+
+  // What's New dialog
+  whatsNewOpen: false,
+  setWhatsNewOpen: (open) => set({ whatsNewOpen: open }),
 
   windowLabel: "main", // Default, will be updated in main.tsx
 
@@ -895,26 +1431,44 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
         focusModeOpacity: Math.max(0, Math.min(1, opacity)),
       },
     })),
+  setFocusModeScope: (scope) =>
+    set((state) => ({
+      settings: { ...state.settings, focusModeScope: scope },
+    })),
+  setSpellcheckLanguage: (lang) =>
+    set((state) => ({
+      settings: { ...state.settings, spellcheckLanguage: lang },
+    })),
   focusMode: false,
   toggleFocusMode: () => set((state) => ({
     focusMode: !state.focusMode,
+    dialogueFocus: false,
     distractionFree: false, // focus e distraction-free si escludono
+  })),
+  dialogueFocus: false,
+  toggleDialogueFocus: () => set((state) => ({
+    dialogueFocus: !state.dialogueFocus,
+    focusMode: false,
+    distractionFree: false,
   })),
   distractionFree: false,
   toggleDistractionFree: () => set((state) => {
     const next = !state.distractionFree;
-    if (next) return { distractionFree: true, focusMode: false, sidebarOpen: false };
+    if (next) return { distractionFree: true, focusMode: false, dialogueFocus: false, sidebarOpen: false };
     return { distractionFree: false };
   }),
   setWritingMode: (mode) => set(() => {
-    if (mode === "focus") return { focusMode: true, distractionFree: false };
-    if (mode === "distraction") return { focusMode: false, distractionFree: true, sidebarOpen: false };
-    return { focusMode: false, distractionFree: false };
+    if (mode === "focus") return { focusMode: true, dialogueFocus: false, distractionFree: false };
+    if (mode === "dialogue") return { focusMode: false, dialogueFocus: true, distractionFree: false };
+    if (mode === "distraction") return { focusMode: false, dialogueFocus: false, distractionFree: true, sidebarOpen: false };
+    return { focusMode: false, dialogueFocus: false, distractionFree: false };
   }),
 
   // Card Mode
   activeCardSettings: null,
   setActiveCardSettings: (settings) => set({ activeCardSettings: settings }),
+  presenterMode: false,
+  setPresenterMode: (value) => set({ presenterMode: value }),
   toggleCardMode: (editor) => {
     const { tabs, activeTabId } = get();
     if (!activeTabId) return;
@@ -943,15 +1497,17 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       Promise.all([load(), import("@/components/card-mode/types")]).then(
         ([{ serializeCardDocument, buildCardDocumentFromHtmlByParagraphs }, { DEFAULT_CARD_SETTINGS }]) => {
           const html = editor ? editor.getHTML() : tab.content;
-          // Smart split by paragraphs based on card space
-          const doc = buildCardDocumentFromHtmlByParagraphs(html, DEFAULT_CARD_SETTINGS);
+          // Use existing card settings or defaults
+          const currentSettings = get().activeCardSettings ?? DEFAULT_CARD_SETTINGS;
+          // Smart split by paragraphs based on card space (font size is never reduced)
+          const doc = buildCardDocumentFromHtmlByParagraphs(html, currentSettings);
           const raw = serializeCardDocument(doc);
           set((s) => ({
             tabs: s.tabs.map((t) =>
               t.id === activeTabId ? { ...t, content: raw, isCardMode: true } : t
             ),
             fileContent: s.activeTabId === activeTabId ? raw : s.fileContent,
-            activeCardSettings: DEFAULT_CARD_SETTINGS,
+            activeCardSettings: currentSettings,
           }));
         }
       );
@@ -967,4 +1523,46 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   // Compile Dialog
   compileDialogOpen: false,
   setCompileDialogOpen: (open) => set({ compileDialogOpen: open }),
+
+  // Transient UI requests
+  findRequest: null,
+  goToLineRequest: null,
+  requestFind: (showReplace = false) =>
+    set({ findRequest: { nonce: Date.now() + Math.random(), showReplace } }),
+  requestGoToLine: () =>
+    set({ goToLineRequest: { nonce: Date.now() + Math.random() } }),
+
+  commandPaletteVisible: false,
+  setCommandPaletteVisible: (visible) => set({ commandPaletteVisible: visible }),
+  commandPaletteInitialQuery: "",
+  setCommandPaletteInitialQuery: (query) => set({ commandPaletteInitialQuery: query }),
+
+  // Outline scroll-spy
+  activeHeadingId: null,
+  setActiveHeadingId: (id) => {
+    if (useAppStore.getState().activeHeadingId === id) return;
+    set({ activeHeadingId: id });
+  },
 })));
+
+// ── Auto-sync: tabs → panes[activePaneIndex] ────────────
+// When legacy code updates `tabs` directly (e.g., CardModeView), 
+// this subscriber propagates the change to the active pane.
+useAppStore.subscribe(
+  (state) => state.tabs,
+  (tabs, prevTabs) => {
+    if (tabs === prevTabs) return;
+    const state = useAppStore.getState();
+    const pi = state.activePaneIndex;
+    // Only sync if tabs differ from what the pane already has
+    if (state.panes[pi].tabs !== tabs) {
+      const newPanes = [...state.panes] as [PaneState, PaneState];
+      newPanes[pi] = { ...newPanes[pi], tabs };
+      // Also sync activeTabId if it was updated
+      if (state.activeTabId !== newPanes[pi].activeTabId) {
+        newPanes[pi] = { ...newPanes[pi], activeTabId: state.activeTabId };
+      }
+      useAppStore.setState({ panes: newPanes });
+    }
+  },
+);

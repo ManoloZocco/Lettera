@@ -139,7 +139,9 @@ export const MermaidDiagram = Node.create<MermaidDiagramOptions>({
       // Check if split view is enabled
       const getSplitView = (): boolean => {
         try {
-          // Dynamic import to avoid circular deps
+          // Synchronous require() avoids a circular import at module-load time between
+          // this extension and the Zustand store which ultimately imports editor code.
+          // eslint-disable-next-line @typescript-eslint/no-require-imports
           const { useAppStore } = require("@/stores/app-store");
           return useAppStore.getState().settings.mermaidSplitView ?? false;
         } catch {

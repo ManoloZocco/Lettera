@@ -37,6 +37,8 @@
     "@tauri-apps/plugin-log": "^2.8.0",
     "@tauri-apps/plugin-notification": "^2.3.3",
     "@tauri-apps/plugin-os": "^2.0.0",
+    "@tauri-apps/plugin-process": "^2.3.1",
+    "@tauri-apps/plugin-updater": "^2.10.1",
     "@tiptap/core": "^3.20.4",
     "@tiptap/extension-bubble-menu": "^3.20.4",
     "@tiptap/extension-character-count": "^3.20.4",
@@ -77,6 +79,7 @@
     "framer-motion": "^11.15.0",
     "html-to-image": "^1.11.13",
     "i18next": "^25.9.0",
+    "jspdf": "^2.5.2",
     "jszip": "^3.10.1",
     "katex": "^0.16.39",
     "lowlight": "^3.3.0",
@@ -100,6 +103,7 @@
     "@types/node": "^25.5.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
+    "@types/ws": "^8.18.1",
     "@vitejs/plugin-react": "^4.3.4",
     "eslint": "^9.39.4",
     "eslint-plugin-react-hooks": "^7.0.1",
@@ -111,6 +115,7 @@
     "typescript": "^5.7.2",
     "typescript-eslint": "^8.57.2",
     "vite": "^6.0.0",
-    "vitest": "^4.1.2"
+    "vitest": "^4.1.2",
+    "ws": "^8.20.0"
   }
 }

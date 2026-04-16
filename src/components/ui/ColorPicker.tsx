@@ -24,6 +24,7 @@ export function ColorPicker({ value, onChange, className }: ColorPickerProps) {
 
   useEffect(() => {
     if (!open) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- resets the hex input to match the committed value whenever the picker closes
       setHexInput(value);
       return;
     }

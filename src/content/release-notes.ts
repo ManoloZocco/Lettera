@@ -1,0 +1,104 @@
+/**
+ * Central source of user-facing release notes.
+ *
+ * The newest entry must be at the top. `CURRENT_VERSION` is the single
+ * source of truth that drives the "What's New" auto-open logic and the
+ * dynamic About panel. Keep it in lockstep with `package.json`'s
+ * `version` field.
+ */
+
+export type ReleaseTag = "new" | "improved" | "fixed";
+
+export interface ReleaseHighlight {
+  title: string;
+  description: string;
+  tag?: ReleaseTag;
+}
+
+export interface ReleaseNote {
+  /** Semver string, e.g. "0.1.0". */
+  version: string;
+  /** ISO date, e.g. "2026-04-16". */
+  date: string;
+  highlights: ReleaseHighlight[];
+}
+
+/**
+ * Build-time fallback. Prefer the runtime value from Tauri's
+ * `@tauri-apps/api/app` `getVersion()` when available, then
+ * `import.meta.env.VITE_APP_VERSION`, then this constant.
+ */
+const ENV_VERSION = (
+  import.meta.env as unknown as { VITE_APP_VERSION?: string }
+).VITE_APP_VERSION;
+
+export const CURRENT_VERSION: string = ENV_VERSION ?? "0.1.0";
+
+export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: "0.1.0",
+    date: "2026-04-16",
+    highlights: [
+      {
+        tag: "new",
+        title: "Card Presenter mode",
+        description:
+          "Present your cards fullscreen with speaker notes, a live timer, and ← → navigation.",
+      },
+      {
+        tag: "new",
+        title: "Native menu bar",
+        description:
+          "Full File / Edit / View / Window / Help menus with keyboard shortcuts on macOS.",
+      },
+      {
+        tag: "new",
+        title: "PDF export for Card Mode",
+        description:
+          "Export your cards as a PDF slide deck, ready to share or print.",
+      },
+      {
+        tag: "new",
+        title: "Global Command Palette",
+        description:
+          "The palette now works from the Start Screen and is independent of the editor instance.",
+      },
+      {
+        tag: "improved",
+        title: "Distraction-free mode",
+        description:
+          "Edge-threshold reveal replaces hover detection; pane tabs are now hidden as well.",
+      },
+      {
+        tag: "improved",
+        title: "Document Outline",
+        description:
+          "Scroll-spy highlighting for the active heading, plus collapsible H2 → H3 chevrons.",
+      },
+      {
+        tag: "improved",
+        title: "Find & Replace accessibility",
+        description:
+          "Full ARIA labels, proper tab order, and a live-region match count for screen readers.",
+      },
+      {
+        tag: "improved",
+        title: "Reduced motion",
+        description:
+          "Honors the OS `prefers-reduced-motion` setting globally, across Framer Motion and CSS.",
+      },
+      {
+        tag: "improved",
+        title: "Sidebar polish",
+        description:
+          "Mini-toolbar (new file / folder, sort, collapse), F2 rename, and a Recent section.",
+      },
+      {
+        tag: "fixed",
+        title: "Drag-handle noise",
+        description:
+          "Removed stray console logging from the block drag lifecycle.",
+      },
+    ],
+  },
+];

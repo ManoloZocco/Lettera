@@ -25,6 +25,9 @@
     "fs:default",
     "fs:allow-read",
     "fs:allow-stat",
-    "os:default"
+    "os:default",
+    "updater:default",
+    "process:default",
+    "process:allow-restart"
   ]
 }

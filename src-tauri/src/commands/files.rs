@@ -40,6 +40,8 @@ pub struct FileEntry {
     #[serde(rename = "isDirectory")]
     pub is_directory: bool,
     pub children: Option<Vec<FileEntry>>,
+    #[serde(rename = "modifiedAt")]
+    pub modified_at: Option<u64>,
 }
 
 // ── Path sandboxing ───────────────────────────────────────
@@ -124,11 +126,22 @@ fn read_dir_recursive(path: &Path, depth: usize, max_depth: usize) -> Result<Vec
             None
         };
 
+        let modified_at = if !is_dir {
+            fs::metadata(&entry_path)
+                .ok()
+                .and_then(|m| m.modified().ok())
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|d| d.as_secs())
+        } else {
+            None
+        };
+
         entries.push(FileEntry {
             name,
             path: entry_path.to_string_lossy().to_string(),
             is_directory: is_dir,
             children,
+            modified_at,
         });
     }
 
@@ -313,6 +326,71 @@ pub fn reveal_path(path: String) -> Result<(), String> {
     }
 
     Ok(())
+}
+
+#[tauri::command]
+pub fn get_file_previews(paths: Vec<String>) -> Result<std::collections::HashMap<String, String>, String> {
+    use std::io::Read;
+    let mut result = std::collections::HashMap::new();
+
+    let text_extensions: HashSet<&str> = ["md", "mdx", "markdown", "txt"].iter().copied().collect();
+
+    for path_str in &paths {
+        let path = match validate_path(path_str) {
+            Ok(p) => p,
+            Err(_) => continue,
+        };
+
+        let ext = path.extension()
+            .and_then(|e| e.to_str())
+            .unwrap_or("")
+            .to_lowercase();
+
+        if !text_extensions.contains(ext.as_str()) {
+            continue;
+        }
+
+        // Read first 500 bytes
+        let mut file = match fs::File::open(&path) {
+            Ok(f) => f,
+            Err(_) => continue,
+        };
+        let mut buf = vec![0u8; 500];
+        let n = file.read(&mut buf).unwrap_or(0);
+        buf.truncate(n);
+
+        let text = String::from_utf8_lossy(&buf);
+
+        // Skip YAML frontmatter
+        let content = if text.starts_with("---") {
+            if let Some(end) = text[3..].find("---") {
+                &text[end + 6..]
+            } else {
+                &text[..]
+            }
+        } else {
+            &text[..]
+        };
+
+        // Extract first 2 non-empty meaningful lines
+        let lines: Vec<&str> = content
+            .lines()
+            .map(|l| l.trim())
+            .filter(|l| !l.is_empty() && *l != "---" && *l != "```")
+            .map(|l| {
+                // Strip markdown heading markers
+                let stripped = l.trim_start_matches('#').trim();
+                if stripped.is_empty() { l } else { stripped }
+            })
+            .take(2)
+            .collect();
+
+        if !lines.is_empty() {
+            result.insert(path_str.clone(), lines.join("\n"));
+        }
+    }
+
+    Ok(result)
 }
 
 #[cfg(test)]

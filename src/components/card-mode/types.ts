@@ -1,4 +1,4 @@
-export type AspectRatio = "1:1" | "3:4" | "4:5" | "9:16";
+export type AspectRatio = "1:1" | "3:4" | "4:5" | "9:16" | "16:9";
 export type SpacingLevel = "compact" | "normal" | "wide";
 export type TextAlignment = "left" | "center" | "right" | "justify";
 export type GradientDirection =
@@ -6,8 +6,21 @@ export type GradientDirection =
   | "to bottom-right" | "to bottom-left" | "to top-right" | "to top-left";
 export type PageNumberFormat = "current" | "current/total";
 export type PageNumberPosition = "top-left" | "top-right" | "bottom-left" | "bottom-right";
-export type ExportFormat = "png" | "jpeg";
+export type ExportFormat = "png" | "jpeg" | "pdf";
 export type ExportResolution = "1x" | "2x";
+export type WatermarkPosition =
+  | "bottom-right"
+  | "bottom-left"
+  | "top-right"
+  | "top-left"
+  | "center";
+
+export interface WatermarkOptions {
+  enabled: boolean;
+  text: string;
+  position: WatermarkPosition;
+  opacity: number; // 0.1 - 1.0
+}
 
 export interface CardBackground {
   type: "solid" | "gradient";
@@ -32,6 +45,7 @@ export interface ExportOptions {
   scope: "current" | "all";
   zip: boolean;
   jpegQuality: number; // 0-1, only for JPEG
+  watermark: WatermarkOptions;
 }
 
 export interface CardSettings {
@@ -94,20 +108,13 @@ export interface CardPreset {
   settings: Omit<CardSettings, "cardMode">;
 }
 
-export interface ExportOptions {
-  format: ExportFormat;
-  resolution: ExportResolution;
-  scope: "current" | "all";
-  zip: boolean;
-  jpegQuality: number; // 0-1, only for JPEG
-}
-
 // Aspect ratio pixel sizes for export
 export const ASPECT_RATIO_SIZES: Record<AspectRatio, { width: number; height: number }> = {
   "1:1": { width: 1080, height: 1080 },
   "3:4": { width: 1080, height: 1440 },
   "4:5": { width: 1080, height: 1350 },
   "9:16": { width: 1080, height: 1920 },
+  "16:9": { width: 1920, height: 1080 },
 };
 
 // Default safe margins per aspect ratio
@@ -116,6 +123,7 @@ export const DEFAULT_MARGINS: Record<AspectRatio, CardSafeMargins> = {
   "3:4": { top: 80, bottom: 80, left: 70, right: 70 },
   "4:5": { top: 100, bottom: 100, left: 70, right: 70 },
   "9:16": { top: 40, bottom: 40, left: 20, right: 20 },
+  "16:9": { top: 40, bottom: 40, left: 60, right: 60 },
 };
 
 // Spacing value maps
@@ -150,8 +158,29 @@ export const DEFAULT_CARD_SETTINGS: CardSettings = {
     scope: "current",
     zip: false,
     jpegQuality: 0.9,
+    watermark: {
+      enabled: false,
+      text: "Lettera",
+      position: "bottom-right",
+      opacity: 0.8,
+    },
   },
 };
+
+export const DEFAULT_WATERMARK: WatermarkOptions = {
+  enabled: false,
+  text: "Lettera",
+  position: "bottom-right",
+  opacity: 0.8,
+};
+
+export const WATERMARK_POSITIONS: WatermarkPosition[] = [
+  "bottom-right",
+  "bottom-left",
+  "top-right",
+  "top-left",
+  "center",
+];
 
 // Background color presets
 export const BACKGROUND_PRESETS = [

@@ -1,0 +1,396 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { FolderOpen, Search as SearchIcon } from "lucide-react";
+import { useAppStore } from "@/stores/app-store";
+import { cn } from "@/lib/utils";
+import { getFileName, stripExtension } from "@/lib/path-utils";
+import {
+  listMarkdownFiles,
+  readMarkdownFile,
+  type SearchHit,
+} from "@/lib/workspace-search";
+import {
+  isTauriSearchAvailable,
+  nativeWorkspaceSearch,
+} from "@/lib/workspace-search-native";
+// Vite Web Worker import: emits a worker bundle and gives us a typed constructor.
+import WorkspaceSearchWorker from "./workspace-search.worker.ts?worker";
+
+interface FileBucket {
+  path: string;
+  hits: SearchHit[];
+}
+
+const READ_BATCH_SIZE = 10;
+const DEBOUNCE_MS = 250;
+
+function groupHitsByFile(hits: SearchHit[]): FileBucket[] {
+  const map = new Map<string, SearchHit[]>();
+  for (const hit of hits) {
+    const existing = map.get(hit.path);
+    if (existing) existing.push(hit);
+    else map.set(hit.path, [hit]);
+  }
+  return Array.from(map, ([path, fileHits]) => ({ path, hits: fileHits }));
+}
+
+function Highlight({ hit }: { hit: SearchHit }) {
+  const before = hit.snippet.slice(0, hit.matchStart);
+  const matched = hit.snippet.slice(
+    hit.matchStart,
+    hit.matchStart + hit.matchLength,
+  );
+  const after = hit.snippet.slice(hit.matchStart + hit.matchLength);
+  return (
+    <span className="truncate">
+      {before}
+      <mark
+        style={{
+          backgroundColor: "color-mix(in srgb, var(--primary) 25%, transparent)",
+          color: "inherit",
+          padding: "0 1px",
+          borderRadius: "2px",
+        }}
+      >
+        {matched}
+      </mark>
+      {after}
+    </span>
+  );
+}
+
+export function WorkspaceSearch() {
+  const { t } = useTranslation();
+  const currentFolder = useAppStore((s) => s.currentFolder);
+  const query = useAppStore((s) => s.workspaceSearchQuery);
+  const setQuery = useAppStore((s) => s.setWorkspaceSearchQuery);
+  const options = useAppStore((s) => s.workspaceSearchOptions);
+  const setOptions = useAppStore((s) => s.setWorkspaceSearchOptions);
+  const openFile = useAppStore((s) => s.openFile);
+  const setCurrentFolder = useAppStore((s) => s.setCurrentFolder);
+  const setFileTree = useAppStore((s) => s.setFileTree);
+
+  const workerRef = useRef<Worker | null>(null);
+  const requestIdRef = useRef(0);
+  const seededRef = useRef<string | null>(null);
+  // Native (ripgrep) is preferred whenever we're inside Tauri; the worker
+  // path only runs in plain-browser dev mode.
+  const nativeAvailable = isTauriSearchAvailable();
+
+  const [indexed, setIndexed] = useState(0);
+  const [total, setTotal] = useState(0);
+  const [indexing, setIndexing] = useState(false);
+  const [hits, setHits] = useState<SearchHit[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [totalHits, setTotalHits] = useState(0);
+  const [fileCount, setFileCount] = useState(0);
+
+  // Lazily spawn the worker once — only while this component is mounted.
+  // When the native (ripgrep) path is available we skip the worker entirely:
+  // ripgrep reads fresh on every query, so there's nothing to index.
+  useEffect(() => {
+    if (nativeAvailable) return;
+    const worker = new WorkspaceSearchWorker();
+    workerRef.current = worker;
+
+    worker.onmessage = (event: MessageEvent) => {
+      const msg = event.data as
+        | { type: "progress"; indexed: number; total: number }
+        | { type: "results"; requestId: number; hits: SearchHit[] }
+        | {
+            type: "done";
+            requestId: number;
+            totalHits: number;
+            fileCount: number;
+          };
+
+      if (msg.type === "progress") {
+        setIndexed(msg.indexed);
+        setTotal((prev) => Math.max(prev, msg.total));
+      } else if (msg.type === "results") {
+        if (msg.requestId !== requestIdRef.current) return;
+        setHits((prev) => prev.concat(msg.hits));
+      } else if (msg.type === "done") {
+        if (msg.requestId !== requestIdRef.current) return;
+        setSearching(false);
+        setTotalHits(msg.totalHits);
+        setFileCount(msg.fileCount);
+      }
+    };
+
+    return () => {
+      worker.terminate();
+      workerRef.current = null;
+      seededRef.current = null;
+    };
+  }, [nativeAvailable]);
+
+  // (Re)build the index whenever the workspace root changes.
+  useEffect(() => {
+    if (nativeAvailable) return;
+    const worker = workerRef.current;
+    if (!worker || !currentFolder) return;
+    if (seededRef.current === currentFolder) return;
+    seededRef.current = currentFolder;
+
+    let cancelled = false;
+    setIndexing(true);
+    setIndexed(0);
+    setTotal(0);
+    worker.postMessage({ type: "clear" });
+
+    (async () => {
+      try {
+        const paths = await listMarkdownFiles(currentFolder);
+        if (cancelled) return;
+        setTotal(paths.length);
+
+        for (let i = 0; i < paths.length; i += READ_BATCH_SIZE) {
+          if (cancelled) return;
+          const batch = paths.slice(i, i + READ_BATCH_SIZE);
+          const files = await Promise.all(
+            batch.map(async (path) => {
+              try {
+                const content = await readMarkdownFile(path);
+                return { path, content };
+              } catch {
+                return { path, content: "" };
+              }
+            }),
+          );
+          if (cancelled) return;
+          worker.postMessage({ type: "seed", files, append: true });
+        }
+      } finally {
+        if (!cancelled) setIndexing(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentFolder, nativeAvailable]);
+
+  // Debounced query dispatch — either to the native ripgrep command or,
+  // when running in a plain browser, to the in-memory worker.
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (!trimmed) {
+      setHits([]);
+      setTotalHits(0);
+      setFileCount(0);
+      setSearching(false);
+      return;
+    }
+    if (!nativeAvailable && !workerRef.current) return;
+
+    const handle = window.setTimeout(() => {
+      const id = ++requestIdRef.current;
+      setHits([]);
+      setTotalHits(0);
+      setFileCount(0);
+      setSearching(true);
+
+      if (nativeAvailable) {
+        if (!currentFolder) {
+          setSearching(false);
+          return;
+        }
+        // Freeze the request id so late events from a previous query are
+        // silently dropped even though the Channel stays alive.
+        const requestId = id;
+        nativeWorkspaceSearch(currentFolder, trimmed, options, (ev) => {
+          if (requestId !== requestIdRef.current) return;
+          if (ev.type === "results") {
+            setHits((prev) => prev.concat(ev.hits));
+          } else if (ev.type === "done") {
+            setSearching(false);
+            setTotalHits(ev.totalHits);
+            setFileCount(ev.fileCount);
+          } else if (ev.type === "error") {
+            setSearching(false);
+          }
+        }).catch(() => {
+          if (requestId === requestIdRef.current) setSearching(false);
+        });
+        return;
+      }
+
+      workerRef.current?.postMessage({
+        type: "query",
+        query: trimmed,
+        options,
+        requestId: id,
+      });
+    }, DEBOUNCE_MS);
+
+    return () => window.clearTimeout(handle);
+  }, [query, options, indexed, nativeAvailable, currentFolder]);
+
+  const grouped = useMemo(() => groupHitsByFile(hits), [hits]);
+
+  const handleHitClick = useCallback(
+    async (path: string, line: number) => {
+      await openFile(path);
+      // Small delay gives the editor a frame to mount / load new content
+      // before we jump. Navigate through the live ProseMirror editor without
+      // touching TipTapEditor.tsx (which is out of scope for this task).
+      window.setTimeout(() => {
+        const editor = useAppStore.getState().editor;
+        if (!editor) return;
+        const doc = editor.state.doc;
+        let pos = 0;
+        let currentLine = 1;
+        doc.descendants((node, p) => {
+          if (currentLine === line) {
+            pos = p;
+            return false;
+          }
+          if (node.isBlock) currentLine++;
+          return true;
+        });
+        editor.chain().focus().setTextSelection(pos).scrollIntoView().run();
+      }, 220);
+    },
+    [openFile],
+  );
+
+  const handleOpenFolder = useCallback(async () => {
+    try {
+      const { open } = await import("@tauri-apps/plugin-dialog");
+      const { readDirectory } = await import("@/lib/tauri");
+      const selected = await open({ directory: true });
+      if (selected) {
+        setCurrentFolder(selected as string);
+        const tree = await readDirectory(selected as string);
+        setFileTree(tree);
+      }
+    } catch {
+      // Dev mode fallback — no-op.
+    }
+  }, [setCurrentFolder, setFileTree]);
+
+  if (!currentFolder) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center px-4 gap-3">
+        <SearchIcon size={32} strokeWidth={1.5} className="opacity-40" />
+        <p className="text-xs text-center text-muted-foreground opacity-70">
+          {t("workspaceSearch.noFolder")}
+        </p>
+        <button
+          onClick={handleOpenFolder}
+          className="flex items-center gap-2 px-3 py-1.5 rounded-md text-[11px] text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors"
+        >
+          <FolderOpen size={13} />
+          {t("sidebar.openFolder")}
+        </button>
+      </div>
+    );
+  }
+
+  const progressText = indexing
+    ? t("workspaceSearch.indexing", { indexed, total })
+    : null;
+  const summaryText =
+    !searching && query.trim() && totalHits > 0
+      ? t("workspaceSearch.matches", { count: totalHits, files: fileCount })
+      : null;
+
+  return (
+    <div className="flex-1 flex flex-col min-h-0">
+      <div className="px-2 pt-2 pb-1">
+        <div className="relative">
+          <SearchIcon
+            size={14}
+            className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground/50"
+          />
+          <input
+            type="text"
+            placeholder={t("workspaceSearch.placeholder")}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="w-full h-7 pl-7 pr-2 text-xs rounded-md bg-foreground/5 border border-transparent focus:border-primary/30 focus:bg-foreground/[0.03] text-foreground placeholder:text-muted-foreground/40 outline-hidden transition-colors"
+          />
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3 px-3 pb-1 text-[10px] text-muted-foreground/70">
+        <label className="flex items-center gap-1 cursor-pointer hover:text-foreground transition-colors">
+          <input
+            type="checkbox"
+            checked={options.caseSensitive}
+            onChange={(e) =>
+              setOptions({ caseSensitive: e.target.checked })
+            }
+            className="h-3 w-3 accent-primary"
+          />
+          {t("workspaceSearch.options.caseSensitive")}
+        </label>
+        <label className="flex items-center gap-1 cursor-pointer hover:text-foreground transition-colors">
+          <input
+            type="checkbox"
+            checked={options.wholeWord}
+            onChange={(e) => setOptions({ wholeWord: e.target.checked })}
+            className="h-3 w-3 accent-primary"
+          />
+          {t("workspaceSearch.options.wholeWord")}
+        </label>
+        <label className="flex items-center gap-1 cursor-pointer hover:text-foreground transition-colors">
+          <input
+            type="checkbox"
+            checked={options.regex}
+            onChange={(e) => setOptions({ regex: e.target.checked })}
+            className="h-3 w-3 accent-primary"
+          />
+          {t("workspaceSearch.options.regex")}
+        </label>
+      </div>
+
+      {(progressText || summaryText) && (
+        <div className="px-3 pb-1 text-[10px] text-muted-foreground/60 tabular-nums truncate">
+          {progressText ?? summaryText}
+        </div>
+      )}
+
+      <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2">
+        {query.trim() &&
+          !searching &&
+          !indexing &&
+          grouped.length === 0 && (
+            <div className="px-3 py-4 text-[11px] text-muted-foreground/60 text-center">
+              {t("workspaceSearch.noResults")}
+            </div>
+          )}
+
+        {grouped.map((bucket) => (
+          <div key={bucket.path} className="mb-2">
+            <div
+              className="px-2 py-1 text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wide truncate"
+              title={bucket.path}
+            >
+              {stripExtension(getFileName(bucket.path))}
+            </div>
+            <div className="space-y-0.5">
+              {bucket.hits.map((hit, idx) => (
+                <button
+                  key={`${hit.path}:${hit.line}:${idx}`}
+                  onClick={() => handleHitClick(hit.path, hit.line)}
+                  className={cn(
+                    "w-full flex items-start gap-2 px-2 py-1 rounded-md text-left text-[11px] transition-colors",
+                    "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
+                  )}
+                  title={`${hit.path}:${hit.line}`}
+                >
+                  <span className="tabular-nums text-muted-foreground/50 shrink-0 w-8 text-right">
+                    {hit.line}
+                  </span>
+                  <Highlight hit={hit} />
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

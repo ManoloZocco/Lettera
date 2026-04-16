@@ -7,6 +7,27 @@ import {
   SlideOverrides,
   DEFAULT_CARD_SETTINGS,
 } from "./types";
+import type { ExportOptions, WatermarkOptions } from "./types";
+
+// --- Export options hydration (back-compat with older docs) ---
+
+function mergeExportOptions(
+  fromYaml: Partial<ExportOptions> | undefined,
+): ExportOptions {
+  const defaults = DEFAULT_CARD_SETTINGS.exportOptions;
+  if (!fromYaml || typeof fromYaml !== "object") {
+    return { ...defaults, watermark: { ...defaults.watermark } };
+  }
+  const watermark: WatermarkOptions = {
+    ...defaults.watermark,
+    ...((fromYaml.watermark as Partial<WatermarkOptions>) ?? {}),
+  };
+  return {
+    ...defaults,
+    ...fromYaml,
+    watermark,
+  };
+}
 
 // --- Parsing ---
 
@@ -65,6 +86,9 @@ export function parseCardDocument(raw: string): CardDocument {
         (parsedYaml.background as CardSettings["background"])?.gradient ??
         DEFAULT_CARD_SETTINGS.background.gradient,
     },
+    exportOptions: mergeExportOptions(
+      parsedYaml.exportOptions as Partial<ExportOptions> | undefined,
+    ),
   };
 
   // Split body on raw \n---\n BEFORE any markdownToHtml conversion
@@ -129,6 +153,7 @@ export function serializeCardDocument(doc: CardDocument): string {
     header: settings.header,
     footer: settings.footer,
     safeMargins: settings.safeMargins,
+    exportOptions: settings.exportOptions,
   };
 
   const frontmatter = stringify(frontmatterObj);
@@ -159,7 +184,9 @@ export function cardSlidesToHtml(slides: SlideData[]): string {
   return markdownToHtml(joinedMd);
 }
 
-// --- Smart transition (one card per markdown paragraph) ---
+// --- Smart transition (auto-pagination by overflow) ---
+
+import { ASPECT_RATIO_SIZES, LINE_HEIGHT_VALUES, PARAGRAPH_GAP_VALUES } from "./types";
 
 /** Split markdown on blank lines. Fenced code blocks are not treated specially (known limitation). */
 export function splitMarkdownIntoParagraphBlocks(md: string): string[] {
@@ -173,12 +200,13 @@ export function splitMarkdownIntoParagraphBlocks(md: string): string[] {
 
 /**
  * Measures HTML content height in a simulated card environment.
+ * The measurement container replicates the card-zone-text styling.
  */
-function measureContentHeight(
-  html: string, 
-  width: number, 
-  fontSize: number, 
-  lineHeight: number, 
+export function measureContentHeight(
+  html: string,
+  width: number,
+  fontSize: number,
+  lineHeight: number,
   paragraphGap: number,
   fontFamily: string
 ): number {
@@ -191,14 +219,14 @@ function measureContentHeight(
   container.style.fontSize = `${fontSize}px`;
   container.style.lineHeight = String(lineHeight);
   container.style.fontFamily = fontFamily;
-  container.style.paddingBottom = "0"; // Match card slide
+  container.style.paddingBottom = "0";
   container.style.boxSizing = "border-box";
   container.innerHTML = html;
 
-  // Apply paragraph gap
-  const paragraphs = container.querySelectorAll("p");
-  paragraphs.forEach((p, i) => {
-    if (i > 0) p.style.marginTop = `${paragraphGap}px`;
+  // Apply paragraph & heading gaps to match card rendering
+  const blocks = container.querySelectorAll("p, h1, h2, h3, h4, h5, h6, blockquote, ul, ol, pre");
+  blocks.forEach((el, i) => {
+    if (i > 0) (el as HTMLElement).style.marginTop = `${paragraphGap}px`;
   });
 
   document.body.appendChild(container);
@@ -207,30 +235,74 @@ function measureContentHeight(
   return height;
 }
 
-/**
- * Build a card document from editor HTML: groups paragraphs into slides until they overflow the card height.
+/** 
+ * Get available card dimensions from settings.
+ * Scales from export resolution to the rendering size (320px max-width).
  */
-export function buildCardDocumentFromHtmlByParagraphs(html: string, settings: CardSettings = DEFAULT_CARD_SETTINGS): CardDocument {
-  const md = htmlToMarkdown(html);
-  const blocks = splitMarkdownIntoParagraphBlocks(md);
+function getCardDimensions(settings: CardSettings) {
+  const exportSize = ASPECT_RATIO_SIZES[settings.aspectRatio];
+  const RENDER_WIDTH = 320; // matches .card-slide { max-width: 320px }
+  const scale = RENDER_WIDTH / exportSize.width;
+  const renderHeight = exportSize.height * scale;
 
+  // Scale margins proportionally
+  const scaledMargins = {
+    top: settings.safeMargins.top * scale,
+    bottom: settings.safeMargins.bottom * scale,
+    left: settings.safeMargins.left * scale,
+    right: settings.safeMargins.right * scale,
+  };
+
+  const availableWidth = RENDER_WIDTH - scaledMargins.left - scaledMargins.right;
+  // Reserve space for header/footer (at render scale)
+  const headerFooterReserve =
+    (settings.header.enabled ? 24 : 0) + (settings.footer.enabled ? 24 : 0);
+  const availableHeight =
+    renderHeight - scaledMargins.top - scaledMargins.bottom - headerFooterReserve;
+  return { availableWidth, availableHeight };
+}
+
+/**
+ * Split a markdown paragraph into sentences for sub-paragraph pagination.
+ * Splits on sentence-ending punctuation followed by a space.
+ */
+function splitIntoSentences(text: string): string[] {
+  // Split on sentence boundaries: period, question mark, exclamation mark followed by space
+  const parts = text.split(/(?<=[.?!])\s+/);
+  return parts.filter(Boolean);
+}
+
+/**
+ * Auto-paginate a list of markdown blocks into slides that fit the card height.
+ * Font size is NEVER reduced — instead, new slides are created.
+ * If a single paragraph exceeds the card height, it is split at sentence boundaries.
+ */
+function paginateBlocks(
+  blocks: string[],
+  settings: CardSettings
+): SlideData[] {
   if (blocks.length === 0) {
-    return {
-      settings,
-      slides: [{ id: crypto.randomUUID(), content: html }],
-    };
+    return [{ id: crypto.randomUUID(), content: "" }];
   }
 
-  const { width, height: cardHeight } = ASPECT_RATIO_SIZES[settings.aspectRatio];
-  const availableWidth = width - settings.safeMargins.left - settings.safeMargins.right;
-  const availableHeight = cardHeight - settings.safeMargins.top - settings.safeMargins.bottom;
-
-  // Spacing values
+  const { availableWidth, availableHeight } = getCardDimensions(settings);
   const lineHeight = LINE_HEIGHT_VALUES[settings.spacing.lineHeight];
   const paragraphGap = PARAGRAPH_GAP_VALUES[settings.spacing.paragraphGap];
 
   const slides: SlideData[] = [];
   let currentSlideBlocks: string[] = [];
+
+  const measureBlocks = (testBlocks: string[]): number => {
+    const testHtml = markdownToHtml(testBlocks.join("\n\n"));
+    return measureContentHeight(
+      testHtml,
+      availableWidth,
+      settings.fontSize,
+      lineHeight,
+      paragraphGap,
+      settings.fonts.body
+    );
+  };
 
   const flushSlide = () => {
     if (currentSlideBlocks.length > 0) {
@@ -244,36 +316,138 @@ export function buildCardDocumentFromHtmlByParagraphs(html: string, settings: Ca
 
   for (const block of blocks) {
     const testBlocks = [...currentSlideBlocks, block];
-    const testHtml = markdownToHtml(testBlocks.join("\n\n"));
-    const measuredHeight = measureContentHeight(
-      testHtml,
-      availableWidth,
-      settings.fontSize,
-      lineHeight,
-      paragraphGap,
-      settings.fonts.body
-    );
+    const measuredHeight = measureBlocks(testBlocks);
 
     if (measuredHeight > availableHeight && currentSlideBlocks.length > 0) {
-      // Current block makes it overflow, flush previous and start new slide with current block
+      // Adding this block causes overflow — flush current slide first
       flushSlide();
-      currentSlideBlocks.push(block);
+
+      // Now check if this block alone fits in an empty card
+      const soloHeight = measureBlocks([block]);
+      if (soloHeight > availableHeight) {
+        // Block too tall for a single card — split at sentence boundaries
+        const sentences = splitIntoSentences(block);
+        let sentenceBuffer: string[] = [];
+
+        for (const sentence of sentences) {
+          const testSentences = [...sentenceBuffer, sentence];
+          const testBlock = testSentences.join(" ");
+          const h = measureBlocks([testBlock]);
+
+          if (h > availableHeight && sentenceBuffer.length > 0) {
+            // Flush current sentences as a card
+            currentSlideBlocks.push(sentenceBuffer.join(" "));
+            flushSlide();
+            sentenceBuffer = [sentence];
+          } else {
+            sentenceBuffer.push(sentence);
+          }
+        }
+        // Remaining sentences become the start of the next card
+        if (sentenceBuffer.length > 0) {
+          currentSlideBlocks.push(sentenceBuffer.join(" "));
+        }
+      } else {
+        // Block fits alone — start a new slide with it
+        currentSlideBlocks.push(block);
+      }
+    } else if (measuredHeight > availableHeight && currentSlideBlocks.length === 0) {
+      // Single block in empty slide that overflows — split at sentences
+      const sentences = splitIntoSentences(block);
+      let sentenceBuffer: string[] = [];
+
+      for (const sentence of sentences) {
+        const testSentences = [...sentenceBuffer, sentence];
+        const testBlock = testSentences.join(" ");
+        const h = measureBlocks([testBlock]);
+
+        if (h > availableHeight && sentenceBuffer.length > 0) {
+          currentSlideBlocks.push(sentenceBuffer.join(" "));
+          flushSlide();
+          sentenceBuffer = [sentence];
+        } else {
+          sentenceBuffer.push(sentence);
+        }
+      }
+      if (sentenceBuffer.length > 0) {
+        currentSlideBlocks.push(sentenceBuffer.join(" "));
+      }
     } else {
+      // Fits — add to current slide
       currentSlideBlocks.push(block);
     }
   }
 
   flushSlide();
 
-  // If even after flushing, a slide is empty (should not happen), add a default one
   if (slides.length === 0) {
     slides.push({ id: crypto.randomUUID(), content: "" });
   }
 
-  return { settings, slides };
+  return slides;
 }
 
-import { ASPECT_RATIO_SIZES, LINE_HEIGHT_VALUES, PARAGRAPH_GAP_VALUES } from "./types";
+/**
+ * Build a card document from editor HTML.
+ *
+ * Strategy:
+ * 1. Convert HTML → markdown
+ * 2. Split on `---` (hard breaks placed by the user) → sections
+ * 3. Within each section, auto-paginate by overflow (never shrink font)
+ */
+export function buildCardDocumentFromHtmlByParagraphs(
+  html: string,
+  settings: CardSettings = DEFAULT_CARD_SETTINGS
+): CardDocument {
+  const md = htmlToMarkdown(html);
+  const normalized = md.replace(/\r\n/g, "\n").trim();
+
+  if (!normalized) {
+    return {
+      settings,
+      slides: [{ id: crypto.randomUUID(), content: html }],
+    };
+  }
+
+  // Step 1: Split on --- (hard breaks) → sections
+  const sections = normalized.split(/\n---\n/);
+
+  const allSlides: SlideData[] = [];
+
+  for (const section of sections) {
+    // Step 2: Split each section into paragraph blocks
+    const blocks = splitMarkdownIntoParagraphBlocks(section);
+    // Step 3: Auto-paginate each section independently
+    const sectionSlides = paginateBlocks(blocks, settings);
+    allSlides.push(...sectionSlides);
+  }
+
+  if (allSlides.length === 0) {
+    allSlides.push({ id: crypto.randomUUID(), content: "" });
+  }
+
+  return { settings, slides: allSlides };
+}
+
+/**
+ * Re-paginate existing slides with new settings.
+ *
+ * Merges all slide content back into a single HTML stream,
+ * then re-runs the full pagination with the new settings.
+ * Used when fontSize, spacing, margins, or aspectRatio change.
+ */
+export function repaginateSlides(
+  slides: SlideData[],
+  settings: CardSettings
+): SlideData[] {
+  // Reunify all slide content into a single markdown string,
+  // preserving --- between slides that were originally hard-break separated.
+  // Since we can't distinguish hard-break from auto-break after the fact,
+  // we merge everything and re-paginate purely by overflow.
+  const combinedHtml = slides.map((s) => s.content).join("");
+  const doc = buildCardDocumentFromHtmlByParagraphs(combinedHtml, settings);
+  return doc.slides;
+}
 
 // --- Quick detection ---
 

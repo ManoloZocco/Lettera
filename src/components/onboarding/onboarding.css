@@ -1,0 +1,132 @@
+/* First-run onboarding tour overlay.
+ *
+ * Layering rationale: we sit above the titlebar (z-index 40 in globals.css)
+ * and below transient toasts from sonner, so users can still see toast
+ * feedback if something errors during the tour.
+ */
+
+.onboarding-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 9990;
+}
+
+.onboarding-card {
+  position: fixed;
+  background: var(--card, var(--background));
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px 24px;
+  width: min(420px, 90vw);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.25);
+  z-index: 9991;
+}
+
+.onboarding-card__title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0 0 8px 0;
+}
+
+.onboarding-card__body {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted-foreground, rgba(128, 128, 128, 0.9));
+  margin: 0 0 16px 0;
+}
+
+.onboarding-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.onboarding-card__dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.onboarding-card__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  transition: background-color 200ms ease, transform 200ms ease;
+}
+
+.onboarding-card__dot--active {
+  background: var(--primary);
+  transform: scale(1.3);
+}
+
+.onboarding-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.onboarding-card__btn {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.onboarding-card__btn:hover {
+  background: var(--foreground-5, rgba(128, 128, 128, 0.08));
+  color: var(--foreground);
+}
+
+.onboarding-card__btn--primary {
+  background: var(--primary);
+  color: var(--primary-foreground, #fff);
+  border-color: var(--primary);
+}
+
+.onboarding-card__btn--primary:hover {
+  opacity: 0.9;
+  background: var(--primary);
+  color: var(--primary-foreground, #fff);
+}
+
+.onboarding-card__btn--ghost {
+  border-color: transparent;
+}
+
+/* Spotlight / halo around an anchored element. Uses outline + large
+ * box-shadow so we don't affect the element's box model. The 9999px
+ * shadow creates the dim-everything-else effect seen in product tours.
+ */
+.onboarding-highlight {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+  border-radius: inherit;
+  transition: outline-color 300ms ease, box-shadow 300ms ease;
+  position: relative;
+  z-index: 9990;
+  animation: onboarding-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes onboarding-pulse {
+  0%, 100% { outline-color: var(--primary); }
+  50% { outline-color: color-mix(in srgb, var(--primary) 55%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onboarding-highlight {
+    animation: none;
+  }
+}

@@ -286,9 +286,9 @@
   --tw-prose-pre-bg: var(--secondary);
   --tw-prose-th-borders: var(--border);
   --tw-prose-td-borders: var(--border);
-  max-width: 65ch;
+  max-width: inherit;
   font-family: Literata, Georgia, serif;
-  font-size: 1.125rem;
+  font-size: inherit;
   line-height: 1.8;
 }
 
@@ -376,6 +376,18 @@
   .tiptap:focus-visible,
   .ProseMirror:focus-visible {
     box-shadow: none;
+  }
+
+  /* Editor zoom — applied ONLY to the ProseMirror surface so the surrounding
+     UI (titlebar, sidebar, status bar, toolbars) stays at 100%. The wrapper
+     `<div style={{ fontSize }}>` in `TipTapEditor.tsx` already sets the base
+     font-size inline, so we scale the child `.ProseMirror` content with the
+     CSS `zoom` property (widely supported in Chromium/WebKit, which is what
+     Tauri uses) rather than a `font-size: calc(... * zoom)` rule that would
+     override the user's base font-size. The `--editor-zoom` CSS variable is
+     set on `document.documentElement` from `App.tsx`. */
+  .ProseMirror {
+    zoom: var(--editor-zoom, 1);
   }
 
   /* Custom scrollbar */
@@ -1068,6 +1080,43 @@
   transition: opacity 200ms ease;
 }
 
+/* Focus scope overrides (sentence / line).
+ *
+ * The base rule above keeps the block containing the caret at full opacity.
+ * Opacity can't selectively dim inline ranges (a transparent parent can't be
+ * overridden by a bright child), so for sub-paragraph scopes we dim the
+ * active block via `color` and let the FocusScope decoration span restore the
+ * original foreground on the active sentence / line. */
+.focus-mode .tiptap[data-focus-scope="sentence"] > .has-focus,
+.focus-mode .tiptap[data-focus-scope="sentence"] > *:has(.has-focus),
+.focus-mode .tiptap[data-focus-scope="line"] > .has-focus,
+.focus-mode .tiptap[data-focus-scope="line"] > *:has(.has-focus) {
+  color: color-mix(in srgb, var(--foreground) calc(var(--focus-dim-opacity, 0.25) * 100%), transparent);
+  transition: color 200ms ease;
+}
+
+.focus-mode .tiptap[data-focus-scope="sentence"] .focus-sentence-active,
+.focus-mode .tiptap[data-focus-scope="line"] .focus-line-active {
+  color: var(--foreground);
+  opacity: 1;
+}
+
+/* Dialogue Focus mode: dim everything except quoted dialogue text */
+.dialogue-focus .tiptap > * {
+  opacity: var(--focus-dim-opacity, 0.25);
+  transition: opacity 200ms ease;
+}
+
+.dialogue-focus .tiptap > *:has(.dialogue-text) {
+  opacity: 1;
+}
+
+.dialogue-focus .tiptap .dialogue-text {
+  opacity: 1;
+  color: var(--foreground);
+  font-weight: inherit;
+}
+
 /* ===== Block Drag Handle ===== */
 
 /* Custom pointer-events based block handle (fixed positioned via React) */
@@ -1086,19 +1135,435 @@ body.lettera-dragging-block * {
   cursor: grabbing !important;
 }
 
-/* Distraction-free: hide all chrome */
+/* ── Find & Replace highlights ── */
+.find-highlight {
+  background-color: rgba(255, 213, 79, 0.4);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(255, 213, 79, 0.3);
+}
+
+.find-highlight-current {
+  background-color: rgba(255, 152, 0, 0.6);
+  box-shadow: 0 0 0 2px rgba(255, 152, 0, 0.4);
+}
+
+/* Distraction-free: hide all chrome *//* ── Split View ── */
+.split-container {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+.split-h {
+  flex-direction: row;
+}
+
+.split-v {
+  flex-direction: column;
+}
+
+.split-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.editor-pane {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+}
+
+.editor-pane-active {
+  box-shadow: inset 0 0 0 1px var(--primary);
+  border-radius: 2px;
+}
+
+.editor-pane-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+}
+
+.pane-divider {
+  flex-shrink: 0;
+  background: var(--border);
+  transition: background 0.15s ease;
+  z-index: 10;
+}
+
+.pane-divider:hover,
+.pane-divider:active {
+  background: var(--primary);
+}
+
+.pane-divider-vertical {
+  width: 4px;
+  cursor: col-resize;
+}
+
+.pane-divider-horizontal {
+  height: 4px;
+  cursor: row-resize;
+}
+
+/* ── Pane Tab Bar ── */
+.pane-tab-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 6px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.02);
+  overflow-x: auto;
+  flex-shrink: 0;
+  scrollbar-width: none;
+}
+
+.pane-tab-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.pane-tab {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  cursor: pointer;
+  color: var(--muted-foreground);
+  transition: background 0.12s ease, color 0.12s ease;
+  white-space: nowrap;
+  max-width: 140px;
+  user-select: none;
+}
+
+.pane-tab:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.pane-tab-active {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--foreground);
+}
+
+.pane-tab-close {
+  display: flex;
+  align-items: center;
+  padding: 1px;
+  border-radius: 2px;
+  opacity: 0;
+  transition: opacity 0.12s ease, background 0.12s ease;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.pane-tab:hover .pane-tab-close {
+  opacity: 0.6;
+}
+
+.pane-tab-close:hover {
+  opacity: 1 !important;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.pane-tab-new {
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 3px;
+  color: var(--muted-foreground);
+  opacity: 0.4;
+  cursor: pointer;
+  transition: opacity 0.12s ease, background 0.12s ease;
+  flex-shrink: 0;
+}
+
+.pane-tab-new:hover {
+  opacity: 0.8;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* ── Distraction-free mode ── */
 .distraction-free .titlebar-container,
 .distraction-free .sidebar-container,
 .distraction-free .statusbar-container,
-.distraction-free .block-handle-container {
+.distraction-free .block-handle-container,
+.distraction-free .pane-tab-bar {
   opacity: 0 !important;
   pointer-events: none;
   transition: opacity 300ms ease;
 }
 
-.distraction-free .titlebar-container:hover,
-.distraction-free .sidebar-container:hover,
-.distraction-free .statusbar-container:hover {
+/* Edge-threshold reveal driven by mousemove in App.tsx.
+   `:hover` can't trigger here because `pointer-events: none` blocks it. */
+.distraction-free.df-reveal-top .titlebar-container {
   opacity: 1 !important;
   pointer-events: auto;
 }
+.distraction-free.df-reveal-bottom .statusbar-container {
+  opacity: 1 !important;
+  pointer-events: auto;
+}
+.distraction-free.df-reveal-left .sidebar-container {
+  opacity: 1 !important;
+  pointer-events: auto;
+}
+
+/* ── Distraction-free floating controls ── */
+.df-controls {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 50;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.distraction-free .df-controls {
+  /* Expand hover zone so the panel is easier to discover */
+  padding: 40px;
+  margin: -40px;
+  pointer-events: auto;
+}
+
+.distraction-free .df-controls:hover,
+.distraction-free .df-controls:focus-within {
+  opacity: 1;
+}
+
+.df-controls-inner {
+  background: rgba(30, 30, 30, 0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 200px;
+}
+
+.df-control-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.df-control-row input[type="range"] {
+  flex: 1;
+  height: 4px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 2px;
+  outline: none;
+}
+
+.df-control-row input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: white;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+.df-control-value {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  min-width: 42px;
+  text-align: right;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.df-exit-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.df-exit-button:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* Distraction-free background presets */
+.distraction-free[data-df-bg="warm-paper"] {
+  background: linear-gradient(145deg, #f5f0e8, #e8dfd0) !important;
+  color: #3d3429 !important;
+}
+.distraction-free[data-df-bg="warm-paper"] main {
+  background: transparent !important;
+}
+.distraction-free[data-df-bg="warm-paper"] .tiptap {
+  color: #3d3429 !important;
+}
+
+.distraction-free[data-df-bg="cool-night"] {
+  background: linear-gradient(145deg, #1a1c2e, #252840) !important;
+  color: #c5c8d9 !important;
+}
+.distraction-free[data-df-bg="cool-night"] main {
+  background: transparent !important;
+}
+.distraction-free[data-df-bg="cool-night"] .tiptap {
+  color: #c5c8d9 !important;
+}
+
+.distraction-free[data-df-bg="deep-ocean"] {
+  background: linear-gradient(145deg, #0d1b2a, #1b2838) !important;
+  color: #a8c4d9 !important;
+}
+.distraction-free[data-df-bg="deep-ocean"] main {
+  background: transparent !important;
+}
+.distraction-free[data-df-bg="deep-ocean"] .tiptap {
+  color: #a8c4d9 !important;
+}
+
+.distraction-free[data-df-bg="forest-mist"] {
+  background: linear-gradient(145deg, #1a2e1a, #253525) !important;
+  color: #b5ccb5 !important;
+}
+.distraction-free[data-df-bg="forest-mist"] main {
+  background: transparent !important;
+}
+.distraction-free[data-df-bg="forest-mist"] .tiptap {
+  color: #b5ccb5 !important;
+}
+
+.distraction-free[data-df-bg="sunset-glow"] {
+  background: linear-gradient(145deg, #2d1a1a, #3a2020) !important;
+  color: #d9b8a8 !important;
+}
+.distraction-free[data-df-bg="sunset-glow"] main {
+  background: transparent !important;
+}
+.distraction-free[data-df-bg="sunset-glow"] .tiptap {
+  color: #d9b8a8 !important;
+}
+
+.distraction-free[data-df-bg="pure-dark"] {
+  background: #0a0a0a !important;
+  color: #999 !important;
+}
+.distraction-free[data-df-bg="pure-dark"] main {
+  background: transparent !important;
+}
+.distraction-free[data-df-bg="pure-dark"] .tiptap {
+  color: #999 !important;
+}
+
+/* ── Sidebar Card View ── */
+.file-card {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background-color 150ms ease;
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+
+.file-card:last-child {
+  border-bottom: none;
+}
+
+.file-card:hover {
+  background-color: var(--sidebar-accent);
+}
+
+.file-card.is-active {
+  background-color: color-mix(in srgb, var(--primary) 8%, transparent);
+  border-left: 2px solid var(--primary);
+  padding-left: 10px;
+}
+
+.file-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2px;
+}
+
+.file-card-ext {
+  font-size: 10px;
+  color: var(--muted-foreground);
+  opacity: 0.6;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.file-card-date {
+  font-size: 10px;
+  color: var(--muted-foreground);
+  opacity: 0.6;
+}
+
+.file-card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sidebar-foreground);
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-bottom: 2px;
+}
+
+.file-card-preview {
+  font-size: 11px;
+  color: var(--muted-foreground);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.file-card-drag-over {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent);
+  background-color: color-mix(in srgb, var(--primary) 5%, transparent);
+}
+
+/* --------------------------------------------------------------------------
+ * Reduced motion
+ * Honors the OS-level `prefers-reduced-motion: reduce` setting by collapsing
+ * all CSS animations and transitions to near-zero duration. Framer Motion is
+ * handled separately via <MotionConfig reducedMotion="user"> in main.tsx.
+ * Placed at the end of the file so it wins the cascade.
+ * -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
