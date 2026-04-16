@@ -81,10 +81,11 @@ Repeat this section for every new version.
    ```
 
 4. **Watch the workflow.** Pushing a `v*` tag triggers
-   `.github/workflows/release.yml`. It builds on four platforms (Intel mac,
-   Apple Silicon mac, Linux x86_64, Windows), signs each bundle, and attaches
-   them plus the updater manifest (`latest.json`) to a **draft** release.
-   Typical runtime: ~15 minutes.
+   `.github/workflows/release.yml`. For now it builds only on macOS Apple
+   Silicon (`aarch64-apple-darwin`), signs the bundle, and attaches it plus
+   the updater manifest (`latest.json`) to a **draft** release. Typical
+   runtime: ~7 minutes on a cold cache. Adding more platforms is a matter of
+   reintroducing entries to the matrix (see section 6).
 
 5. **Publish.** In the Releases UI, review the draft release, edit the
    description if needed, then hit "Publish release". The updater endpoint
@@ -158,3 +159,43 @@ There is no way to "revoke" a pubkey remotely, so any user still running a
 build with the old embedded pubkey could in theory be served a malicious
 update signed by a leaked old key. This is why rotation is painful; do it only
 if you have reason to believe the key leaked.
+
+---
+
+## 6. Expanding the build matrix
+
+The current workflow builds only Apple Silicon macOS. To add other targets,
+edit `.github/workflows/release.yml` and convert the single-runner job into
+a matrix. Example skeleton (paste back the non–Apple-Silicon entries you want
+to restore):
+
+```yaml
+strategy:
+  fail-fast: false
+  matrix:
+    include:
+      - platform: macos-14
+        args: "--target aarch64-apple-darwin"
+      - platform: macos-13
+        args: "--target x86_64-apple-darwin"   # Intel macs
+      - platform: ubuntu-22.04
+        args: ""                               # Linux x86_64 (.deb/.rpm/.AppImage)
+      - platform: windows-latest
+        args: ""                               # Windows x64 (.exe/.msi)
+runs-on: ${{ matrix.platform }}
+```
+
+If you add Ubuntu, also restore the `Install Linux deps` step:
+
+```yaml
+- name: Install Linux deps
+  if: matrix.platform == 'ubuntu-22.04'
+  run: |
+    sudo apt-get update
+    sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+```
+
+And generalize the Rust `targets` line back to a conditional that matches the
+platform. `tauri-action` handles the rest: it will append each platform's
+bundle to the same draft release and extend `latest.json` with one entry per
+`platform-arch` pair.
