@@ -10,10 +10,15 @@
     "moduleDetection": "force",
     "composite": true,
     "emitDeclarationOnly": true,
+    "outDir": "./node_modules/.cache/tsconfig-node",
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts"]
+  "include": [
+    "vite.config.ts",
+    "src/lib/debug/vite-plugin-debug-bridge.ts",
+    "src/lib/debug/vite-plugin-debug-bridge.d.ts"
+  ]
 }
