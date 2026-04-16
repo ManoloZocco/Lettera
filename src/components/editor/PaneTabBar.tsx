@@ -39,11 +39,14 @@ export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
 
   const handleTabClick = useCallback(
     (tabId: string) => {
-      // Set active pane first, then switch tab in that specific pane
-      setActivePaneIndex(paneIndex);
+      // Only set active pane if switching to a different pane — calling
+      // setActivePaneIndex on the already-active pane emits an intermediate
+      // Zustand state with the old activeTabId, causing a visual glitch
+      // where the previous tab briefly appears selected.
+      if (activePaneIndex !== paneIndex) setActivePaneIndex(paneIndex);
       switchTabInPane(tabId, paneIndex);
     },
-    [paneIndex, setActivePaneIndex, switchTabInPane],
+    [paneIndex, activePaneIndex, setActivePaneIndex, switchTabInPane],
   );
 
   if (pane.tabs.length === 0) return null;

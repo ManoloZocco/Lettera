@@ -86,7 +86,8 @@
 
 /* Chrome elements: hidden by default, shown on hover */
 .card-font-badge,
-.card-drag-handle {
+.card-drag-handle,
+.card-delete-btn {
   opacity: 0;
   transition: opacity 0.15s;
 }
@@ -107,9 +108,43 @@
   opacity: 0.8 !important;
 }
 
+/* Delete button: sits above the card's top-right corner,
+   clear of the font badge (which is offset to right: -40). */
+.card-delete-btn {
+  position: absolute;
+  top: -26px;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+  line-height: 0;
+}
+
+.card-slide-wrapper:hover .card-delete-btn,
+.card-slide-wrapper:focus-within .card-delete-btn,
+.card-delete-btn:focus-visible {
+  opacity: 0.6;
+}
+
+.card-delete-btn:hover,
+.card-delete-btn:focus-visible {
+  opacity: 1 !important;
+  color: rgb(239, 68, 68);
+  background: rgba(239, 68, 68, 0.12);
+}
+
 /* Export mode: hide chrome */
 .card-slide-export .card-drag-handle,
-.card-slide-export .card-font-badge {
+.card-slide-export .card-font-badge,
+.card-slide-export .card-delete-btn {
   display: none !important;
 }
 
@@ -122,4 +157,237 @@
 .card-slide *::selection {
   background-color: var(--card-selection-bg, rgba(0, 0, 0, 0.2));
   color: inherit;
+}
+
+/* ── Branding watermark (export-time overlay) ─────────── */
+.card-watermark {
+  font-family: var(--editor-font, "Inter, sans-serif");
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(0, 0, 0, 0.25);
+  padding: 4px 8px;
+  border-radius: 4px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+/* ── Panorama overflow indicator ──────────────────────── */
+.card-panorama-overflow-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgb(239, 68, 68);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+  pointer-events: none;
+  z-index: 11;
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+ * Card Deck — fullscreen presenter mode
+ * ══════════════════════════════════════════════════════════════════════ */
+
+.card-deck-root {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: #000;
+  color: #f5f5f5;
+  outline: none;
+  display: flex;
+  overflow: hidden;
+  cursor: default;
+}
+
+.card-deck-stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  padding: 24px;
+  min-width: 0;
+}
+
+/* Scale the card to fit the viewport while preserving aspect ratio */
+.card-deck-slide-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.card-deck-slide {
+  /* Override the editor-view max-width so the card expands to fill viewport.
+   * The inline `aspect-ratio` style on .card-slide preserves the card's ratio
+   * while `max-width` / `max-height` constrain it within the stage. */
+  max-width: 100% !important;
+  max-height: 100%;
+  width: 100%;
+  height: auto;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+  border-radius: 6px;
+}
+
+/* Bottom chrome bar */
+.card-deck-chrome {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 14px;
+  background: rgba(20, 20, 20, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 12px;
+  user-select: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+  min-width: 360px;
+}
+
+.card-deck-chrome.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.card-deck-chrome-left,
+.card-deck-chrome-center,
+.card-deck-chrome-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.card-deck-chrome-center {
+  flex: 1;
+  justify-content: center;
+}
+
+.card-deck-counter {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.card-deck-timer {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  letter-spacing: 0.04em;
+  font-size: 13px;
+}
+
+.card-deck-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.card-deck-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.card-deck-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.card-deck-btn.is-active {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+
+.card-deck-btn-exit:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.7);
+  color: #fff;
+}
+
+/* Speaker notes panel (slides in from the right) */
+.card-deck-notes {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 340px;
+  max-width: 40vw;
+  background: rgba(18, 18, 18, 0.92);
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  transform: translateX(100%);
+  transition: transform 300ms ease;
+  display: flex;
+  flex-direction: column;
+  z-index: 210;
+}
+
+.card-deck-notes.is-open {
+  transform: translateX(0);
+}
+
+.card-deck-notes-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.card-deck-notes-body {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.card-deck-notes-body p {
+  margin: 0 0 12px;
+}
+
+.card-deck-notes-empty {
+  color: rgba(255, 255, 255, 0.4);
+  font-style: italic;
+}
+
+/* Black-screen overlay */
+.card-deck-blackscreen {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  z-index: 220;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 48px;
+  color: rgba(255, 255, 255, 0.2);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }

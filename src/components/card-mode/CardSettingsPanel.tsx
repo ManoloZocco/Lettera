@@ -27,6 +27,8 @@ import type {
   PageNumberFormat,
   PageNumberPosition,
   CardSafeMargins,
+  ExportFormat,
+  WatermarkPosition,
 } from "./types";
 import { DEFAULT_MARGINS, BACKGROUND_PRESETS } from "./types";
 import { ColorPicker } from "@/components/ui/ColorPicker";
@@ -35,7 +37,7 @@ import { ColorPicker } from "@/components/ui/ColorPicker";
 
 const SPRING = { type: "spring" as const, stiffness: 500, damping: 30 };
 
-const ASPECT_RATIOS: AspectRatio[] = ["1:1", "3:4", "4:5", "9:16"];
+const ASPECT_RATIOS: AspectRatio[] = ["1:1", "3:4", "4:5", "9:16", "16:9"];
 const FONT_OPTIONS = ["Inter", "Literata", "JetBrains Mono", "Special Elite"];
 
 const GRADIENT_DIRECTION_LABELS: Record<GradientDirection, string> = {
@@ -823,6 +825,123 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
     </Section>
   );
 
+  // ── Section: Export (format + watermark) ────────────────
+
+  const exportOpts = settings.exportOptions;
+  const watermark = exportOpts.watermark;
+
+  const patchExport = (partial: Partial<typeof exportOpts>) => {
+    patch({ exportOptions: { ...exportOpts, ...partial } });
+  };
+
+  const patchWatermark = (partial: Partial<typeof watermark>) => {
+    patchExport({ watermark: { ...watermark, ...partial } });
+  };
+
+  const formatLabels: Record<ExportFormat, string> = {
+    png: "PNG",
+    jpeg: "JPEG",
+    pdf: t("cardMode.export.pdf", "PDF"),
+  };
+
+  const watermarkPositionLabels: Record<WatermarkPosition, string> = {
+    "bottom-right": t("cardMode.watermark.position.bottomRight", "Bottom right"),
+    "bottom-left": t("cardMode.watermark.position.bottomLeft", "Bottom left"),
+    "top-right": t("cardMode.watermark.position.topRight", "Top right"),
+    "top-left": t("cardMode.watermark.position.topLeft", "Top left"),
+    center: t("cardMode.watermark.position.center", "Center"),
+  };
+
+  const exportSection = (
+    <Section title={t("cardSettings.export", "Export")} defaultOpen={false}>
+      {/* Format: PNG / JPEG / PDF */}
+      <Label text={t("cardMode.exportFormat", "Format")} />
+      <div className="flex bg-foreground/5 rounded p-0.5">
+        {(["png", "jpeg", "pdf"] as ExportFormat[]).map((fmt) => (
+          <button
+            key={fmt}
+            onClick={() => patchExport({ format: fmt })}
+            className={cn(
+              "flex-1 px-2 py-0.5 text-[10px] rounded-md transition-colors",
+              exportOpts.format === fmt
+                ? "bg-accent text-accent-foreground font-medium"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            {formatLabels[fmt]}
+          </button>
+        ))}
+      </div>
+
+      {/* ── Watermark ─────────────────────────────────── */}
+      <div className="pt-2 mt-1 border-t border-border/50 space-y-2">
+        <Label text={t("cardMode.watermark.title", "Watermark")}>
+          <Toggle
+            checked={watermark.enabled}
+            onChange={(v) => patchWatermark({ enabled: v })}
+          />
+        </Label>
+
+        {watermark.enabled && (
+          <div className="space-y-2 pl-1">
+            <Label text={t("cardMode.watermark.text", "Text")} />
+            <input
+              type="text"
+              value={watermark.text}
+              onChange={(e) => patchWatermark({ text: e.target.value })}
+              placeholder={t("app.name", "Lettera")}
+              className="w-full text-xs bg-foreground/5 border border-border rounded px-2 py-1 text-foreground placeholder:text-muted-foreground/50"
+            />
+
+            <Label text={t("cardMode.watermark.position", "Position")} />
+            <div className="grid grid-cols-3 gap-1">
+              {(
+                [
+                  "top-left",
+                  "top-right",
+                  "center",
+                  "bottom-left",
+                  "bottom-right",
+                ] as WatermarkPosition[]
+              ).map((pos) => (
+                <button
+                  key={pos}
+                  onClick={() => patchWatermark({ position: pos })}
+                  title={watermarkPositionLabels[pos]}
+                  className={cn(
+                    "px-1.5 py-1 text-[10px] rounded transition-colors truncate",
+                    watermark.position === pos
+                      ? "bg-accent text-accent-foreground font-medium"
+                      : "bg-foreground/5 text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {watermarkPositionLabels[pos]}
+                </button>
+              ))}
+            </div>
+
+            <Label text={t("cardMode.watermark.opacity", "Opacity")}>
+              <span className="text-[10px] text-muted-foreground tabular-nums">
+                {Math.round(watermark.opacity * 100)}%
+              </span>
+            </Label>
+            <input
+              type="range"
+              min={0.1}
+              max={1}
+              step={0.05}
+              value={watermark.opacity}
+              onChange={(e) =>
+                patchWatermark({ opacity: parseFloat(e.target.value) })
+              }
+              className="w-full accent-accent cursor-pointer"
+            />
+          </div>
+        )}
+      </div>
+    </Section>
+  );
+
   // ── Section 4: Presets (Fix #6) ───────────────────────────
 
   const handleSavePreset = () => {
@@ -945,6 +1064,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
       {canvasSection}
       {typographySection}
       {elementsSection}
+      {exportSection}
       {presetsSection}
     </div>
   );

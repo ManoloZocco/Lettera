@@ -207,7 +207,11 @@ export function FindReplace({
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
-                  e.shiftKey ? goToPrev() : goToNext();
+                  if (e.shiftKey) {
+                    goToPrev();
+                  } else {
+                    goToNext();
+                  }
                 } else if (e.key === "ArrowDown" || (e.key === "ArrowRight" && e.altKey)) {
                   e.preventDefault();
                   goToNext();
@@ -217,17 +221,23 @@ export function FindReplace({
                 }
               }}
               placeholder={t("find.placeholder")}
+              aria-label={t("findReplace.searchInput", "Find")}
               className="flex-1 h-7 px-2 text-sm rounded border border-border bg-secondary text-foreground outline-hidden focus:border-primary"
               autoFocus
             />
-            <span className="text-xs text-muted-foreground min-w-[50px] text-center">
+            <span
+              className="text-xs text-muted-foreground min-w-[50px] text-center"
+              aria-live="polite"
+              aria-atomic="true"
+            >
               {results.length > 0
                 ? `${currentIndex + 1}/${results.length}`
                 : "0/0"}
             </span>
             <button
               onClick={goToPrev}
-              tabIndex={-1}
+              onMouseDown={(e) => e.preventDefault()}
+              aria-label={t("findReplace.previousMatch", "Previous match")}
               className="p-1 rounded hover:bg-foreground/10 text-muted-foreground"
               title={t("find.previous")}
             >
@@ -235,7 +245,8 @@ export function FindReplace({
             </button>
             <button
               onClick={goToNext}
-              tabIndex={-1}
+              onMouseDown={(e) => e.preventDefault()}
+              aria-label={t("findReplace.nextMatch", "Next match")}
               className="p-1 rounded hover:bg-foreground/10 text-muted-foreground"
               title={t("find.next")}
             >
@@ -243,6 +254,7 @@ export function FindReplace({
             </button>
             <button
               onClick={handleClose}
+              aria-label={t("findReplace.close", "Close")}
               className="p-1 rounded hover:bg-foreground/10 text-muted-foreground"
               title={t("find.close")}
             >
@@ -257,18 +269,21 @@ export function FindReplace({
               active={caseSensitive}
               onClick={() => setCaseSensitive(!caseSensitive)}
               title={t("find.caseSensitive")}
+              ariaLabel={t("findReplace.matchCase", "Match case")}
             />
             <OptionButton
               label="W"
               active={wholeWord}
               onClick={() => setWholeWord(!wholeWord)}
               title={t("find.wholeWord")}
+              ariaLabel={t("findReplace.matchWholeWord", "Match whole word")}
             />
             <OptionButton
               label=".*"
               active={useRegex}
               onClick={() => setUseRegex(!useRegex)}
               title={t("find.regex")}
+              ariaLabel={t("findReplace.useRegex", "Use regular expression")}
             />
             <button
               onClick={() => setShowReplace(!showReplace)}
@@ -297,10 +312,12 @@ export function FindReplace({
                       if (e.key === "Enter") handleReplace();
                     }}
                     placeholder={t("find.replacePlaceholder")}
+                    aria-label={t("findReplace.replaceInput", "Replace with")}
                     className="flex-1 h-7 px-2 text-sm rounded border border-border bg-secondary text-foreground outline-hidden focus:border-primary"
                   />
                   <button
                     onClick={handleReplace}
+                    aria-label={t("findReplace.replaceOne", "Replace one")}
                     className="p-1 rounded hover:bg-foreground/10 text-muted-foreground"
                     title={t("find.replace")}
                   >
@@ -308,6 +325,7 @@ export function FindReplace({
                   </button>
                   <button
                     onClick={handleReplaceAll}
+                    aria-label={t("findReplace.replaceAll", "Replace all")}
                     className="p-1 rounded hover:bg-foreground/10 text-muted-foreground"
                     title={t("find.replaceAll")}
                   >
@@ -328,16 +346,20 @@ function OptionButton({
   active,
   onClick,
   title,
+  ariaLabel,
 }: {
   label: string;
   active: boolean;
   onClick: () => void;
   title: string;
+  ariaLabel?: string;
 }) {
   return (
     <button
       onClick={onClick}
       title={title}
+      aria-label={ariaLabel ?? title}
+      aria-pressed={active}
       className={cn(
         "px-1.5 py-0.5 text-xs rounded font-mono transition-colors",
         active

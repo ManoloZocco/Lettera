@@ -173,7 +173,9 @@ export function BlockHandle({ editor }: BlockHandleProps) {
           const $pos = doc.resolve(pmPos);
           const blockStart = $pos.before(1);
           bestTarget = { top: rect.top - 1, insertPos: blockStart };
-        } catch (_) {}
+        } catch {
+          /* ignored: posAtDOM may throw for non-resolvable DOM nodes */
+        }
         break;
       }
 
@@ -183,7 +185,9 @@ export function BlockHandle({ editor }: BlockHandleProps) {
           const $pos = doc.resolve(pmPos);
           const blockEnd = $pos.after(1);
           bestTarget = { top: rect.bottom - 1, insertPos: blockEnd };
-        } catch (_) {}
+        } catch {
+          /* ignored: posAtDOM may throw for non-resolvable DOM nodes */
+        }
       }
     }
 
@@ -195,7 +199,9 @@ export function BlockHandle({ editor }: BlockHandleProps) {
         const $pos = doc.resolve(pmPos);
         const blockStart = $pos.before(1);
         bestTarget = { top: firstRect.top - 1, insertPos: blockStart };
-      } catch (_) {}
+      } catch {
+        /* ignored: posAtDOM may throw for non-resolvable DOM nodes */
+      }
     }
 
     if (bestTarget) {
@@ -221,25 +227,20 @@ export function BlockHandle({ editor }: BlockHandleProps) {
 
   /** Window mouseup handler — finalize drag. */
   const handleWindowMouseUp = useCallback(() => {
-    console.log("[BlockHandle] Window mouseup, finalizing drag");
     window.removeEventListener("mousemove", handleWindowMouseMove);
+    // eslint-disable-next-line react-hooks/immutability -- listener self-removes after drag
     window.removeEventListener("mouseup", handleWindowMouseUp as EventListener);
     document.body.classList.remove("lettera-dragging-block");
 
     const drag = draggingRef.current;
     const target = dropTargetRef.current;
 
-    console.log("[BlockHandle] Drag state at mouseup:", { drag, target });
-
     if (drag && target) {
       const isNoop =
         target.insertPos === drag.nodeStart ||
         target.insertPos === drag.nodeEnd;
       if (!isNoop) {
-        console.log(`[BlockHandle] Moving block from ${drag.nodeStart} (end ${drag.nodeEnd}) to ${target.insertPos}`);
         moveBlock(editor, drag.nodeStart, drag.nodeEnd, target.insertPos);
-      } else {
-        console.log("[BlockHandle] Dropping in the same place, noop.");
       }
     }
 
@@ -250,7 +251,6 @@ export function BlockHandle({ editor }: BlockHandleProps) {
 
   /** Called when the user presses mousedown on the grip icon. */
   const handleGripMouseDown = useCallback((e: React.MouseEvent) => {
-    console.log("[BlockHandle] Grip mousedown triggered");
     e.preventDefault();
     e.stopPropagation();
 
@@ -265,8 +265,6 @@ export function BlockHandle({ editor }: BlockHandleProps) {
     const nodeStart = block.pmPos;
     const node = block.node;
     const nodeEnd = nodeStart + node.nodeSize;
-
-    console.log(`[BlockHandle] Drag started for block at PM pos: ${nodeStart}, size: ${node.nodeSize}`);
 
     draggingRef.current = {
       pmPos: nodeStart, // Keep existing variable name for less ripples

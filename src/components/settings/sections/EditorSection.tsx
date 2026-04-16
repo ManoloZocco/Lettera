@@ -1,10 +1,16 @@
 import { useMemo, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
-import { FONT_FAMILIES } from "@/lib/themes";
+import { FONT_FAMILIES, resolveEditorFontCss } from "@/lib/themes";
 import { Minus, Plus } from "lucide-react";
-import type { FontFamily, LineHeight, EditorWidth, ParagraphIndent } from "@/stores/app-store";
-import { Toggle, SettingRow, SegmentedControl } from "../shared";
+import type {
+  FontFamily,
+  LineHeight,
+  EditorWidth,
+  ParagraphIndent,
+  FocusModeScope,
+} from "@/stores/app-store";
+import { Toggle, SettingRow, SegmentedControl, SearchableBlock, useMatchesSearch } from "../shared";
 import { Select } from "@/components/ui/Select";
 import { listSystemFontFamilies } from "@/lib/tauri";
 
@@ -30,6 +36,16 @@ export function EditorSection() {
   const setMermaidSplitView = useAppStore((s) => s.setMermaidSplitView);
   const focusModeOpacity = useAppStore((s) => s.settings.focusModeOpacity);
   const setFocusModeOpacity = useAppStore((s) => s.setFocusModeOpacity);
+  const focusModeScope = useAppStore((s) => s.settings.focusModeScope);
+  const setFocusModeScope = useAppStore((s) => s.setFocusModeScope);
+  const sidebarFileView = useAppStore((s) => s.settings.sidebarFileView);
+  const setSidebarFileView = useAppStore((s) => s.setSidebarFileView);
+  const recentFilesLimit = useAppStore((s) => s.settings.recentFilesLimit);
+  const setRecentFilesLimit = useAppStore((s) => s.setRecentFilesLimit);
+  const distractionFreeFontSize = useAppStore((s) => s.settings.distractionFreeFontSize);
+  const setDistractionFreeFontSize = useAppStore((s) => s.setDistractionFreeFontSize);
+  const distractionFreeWidth = useAppStore((s) => s.settings.distractionFreeWidth);
+  const setDistractionFreeWidth = useAppStore((s) => s.setDistractionFreeWidth);
 
   const [systemFontOptions, setSystemFontOptions] = useState<{ value: string; label: string }[]>([]);
 
@@ -82,18 +98,45 @@ export function EditorSection() {
     { value: "first-line", label: t("settings.editor.firstLine") },
   ], [t]);
 
+  const focusScopeOptions = useMemo<{ value: FocusModeScope; label: string }[]>(() => [
+    { value: "sentence", label: t("settings.editor.focusScope.sentence", "Sentence") },
+    { value: "paragraph", label: t("settings.editor.focusScope.paragraph", "Paragraph") },
+    { value: "line", label: t("settings.editor.focusScope.line", "Line") },
+  ], [t]);
+
+  const sidebarFileViewOptions = useMemo<{ value: "tree" | "card"; label: string }[]>(() => [
+    { value: "tree", label: t("settings.editor.sidebarFileView.tree", "Tree") },
+    { value: "card", label: t("settings.editor.sidebarFileView.card", "Cards") },
+  ], [t]);
+
+  const focusOpacityMatches = useMatchesSearch(
+    t("settings.editor.focusOpacity.label", "Focus mode opacity"),
+    t("settings.editor.focusOpacity.description", "How much non-active paragraphs are faded"),
+  );
+
   return (
-    <div className="space-y-4">
-      {/* Font family */}
-      <SettingRow label={t("settings.editor.fontFamily")}>
-        <div className="w-64 max-w-[min(100%,20rem)]">
-          <Select
-            value={fontFamily}
-            onChange={(val) => setFontFamily(val as FontFamily)}
-            options={fontSelectOptions}
-          />
+    <div className="space-y-5">
+      {/* Font family + preview */}
+      <SearchableBlock terms={[t("settings.editor.fontFamily")]}>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-sm text-foreground">{t("settings.editor.fontFamily")}</span>
+            <div className="w-64 max-w-[min(100%,20rem)]">
+              <Select
+                value={fontFamily}
+                onChange={(val) => setFontFamily(val as FontFamily)}
+                options={fontSelectOptions}
+              />
+            </div>
+          </div>
+          <div
+            className="mt-1 p-3 rounded-md border border-border bg-foreground/[0.02] text-sm text-foreground/80"
+            style={{ fontFamily: resolveEditorFontCss(fontFamily) }}
+          >
+            Aa Bb Cc — {t("settings.editor.fontPreview", "The quick brown fox jumps over the lazy dog")}
+          </div>
         </div>
-      </SettingRow>
+      </SearchableBlock>
 
       {/* Font size */}
       <SettingRow label={t("settings.editor.fontSize")}>
@@ -118,25 +161,14 @@ export function EditorSection() {
         </div>
       </SettingRow>
 
-      {/* Line height */}
       <SettingRow label={t("settings.editor.lineHeight")}>
-        <SegmentedControl
-          options={lineHeightOptions}
-          value={lineHeight}
-          onChange={setLineHeight}
-        />
+        <SegmentedControl options={lineHeightOptions} value={lineHeight} onChange={setLineHeight} />
       </SettingRow>
 
-      {/* Editor width */}
       <SettingRow label={t("settings.editor.editorWidth")}>
-        <SegmentedControl
-          options={editorWidthOptions}
-          value={editorWidth}
-          onChange={setEditorWidth}
-        />
+        <SegmentedControl options={editorWidthOptions} value={editorWidth} onChange={setEditorWidth} />
       </SettingRow>
 
-      {/* Paragraph indent */}
       <SettingRow label={t("settings.editor.paragraphIndent")}>
         <SegmentedControl
           options={paragraphIndentOptions}
@@ -145,7 +177,20 @@ export function EditorSection() {
         />
       </SettingRow>
 
-      {/* Toggles */}
+      <SettingRow
+        label={t("settings.editor.sidebarFileView", "Sidebar file view")}
+        description={t(
+          "settings.editor.sidebarFileViewDesc",
+          "How files appear in the sidebar panel.",
+        )}
+      >
+        <SegmentedControl
+          options={sidebarFileViewOptions}
+          value={sidebarFileView}
+          onChange={setSidebarFileView}
+        />
+      </SettingRow>
+
       <SettingRow label={t("settings.editor.spellcheck")}>
         <Toggle checked={spellcheck} onChange={setSpellcheck} />
       </SettingRow>
@@ -162,22 +207,125 @@ export function EditorSection() {
         <Toggle checked={mermaidSplitView} onChange={setMermaidSplitView} />
       </SettingRow>
 
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <p className="text-sm font-medium">Opacità modalità concentrazione</p>
-          <span className="text-xs text-muted-foreground">{Math.round(focusModeOpacity * 100)}%</span>
-        </div>
-        <p className="text-xs text-muted-foreground">Quanto sbiadire i paragrafi non attivi</p>
-        <input
-          type="range"
-          min={0}
-          max={80}
-          step={5}
-          value={Math.round(focusModeOpacity * 100)}
-          onChange={(e) => setFocusModeOpacity(Number(e.target.value) / 100)}
-          className="w-full accent-primary"
+      <SettingRow label={t("settings.editor.focusScope.title", "Focus scope")}>
+        <SegmentedControl
+          options={focusScopeOptions}
+          value={focusModeScope}
+          onChange={setFocusModeScope}
         />
-      </div>
+      </SettingRow>
+
+      {focusOpacityMatches && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-medium">
+              {t("settings.editor.focusOpacity.label", "Focus mode opacity")}
+            </p>
+            <span className="text-xs text-muted-foreground">{Math.round(focusModeOpacity * 100)}%</span>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {t("settings.editor.focusOpacity.description", "How much non-active paragraphs are faded")}
+          </p>
+          <input
+            type="range"
+            min={0}
+            max={80}
+            step={5}
+            value={Math.round(focusModeOpacity * 100)}
+            onChange={(e) => setFocusModeOpacity(Number(e.target.value) / 100)}
+            className="w-full accent-primary"
+          />
+        </div>
+      )}
+
+      {/* Recent files limit */}
+      <SearchableBlock
+        terms={[
+          t("settings.editor.recentFilesLimit"),
+          t("settings.editor.recentFilesLimitDesc"),
+        ]}
+      >
+        <div className="space-y-1">
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-foreground">
+              {t("settings.editor.recentFilesLimit", "Recent files to keep")}
+            </p>
+            <span className="text-xs text-muted-foreground tabular-nums w-8 text-right">
+              {recentFilesLimit}
+            </span>
+          </div>
+          <p className="text-[11px] text-muted-foreground/70">
+            {t(
+              "settings.editor.recentFilesLimitDesc",
+              "Maximum number of entries kept in the Recent list.",
+            )}
+          </p>
+          <input
+            type="range"
+            min={1}
+            max={20}
+            step={1}
+            value={recentFilesLimit}
+            onChange={(e) => setRecentFilesLimit(Number(e.target.value))}
+            className="w-full accent-primary"
+          />
+        </div>
+      </SearchableBlock>
+
+      {/* Distraction-free */}
+      <SearchableBlock
+        terms={[
+          t("settings.editor.distractionFree.title"),
+          t("settings.editor.distractionFree.fontSize"),
+          t("settings.editor.distractionFree.width"),
+        ]}
+      >
+        <div className="pt-1 space-y-3 border-t border-border">
+          <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider pt-3">
+            {t("settings.editor.distractionFree.title", "Distraction-free")}
+          </h3>
+
+          <div className="space-y-1">
+            <div className="flex items-center justify-between">
+              <p className="text-sm text-foreground">
+                {t("settings.editor.distractionFree.fontSize", "Text size")}
+              </p>
+              <span className="text-xs text-muted-foreground tabular-nums w-10 text-right">
+                {distractionFreeFontSize}px
+              </span>
+            </div>
+            <input
+              type="range"
+              min={14}
+              max={24}
+              step={1}
+              value={distractionFreeFontSize}
+              onChange={(e) => setDistractionFreeFontSize(Number(e.target.value))}
+              className="w-full accent-primary"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <div className="flex items-center justify-between">
+              <p className="text-sm text-foreground">
+                {t("settings.editor.distractionFree.width", "Column width")}
+              </p>
+              <span className="text-xs text-muted-foreground tabular-nums w-12 text-right">
+                {distractionFreeWidth}px
+              </span>
+            </div>
+            <input
+              type="range"
+              min={520}
+              max={920}
+              step={10}
+              value={distractionFreeWidth}
+              onChange={(e) => setDistractionFreeWidth(Number(e.target.value))}
+              className="w-full accent-primary"
+            />
+          </div>
+        </div>
+      </SearchableBlock>
     </div>
   );
 }

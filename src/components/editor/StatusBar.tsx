@@ -8,13 +8,28 @@ import { getTodayRecord } from "@/lib/writing-stats";
 import {
   Target, X, Eye, Maximize, Pen, Check, Loader2, Timer,
   LayoutTemplate, AlignCenter, Play, Pause, Square, MessageSquareQuote,
+  SpellCheck,
 } from "lucide-react";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { cn } from "@/lib/utils";
 import { usePomodoro } from "@/hooks/usePomodoro";
+import type { SpellcheckLanguage } from "@/stores/app-store";
 
 interface StatusBarProps {
   editor: Editor;
+  line?: number;
+  col?: number;
 }
+
+const SPELLCHECK_OPTIONS: { value: SpellcheckLanguage; labelKey: string; fallback: string }[] = [
+  { value: "disabled", labelKey: "statusBar.spellcheck.disabled", fallback: "Disabled" },
+  { value: "en", labelKey: "statusBar.spellcheck.en", fallback: "English" },
+  { value: "it", labelKey: "statusBar.spellcheck.it", fallback: "Italian" },
+  { value: "fr", labelKey: "statusBar.spellcheck.fr", fallback: "French" },
+  { value: "es", labelKey: "statusBar.spellcheck.es", fallback: "Spanish" },
+  { value: "de", labelKey: "statusBar.spellcheck.de", fallback: "German" },
+  { value: "pt", labelKey: "statusBar.spellcheck.pt", fallback: "Portuguese" },
+];
 
 function formatMmSs(totalSeconds: number): string {
   const s = Math.max(0, Math.floor(totalSeconds));
@@ -23,7 +38,7 @@ function formatMmSs(totalSeconds: number): string {
   return `${mm.toString().padStart(2, "0")}:${ss.toString().padStart(2, "0")}`;
 }
 
-export function StatusBar({ editor }: StatusBarProps) {
+export function StatusBar({ editor, line, col }: StatusBarProps) {
   const { t } = useTranslation();
   // Force re-render on every editor update so word/char counts stay in sync
   const [, rerender] = useReducer((x: number) => x + 1, 0);
@@ -46,6 +61,9 @@ export function StatusBar({ editor }: StatusBarProps) {
   const distractionFree = useAppStore((s) => s.distractionFree);
   const activeTabId = useAppStore((s) => s.activeTabId);
   const isCardMode = useAppStore((s) => s.tabs.find(tab => tab.id === activeTabId)?.isCardMode ?? false);
+  const spellcheckLanguage = useAppStore((s) => s.settings.spellcheckLanguage);
+  const setSpellcheckLanguage = useAppStore((s) => s.setSpellcheckLanguage);
+  const requestGoToLine = useAppStore((s) => s.requestGoToLine);
   const {
     phase: pomodoroPhase,
     paused: pomodoroPaused,
@@ -96,6 +114,7 @@ export function StatusBar({ editor }: StatusBarProps) {
         setSessionDisplay(next);
       }
     }, 10_000);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial sync from external session-stats source
     setSessionDisplay(getStats());
     return () => clearInterval(interval);
   }, [getStats]);
@@ -155,6 +174,20 @@ export function StatusBar({ editor }: StatusBarProps) {
           )}
         </div>
         <span>{readingTime} {t("status.minRead")}</span>
+
+        {/* Cursor position */}
+        {typeof line === "number" && typeof col === "number" && (
+          <>
+            <span className="text-muted-foreground/20">|</span>
+            <button
+              onClick={() => requestGoToLine()}
+              className="tabular-nums text-muted-foreground/50 hover:text-muted-foreground transition-colors"
+              title={t("statusBar.cursorPosition", "Go to line")}
+            >
+              {t("statusBar.ln", "Ln")} {line} · {t("statusBar.col", "Col")} {col}
+            </button>
+          </>
+        )}
 
         {/* Session stats */}
         {sessionDisplay.wordsWritten > 0 && (
@@ -401,6 +434,52 @@ export function StatusBar({ editor }: StatusBarProps) {
         >
           <AlignCenter size={12} />
         </button>
+
+        {/* Spellcheck language picker */}
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger asChild>
+            <button
+              className={cn(
+                "flex items-center gap-1 p-0.5 rounded transition-colors data-[state=open]:text-foreground",
+                spellcheckLanguage === "disabled"
+                  ? "text-muted-foreground/30 hover:text-muted-foreground"
+                  : "text-muted-foreground/40 hover:text-muted-foreground"
+              )}
+              title={t("statusBar.spellcheck", "Spellcheck")}
+            >
+              <SpellCheck size={12} />
+              <span className="text-[10px] uppercase tabular-nums">
+                {spellcheckLanguage === "disabled"
+                  ? t("statusBar.spellcheck.short.off", "Off")
+                  : spellcheckLanguage}
+              </span>
+            </button>
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content
+              align="end"
+              side="top"
+              sideOffset={6}
+              className="z-50 min-w-[140px] rounded-lg border border-border bg-popover py-1 shadow-lg"
+            >
+              {SPELLCHECK_OPTIONS.map((opt) => (
+                <DropdownMenu.Item
+                  key={opt.value}
+                  onSelect={() => setSpellcheckLanguage(opt.value)}
+                  className={cn(
+                    "flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground hover:bg-foreground/5 hover:text-foreground cursor-pointer outline-hidden",
+                    spellcheckLanguage === opt.value && "text-foreground"
+                  )}
+                >
+                  <span className="w-3 shrink-0">
+                    {spellcheckLanguage === opt.value ? <Check size={12} /> : null}
+                  </span>
+                  {t(opt.labelKey, opt.fallback)}
+                </DropdownMenu.Item>
+              ))}
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
 
         {/* Card Mode toggle */}
         {!isCardMode && (

@@ -10,6 +10,7 @@ export function ExperienceSection() {
     setTypingVolume,
     setAmbientVolume,
     setDistractionFreeBackground,
+    setOnboardingSeen,
   } = useAppStore();
 
   const typingSounds = [
@@ -164,6 +165,29 @@ export function ExperienceSection() {
             </button>
           ))}
         </div>
+      </div>
+
+      {/* Replay onboarding */}
+      <div className="space-y-4">
+        <div>
+          <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
+            {t("settings.experience.replayOnboarding", "Replay onboarding tour")}
+          </h3>
+          <p className="text-[10px] text-muted-foreground/60">
+            {t("settings.experience.replayOnboardingDesc", "Show the five-step first-run tour again.")}
+          </p>
+        </div>
+
+        <button
+          onClick={() => {
+            setOnboardingSeen(false);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            useAppStore.getState().setSettingsOpen(false);
+          }}
+          className="px-3 py-1.5 rounded-md text-[11px] border border-border bg-background text-muted-foreground hover:border-muted-foreground/30 transition-all"
+        >
+          {t("settings.experience.replay", "Replay")}
+        </button>
       </div>
     </div>
   );

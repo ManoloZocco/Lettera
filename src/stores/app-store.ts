@@ -42,6 +42,9 @@ export type AccentColor = "blue" | "purple" | "green" | "teal";
 export type PdfMargins = "narrow" | "normal" | "wide";
 export type ExportPdfLineSpacing = "single" | "onePointFive" | "double";
 export type DocxStyle = "classic" | "modern";
+export type FocusModeScope = "sentence" | "paragraph" | "line";
+export type SpellcheckLanguage = "disabled" | "en" | "it" | "fr" | "es" | "de" | "pt";
+export type UpdateChannel = "stable" | "beta" | "dev";
 
 export interface AppSettings {
   themeMode: ThemeMode;
@@ -49,6 +52,12 @@ export interface AppSettings {
   recentFiles: RecentFile[];
   pinnedFiles: string[];
   fontSize: number; // editor font size in px (default 18)
+  /**
+   * Editor zoom multiplier applied on top of `fontSize` (and the rest of
+   * the editor content). Clamped to [0.5, 2.0] in steps of 0.1. Default 1.
+   * Scoped to the `.ProseMirror` surface — does NOT scale the surrounding UI.
+   */
+  editorZoom: number;
   spellcheck: boolean;
   fontFamily: FontFamily;
   lineHeight: LineHeight;
@@ -86,6 +95,8 @@ export interface AppSettings {
   typewriterPosition: number;       // 0.0–1.0, default 0.5
   typewriterScrollOnClick: boolean; // default false
   focusModeOpacity: number; // 0.0–1.0, default 0.25
+  focusModeScope: FocusModeScope; // default "paragraph"
+  spellcheckLanguage: SpellcheckLanguage; // default "en"
 
   // Sidebar
   sidebarWidth: number; // px, default 260
@@ -98,6 +109,36 @@ export interface AppSettings {
   distractionFreeBackground: DistractionFreeBackground;
   distractionFreeFontSize: number;  // 14–36, default 20
   distractionFreeWidth: number;     // 500–1200, default 720
+
+  // Theme scheduler (auto dark mode between darkFrom → darkTo). HH:MM strings.
+  themeSchedule: ThemeSchedule;
+
+  // Max entries to retain in recentFiles (1–20, default 5)
+  recentFilesLimit: number;
+
+  // Updates / What's New
+  updateChannel: UpdateChannel; // default "stable"
+  /**
+   * Version string of the most recent "What's New" dialog the user has seen.
+   * `null` on a fresh install — in that case we silently record the current
+   * version without auto-opening the dialog.
+   */
+  lastSeenVersion: string | null;
+
+  /**
+   * `true` once the user has completed or skipped the first-run onboarding
+   * tour. Default `false` so fresh installs trigger the tour once; the
+   * in-app "Replay onboarding" action flips it back to `false`.
+   */
+  onboardingSeen: boolean;
+}
+
+export interface ThemeSchedule {
+  enabled: boolean;
+  /** Time of day (HH:MM, 24h) when dark mode starts. */
+  darkFrom: string;
+  /** Time of day (HH:MM, 24h) when dark mode ends. */
+  darkTo: string;
 }
 
 export type DistractionFreeBackground =
@@ -138,6 +179,8 @@ interface AppState {
   setThemeMode: (mode: ThemeMode) => void;
   setSkipStartScreen: (skip: boolean) => void;
   setFontSize: (size: number) => void;
+  setEditorZoom: (zoom: number) => void;
+  resetEditorZoom: () => void;
   setSpellcheck: (enabled: boolean) => void;
   setFontFamily: (family: FontFamily) => void;
   setLineHeight: (height: LineHeight) => void;
@@ -172,11 +215,21 @@ interface AppState {
   setDistractionFreeBackground: (bg: DistractionFreeBackground) => void;
   setDistractionFreeFontSize: (size: number) => void;
   setDistractionFreeWidth: (width: number) => void;
+  setThemeSchedule: (schedule: Partial<ThemeSchedule>) => void;
+  setRecentFilesLimit: (limit: number) => void;
+  setUpdateChannel: (channel: UpdateChannel) => void;
+  setLastSeenVersion: (version: string | null) => void;
+  setOnboardingSeen: (seen: boolean) => void;
   togglePinnedFile: (path: string) => void;
 
   addRecentFile: (file: RecentFile) => void;
   loadSettings: (settings: Partial<AppSettings>) => void;
   syncSettings: (settings: Partial<AppSettings>) => void;
+
+  /** Reset all settings to their defaults, preserving recentFiles & pinnedFiles. */
+  resetSettings: () => void;
+  /** Deep-merge an imported settings payload over the defaults. */
+  importSettings: (incoming: Partial<AppSettings>) => void;
 
   // Sidebar
   sidebarOpen: boolean;
@@ -184,8 +237,26 @@ interface AppState {
   setSidebarOpen: (open: boolean) => void;
   setSidebarWidth: (width: number) => void;
   setSidebarFileView: (view: "tree" | "card") => void;
-  sidebarActiveTab: "files" | "outline" | "stats" | "card";
-  setSidebarActiveTab: (tab: "files" | "outline" | "stats" | "card") => void;
+  sidebarActiveTab: "files" | "outline" | "stats" | "card" | "search";
+  setSidebarActiveTab: (
+    tab: "files" | "outline" | "stats" | "card" | "search",
+  ) => void;
+
+  // Workspace full-text search (transient; not persisted)
+  workspaceSearchQuery: string;
+  setWorkspaceSearchQuery: (query: string) => void;
+  workspaceSearchOptions: {
+    caseSensitive: boolean;
+    wholeWord: boolean;
+    regex: boolean;
+  };
+  setWorkspaceSearchOptions: (
+    options: Partial<{
+      caseSensitive: boolean;
+      wholeWord: boolean;
+      regex: boolean;
+    }>,
+  ) => void;
 
   // File system
   currentFolder: string | null;
@@ -251,6 +322,10 @@ interface AppState {
   setSettingsOpen: (open: boolean) => void;
   openSettingsWindow: () => Promise<void>;
 
+  // What's New dialog (transient; not persisted)
+  whatsNewOpen: boolean;
+  setWhatsNewOpen: (open: boolean) => void;
+
   // Window info
   windowLabel: string;
 
@@ -289,6 +364,8 @@ interface AppState {
   setTypewriterPosition: (position: number) => void;
   setTypewriterScrollOnClick: (enabled: boolean) => void;
   setFocusModeOpacity: (opacity: number) => void;
+  setFocusModeScope: (scope: FocusModeScope) => void;
+  setSpellcheckLanguage: (lang: SpellcheckLanguage) => void;
 
   // Writing modes
   typewriterMode: boolean;
@@ -304,6 +381,8 @@ interface AppState {
   // Card Mode
   activeCardSettings: CardSettings | null;
   setActiveCardSettings: (settings: CardSettings | null) => void;
+  presenterMode: boolean;
+  setPresenterMode: (value: boolean) => void;
   /** Toggle card mode for the active tab. Pass the live editor for fresh HTML. */
   toggleCardMode: (editor: Editor | null) => void;
   cardPresets: CardPreset[];
@@ -314,6 +393,22 @@ interface AppState {
   // Compile Dialog
   compileDialogOpen: boolean;
   setCompileDialogOpen: (open: boolean) => void;
+
+  // Transient UI requests (nonce-based) — consumed by TipTapEditor
+  findRequest: { nonce: number; showReplace: boolean } | null;
+  goToLineRequest: { nonce: number } | null;
+  requestFind: (showReplace?: boolean) => void;
+  requestGoToLine: () => void;
+
+  // Command palette (global; mounted at App level)
+  commandPaletteVisible: boolean;
+  setCommandPaletteVisible: (visible: boolean) => void;
+  commandPaletteInitialQuery: string;
+  setCommandPaletteInitialQuery: (query: string) => void;
+
+  // Outline scroll-spy
+  activeHeadingId: string | null;
+  setActiveHeadingId: (id: string | null) => void;
 }
 
 const DEFAULT_SETTINGS: AppSettings = {
@@ -322,6 +417,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   recentFiles: [],
   pinnedFiles: [],
   fontSize: 18,
+  editorZoom: 1,
   spellcheck: true,
   fontFamily: "Literata",
   lineHeight: "normal",
@@ -355,12 +451,26 @@ const DEFAULT_SETTINGS: AppSettings = {
   typewriterPosition: 0.5,
   typewriterScrollOnClick: false,
   focusModeOpacity: 0.25,
+  focusModeScope: "paragraph",
+  spellcheckLanguage: "en",
   sidebarWidth: 260,
   sidebarFileView: "tree" as const,
   mermaidSplitView: false,
   distractionFreeBackground: "default",
   distractionFreeFontSize: 20,
   distractionFreeWidth: 720,
+
+  themeSchedule: {
+    enabled: false,
+    darkFrom: "20:00",
+    darkTo: "07:00",
+  },
+  recentFilesLimit: 5,
+
+  updateChannel: "stable",
+  lastSeenVersion: null,
+
+  onboardingSeen: false,
 };
 
 // ── Helper: update active tab fields ─────────────────────
@@ -396,6 +506,16 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     set((state) => ({
       settings: { ...state.settings, fontSize: Math.max(12, Math.min(28, size)) },
     })),
+  setEditorZoom: (zoom) =>
+    set((state) => {
+      // Clamp to [0.5, 2.0] and snap to the nearest 0.1 step to avoid
+      // floating-point drift when the user repeatedly hits zoom-in/out.
+      const clamped = Math.max(0.5, Math.min(2.0, zoom));
+      const snapped = Math.round(clamped * 10) / 10;
+      return { settings: { ...state.settings, editorZoom: snapped } };
+    }),
+  resetEditorZoom: () =>
+    set((state) => ({ settings: { ...state.settings, editorZoom: 1 } })),
   setSpellcheck: (enabled) =>
     set((state) => ({
       settings: { ...state.settings, spellcheck: enabled },
@@ -522,16 +642,47 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
         distractionFreeWidth: Math.max(500, Math.min(1200, width)),
       },
     })),
+  setThemeSchedule: (patch) =>
+    set((state) => ({
+      settings: {
+        ...state.settings,
+        themeSchedule: { ...state.settings.themeSchedule, ...patch },
+      },
+    })),
+  setRecentFilesLimit: (limit) =>
+    set((state) => {
+      const clamped = Math.max(1, Math.min(20, Math.round(limit)));
+      return {
+        settings: {
+          ...state.settings,
+          recentFilesLimit: clamped,
+          recentFiles: state.settings.recentFiles.slice(0, clamped),
+        },
+      };
+    }),
+  setUpdateChannel: (channel) =>
+    set((state) => ({
+      settings: { ...state.settings, updateChannel: channel },
+    })),
+  setLastSeenVersion: (version) =>
+    set((state) => ({
+      settings: { ...state.settings, lastSeenVersion: version },
+    })),
+  setOnboardingSeen: (seen) =>
+    set((state) => ({
+      settings: { ...state.settings, onboardingSeen: seen },
+    })),
 
   addRecentFile: (file) =>
     set((state) => {
       const filtered = state.settings.recentFiles.filter(
         (f) => f.path !== file.path
       );
+      const limit = state.settings.recentFilesLimit ?? 5;
       return {
         settings: {
           ...state.settings,
-          recentFiles: [file, ...filtered].slice(0, 10),
+          recentFiles: [file, ...filtered].slice(0, limit),
         },
       };
     }),
@@ -543,6 +694,36 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     set((state) => ({
       settings: { ...state.settings, ...settings },
     })),
+
+  resetSettings: () =>
+    set((state) => ({
+      settings: {
+        ...DEFAULT_SETTINGS,
+        // Preserve items that aren't "preferences" — user data stays intact.
+        recentFiles: state.settings.recentFiles,
+        pinnedFiles: state.settings.pinnedFiles,
+      },
+    })),
+  importSettings: (incoming) =>
+    set((state) => {
+      const safe: Partial<AppSettings> = { ...incoming };
+      // Don't let imports destroy user data (recents / pinned).
+      delete (safe as Record<string, unknown>).recentFiles;
+      delete (safe as Record<string, unknown>).pinnedFiles;
+      const merged: AppSettings = {
+        ...DEFAULT_SETTINGS,
+        ...safe,
+        // keep existing user data
+        recentFiles: state.settings.recentFiles,
+        pinnedFiles: state.settings.pinnedFiles,
+        // deep-merge nested objects
+        themeSchedule: {
+          ...DEFAULT_SETTINGS.themeSchedule,
+          ...(safe.themeSchedule ?? {}),
+        },
+      };
+      return { settings: merged };
+    }),
 
   // Sidebar
   sidebarOpen: false,
@@ -561,6 +742,18 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     })),
   sidebarActiveTab: "files",
   setSidebarActiveTab: (tab) => set({ sidebarActiveTab: tab }),
+
+  workspaceSearchQuery: "",
+  setWorkspaceSearchQuery: (query) => set({ workspaceSearchQuery: query }),
+  workspaceSearchOptions: {
+    caseSensitive: false,
+    wholeWord: false,
+    regex: false,
+  },
+  setWorkspaceSearchOptions: (options) =>
+    set((s) => ({
+      workspaceSearchOptions: { ...s.workspaceSearchOptions, ...options },
+    })),
 
   // File system
   currentFolder: null,
@@ -1160,6 +1353,10 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     }
   },
 
+  // What's New dialog
+  whatsNewOpen: false,
+  setWhatsNewOpen: (open) => set({ whatsNewOpen: open }),
+
   windowLabel: "main", // Default, will be updated in main.tsx
 
   // Keyboard shortcuts panel
@@ -1234,6 +1431,14 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
         focusModeOpacity: Math.max(0, Math.min(1, opacity)),
       },
     })),
+  setFocusModeScope: (scope) =>
+    set((state) => ({
+      settings: { ...state.settings, focusModeScope: scope },
+    })),
+  setSpellcheckLanguage: (lang) =>
+    set((state) => ({
+      settings: { ...state.settings, spellcheckLanguage: lang },
+    })),
   focusMode: false,
   toggleFocusMode: () => set((state) => ({
     focusMode: !state.focusMode,
@@ -1262,6 +1467,8 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   // Card Mode
   activeCardSettings: null,
   setActiveCardSettings: (settings) => set({ activeCardSettings: settings }),
+  presenterMode: false,
+  setPresenterMode: (value) => set({ presenterMode: value }),
   toggleCardMode: (editor) => {
     const { tabs, activeTabId } = get();
     if (!activeTabId) return;
@@ -1290,15 +1497,17 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       Promise.all([load(), import("@/components/card-mode/types")]).then(
         ([{ serializeCardDocument, buildCardDocumentFromHtmlByParagraphs }, { DEFAULT_CARD_SETTINGS }]) => {
           const html = editor ? editor.getHTML() : tab.content;
-          // Smart split by paragraphs based on card space
-          const doc = buildCardDocumentFromHtmlByParagraphs(html, DEFAULT_CARD_SETTINGS);
+          // Use existing card settings or defaults
+          const currentSettings = get().activeCardSettings ?? DEFAULT_CARD_SETTINGS;
+          // Smart split by paragraphs based on card space (font size is never reduced)
+          const doc = buildCardDocumentFromHtmlByParagraphs(html, currentSettings);
           const raw = serializeCardDocument(doc);
           set((s) => ({
             tabs: s.tabs.map((t) =>
               t.id === activeTabId ? { ...t, content: raw, isCardMode: true } : t
             ),
             fileContent: s.activeTabId === activeTabId ? raw : s.fileContent,
-            activeCardSettings: DEFAULT_CARD_SETTINGS,
+            activeCardSettings: currentSettings,
           }));
         }
       );
@@ -1314,6 +1523,26 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   // Compile Dialog
   compileDialogOpen: false,
   setCompileDialogOpen: (open) => set({ compileDialogOpen: open }),
+
+  // Transient UI requests
+  findRequest: null,
+  goToLineRequest: null,
+  requestFind: (showReplace = false) =>
+    set({ findRequest: { nonce: Date.now() + Math.random(), showReplace } }),
+  requestGoToLine: () =>
+    set({ goToLineRequest: { nonce: Date.now() + Math.random() } }),
+
+  commandPaletteVisible: false,
+  setCommandPaletteVisible: (visible) => set({ commandPaletteVisible: visible }),
+  commandPaletteInitialQuery: "",
+  setCommandPaletteInitialQuery: (query) => set({ commandPaletteInitialQuery: query }),
+
+  // Outline scroll-spy
+  activeHeadingId: null,
+  setActiveHeadingId: (id) => {
+    if (useAppStore.getState().activeHeadingId === id) return;
+    set({ activeHeadingId: id });
+  },
 })));
 
 // ── Auto-sync: tabs → panes[activePaneIndex] ────────────

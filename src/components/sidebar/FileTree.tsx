@@ -1,12 +1,13 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { useAppStore, type FileEntry as FileEntryType } from "@/stores/app-store";
 import { ChevronRight, Folder } from "lucide-react";
 import { getFileIcon, isOpenable } from "@/lib/file-icons";
 import { cn } from "@/lib/utils";
 import { FileContextMenu } from "./FileContextMenu";
 import { renamePath, readDirectory } from "@/lib/tauri";
-import { getFileName, joinPath } from "@/lib/path-utils";
+import { getFileName, getFolderPath, joinPath } from "@/lib/path-utils";
 import * as Tooltip from "@radix-ui/react-tooltip";
+import { useFileTreeCtx, sortEntries } from "./FileTreeContext";
 
 interface FileTreeProps {
   entries: FileEntryType[];
@@ -26,8 +27,14 @@ export function FileTree({ entries, depth, parentPath = null }: FileTreeProps) {
   const activeProjectDir = useAppStore((s) => s.activeProjectDir);
   const projectManifest = useAppStore((s) => s.projectManifest);
   const reorderFileTree = useAppStore((s) => s.reorderFileTree);
+  const ctx = useFileTreeCtx();
   const dragState = useRef<{ index: number; path: string } | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+
+  const sortedEntries = useMemo(
+    () => (ctx ? sortEntries(entries, ctx.sortMode) : entries),
+    [entries, ctx],
+  );
 
   const handleDragStart = useCallback((index: number, path: string) => {
     dragState.current = { index, path };
@@ -79,8 +86,8 @@ export function FileTree({ entries, depth, parentPath = null }: FileTreeProps) {
         <div className="project-title font-medium p-2 text-primary">{projectManifest.title}</div>
         <div className="px-2 text-xs text-muted-foreground italic tracking-wide mb-2 opacity-50">BINDER PROJECT</div>
         {/* Render the regular file tree below the binder header */}
-        <div>
-          {entries.map((entry, index) => (
+        <div role="tree" aria-label="File explorer">
+          {sortedEntries.map((entry, index) => (
             <FileTreeItem
               key={entry.path}
               entry={entry}
@@ -98,9 +105,10 @@ export function FileTree({ entries, depth, parentPath = null }: FileTreeProps) {
     );
   }
 
+  const isRoot = depth === 0;
   return (
-    <div>
-      {entries.map((entry, index) => (
+    <div role={isRoot ? "tree" : "group"} aria-label={isRoot ? "File explorer" : undefined}>
+      {sortedEntries.map((entry, index) => (
         <FileTreeItem
           key={entry.path}
           entry={entry}
@@ -122,6 +130,7 @@ interface ContextMenuState {
   y: number;
   path: string;
   isDirectory: boolean;
+  multiPaths?: string[];
 }
 
 interface FileTreeItemProps {
@@ -142,21 +151,58 @@ function FileTreeItem({
   const [expanded, setExpanded] = useState(depth < 1);
   const currentFile = useAppStore((s) => s.currentFile);
   const openFile = useAppStore((s) => s.openFile);
+  const isUnsaved = useAppStore((s) =>
+    !entry.isDirectory &&
+    s.tabs.some((t) => t.isUnsaved && t.path === entry.path),
+  );
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
+  const ctx = useFileTreeCtx();
+  const isEditing = ctx?.editingPath === entry.path;
+  const isSelected = !entry.isDirectory && (ctx?.selectedSet.has(entry.path) ?? false);
+
+  // Collapse-all: react to bumps of the shared version counter using the
+  // "adjust state on prop change" pattern (React docs) to avoid setState-in-effect.
+  const collapseVersion = ctx?.collapseVersion ?? 0;
+  const [prevCollapseVersion, setPrevCollapseVersion] = useState(collapseVersion);
+  if (prevCollapseVersion !== collapseVersion) {
+    setPrevCollapseVersion(collapseVersion);
+    if (entry.isDirectory && collapseVersion > 0) {
+      setExpanded(false);
+    }
+  }
 
   const isActive = currentFile === entry.path;
   const openable = !entry.isDirectory && isOpenable(entry.name);
 
-  const handleClick = () => {
+  const handleClick = (e: React.MouseEvent) => {
     if (entry.isDirectory) {
       setExpanded(!expanded);
-    } else {
-      openFile(entry.path);
+      return;
     }
+    // File: notify selection context first, then open if it's a plain click.
+    if (ctx) {
+      ctx.onFileClick(entry.path, e);
+      const modified = e.shiftKey || e.metaKey || e.ctrlKey;
+      if (modified) return; // selection-only, don't open
+    }
+    openFile(entry.path);
   };
 
   const handleContextMenu = (e: React.MouseEvent) => {
     e.preventDefault();
+    // Let the context decide whether to open a multi-selection menu.
+    const handled = ctx?.onRowContextMenu(entry.path, entry.isDirectory, e);
+    if (handled) {
+      const multi = Array.from(ctx!.selectedSet);
+      setContextMenu({
+        x: e.clientX,
+        y: e.clientY,
+        path: entry.path,
+        isDirectory: entry.isDirectory,
+        multiPaths: multi,
+      });
+      return;
+    }
     setContextMenu({
       x: e.clientX,
       y: e.clientY,
@@ -165,24 +211,147 @@ function FileTreeItem({
     });
   };
 
+  const currentLevel = depth + 1;
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    const root = e.currentTarget.closest('[role="tree"]');
+    if (!root) return;
+    const items = Array.from(
+      root.querySelectorAll<HTMLButtonElement>('[role="treeitem"]'),
+    );
+    const idx = items.indexOf(e.currentTarget);
+
+    switch (e.key) {
+      case "ArrowDown": {
+        e.preventDefault();
+        const nextItem = items[idx + 1];
+        if (idx >= 0 && nextItem) nextItem.focus();
+        break;
+      }
+      case "ArrowUp": {
+        e.preventDefault();
+        const prevItem = items[idx - 1];
+        if (idx > 0 && prevItem) prevItem.focus();
+        break;
+      }
+      case "ArrowRight": {
+        if (!entry.isDirectory) break;
+        e.preventDefault();
+        if (!expanded) {
+          setExpanded(true);
+        } else {
+          const next = items[idx + 1];
+          if (next && Number(next.getAttribute("aria-level")) > currentLevel) {
+            next.focus();
+          }
+        }
+        break;
+      }
+      case "ArrowLeft": {
+        e.preventDefault();
+        if (entry.isDirectory && expanded) {
+          setExpanded(false);
+        } else {
+          for (let i = idx - 1; i >= 0; i--) {
+            const prevRow = items[i];
+            if (!prevRow) continue;
+            const lvl = Number(prevRow.getAttribute("aria-level"));
+            if (lvl < currentLevel) {
+              prevRow.focus();
+              break;
+            }
+          }
+        }
+        break;
+      }
+      case "F2": {
+        e.preventDefault();
+        ctx?.setEditingPath(entry.path);
+        break;
+      }
+      case "Enter":
+      case " ": {
+        e.preventDefault();
+        // Synthesize a plain click (no modifiers) for keyboard activation.
+        handleClick(e as unknown as React.MouseEvent);
+        break;
+      }
+    }
+  };
+
+  // ── Inline rename input (F2) ───────────────────────────
+  const renameInputRef = useRef<HTMLInputElement>(null);
+  const [draftName, setDraftName] = useState(entry.name);
+  // Reset the draft when entering edit mode (adjust-state-on-prop-change pattern).
+  const [prevEditing, setPrevEditing] = useState(isEditing);
+  if (prevEditing !== isEditing) {
+    setPrevEditing(isEditing);
+    if (isEditing) setDraftName(entry.name);
+  }
+
+  useEffect(() => {
+    if (!isEditing) return;
+    // Focus + select filename stem (without extension) after mount.
+    const raf = requestAnimationFrame(() => {
+      const input = renameInputRef.current;
+      if (!input) return;
+      input.focus();
+      const dot = entry.name.lastIndexOf(".");
+      if (!entry.isDirectory && dot > 0) {
+        input.setSelectionRange(0, dot);
+      } else {
+        input.select();
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [isEditing, entry.name, entry.isDirectory]);
+
+  const commitRename = useCallback(async () => {
+    const trimmed = draftName.trim();
+    if (!trimmed || trimmed === entry.name) {
+      ctx?.setEditingPath(null);
+      return;
+    }
+    try {
+      const dir = getFolderPath(entry.path);
+      const newPath = joinPath(dir, trimmed);
+      await renamePath(entry.path, newPath);
+      await refreshTree();
+    } catch (err) {
+      console.error("Rename failed:", err);
+    }
+    ctx?.setEditingPath(null);
+  }, [draftName, entry.name, entry.path, ctx]);
+
   return (
     <Tooltip.Provider delayDuration={600}>
       <Tooltip.Root>
         <div>
           <Tooltip.Trigger asChild>
             <button
-              draggable
+              role="treeitem"
+              aria-level={currentLevel}
+              aria-expanded={entry.isDirectory ? expanded : undefined}
+              aria-selected={
+                isSelected || (!entry.isDirectory && isActive) ? true : undefined
+              }
+              data-selected={isSelected ? "true" : undefined}
+              data-sidebar-file={!entry.isDirectory ? "true" : undefined}
+              data-path={entry.path}
+              draggable={!isEditing}
               onDragStart={() => onDragStart(index)}
               onDragOver={(e) => onDragOver(e, index)}
               onDrop={() => onDrop(index)}
               onDragEnd={onDragEnd}
-              onClick={handleClick}
+              onClick={isEditing ? undefined : handleClick}
               onContextMenu={handleContextMenu}
+              onKeyDown={handleKeyDown}
               className={cn(
                 "flex items-center gap-1 w-full px-1.5 py-[3px] rounded-md text-xs transition-colors text-left",
                 isActive
                   ? "bg-primary/10 text-primary"
                   : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
+                isSelected && !isActive && "bg-foreground/[0.06] text-foreground",
                 isDragOver && "ring-1 ring-primary/40 bg-primary/5",
               )}
               style={{ paddingLeft: `${depth * 12 + 6}px` }}
@@ -207,19 +376,48 @@ function FileTreeItem({
                   })()}
                 </>
               )}
-              <span className="truncate">{entry.name}</span>
+              {isUnsaved && (
+                <span
+                  aria-hidden="true"
+                  className="w-1.5 h-1.5 rounded-full bg-primary shrink-0"
+                />
+              )}
+              {isEditing ? (
+                <input
+                  ref={renameInputRef}
+                  value={draftName}
+                  onChange={(e) => setDraftName(e.target.value)}
+                  onClick={(e) => e.stopPropagation()}
+                  onKeyDown={(e) => {
+                    e.stopPropagation();
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      commitRename();
+                    } else if (e.key === "Escape") {
+                      e.preventDefault();
+                      ctx?.setEditingPath(null);
+                    }
+                  }}
+                  onBlur={commitRename}
+                  className="flex-1 min-w-0 px-1 py-0 text-xs rounded border border-primary/40 bg-background text-foreground outline-hidden"
+                />
+              ) : (
+                <span className="truncate">{entry.name}</span>
+              )}
             </button>
           </Tooltip.Trigger>
 
-          <Tooltip.Portal>
-            <Tooltip.Content
-              side="right"
-              sideOffset={8}
-              className="z-50 rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
-            >
-              {entry.name}
-            </Tooltip.Content>
-          </Tooltip.Portal>
+          {!isEditing && (
+            <Tooltip.Portal>
+              <Tooltip.Content
+                side="right"
+                sideOffset={8}
+                className="z-50 rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
+              >
+                {entry.name}
+              </Tooltip.Content>
+            </Tooltip.Portal>
+          )}
 
           {contextMenu && (
             <FileContextMenu
@@ -227,6 +425,7 @@ function FileTreeItem({
               y={contextMenu.y}
               targetPath={contextMenu.path}
               isDirectory={contextMenu.isDirectory}
+              multiPaths={contextMenu.multiPaths}
               onClose={() => setContextMenu(null)}
             />
           )}
@@ -242,7 +441,6 @@ function FileTreeItem({
 
 // ── Card View ──────────────────────────────────────────────
 
-import { useEffect } from "react";
 import { getExtension, stripExtension } from "@/lib/path-utils";
 import { relativeDate } from "@/lib/date-utils";
 import { getFilePreviews } from "@/lib/tauri";

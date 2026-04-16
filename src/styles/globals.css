@@ -378,6 +378,18 @@
     box-shadow: none;
   }
 
+  /* Editor zoom — applied ONLY to the ProseMirror surface so the surrounding
+     UI (titlebar, sidebar, status bar, toolbars) stays at 100%. The wrapper
+     `<div style={{ fontSize }}>` in `TipTapEditor.tsx` already sets the base
+     font-size inline, so we scale the child `.ProseMirror` content with the
+     CSS `zoom` property (widely supported in Chromium/WebKit, which is what
+     Tauri uses) rather than a `font-size: calc(... * zoom)` rule that would
+     override the user's base font-size. The `--editor-zoom` CSS variable is
+     set on `document.documentElement` from `App.tsx`. */
+  .ProseMirror {
+    zoom: var(--editor-zoom, 1);
+  }
+
   /* Custom scrollbar */
   ::-webkit-scrollbar {
     width: 6px;
@@ -1068,6 +1080,27 @@
   transition: opacity 200ms ease;
 }
 
+/* Focus scope overrides (sentence / line).
+ *
+ * The base rule above keeps the block containing the caret at full opacity.
+ * Opacity can't selectively dim inline ranges (a transparent parent can't be
+ * overridden by a bright child), so for sub-paragraph scopes we dim the
+ * active block via `color` and let the FocusScope decoration span restore the
+ * original foreground on the active sentence / line. */
+.focus-mode .tiptap[data-focus-scope="sentence"] > .has-focus,
+.focus-mode .tiptap[data-focus-scope="sentence"] > *:has(.has-focus),
+.focus-mode .tiptap[data-focus-scope="line"] > .has-focus,
+.focus-mode .tiptap[data-focus-scope="line"] > *:has(.has-focus) {
+  color: color-mix(in srgb, var(--foreground) calc(var(--focus-dim-opacity, 0.25) * 100%), transparent);
+  transition: color 200ms ease;
+}
+
+.focus-mode .tiptap[data-focus-scope="sentence"] .focus-sentence-active,
+.focus-mode .tiptap[data-focus-scope="line"] .focus-line-active {
+  color: var(--foreground);
+  opacity: 1;
+}
+
 /* Dialogue Focus mode: dim everything except quoted dialogue text */
 .dialogue-focus .tiptap > * {
   opacity: var(--focus-dim-opacity, 0.25);
@@ -1263,15 +1296,24 @@ body.lettera-dragging-block * {
 .distraction-free .titlebar-container,
 .distraction-free .sidebar-container,
 .distraction-free .statusbar-container,
-.distraction-free .block-handle-container {
+.distraction-free .block-handle-container,
+.distraction-free .pane-tab-bar {
   opacity: 0 !important;
   pointer-events: none;
   transition: opacity 300ms ease;
 }
 
-.distraction-free .titlebar-container:hover,
-.distraction-free .sidebar-container:hover,
-.distraction-free .statusbar-container:hover {
+/* Edge-threshold reveal driven by mousemove in App.tsx.
+   `:hover` can't trigger here because `pointer-events: none` blocks it. */
+.distraction-free.df-reveal-top .titlebar-container {
+  opacity: 1 !important;
+  pointer-events: auto;
+}
+.distraction-free.df-reveal-bottom .statusbar-container {
+  opacity: 1 !important;
+  pointer-events: auto;
+}
+.distraction-free.df-reveal-left .sidebar-container {
   opacity: 1 !important;
   pointer-events: auto;
 }
@@ -1505,5 +1547,23 @@ body.lettera-dragging-block * {
 .file-card-drag-over {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent);
   background-color: color-mix(in srgb, var(--primary) 5%, transparent);
+}
+
+/* --------------------------------------------------------------------------
+ * Reduced motion
+ * Honors the OS-level `prefers-reduced-motion: reduce` setting by collapsing
+ * all CSS animations and transitions to near-zero duration. Framer Motion is
+ * handled separately via <MotionConfig reducedMotion="user"> in main.tsx.
+ * Placed at the end of the file so it wins the cascade.
+ * -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 

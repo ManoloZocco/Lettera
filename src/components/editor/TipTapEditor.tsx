@@ -29,6 +29,7 @@ import { FootnoteRef, FootnoteContent, FootnoteRenumber } from "./extensions/Foo
 import { ImageDrop } from "./extensions/ImageDrop";
 import { SnippetExpander } from "./extensions/SnippetExpander";
 import { DialogueFocus, setDialogueFocusEnabled } from "./extensions/DialogueFocus";
+import { FocusScope } from "./extensions/FocusScope";
 import Focus from "@tiptap/extension-focus";
 import "katex/dist/katex.min.css";
 import { useAppStore } from "@/stores/app-store";
@@ -69,6 +70,10 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   const typewriterScrollOnClick = useAppStore((s) => s.settings.typewriterScrollOnClick);
   const fontSize = useAppStore((s) => s.settings.fontSize);
   const spellcheck = useAppStore((s) => s.settings.spellcheck);
+  const spellcheckLanguage = useAppStore((s) => s.settings.spellcheckLanguage);
+  const focusMode = useAppStore((s) => s.focusMode);
+  const focusModeScope = useAppStore((s) => s.settings.focusModeScope);
+  const setActiveHeadingId = useAppStore((s) => s.setActiveHeadingId);
   const fontFamily = useAppStore((s) => s.settings.fontFamily);
   const lineHeight = useAppStore((s) => s.settings.lineHeight);
   const editorWidth = useAppStore((s) => s.settings.editorWidth);
@@ -80,10 +85,14 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   const setDfWidth = useAppStore((s) => s.setDistractionFreeWidth);
   const [findVisible, setFindVisible] = useState(false);
   const [findShowReplace, setFindShowReplace] = useState(false);
-  const [commandPaletteVisible, setCommandPaletteVisible] = useState(false);
-  const [commandPaletteMode, setCommandPaletteMode] = useState<"dialog" | "slash">("dialog");
+  // Slash-triggered palette is scoped to this editor instance. The global
+  // Mod+K dialog palette lives in App.tsx and is driven by the store.
+  const [slashPaletteVisible, setSlashPaletteVisible] = useState(false);
   const [slashAnchor, setSlashAnchor] = useState<{ top: number; left: number } | null>(null);
+  const findRequest = useAppStore((s) => s.findRequest);
+  const goToLineRequest = useAppStore((s) => s.goToLineRequest);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [cursorPos, setCursorPos] = useState<{ line: number; col: number }>({ line: 1, col: 1 });
 
   const editorStyles = useMemo(() => {
     const activeFontSize = distractionFree ? dfFontSize : fontSize;
@@ -193,6 +202,12 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       ImageDrop,
       SnippetExpander,
       DialogueFocus,
+      FocusScope.configure({
+        getScope: () => {
+          const s = useAppStore.getState();
+          return s.focusMode ? s.settings.focusModeScope : "off";
+        },
+      }),
       Focus,
     ],
     content,
@@ -228,9 +243,8 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
         if (!isEmptyParagraph) return false;
 
         const coords = view.coordsAtPos(selection.$from.pos);
-        setCommandPaletteMode("slash");
         setSlashAnchor({ top: coords.bottom + 8, left: coords.left });
-        setCommandPaletteVisible(true);
+        setSlashPaletteVisible(true);
         event.preventDefault();
         return true;
       },
@@ -375,11 +389,12 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
           setFindShowReplace(true);
           setFindVisible(true);
           break;
-        case "view.commandPalette":
-          setCommandPaletteMode("dialog");
-          setSlashAnchor(null);
-          setCommandPaletteVisible((v) => !v);
+        case "view.commandPalette": {
+          const store = useAppStore.getState();
+          store.setCommandPaletteInitialQuery("");
+          store.setCommandPaletteVisible(!store.commandPaletteVisible);
           break;
+        }
         case "view.shortcuts":
           useAppStore.getState().setShortcutsOpen(true);
           break;
@@ -427,6 +442,22 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   );
 
   useKeybindings({ editor, onAction: handleAction });
+
+  // Respond to find/replace requests dispatched via the store (e.g. from CommandPalette)
+  useEffect(() => {
+    if (!findRequest) return;
+    setFindShowReplace(findRequest.showReplace);
+    setFindVisible(true);
+  }, [findRequest]);
+
+  // Respond to go-to-line requests by opening the global palette prefilled
+  // with ":" so the user can just type the line number and press Enter.
+  useEffect(() => {
+    if (!goToLineRequest) return;
+    const store = useAppStore.getState();
+    store.setCommandPaletteInitialQuery(":");
+    store.setCommandPaletteVisible(true);
+  }, [goToLineRequest]);
 
   // Typewriter mode: scroll cursor to configured vertical position
   useEffect(() => {
@@ -558,6 +589,122 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   }, [editor, tableController]);
   // #endregion
 
+  // Track selection line/col for StatusBar
+  useEffect(() => {
+    if (!editor) return;
+    const update = () => {
+      const { from } = editor.state.selection;
+      const text = editor.state.doc.textBetween(0, from, "\n", "\n");
+      const lines = text.split("\n");
+      const line = lines.length;
+      const col = (lines[lines.length - 1]?.length ?? 0) + 1;
+      setCursorPos((prev) =>
+        prev.line === line && prev.col === col ? prev : { line, col }
+      );
+    };
+    update();
+    editor.on("selectionUpdate", update);
+    editor.on("update", update);
+    return () => {
+      editor.off("selectionUpdate", update);
+      editor.off("update", update);
+    };
+  }, [editor]);
+
+  // Apply dynamic spellcheck language directly to the ProseMirror DOM.
+  // The useEditor `attributes` option is evaluated on creation; setting it on
+  // the live DOM ensures the browser spellchecker picks up the current value.
+  useEffect(() => {
+    if (!editor) return;
+    const dom = editor.view.dom;
+    const enabled = spellcheck && spellcheckLanguage !== "disabled";
+    dom.setAttribute("spellcheck", enabled ? "true" : "false");
+    if (spellcheckLanguage === "disabled") {
+      dom.removeAttribute("lang");
+    } else {
+      dom.setAttribute("lang", spellcheckLanguage);
+    }
+  }, [editor, spellcheck, spellcheckLanguage]);
+
+  // Reflect focus-mode scope on the editor root so CSS can branch, and nudge
+  // the FocusScope plugin to recompute its decorations (it reads the scope via
+  // a live getter, so an empty transaction is enough to re-run `apply`).
+  useEffect(() => {
+    if (!editor) return;
+    const dom = editor.view.dom;
+    if (focusMode) dom.setAttribute("data-focus-scope", focusModeScope);
+    else dom.removeAttribute("data-focus-scope");
+    editor.view.dispatch(editor.state.tr);
+  }, [editor, focusMode, focusModeScope]);
+
+  // Assign stable DOM ids to headings so scroll-spy can track them. The id
+  // attribute is set directly on the rendered DOM (not in the schema), so it
+  // does not round-trip into getHTML()/markdown output.
+  useEffect(() => {
+    if (!editor) return;
+    const sync = () => {
+      const seen = new Set<string>();
+      editor.state.doc.descendants((node, pos) => {
+        if (node.type.name !== "heading") return;
+        const el = editor.view.nodeDOM(pos) as HTMLElement | null;
+        if (!el || !(el instanceof HTMLElement)) return;
+        const id = `heading-${pos}`;
+        if (el.id !== id) el.id = id;
+        seen.add(id);
+      });
+      // Clear stale active id if its element no longer exists
+      const { activeHeadingId } = useAppStore.getState();
+      if (activeHeadingId && !seen.has(activeHeadingId)) {
+        setActiveHeadingId(null);
+      }
+    };
+    sync();
+    editor.on("update", sync);
+    return () => {
+      editor.off("update", sync);
+    };
+  }, [editor, setActiveHeadingId]);
+
+  // Scroll-spy: track the heading closest to the top of the viewport.
+  useEffect(() => {
+    if (!editor || !scrollRef.current) return;
+    const container = scrollRef.current;
+    let rafId: number | null = null;
+
+    const compute = () => {
+      rafId = null;
+      const headings = editor.view.dom.querySelectorAll<HTMLElement>(
+        "h1, h2, h3, h4, h5, h6"
+      );
+      const threshold = 120;
+      let activeId: string | null = null;
+      for (const h of headings) {
+        const top = h.getBoundingClientRect().top;
+        if (top < threshold) {
+          activeId = h.id || null;
+        } else {
+          break;
+        }
+      }
+      if (activeId === null && headings.length > 0) {
+        activeId = headings[0]!.id || null;
+      }
+      setActiveHeadingId(activeId);
+    };
+
+    const onScroll = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(compute);
+    };
+
+    compute();
+    container.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      container.removeEventListener("scroll", onScroll);
+      if (rafId !== null) cancelAnimationFrame(rafId);
+    };
+  }, [editor, setActiveHeadingId]);
+
   if (!editor) return null;
 
   return (
@@ -570,12 +717,11 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       />
       <CommandPalette
         editor={editor}
-        visible={commandPaletteVisible}
-        mode={commandPaletteMode}
+        visible={slashPaletteVisible}
+        mode="slash"
         slashAnchor={slashAnchor}
         onClose={() => {
-          setCommandPaletteVisible(false);
-          setCommandPaletteMode("dialog");
+          setSlashPaletteVisible(false);
           setSlashAnchor(null);
         }}
       />
@@ -596,7 +742,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
         </div>
       </div>
       <DistractionFreeControls />
-      <StatusBar editor={editor} />
+      <StatusBar editor={editor} line={cursorPos.line} col={cursorPos.col} />
     </div>
   );
 }

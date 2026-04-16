@@ -22,7 +22,7 @@ import {
   arrayMove,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { LayoutGrid, List, Plus, X, Settings } from "lucide-react";
+import { LayoutGrid, List, Plus, X, Settings, PlayCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -33,10 +33,18 @@ import { writeFile } from "@/lib/tauri";
 import { save, open } from "@tauri-apps/plugin-dialog";
 import { join } from "@tauri-apps/api/path";
 import { writeBinaryFile } from "@/lib/tauri";
-import { parseCardDocument, serializeCardDocument, cardSlidesToHtml } from "./useCardDocument";
+import { parseCardDocument, serializeCardDocument, cardSlidesToHtml, repaginateSlides } from "./useCardDocument";
 import { CardSlide } from "./CardSlide";
 import { CardPanorama } from "./CardPanorama";
-import { exportCardAsImage, exportAllCards, exportAsZip } from "./CardExport";
+import { CardDeck } from "./CardDeck";
+import {
+  exportCardAsImage,
+  exportAllCards,
+  exportAsZip,
+  exportToPdf,
+  copyCardToClipboard,
+} from "./CardExport";
+import { toast } from "sonner";
 import { CardExportPopover } from "./CardExportPopover";
 import type {
   SlideData,
@@ -127,6 +135,9 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
   const [focusedSlideId, setFocusedSlideId] = useState<string | null>(null);
   const setSidebarOpen = useAppStore((s) => s.setSidebarOpen);
   const setSidebarActiveTab = useAppStore((s) => s.setSidebarActiveTab);
+  const presenterMode = useAppStore((s) => s.presenterMode);
+  const setPresenterMode = useAppStore((s) => s.setPresenterMode);
+  const [presenterStartIndex, setPresenterStartIndex] = useState(0);
 
   useEffect(() => {
     useAppStore.getState().setActiveCardSettings(cardSettings);
@@ -158,8 +169,26 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
       if (saveTimerRef.current) {
         clearTimeout(saveTimerRef.current);
       }
+      // Ensure the presenter overlay never outlives Card Mode
+      useAppStore.getState().setPresenterMode(false);
     };
   }, [setActiveCardSettings, setEditor]);
+
+  // ── Presenter mode helpers ─────────────────────────────
+
+  const startPresenter = useCallback(() => {
+    const current = slidesRef.current;
+    if (current.length === 0) return;
+    const idx = focusedSlideId
+      ? Math.max(0, current.findIndex((s) => s.id === focusedSlideId))
+      : 0;
+    setPresenterStartIndex(idx);
+    setPresenterMode(true);
+  }, [focusedSlideId, setPresenterMode]);
+
+  const exitPresenter = useCallback(() => {
+    setPresenterMode(false);
+  }, [setPresenterMode]);
 
   // ── DnD sensors ────────────────────────────────────────
 
@@ -259,6 +288,32 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
     }
   }, [activeCardSettings, cardSettings, scheduleSave]);
 
+  // Track previous layout-affecting settings for reactive re-pagination
+  const prevLayoutKeyRef = useRef("");
+
+  useEffect(() => {
+    const layoutKey = `${cardSettings.fontSize}-${cardSettings.spacing.lineHeight}-${cardSettings.spacing.paragraphGap}-${cardSettings.aspectRatio}-${cardSettings.safeMargins.top}-${cardSettings.safeMargins.bottom}-${cardSettings.safeMargins.left}-${cardSettings.safeMargins.right}${cardSettings.header.enabled ? "-h" : ""}${cardSettings.footer.enabled ? "-f" : ""}`;
+    
+    // Skip the first render (initial mount)
+    if (prevLayoutKeyRef.current === "") {
+      prevLayoutKeyRef.current = layoutKey;
+      return;
+    }
+    
+    // Only re-paginate if layout-affecting settings actually changed
+    if (prevLayoutKeyRef.current !== layoutKey) {
+      prevLayoutKeyRef.current = layoutKey;
+      const timer = setTimeout(() => {
+        setSlides((prev) => {
+          const newSlides = repaginateSlides(prev, cardSettings);
+          return newSlides;
+        });
+        scheduleSave();
+      }, 300); // Debounce to avoid rapid re-pagination during slider drags
+      return () => clearTimeout(timer);
+    }
+  }, [cardSettings, scheduleSave]);
+
   // ── Settings change handler ────────────────────────────
 
   const handleSettingsChange = useCallback(
@@ -281,6 +336,16 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
     },
     [scheduleSave],
   );
+
+  // ── Repaginate all slides ─────────────────────────────
+
+  const handleRepaginate = useCallback(() => {
+    setSlides((prev) => {
+      const newSlides = repaginateSlides(prev, settingsRef.current);
+      return newSlides;
+    });
+    scheduleSave();
+  }, [scheduleSave]);
 
   // ── Focus / Blur ───────────────────────────────────────
 
@@ -431,6 +496,39 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
         useAppStore.getState().setSaveState("saving");
         setIsExporting(true);
 
+        // ---- PDF branch: one file for current slide or all slides ----
+        if (options.format === "pdf") {
+          const targetSlides =
+            options.scope === "current"
+              ? slides.filter((s) => s.id === (focusedSlideId || slides[0]?.id))
+              : slides;
+
+          const elements = targetSlides
+            .map((s) => document.getElementById(`card-slide-${s.id}`))
+            .filter(Boolean) as HTMLElement[];
+
+          if (elements.length === 0) {
+            throw new Error("No slide elements found for PDF export");
+          }
+
+          const blob = await exportToPdf(elements, cardSettings.aspectRatio, options);
+          const buffer = await blob.arrayBuffer();
+          const uint8Array = new Uint8Array(buffer);
+
+          const savePath = await save({
+            title: t("cardMode.savePdf", "Save PDF"),
+            defaultPath: options.scope === "current" ? "card.pdf" : "cards.pdf",
+            filters: [{ name: "PDF", extensions: ["pdf"] }],
+          });
+
+          if (savePath) {
+            await writeBinaryFile(savePath, uint8Array);
+          }
+
+          useAppStore.getState().setSaveState("idle");
+          return;
+        }
+
         const ext = options.format === "jpeg" ? "jpg" : "png";
 
         // Single file export
@@ -537,6 +635,26 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
   );
 
 
+  // ── Copy current card image to clipboard ──────────────
+
+  const copyFocusedCardToClipboard = useCallback(async () => {
+    const targetId = focusedSlideId || slides[0]?.id;
+    if (!targetId) return;
+    const el = document.getElementById(`card-slide-${targetId}`);
+    if (!el) return;
+    try {
+      await copyCardToClipboard(
+        el,
+        cardSettings.aspectRatio,
+        cardSettings.exportOptions,
+      );
+      toast.success(t("cardMode.copiedToClipboard", "Copied to clipboard"));
+    } catch (err) {
+      console.error("Copy to clipboard failed:", err);
+      toast.error(t("cardMode.copyFailed", "Could not copy to clipboard"));
+    }
+  }, [focusedSlideId, slides, cardSettings.aspectRatio, cardSettings.exportOptions, t]);
+
   // ── Panorama: select slide ─────────────────────────────
 
   const handlePanoramaSelect = useCallback((index: number) => {
@@ -556,6 +674,13 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
       if (mod && e.key === "s") {
         e.preventDefault();
         manualSave();
+        return;
+      }
+
+      // Shift+F5 → start presenter mode (standard presenter shortcut)
+      if (e.shiftKey && e.key === "F5") {
+        e.preventDefault();
+        startPresenter();
         return;
       }
 
@@ -585,8 +710,35 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
         structuralUndo();
         return;
       }
+
+      // Mod+Shift+C → copy current card image to clipboard
+      if (mod && e.shiftKey && (e.key === "c" || e.key === "C")) {
+        e.preventDefault();
+        copyFocusedCardToClipboard();
+        return;
+      }
+
+      if (
+        mod &&
+        (e.key === "Backspace" || e.key === "Delete") &&
+        focusedSlideId
+      ) {
+        e.preventDefault();
+        deleteCard(focusedSlideId);
+        return;
+      }
     },
-    [manualSave, addCard, moveCard, structuralUndo, focusedSlideId, slides],
+    [
+      manualSave,
+      addCard,
+      moveCard,
+      structuralUndo,
+      deleteCard,
+      copyFocusedCardToClipboard,
+      startPresenter,
+      focusedSlideId,
+      slides,
+    ],
   );
 
   // ── Slide IDs for DnD ─────────────────────────────────
@@ -650,12 +802,32 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
               total: slides.length,
             })}
           </span>
+          <button
+            type="button"
+            onClick={startPresenter}
+            disabled={slides.length === 0}
+            title={t("cardMode.present", "Start presenter (Shift+F5)")}
+            className={topBarBtn()}
+          >
+            <PlayCircle size={14} />
+            {t("cardMode.present", "Present")}
+          </button>
           <CardExportPopover
             options={cardSettings.exportOptions}
             onChange={(options) => handleSettingsChange({ ...cardSettings, exportOptions: options })}
             onExport={handleExport}
             isExporting={isExporting}
           />
+          <button
+            type="button"
+            onClick={startPresenter}
+            disabled={slides.length === 0}
+            title={t("cardMode.present", "Start presenter")}
+            className={cn(topBarBtn(), slides.length === 0 && "opacity-40 cursor-not-allowed")}
+          >
+            <PlayCircle size={14} />
+            {t("cardMode.present", "Start presenter")}
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -719,6 +891,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
                               onFocus={handleFocus}
                               onBlur={handleBlur}
                               onDelete={deleteCard}
+                              onRequestRepaginate={handleRepaginate}
                               dragHandleProps={dragHandleProps}
                             />
                           )}
@@ -752,6 +925,15 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
         )}
 
       </div>
+
+      {presenterMode && (
+        <CardDeck
+          slides={slides}
+          startIndex={presenterStartIndex}
+          onExit={exitPresenter}
+          documentSettings={cardSettings}
+        />
+      )}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CardSettings, SlideData, TextAlignment } from "./types";
 import { LINE_HEIGHT_VALUES, PARAGRAPH_GAP_VALUES } from "./types";
@@ -122,6 +123,29 @@ function ThumbnailCell({
   totalSlides,
 }: ThumbnailCellProps) {
   const { t } = useTranslation();
+  const textZoneRef = useRef<HTMLDivElement>(null);
+  const [hasOverflow, setHasOverflow] = useState(false);
+
+  // Detect overflow inside the thumbnail. Since transform:scale does not affect
+  // scrollHeight/clientHeight, this works identically for scaled-down thumbs.
+  useEffect(() => {
+    const check = () => {
+      const el = textZoneRef.current;
+      if (!el) return;
+      setHasOverflow(el.scrollHeight > el.clientHeight + 2);
+    };
+    const timer = setTimeout(check, 80);
+    return () => clearTimeout(timer);
+  }, [
+    slide.content,
+    settings.fontSize,
+    settings.spacing.lineHeight,
+    settings.spacing.paragraphGap,
+    settings.safeMargins,
+    settings.aspectRatio,
+    settings.header.enabled,
+    settings.footer.enabled,
+  ]);
 
   // Per-slide overrides (same logic as CardSlide)
   const alignment: TextAlignment =
@@ -255,6 +279,7 @@ function ThumbnailCell({
 
             {/* Main text zone — same classes as CardSlide */}
             <div
+              ref={textZoneRef}
               className="card-zone-text"
               data-alignment={alignment}
               style={{
@@ -267,7 +292,6 @@ function ThumbnailCell({
               {/* .tiptap wrapper so card-mode.css paragraph rules apply */}
               <div
                 className="tiptap"
-                // eslint-disable-next-line react/no-danger
                 dangerouslySetInnerHTML={{ __html: slide.content }}
               />
             </div>
@@ -311,6 +335,15 @@ function ThumbnailCell({
       >
         {index + 1}
       </div>
+
+      {/* Overflow indicator — small red dot shown when content exceeds the frame */}
+      {hasOverflow && (
+        <div
+          className="card-panorama-overflow-dot"
+          title={t("cardMode.overflow", "Content overflow")}
+          aria-label={t("cardMode.overflow", "Content overflow")}
+        />
+      )}
     </button>
   );
 }

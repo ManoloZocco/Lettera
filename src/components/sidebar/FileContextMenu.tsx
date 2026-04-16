@@ -12,6 +12,8 @@ interface ContextMenuProps {
   targetPath: string;
   isDirectory: boolean;
   onClose: () => void;
+  /** When present (length > 1), render a compact multi-selection menu. */
+  multiPaths?: string[];
 }
 
 async function refreshTree() {
@@ -19,6 +21,15 @@ async function refreshTree() {
   if (currentFolder) {
     const tree = await readDirectory(currentFolder);
     setFileTree(tree);
+  }
+}
+
+async function notSupportedToast(label: string) {
+  try {
+    const { toast } = await import("sonner");
+    toast.message("Not yet supported", { description: label });
+  } catch {
+    // sonner not available — no-op
   }
 }
 
@@ -60,12 +71,21 @@ function InlineInput({
   );
 }
 
-export function FileContextMenu({ x, y, targetPath, isDirectory, onClose }: ContextMenuProps) {
+export function FileContextMenu({
+  x,
+  y,
+  targetPath,
+  isDirectory,
+  onClose,
+  multiPaths,
+}: ContextMenuProps) {
   const { t } = useTranslation();
   const [renaming, setRenaming] = useState(false);
   const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState<"file" | "folder" | null>(null);
   const [createName, setCreateName] = useState("");
+
+  const isMulti = !!multiPaths && multiPaths.length > 1;
 
   const parentDir = isDirectory ? targetPath : getFolderPath(targetPath);
   const fileName = getFileName(targetPath);
@@ -90,6 +110,15 @@ export function FileContextMenu({ x, y, targetPath, isDirectory, onClose }: Cont
     onClose();
   };
 
+  const handleTogglePinMulti = () => {
+    if (!multiPaths) return;
+    const { togglePinnedFile } = useAppStore.getState();
+    for (const p of multiPaths) {
+      togglePinnedFile(p);
+    }
+    onClose();
+  };
+
   const handleDuplicate = async () => {
     try {
       const content = await readFile(targetPath);
@@ -99,7 +128,7 @@ export function FileContextMenu({ x, y, targetPath, isDirectory, onClose }: Cont
       const base = stripExtension(name);
       let newName = `${base} (copy)`;
       if (ext) newName += `.${ext}`;
-      
+
       let newPath = joinPath(dir, newName);
       let counter = 1;
       while (await fileExists(newPath)) {
@@ -136,6 +165,29 @@ export function FileContextMenu({ x, y, targetPath, isDirectory, onClose }: Cont
       );
       if (!confirmed) return;
       await deletePath(targetPath);
+      await refreshTree();
+    } catch (err) {
+      console.error("Delete failed:", err);
+    }
+  };
+
+  const handleDeleteMulti = async () => {
+    if (!multiPaths) return;
+    onClose();
+    try {
+      const { ask } = await import("@tauri-apps/plugin-dialog");
+      const confirmed = await ask(
+        `Delete ${multiPaths.length} items? This cannot be undone.`,
+        { title: "Lettera", kind: "warning", okLabel: "Delete", cancelLabel: "Cancel" },
+      );
+      if (!confirmed) return;
+      for (const p of multiPaths) {
+        try {
+          await deletePath(p);
+        } catch (err) {
+          console.error("Delete failed for", p, err);
+        }
+      }
       await refreshTree();
     } catch (err) {
       console.error("Delete failed:", err);
@@ -205,19 +257,67 @@ export function FileContextMenu({ x, y, targetPath, isDirectory, onClose }: Cont
 
   const isPinned = useAppStore.getState().settings.pinnedFiles.includes(targetPath);
 
-  const items = [
-    { label: t("sidebar.contextMenu.newFile"), icon: <FilePlus size={13} />, onClick: handleNewFile },
-    { label: t("sidebar.contextMenu.newFolder"), icon: <FolderPlus size={13} />, onClick: handleNewFolder },
-    !isDirectory && { label: t("sidebar.contextMenu.duplicate"), icon: <Copy size={13} />, onClick: handleDuplicate },
-    { label: t("sidebar.contextMenu.reveal"), icon: <ExternalLink size={13} />, onClick: handleReveal },
-    !isDirectory && {
-      label: isPinned ? t("sidebar.contextMenu.unpin") : t("sidebar.contextMenu.pin"),
-      icon: isPinned ? <PinOff size={13} /> : <Pin size={13} />,
-      onClick: handleTogglePin
-    },
-    { label: t("sidebar.contextMenu.rename"), icon: <Pencil size={13} />, onClick: handleRename },
-    { label: t("sidebar.contextMenu.delete"), icon: <Trash2 size={13} />, onClick: handleDelete, danger: true },
-  ].filter(Boolean) as { label: string; icon: React.ReactNode; onClick: () => void; danger?: boolean }[];
+  type MenuItem = {
+    label: string;
+    icon: React.ReactNode;
+    onClick: () => void;
+    danger?: boolean;
+  };
+
+  let items: MenuItem[];
+
+  if (isMulti) {
+    // Only operations with straightforward per-path semantics.
+    items = [
+      {
+        label: `${t("sidebar.contextMenu.delete")} (${multiPaths!.length})`,
+        icon: <Trash2 size={13} />,
+        onClick: handleDeleteMulti,
+        danger: true,
+      },
+      {
+        label: t("sidebar.contextMenu.pin"),
+        icon: <Pin size={13} />,
+        onClick: handleTogglePinMulti,
+      },
+      {
+        label: t("sidebar.contextMenu.duplicate"),
+        icon: <Copy size={13} />,
+        onClick: () => {
+          notSupportedToast(t("sidebar.contextMenu.duplicate"));
+          onClose();
+        },
+      },
+      {
+        label: t("sidebar.contextMenu.rename"),
+        icon: <Pencil size={13} />,
+        onClick: () => {
+          notSupportedToast(t("sidebar.contextMenu.rename"));
+          onClose();
+        },
+      },
+    ];
+  } else {
+    items = [
+      { label: t("sidebar.contextMenu.newFile"), icon: <FilePlus size={13} />, onClick: handleNewFile },
+      { label: t("sidebar.contextMenu.newFolder"), icon: <FolderPlus size={13} />, onClick: handleNewFolder },
+      ...(!isDirectory
+        ? [{ label: t("sidebar.contextMenu.duplicate"), icon: <Copy size={13} />, onClick: handleDuplicate }]
+        : []),
+      { label: t("sidebar.contextMenu.reveal"), icon: <ExternalLink size={13} />, onClick: handleReveal },
+      ...(!isDirectory
+        ? [
+            {
+              label: isPinned ? t("sidebar.contextMenu.unpin") : t("sidebar.contextMenu.pin"),
+              icon: isPinned ? <PinOff size={13} /> : <Pin size={13} />,
+              onClick: handleTogglePin,
+            },
+          ]
+        : []),
+      { label: t("sidebar.contextMenu.rename"), icon: <Pencil size={13} />, onClick: handleRename },
+      { label: t("sidebar.contextMenu.delete"), icon: <Trash2 size={13} />, onClick: handleDelete, danger: true },
+    ];
+  }
 
   return (
     <div className="fixed inset-0 z-[70]" onClick={onClose}>

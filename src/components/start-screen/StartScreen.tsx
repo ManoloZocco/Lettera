@@ -12,6 +12,8 @@ import {
   Search,
   FolderOpen as FolderIcon,
   Loader2,
+  Pin,
+  ArrowRight,
 } from "lucide-react";
 import { TemplateSelector } from "@/components/editor/TemplateSelector";
 import { markdownToHtml } from "@/lib/markdown";
@@ -240,6 +242,7 @@ function formatTimeAgo(isoDate: string, t: (key: string, opts?: Record<string, u
 export function StartScreen() {
   const { t } = useTranslation();
   const recentFiles = useAppStore((s) => s.settings.recentFiles);
+  const pinnedFiles = useAppStore((s) => s.settings.pinnedFiles);
   const openFile = useAppStore((s) => s.openFile);
   const newFile = useAppStore((s) => s.newFile);
   const setCurrentFolder = useAppStore((s) => s.setCurrentFolder);
@@ -248,9 +251,24 @@ export function StartScreen() {
   const syncFolder = useAppStore((s) => s.settings.syncFolder);
   const setSyncFolder = useAppStore((s) => s.setSyncFolder);
   const importState = useAppStore((s) => s.importState);
+  const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
+  const setShortcutsOpen = useAppStore((s) => s.setShortcutsOpen);
 
   const [templateOpen, setTemplateOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+
+  // OS detection for keyboard shortcut hints. Simple, no extra deps.
+  const isMac = useMemo(() => {
+    if (typeof navigator === "undefined") return false;
+    const ua = navigator.userAgent || "";
+    const plat = (navigator.platform as string) || "";
+    return /Mac|iPod|iPhone|iPad/.test(plat) || ua.includes("Mac");
+  }, []);
+
+  const modKey = isMac ? "⌘" : "Ctrl+";
+  const shiftKey = isMac ? "⇧" : "Shift+";
+
+  const continueFile = recentFiles[0];
 
   // Morphing title — style objects update, CSS transitions handle the rest
   const [letterStyles, setLetterStyles] = useState<LetterStyles>(() => generateTargetStyles());
@@ -377,26 +395,30 @@ export function StartScreen() {
       label: t("start.newDocument"),
       desc: t("start.newDocumentDesc"),
       onClick: newFile,
+      shortcut: `${modKey}N`,
     },
     {
       icon: importState === "importing" ? Loader2 : Download,
-      label: importState === "importing" ? t("start.importing", "Importing...") : t("start.import"),
+      label: importState === "importing" ? t("start.importing") : t("start.import"),
       desc: t("start.importDesc"),
       onClick: handleImportFile,
       disabled: importState === "importing",
       spin: importState === "importing",
+      shortcut: `${modKey}O`,
     },
     {
       icon: FolderOpen,
       label: t("start.openFolder"),
       desc: t("start.openFolderDesc"),
       onClick: handleOpenFolder,
+      shortcut: `${modKey}${shiftKey}O`,
     },
     {
       icon: LayoutTemplate,
       label: t("start.fromTemplate"),
       desc: t("start.fromTemplateDesc"),
       onClick: () => setTemplateOpen(true),
+      shortcut: null,
     },
   ];
 
@@ -427,8 +449,35 @@ export function StartScreen() {
             </p>
           </motion.div>
 
-          {/* Action cards — aligned with Figma: no icon bg, gap-6, p-5 */}
-          <div className="grid grid-cols-4 gap-4 mb-16">
+          {/* Continue where you left off — only if a recent file exists */}
+          {continueFile && (
+            <motion.button
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.08, type: "spring", stiffness: 300, damping: 30 }}
+              onClick={() => openFile(continueFile.path)}
+              className="group w-full mb-6 flex items-center gap-4 p-5 rounded-xl border border-border/70 hover:border-border hover:bg-foreground/[0.03] transition-all text-left cursor-pointer"
+            >
+              <div className="flex items-center justify-center size-10 rounded-lg bg-foreground/[0.04] shrink-0">
+                <Clock size={18} strokeWidth={1.5} className="text-muted-foreground group-hover:text-foreground transition-colors" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <span className="text-[11px] uppercase tracking-wider text-muted-foreground/70 block">
+                  {t("start.continueWhereLeftOff")}
+                </span>
+                <span className="text-sm font-medium text-foreground truncate block mt-0.5">
+                  {continueFile.name.replace(/\.[^.]+$/, "")}
+                </span>
+              </div>
+              <span className="text-xs text-muted-foreground/60 shrink-0 whitespace-nowrap">
+                {formatTimeAgo(continueFile.lastOpened, t)}
+              </span>
+              <ArrowRight size={16} className="text-muted-foreground/40 group-hover:text-foreground group-hover:translate-x-0.5 transition-all shrink-0" />
+            </motion.button>
+          )}
+
+          {/* Action cards — responsive grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
             {actions.map((action, i) => (
               <motion.button
                 key={action.label}
@@ -443,7 +492,7 @@ export function StartScreen() {
                 onClick={action.onClick}
                 disabled={action.disabled}
                 className={cn(
-                  "flex flex-col items-start gap-6 p-5 rounded-xl border border-border/70 transition-all text-left group",
+                  "relative flex flex-col items-start gap-6 p-5 rounded-xl border border-border/70 transition-all text-left group",
                   action.disabled ? "opacity-50 cursor-not-allowed" : "hover:border-border hover:bg-foreground/[0.03] cursor-pointer"
                 )}
               >
@@ -464,9 +513,48 @@ export function StartScreen() {
                     {action.desc}
                   </span>
                 </div>
+                {action.shortcut && (
+                  <kbd
+                    aria-hidden="true"
+                    className="absolute bottom-3 right-3 text-[10px] font-mono text-muted-foreground/60 bg-foreground/[0.04] border border-border/40 rounded px-1.5 py-0.5 leading-none opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    {action.shortcut}
+                  </kbd>
+                )}
               </motion.button>
             ))}
           </div>
+
+          {/* Pinned files — chips row, only if any pinned */}
+          {pinnedFiles.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.25 }}
+              className="mb-10"
+            >
+              <div className="flex items-center gap-2 text-muted-foreground mb-3">
+                <Pin size={14} />
+                <span className="text-sm">{t("start.pinned")}</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {pinnedFiles.map((path) => {
+                  const name = getFileName(path).replace(/\.[^.]+$/, "");
+                  return (
+                    <button
+                      key={path}
+                      onClick={() => openFile(path)}
+                      title={path}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border/50 bg-foreground/[0.02] hover:bg-foreground/[0.05] hover:border-border text-xs text-foreground transition-colors cursor-pointer max-w-[220px]"
+                    >
+                      <Pin size={12} className="text-muted-foreground shrink-0" />
+                      <span className="truncate">{name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </motion.div>
+          )}
 
           {/* Recent files */}
           {recentFiles.length > 0 && (
@@ -553,23 +641,39 @@ export function StartScreen() {
         onSelect={handleTemplateSelect}
       />
 
-      {/* Footer bar — only shown when sync prompt is needed */}
-      {!syncFolder && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.5 }}
-          className="flex items-center justify-center py-5 px-5 text-xs text-muted-foreground/50 border-t border-border/30"
-        >
+      {/* Footer bar — sync prompt (if needed) + Settings/Shortcuts links */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.5 }}
+        className="flex items-center justify-between gap-4 py-5 px-5 text-xs text-muted-foreground/50 border-t border-border/30"
+      >
+        <div className="flex-1">
+          {!syncFolder && (
+            <button
+              onClick={handleImportSync}
+              className="inline-flex items-center gap-2 hover:text-muted-foreground transition-colors cursor-pointer"
+            >
+              <FolderIcon size={14} />
+              <span>{t("start.syncPrompt")}</span>
+            </button>
+          )}
+        </div>
+        <div className="flex items-center gap-4 shrink-0">
           <button
-            onClick={handleImportSync}
-            className="inline-flex items-center gap-2 hover:text-muted-foreground transition-colors cursor-pointer"
+            onClick={() => setSettingsOpen(true)}
+            className="text-sm hover:text-muted-foreground transition-colors cursor-pointer"
           >
-            <FolderIcon size={14} />
-            <span>{t("start.syncPrompt")}</span>
+            {t("start.settings")}
           </button>
-        </motion.div>
-      )}
+          <button
+            onClick={() => setShortcutsOpen(true)}
+            className="text-sm hover:text-muted-foreground transition-colors cursor-pointer"
+          >
+            {t("start.shortcuts")}
+          </button>
+        </div>
+      </motion.div>
     </div>
   );
 }

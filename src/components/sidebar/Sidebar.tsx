@@ -6,11 +6,17 @@ import { FileTree, FileCardList } from "./FileTree";
 import { SearchFilter } from "./SearchFilter";
 import { DocumentOutline } from "./DocumentOutline";
 import { StatsPanel } from "./StatsPanel";
-import { FolderOpen, Files, ListTree, BarChart3, LayoutTemplate, Pin, BookOpen, List, LayoutList } from "lucide-react";
+import { SidebarToolbar } from "./SidebarToolbar";
+import { RecentSection } from "./RecentSection";
+import { FileTreeContext, type SortMode } from "./FileTreeContext";
+import { createDirectory, readDirectory, fileExists } from "@/lib/tauri";
+import { joinPath } from "@/lib/path-utils";
+import { FolderOpen, Files, ListTree, BarChart3, LayoutTemplate, Pin, BookOpen, List, LayoutList, Search as SearchIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FileEntry } from "@/stores/app-store";
 import type { LucideIcon } from "lucide-react";
 import { CardSettingsPanel } from "@/components/card-mode/CardSettingsPanel";
+import { WorkspaceSearch } from "./WorkspaceSearch";
 import { getFileName } from "@/lib/path-utils";
 
 function PinnedSection() {
@@ -48,8 +54,9 @@ function PinnedSection() {
   );
 }
 
-const SIDEBAR_TABS: { key: "files" | "outline" | "stats" | "card"; labelKey: string; icon: LucideIcon }[] = [
+const SIDEBAR_TABS: { key: "files" | "outline" | "stats" | "card" | "search"; labelKey: string; icon: LucideIcon }[] = [
   { key: "files", labelKey: "sidebar.files", icon: Files },
+  { key: "search", labelKey: "sidebar.tab.search", icon: SearchIcon },
   { key: "outline", labelKey: "sidebar.outline", icon: ListTree },
   { key: "stats", labelKey: "sidebar.stats", icon: BarChart3 },
 ];
@@ -106,6 +113,122 @@ export function Sidebar() {
   }, [setSidebarWidth]);
 
   const [searchQuery, setSearchQuery] = useState("");
+
+  // ── File tree interaction state (sort / collapse-all / F2 rename / multi-select) ──
+  const [sortMode, setSortMode] = useState<SortMode>("nameAsc");
+  const [collapseVersion, setCollapseVersion] = useState(0);
+  const [editingPath, setEditingPath] = useState<string | null>(null);
+  const [selectedSet, setSelectedSet] = useState<Set<string>>(new Set());
+  const selectionAnchor = useRef<string | null>(null);
+
+  const handleFileClick = useCallback(
+    (path: string, e: React.MouseEvent) => {
+      const mod = e.metaKey || e.ctrlKey;
+      const shift = e.shiftKey;
+
+      if (mod) {
+        setSelectedSet((prev) => {
+          const next = new Set(prev);
+          if (next.has(path)) next.delete(path);
+          else next.add(path);
+          return next;
+        });
+        selectionAnchor.current = path;
+        return;
+      }
+
+      if (shift && selectionAnchor.current) {
+        // Compute visible-order range from currently-rendered file rows in the DOM.
+        const rows = Array.from(
+          document.querySelectorAll<HTMLElement>('[data-sidebar-file="true"]'),
+        );
+        const paths = rows.map((r) => r.getAttribute("data-path") ?? "");
+        const fromIdx = paths.indexOf(selectionAnchor.current);
+        const toIdx = paths.indexOf(path);
+        if (fromIdx === -1 || toIdx === -1) {
+          setSelectedSet(new Set([path]));
+          selectionAnchor.current = path;
+          return;
+        }
+        const [lo, hi] = fromIdx <= toIdx ? [fromIdx, toIdx] : [toIdx, fromIdx];
+        const range = paths.slice(lo, hi + 1).filter(Boolean);
+        setSelectedSet(new Set(range));
+        return;
+      }
+
+      // Plain click: single selection, becomes the anchor. Opening is handled by FileTree.
+      setSelectedSet(new Set([path]));
+      selectionAnchor.current = path;
+    },
+    [],
+  );
+
+  const handleRowContextMenu = useCallback(
+    (path: string, isDirectory: boolean) => {
+      // Multi-mode menu only if the right-clicked file is already in the selection
+      // AND the selection has more than one entry.
+      if (
+        !isDirectory &&
+        selectedSet.size > 1 &&
+        selectedSet.has(path)
+      ) {
+        return true;
+      }
+      return false;
+    },
+    [selectedSet],
+  );
+
+  const fileTreeCtxValue = useMemo(
+    () => ({
+      sortMode,
+      collapseVersion,
+      editingPath,
+      setEditingPath,
+      selectedSet,
+      onFileClick: handleFileClick,
+      onRowContextMenu: handleRowContextMenu,
+    }),
+    [sortMode, collapseVersion, editingPath, selectedSet, handleFileClick, handleRowContextMenu],
+  );
+
+  // ── Toolbar actions ───────────────────────────────────
+  const toolbarNewFile = useCallback(() => {
+    // Simple, always-available: open a new untitled tab.
+    useAppStore.getState().newFile();
+  }, []);
+
+  const toolbarNewFolder = useCallback(async () => {
+    const folder = useAppStore.getState().currentFolder;
+    if (!folder) return;
+    try {
+      const base = "New Folder";
+      let name = base;
+      let counter = 1;
+      let target = joinPath(folder, name);
+      while (await fileExists(target)) {
+        name = `${base} ${counter++}`;
+        target = joinPath(folder, name);
+      }
+      await createDirectory(target);
+      const tree = await readDirectory(folder);
+      setFileTree(tree);
+    } catch (err) {
+      console.error("Create folder failed:", err);
+      try {
+        const { toast } = await import("sonner");
+        toast.message("Coming soon", {
+          description: t("sidebar.toolbar.newFolder", "New folder"),
+        });
+      } catch {
+        // sonner unavailable — no-op
+      }
+    }
+  }, [setFileTree, t]);
+
+  const toolbarCollapseAll = useCallback(() => {
+    setCollapseVersion((v) => v + 1);
+  }, []);
 
   const handleOpenFolder = async () => {
     try {
@@ -214,6 +337,8 @@ export function Sidebar() {
               </span>
             </button>
           </div>
+        ) : activeTab === "search" ? (
+          <WorkspaceSearch />
         ) : activeTab === "stats" ? (
           <StatsPanel />
         ) : activeTab === "card" && isCardMode ? (
@@ -245,12 +370,24 @@ export function Sidebar() {
         ) : activeTab === "files" && currentFolder ? (
           <div className="flex-1 flex flex-col min-h-0">
             <SearchFilter value={searchQuery} onChange={setSearchQuery} />
+            {fileView === "tree" && (
+              <SidebarToolbar
+                sortMode={sortMode}
+                onSortChange={setSortMode}
+                onNewFile={toolbarNewFile}
+                onNewFolder={toolbarNewFolder}
+                onCollapseAll={toolbarCollapseAll}
+              />
+            )}
             <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2">
               <PinnedSection />
+              <RecentSection />
               {fileView === "card" ? (
                 <FileCardList entries={filteredTree} depth={0} />
               ) : (
-                <FileTree entries={filteredTree} depth={0} />
+                <FileTreeContext.Provider value={fileTreeCtxValue}>
+                  <FileTree entries={filteredTree} depth={0} />
+                </FileTreeContext.Provider>
               )}
             </div>
           </div>
