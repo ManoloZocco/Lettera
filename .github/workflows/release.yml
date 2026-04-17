@@ -46,3 +46,12 @@ jobs:
           includeUpdaterJson: true
           updaterJsonPreferNsis: false
           args: --target aarch64-apple-darwin
+
+      - name: Upload installer script asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ github.ref_name }}" \
+            "scripts/install-macos-aarch64.sh#install-macos-aarch64.sh" \
+            --repo "${{ github.repository }}" \
+            --clobber

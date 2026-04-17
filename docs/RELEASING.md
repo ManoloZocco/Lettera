@@ -100,6 +100,36 @@ Repeat this section for every new version.
 Once you've proven the flow is reliable, you can flip `releaseDraft` from
 `true` to `false` in the workflow to auto-publish.
 
+### Quick installer (Apple Silicon, non-notarized builds)
+
+For internal/beta users on Apple Silicon, provide this one-liner install
+command. It downloads and runs the installer script that installs the app in
+`/Applications` and removes `com.apple.quarantine`.
+
+Public repo (no auth required, stable URL from release assets):
+
+```bash
+curl -fsSL https://github.com/ManoloZocco/Lettera/releases/latest/download/install-macos-aarch64.sh | bash
+```
+
+Private repo (requires token with `repo` read access):
+
+```bash
+curl -fsSL \
+  -H "Authorization: Bearer $GITHUB_TOKEN" \
+  https://github.com/ManoloZocco/Lettera/releases/latest/download/install-macos-aarch64.sh | bash
+```
+
+Useful variants:
+
+```bash
+# Install a specific tag instead of latest published release
+curl -fsSL https://github.com/ManoloZocco/Lettera/releases/latest/download/install-macos-aarch64.sh | bash -s -- --tag v0.1.1
+
+# Same, but with explicit repo slug
+curl -fsSL https://github.com/ManoloZocco/Lettera/releases/latest/download/install-macos-aarch64.sh | bash -s -- --repo ManoloZocco/Lettera --tag v0.1.1
+```
+
 ---
 
 ## 3. Beta / dev channels (deferred)
