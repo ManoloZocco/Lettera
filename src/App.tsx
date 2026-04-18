@@ -94,19 +94,6 @@ export default function App() {
   // Sync config to/from cloud folder (depends on configLoaded state to re-trigger after local load)
   useSync(configLoaded);
 
-  // Listen for settings changes from external windows (Tauri v2)
-  useEffect(() => {
-    let unlisten: (() => void) | undefined;
-    async function setup() {
-      const { listen } = await import("@tauri-apps/api/event");
-      unlisten = await listen<import("@/stores/app-store").AppSettings>("settings-changed", (event) => {
-        useAppStore.getState().syncSettings(event.payload);
-      });
-    }
-    setup();
-    return () => { if (unlisten) unlisten(); };
-  }, []);
-
   // Load persisted settings on startup
   useEffect(() => {
     loadSettings()

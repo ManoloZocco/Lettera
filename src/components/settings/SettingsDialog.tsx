@@ -86,13 +86,14 @@ export function SettingsDialog() {
                   {activeTabDef && <> — {t(activeTabDef.labelKey)}</>}
                 </h2>
               </div>
-              <div className="flex-1 max-w-[220px]">
+              <div className="ml-auto w-full max-w-[260px]">
                 <SettingsSearchInput value={query} onChange={setQuery} />
               </div>
               <button
                 onClick={() => setSettingsOpen(false)}
-                className="ml-auto p-1 rounded-md hover:bg-foreground/5 transition-colors text-muted-foreground hover:text-foreground"
+                className="p-1.5 rounded-md border border-border/60 bg-background/70 hover:bg-foreground/5 transition-colors text-muted-foreground hover:text-foreground shrink-0"
                 aria-label={t("settings.close")}
+                title={t("settings.close")}
               >
                 <X size={16} />
               </button>

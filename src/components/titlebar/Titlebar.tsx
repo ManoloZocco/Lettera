@@ -45,7 +45,7 @@ export function Titlebar() {
   const closeTab = useAppStore((s) => s.safeCloseTab);
   const reorderTabs = useAppStore((s) => s.reorderTabs);
   const newFile = useAppStore((s) => s.newFile);
-  const openSettingsWindow = useAppStore((s) => s.openSettingsWindow);
+  const openSettingsDialog = useAppStore((s) => s.openSettingsDialog);
   const splitMode = useAppStore((s) => s.splitMode);
   const openFileInPane = useAppStore((s) => s.openFileInPane);
 
@@ -336,7 +336,7 @@ export function Titlebar() {
 
         {/* SLOT RIGHT — settings, always present */}
         <button
-          onClick={() => openSettingsWindow()}
+          onClick={() => openSettingsDialog()}
           className="p-1.5 rounded-md hover:bg-foreground/5 transition-colors text-muted-foreground hover:text-foreground shrink-0 mr-1"
           aria-label={t("titlebar.settings")}
         >

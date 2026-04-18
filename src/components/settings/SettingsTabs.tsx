@@ -244,15 +244,17 @@ export function SettingsTabs({ activeTab, onTabChange, visibleTabIds }: Settings
 
   return (
     <nav
-      className="w-44 shrink-0 py-2 px-2 space-y-0.5"
+      className="w-56 shrink-0 py-2 px-2 space-y-0.5 overflow-y-auto scrollbar-thin"
       style={{ borderRight: "1px solid var(--border)" }}
     >
       {sections.map((tab) => {
         if (visibleTabIds && !visibleTabIds.has(tab.id)) return null;
+        const label = t(tab.labelKey);
         return (
           <button
             key={tab.id}
             onClick={() => onTabChange(tab.id)}
+            title={label}
             className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors ${
               activeTab === tab.id
                 ? "bg-primary/8 text-primary font-medium"
@@ -260,7 +262,7 @@ export function SettingsTabs({ activeTab, onTabChange, visibleTabIds }: Settings
             }`}
           >
             {tab.icon}
-            <span>{t(tab.labelKey)}</span>
+            <span className="truncate">{label}</span>
           </button>
         );
       })}

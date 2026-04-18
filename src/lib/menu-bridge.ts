@@ -149,7 +149,7 @@ async function dispatchMenuCommand(id: string): Promise<void> {
     // ── Window / Help ───────────────────────────────────────
     case "window.settings":
     case "help.about":
-      await store.openSettingsWindow();
+      store.openSettingsDialog();
       return;
 
     case "window.shortcuts":

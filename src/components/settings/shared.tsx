@@ -277,7 +277,7 @@ export function SettingsFooter() {
     >
       <button
         onClick={handleReset}
-        className="flex items-center gap-1.5 h-7 px-2.5 text-[11px] rounded-md text-muted-foreground hover:bg-foreground/5 hover:text-foreground transition-colors"
+        className="flex items-center gap-1.5 h-7 px-2.5 text-[11px] rounded-md border border-red-500/20 text-red-600 hover:bg-red-500/10 transition-colors"
       >
         <RotateCcw size={12} />
         {t("settings.reset.action", "Reset to defaults")}

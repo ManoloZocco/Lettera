@@ -320,7 +320,7 @@ interface AppState {
   // Settings dialog
   settingsOpen: boolean;
   setSettingsOpen: (open: boolean) => void;
-  openSettingsWindow: () => Promise<void>;
+  openSettingsDialog: () => void;
 
   // What's New dialog (transient; not persisted)
   whatsNewOpen: boolean;
@@ -1322,36 +1322,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   // Settings dialog
   settingsOpen: false,
   setSettingsOpen: (open) => set({ settingsOpen: open }),
-  openSettingsWindow: async () => {
-    try {
-      const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
-      const label = "settings";
-      const existing = await WebviewWindow.getByLabel(label);
-      
-      if (existing) {
-        await existing.setFocus();
-      } else {
-        const { LogicalPosition } = await import("@tauri-apps/api/dpi");
-        new WebviewWindow(label, {
-          url: "index.html",
-          title: i18n.t("settings.title", "Settings"),
-          width: 700,
-          height: 550,
-          resizable: true,
-          decorations: true,
-          center: true,
-          alwaysOnTop: true,
-          hiddenTitle: true,
-          titleBarStyle: "overlay",
-          trafficLightPosition: new LogicalPosition(14, 16),
-        });
-      }
-    } catch (err) {
-      console.error("Failed to open settings window:", err);
-      // Fallback to inline dialog if window creation fails
-      set({ settingsOpen: true });
-    }
-  },
+  openSettingsDialog: () => set({ settingsOpen: true }),
 
   // What's New dialog
   whatsNewOpen: false,

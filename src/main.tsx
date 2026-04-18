@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
 import { MotionConfig } from "framer-motion";
 import App from "./App";
-import SettingsWindow from "./SettingsWindow";
 import { useAppStore } from "./stores/app-store";
 import "./styles/globals.css";
 
@@ -13,7 +12,6 @@ if (import.meta.env.DEV) {
 
 function Root() {
   const [initialized, setInitialized] = useState(false);
-  const windowLabel = useAppStore((s) => s.windowLabel);
 
   useEffect(() => {
     let unlistenMenu: (() => void) | undefined;
@@ -39,10 +37,6 @@ function Root() {
   }, []);
 
   if (!initialized) return null;
-
-  if (windowLabel === "settings") {
-    return <SettingsWindow />;
-  }
 
   return <App />;
 }

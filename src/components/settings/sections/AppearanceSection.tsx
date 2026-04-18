@@ -1,7 +1,7 @@
 import { useTheme, type ThemeMode } from "@/hooks/useTheme";
 import { useAppStore } from "@/stores/app-store";
 import { ALL_THEME_OPTIONS, PRIMARY_COLORS } from "@/lib/themes";
-import { Monitor, Sun, Moon, BookOpen, Eye } from "lucide-react";
+import { Monitor, Sun, Moon, BookOpen, Eye, Check } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { SearchableBlock, Toggle } from "../shared";
@@ -39,14 +39,20 @@ export function AppearanceSection() {
               <button
                 key={theme.value}
                 onClick={() => setThemeMode(theme.value)}
-                className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border transition-colors ${
+                aria-pressed={themeMode === theme.value}
+                className={`relative flex flex-col items-center gap-1.5 p-3 rounded-lg border transition-colors ${
                   themeMode === theme.value
-                    ? "border-primary bg-primary/10 text-primary"
+                    ? "border-primary bg-primary/12 text-primary shadow-[0_0_0_1px_var(--primary)]"
                     : "border-border text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
                 }`}
               >
+                {themeMode === theme.value && (
+                  <span className="absolute right-2 top-2 text-primary" aria-hidden="true">
+                    <Check size={12} />
+                  </span>
+                )}
                 {THEME_ICONS[theme.value]}
-                <span className="text-xs">{t(theme.labelKey)}</span>
+                <span className="text-[11px] leading-tight text-center">{t(theme.labelKey)}</span>
               </button>
             ))}
           </div>
