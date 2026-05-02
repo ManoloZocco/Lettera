@@ -201,7 +201,9 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       FootnoteRenumber,
       ImageDrop,
       SnippetExpander,
-      DialogueFocus,
+      DialogueFocus.configure({
+        getWritingLanguage: () => useAppStore.getState().settings.spellcheckLanguage,
+      }),
       FocusScope.configure({
         getScope: () => {
           const s = useAppStore.getState();
@@ -613,7 +615,8 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
 
   // Apply dynamic spellcheck language directly to the ProseMirror DOM.
   // The useEditor `attributes` option is evaluated on creation; setting it on
-  // the live DOM ensures the browser spellchecker picks up the current value.
+  // the live DOM ensures the browser spellchecker picks up the current value,
+  // and the empty transaction refreshes language-aware dialogue decorations.
   useEffect(() => {
     if (!editor) return;
     const dom = editor.view.dom;
@@ -624,6 +627,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     } else {
       dom.setAttribute("lang", spellcheckLanguage);
     }
+    editor.view.dispatch(editor.state.tr);
   }, [editor, spellcheck, spellcheckLanguage]);
 
   // Reflect focus-mode scope on the editor root so CSS can branch, and nudge
