@@ -6,6 +6,7 @@ use commands::files;
 use commands::fonts;
 use commands::search;
 use commands::settings;
+use commands::updates;
 use tauri::Manager;
 use tauri::http::Response;
 
@@ -199,6 +200,7 @@ pub fn run() {
             diagnostics::get_system_info,
             fonts::list_system_font_families,
             search::workspace_search,
+            updates::check_and_install_update_from_endpoint,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

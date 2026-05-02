@@ -1,6 +1,7 @@
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { useAppStore } from "@/stores/app-store";
 import { saveCurrentDocument, writeFile } from "@/lib/tauri";
+import { openSettingsWindow } from "@/lib/settings-window";
 
 interface MenuCommandPayload {
   id: string;
@@ -148,8 +149,10 @@ async function dispatchMenuCommand(id: string): Promise<void> {
 
     // ── Window / Help ───────────────────────────────────────
     case "window.settings":
+      await openSettingsWindow();
+      return;
     case "help.about":
-      store.openSettingsDialog();
+      await openSettingsWindow("about");
       return;
 
     case "window.shortcuts":

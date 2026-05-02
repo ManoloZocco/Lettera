@@ -294,7 +294,7 @@ export function Sidebar() {
       <div className="flex flex-col h-full" style={{ width: `${sidebarWidth}px` }}>
         {/* Tab switcher */}
         {(currentFolder || hasOpenTabs) && (
-          <div className="flex items-center gap-0.5 px-2 pt-2 pb-1 overflow-x-auto scrollbar-none">
+          <div className="flex flex-wrap items-center gap-1 px-2 pt-2 pb-1">
             {tabsToRender.map(({ key, labelKey, icon: Icon }) => (
               <button
                 key={key}

@@ -10,6 +10,7 @@ import type { WritingStats } from "@/lib/writing-stats";
 import { NEW_FILE, getFileName, getFolderPath, stripExtension } from "@/lib/path-utils";
 import { isImageFile } from "@/lib/file-icons";
 import type { CardSettings, CardPreset } from "@/components/card-mode/types";
+import type { SettingsTabId } from "@/components/settings/SettingsTabs";
 import i18n from "@/i18n";
 
 export interface FileEntry {
@@ -321,6 +322,8 @@ interface AppState {
   settingsOpen: boolean;
   setSettingsOpen: (open: boolean) => void;
   openSettingsDialog: () => void;
+  settingsInitialTab: SettingsTabId | null;
+  setSettingsInitialTab: (tab: SettingsTabId | null) => void;
 
   // What's New dialog (transient; not persisted)
   whatsNewOpen: boolean;
@@ -1323,6 +1326,8 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   settingsOpen: false,
   setSettingsOpen: (open) => set({ settingsOpen: open }),
   openSettingsDialog: () => set({ settingsOpen: true }),
+  settingsInitialTab: null,
+  setSettingsInitialTab: (tab) => set({ settingsInitialTab: tab }),
 
   // What's New dialog
   whatsNewOpen: false,

@@ -31,10 +31,33 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   flex-shrink: 0;
-  font-size: 11px;
-  opacity: 0.7;
-  min-height: 20px;
+  font-size: 12px;
+  opacity: 0.82;
+  min-height: 24px;
+  padding: var(--card-meta-inset-y, 4px) var(--card-meta-inset-x, 12px);
+}
+
+.card-zone-header {
+  padding-top: var(--card-meta-inset-top, var(--card-meta-inset-y, 4px));
+}
+
+.card-zone-footer {
+  padding-bottom: var(--card-meta-inset-bottom, var(--card-meta-inset-y, 4px));
+}
+
+.card-meta-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-page-number {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  letter-spacing: 0.01em;
+  flex-shrink: 0;
 }
 
 .card-zone-text {

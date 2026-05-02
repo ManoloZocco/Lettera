@@ -39,6 +39,16 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
   // Tracks whether the current selection was initiated by mouse or keyboard
   const selectionSource = useRef<"mouse" | "keyboard" | "none">("none");
 
+  const getEditorDom = useCallback(() => {
+    if (editor.isDestroyed) return null;
+
+    try {
+      return editor.view.dom;
+    } catch {
+      return null;
+    }
+  }, [editor]);
+
   // Position for mouse selections: use DOM range bounding rect (accurate for mouse)
   const updatePositionMouse = useCallback(() => {
     const { empty } = editor.state.selection;
@@ -74,7 +84,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
   }, [editor]);
 
   useEffect(() => {
-    const dom = editor.view.dom;
+    let dom: HTMLElement | null = null;
 
     // --- Mouse tracking ---
     const onMouseDown = () => { selectionSource.current = "mouse"; };
@@ -108,18 +118,34 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
     const onDocKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "a") {
         // Only act if the editor has focus
-        if (dom.contains(document.activeElement) || document.activeElement === dom) {
+        if (dom && (dom.contains(document.activeElement) || document.activeElement === dom)) {
           selectionSource.current = "keyboard";
         }
       }
     };
 
-    dom.addEventListener("mousedown", onMouseDown);
-    dom.addEventListener("mouseup", onMouseUp);
-    dom.addEventListener("keydown", onKeyDown);
-    document.addEventListener("keydown", onDocKeyDown);
+    const detachDomListeners = () => {
+      if (!dom) return;
+      dom.removeEventListener("mousedown", onMouseDown);
+      dom.removeEventListener("mouseup", onMouseUp);
+      dom.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("keydown", onDocKeyDown);
+      dom = null;
+    };
 
-    editor.on("selectionUpdate", () => {
+    const attachDomListeners = () => {
+      const nextDom = getEditorDom();
+      if (!nextDom || nextDom === dom) return;
+
+      detachDomListeners();
+      dom = nextDom;
+      dom.addEventListener("mousedown", onMouseDown);
+      dom.addEventListener("mouseup", onMouseUp);
+      dom.addEventListener("keydown", onKeyDown);
+      document.addEventListener("keydown", onDocKeyDown);
+    };
+
+    const onSelectionUpdate = () => {
       if (selectionSource.current === "mouse") updatePositionMouse();
       else if (selectionSource.current === "keyboard") updatePositionKeyboard();
       else {
@@ -129,9 +155,9 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
         if (empty) setVisible(false);
         else updatePositionKeyboard();
       }
-    });
+    };
 
-    editor.on("blur", () => {
+    const onBlur = () => {
       setTimeout(() => {
         if (!toolbarRef.current?.contains(document.activeElement)) {
           setVisible(false);
@@ -139,15 +165,29 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
           selectionSource.current = "none";
         }
       }, 150);
-    });
+    };
+
+    const onEditorUnmount = () => {
+      detachDomListeners();
+      setVisible(false);
+      setShowLinkInput(false);
+      selectionSource.current = "none";
+    };
+
+    attachDomListeners();
+    editor.on("mount", attachDomListeners);
+    editor.on("unmount", onEditorUnmount);
+    editor.on("selectionUpdate", onSelectionUpdate);
+    editor.on("blur", onBlur);
 
     return () => {
-      dom.removeEventListener("mousedown", onMouseDown);
-      dom.removeEventListener("mouseup", onMouseUp);
-      dom.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("keydown", onDocKeyDown);
+      detachDomListeners();
+      editor.off("mount", attachDomListeners);
+      editor.off("unmount", onEditorUnmount);
+      editor.off("selectionUpdate", onSelectionUpdate);
+      editor.off("blur", onBlur);
     };
-  }, [editor, updatePositionMouse, updatePositionKeyboard]);
+  }, [editor, getEditorDom, updatePositionMouse, updatePositionKeyboard]);
 
   const handleSetLink = () => {
     if (linkUrl.trim()) {

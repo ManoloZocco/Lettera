@@ -1101,18 +1101,13 @@
   opacity: 1;
 }
 
-/* Dialogue Focus mode: dim everything except quoted dialogue text */
+/* Dialogue Focus mode: dim non-dialogue text, keep only quoted dialogue prominent */
 .dialogue-focus .tiptap > * {
-  opacity: var(--focus-dim-opacity, 0.25);
-  transition: opacity 200ms ease;
-}
-
-.dialogue-focus .tiptap > *:has(.dialogue-text) {
-  opacity: 1;
+  color: color-mix(in srgb, var(--foreground) calc(var(--focus-dim-opacity, 0.25) * 100%), transparent);
+  transition: color 200ms ease;
 }
 
 .dialogue-focus .tiptap .dialogue-text {
-  opacity: 1;
   color: var(--foreground);
   font-weight: inherit;
 }
@@ -1566,4 +1561,3 @@ body.lettera-dragging-block * {
     scroll-behavior: auto !important;
   }
 }
-

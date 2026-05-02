@@ -1,8 +1,7 @@
 /* First-run onboarding tour overlay.
  *
- * Layering rationale: we sit above the titlebar (z-index 40 in globals.css)
- * and below transient toasts from sonner, so users can still see toast
- * feedback if something errors during the tour.
+ * Layering rationale: we sit above app chrome and ordinary dialogs, but below
+ * the command palette (z-index 60) so the palette can be tried during the tour.
  */
 
 .onboarding-backdrop {
@@ -11,7 +10,7 @@
   background: rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
-  z-index: 9990;
+  z-index: 55;
 }
 
 .onboarding-card {
@@ -23,7 +22,7 @@
   padding: 20px 24px;
   width: min(420px, 90vw);
   box-shadow: 0 24px 48px rgba(0, 0, 0, 0.25);
-  z-index: 9991;
+  z-index: 58;
 }
 
 .onboarding-card__title {
@@ -116,7 +115,7 @@
   border-radius: inherit;
   transition: outline-color 300ms ease, box-shadow 300ms ease;
   position: relative;
-  z-index: 9990;
+  z-index: 57;
   animation: onboarding-pulse 1.8s ease-in-out infinite;
 }
 

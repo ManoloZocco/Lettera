@@ -119,11 +119,11 @@ export const ASPECT_RATIO_SIZES: Record<AspectRatio, { width: number; height: nu
 
 // Default safe margins per aspect ratio
 export const DEFAULT_MARGINS: Record<AspectRatio, CardSafeMargins> = {
-  "1:1": { top: 60, bottom: 60, left: 60, right: 60 },
-  "3:4": { top: 80, bottom: 80, left: 70, right: 70 },
-  "4:5": { top: 100, bottom: 100, left: 70, right: 70 },
-  "9:16": { top: 40, bottom: 40, left: 20, right: 20 },
-  "16:9": { top: 40, bottom: 40, left: 60, right: 60 },
+  "1:1": { top: 42, bottom: 30, left: 24, right: 24 },
+  "3:4": { top: 56, bottom: 40, left: 24, right: 24 },
+  "4:5": { top: 52, bottom: 36, left: 24, right: 24 },
+  "9:16": { top: 74, bottom: 52, left: 24, right: 24 },
+  "16:9": { top: 28, bottom: 22, left: 72, right: 72 },
 };
 
 // Spacing value maps
@@ -151,7 +151,7 @@ export const DEFAULT_CARD_SETTINGS: CardSettings = {
   pageNumber: { enabled: false, format: "current/total", position: "bottom-right" },
   header: { enabled: false, text: "", font: "Inter" },
   footer: { enabled: false, text: "", font: "Inter" },
-  safeMargins: { top: 40, bottom: 40, left: 20, right: 20 },
+  safeMargins: { ...DEFAULT_MARGINS["9:16"] },
   exportOptions: {
     format: "png",
     resolution: "2x",

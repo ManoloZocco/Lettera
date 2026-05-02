@@ -16,6 +16,7 @@ import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { writeFile, writeBinaryFile } from "@/lib/tauri";
 import { htmlToMarkdown } from "@/lib/markdown";
 import { exportHtml, exportPdf, exportDocx } from "@/lib/export";
+import { openSettingsWindow } from "@/lib/settings-window";
 import {
   buildCardDocumentFromHtmlByParagraphs,
   serializeCardDocument,
@@ -40,6 +41,10 @@ interface SlashAnchor {
   top: number;
   left: number;
 }
+
+// Temporarily disabled: keep presenter implementation in codebase, but hide
+// user entry points from the command palette.
+const CARD_PRESENTATION_ENABLED = false;
 
 /** Module-level command definitions — built once, never reconstructed.
  *
@@ -99,17 +104,26 @@ const COMMANDS_DEF = [
     if (!content || content.startsWith("__IMAGE__")) return;
     store.toggleCardMode(editor);
   }},
-  { id: "card.presenter", labelKey: "cardMode.present", icon: <PlayCircle size={14} />, categoryKey: "command.category.view", keywords: ["presenter", "present", "slideshow", "presentazione", "presenta"], action: () => {
-    import("i18next").then(({ default: i18n }) => {
-      const store = useAppStore.getState();
-      const tab = store.tabs.find((t) => t.id === store.activeTabId);
-      if (!tab?.isCardMode) {
-        toast.message(i18n.t("cardMode.presenter.openFirst", "Open Card Mode first."));
-        return;
-      }
-      store.setPresenterMode(true);
-    });
-  }},
+  ...(CARD_PRESENTATION_ENABLED
+    ? [{
+        id: "card.presenter",
+        labelKey: "cardMode.present",
+        icon: <PlayCircle size={14} />,
+        categoryKey: "command.category.view",
+        keywords: ["presenter", "present", "slideshow", "presentazione", "presenta"],
+        action: () => {
+          import("i18next").then(({ default: i18n }) => {
+            const store = useAppStore.getState();
+            const tab = store.tabs.find((t) => t.id === store.activeTabId);
+            if (!tab?.isCardMode) {
+              toast.message(i18n.t("cardMode.presenter.openFirst", "Open Card Mode first."));
+              return;
+            }
+            store.setPresenterMode(true);
+          });
+        },
+      }]
+    : []),
   { id: "card-mode-smart", labelKey: "cardMode.toggleSmart", icon: <Layers size={14} />, categoryKey: "command.category.view", keywords: ["paragraph", "split", "paragrafi", "schede"], requiresEditor: true, action: (editor: Editor) => {
     const store = useAppStore.getState();
     const { tabs, activeTabId } = store;
@@ -158,7 +172,7 @@ const COMMANDS_DEF = [
       })
     ).catch(() => {});
   }},
-  { id: "settings", labelKey: "command.openSettings", icon: <Settings size={14} />, categoryKey: "command.category.app", action: () => useAppStore.getState().setSettingsOpen(true) },
+  { id: "settings", labelKey: "command.openSettings", icon: <Settings size={14} />, categoryKey: "command.category.app", action: () => { void openSettingsWindow(); } },
   { id: "compile-project", labelKey: "command.compileProject", icon: <BookOpen size={14} />, categoryKey: "command.category.file", keywords: ["compile", "compila", "manuscript", "manoscritto", "binder", "progetto"], action: () => {
     const store = useAppStore.getState();
     if (store.activeProjectDir) {
@@ -174,7 +188,7 @@ const COMMANDS_DEF = [
       navigator.clipboard.writeText(text);
     });
   }},
-  { id: "thesaurus", labelKey: "command.thesaurus", icon: <Languages size={14} />, categoryKey: "command.category.edit", keywords: ["synonyms", "sinonimi", "thesaurus", "dizionario"], requiresEditor: true, action: (_: Editor) => {
+  { id: "thesaurus", labelKey: "command.thesaurus", icon: <Languages size={14} />, categoryKey: "command.category.edit", keywords: ["synonyms", "sinonimi", "thesaurus", "dizionario"], requiresEditor: true, action: () => {
     window.dispatchEvent(new CustomEvent("lettera:open-thesaurus"));
   }},
   { id: "quick-switcher", labelKey: "command.quickSwitcher", shortcut: "Ctrl+P", icon: <FileText size={14} />, categoryKey: "command.category.file", action: () => { /* handled via keyboard event */ } },

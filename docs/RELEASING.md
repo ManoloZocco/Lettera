@@ -132,24 +132,22 @@ curl -fsSL https://github.com/ManoloZocco/Lettera/releases/latest/download/insta
 
 ---
 
-## 3. Beta / dev channels (deferred)
+## 3. Beta / dev channels
 
-The About pane exposes a channel selector (stable / beta / dev), but the
-client currently always resolves to the stable endpoint. Wiring is stubbed in
-`AboutSection.tsx` (look for `TODO(channels)`). First version ships stable
-only.
+The About pane channel selector is wired:
 
-When you're ready to light up beta / dev:
+- `stable` uses the configured updater endpoint in `tauri.conf.json`
+  (`/releases/latest/download/latest.json`).
+- `beta` / `dev` resolve the most recent matching prerelease tag via GitHub
+  Releases API, then install from
+  `https://github.com/{{OWNER}}/{{REPO}}/releases/download/<tag>/latest.json`.
+- Non-stable channel install is routed through
+  `src-tauri/src/commands/updates.rs` because the JS updater API does not
+  expose a runtime endpoint override.
 
-- Publish the release with the matching tag suffix (`v0.2.0-beta.1`,
-  `v0.2.0-dev.1`). The workflow already flips `prerelease: true` for these.
-- Extend `src/lib/updater.ts` to pick an endpoint per channel. A simple
-  approach is to point non-stable channels at
-  `https://github.com/{{OWNER}}/{{REPO}}/releases/tags/<latest-prerelease-tag>/download/latest.json`
-  (you'll need a small resolver that queries the GitHub releases API to find
-  the latest tag matching `-beta.` or `-dev.`). Tauri's updater does **not**
-  support a `{{channel}}` template variable, so this has to happen client-side
-  before the `check()` call.
+Operational requirement: publish prerelease tags with suffixes `-beta.` or
+`-dev.` (for example `v0.2.0-beta.1`, `v0.2.0-dev.1`). The resolver depends on
+those tag markers.
 
 ---
 
@@ -158,8 +156,9 @@ When you're ready to light up beta / dev:
 Once the repo is public, GitHub Releases can be downloaded anonymously and the
 PAT is no longer needed. Remove it in three places:
 
-1. In `src/lib/updater.ts`, delete the `PAT` constant, the `authHeaders()`
-   helper, and the `headers` option on the `check()` call.
+1. In `src/lib/updater.ts`, delete the `PAT` constant, `authHeaders()` /
+   `authHeaderEntries()` helpers, and the auth headers passed to updater /
+   GitHub API calls.
 2. In GitHub → Settings → Secrets → Actions, delete `LETTERA_UPDATE_PAT`.
 3. In `.github/workflows/release.yml`, remove the `VITE_UPDATE_PAT` env line.
 

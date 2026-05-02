@@ -1,8 +1,17 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
+import {
+  CARD_WIDTH,
+  centerPosition,
+  defaultCardWidth,
+  positionForRect,
+  runStepAction,
+  type CardPos,
+  type StepAction,
+} from "./onboarding-utils";
 import "./onboarding.css";
 
 /** A single step in the first-run tour. `selector` is best-effort: if the
@@ -11,6 +20,8 @@ interface Step {
   id: string;
   titleKey: string;
   bodyKey: string;
+  ctaKey?: string;
+  action?: StepAction;
   /** CSS selectors, tried in order — first match wins. */
   selectors?: string[];
 }
@@ -21,21 +32,22 @@ const STEPS: readonly Step[] = [
     id: "palette",
     titleKey: "onboarding.palette.title",
     bodyKey: "onboarding.palette.body",
-    selectors: [`[data-shortcut="palette"]`, `.titlebar-container`],
+    ctaKey: "onboarding.palette.try",
+    action: "open-command-palette",
+    selectors: [`[data-onboard="palette"]`, `.titlebar-container`],
   },
   {
     id: "modes",
     titleKey: "onboarding.modes.title",
     bodyKey: "onboarding.modes.body",
-    selectors: [`.statusbar-container`],
+    selectors: [`[data-onboard="writing-modes"]`, `.statusbar-container`],
   },
   {
     id: "cardMode",
     titleKey: "onboarding.cardMode.title",
     bodyKey: "onboarding.cardMode.body",
     selectors: [
-      `.statusbar-container [data-card-mode]`,
-      `.sidebar-container [data-tab="card-mode"]`,
+      `[data-onboard="card-mode"]`,
       `.statusbar-container`,
     ],
   },
@@ -47,55 +59,13 @@ const STEPS: readonly Step[] = [
     // `<svg class="lucide-settings">`, so we can find the button by looking
     // for that SVG. Helps non-English UIs where the aria-label differs.
     selectors: [
+      `[data-onboard="settings"]`,
       `.titlebar-container button[aria-label*="settings" i]`,
       `.titlebar-container button:has(svg.lucide-settings)`,
       `.titlebar-container`,
     ],
   },
 ] as const;
-
-const CARD_WIDTH = 420;
-const CARD_GAP = 14;
-
-interface CardPos {
-  top: number;
-  left: number;
-  /** `true` when we couldn't find an anchor and fell back to center. */
-  centered: boolean;
-}
-
-/** Compute a sensible position for the tooltip card relative to an anchor
- * rect. Prefers placing the card below the element; falls back to above,
- * then left/right. Always clamps inside the viewport. */
-function positionForRect(rect: DOMRect, cardWidth: number, cardHeight: number): CardPos {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-
-  const fitsBelow = rect.bottom + CARD_GAP + cardHeight <= vh - 12;
-  const fitsAbove = rect.top - CARD_GAP - cardHeight >= 12;
-
-  let top: number;
-  if (fitsBelow) {
-    top = rect.bottom + CARD_GAP;
-  } else if (fitsAbove) {
-    top = rect.top - CARD_GAP - cardHeight;
-  } else {
-    top = Math.max(12, Math.min(vh - cardHeight - 12, rect.top));
-  }
-
-  let left = rect.left + rect.width / 2 - cardWidth / 2;
-  left = Math.max(12, Math.min(vw - cardWidth - 12, left));
-
-  return { top, left, centered: false };
-}
-
-function centerPosition(cardWidth: number, cardHeight: number): CardPos {
-  return {
-    top: Math.max(12, window.innerHeight / 2 - cardHeight / 2),
-    left: Math.max(12, window.innerWidth / 2 - cardWidth / 2),
-    centered: true,
-  };
-}
 
 export function OnboardingTour() {
   const { t } = useTranslation();
@@ -105,8 +75,8 @@ export function OnboardingTour() {
   const [index, setIndex] = useState(0);
   const [pos, setPos] = useState<CardPos>(() =>
     typeof window === "undefined"
-      ? { top: 0, left: 0, centered: true }
-      : centerPosition(CARD_WIDTH, 220),
+      ? { top: 0, left: 0, placement: "center" }
+      : centerPosition(defaultCardWidth(), 220),
   );
   const cardRef = useRef<HTMLDivElement | null>(null);
   const highlightedRef = useRef<Element | null>(null);
@@ -157,10 +127,11 @@ export function OnboardingTour() {
     }
 
     const cardEl = cardRef.current;
+    const cardWidth = cardEl?.offsetWidth ?? defaultCardWidth();
     const cardHeight = cardEl?.offsetHeight ?? 220;
 
     if (!target) {
-      setPos(centerPosition(CARD_WIDTH, cardHeight));
+      setPos(centerPosition(cardWidth, cardHeight));
       return;
     }
 
@@ -175,7 +146,7 @@ export function OnboardingTour() {
       /* Older browsers: scrollIntoView with options is a no-op; fine. */
     }
     const rect = target.getBoundingClientRect();
-    setPos(positionForRect(rect, CARD_WIDTH, cardHeight));
+    setPos(positionForRect(rect, cardWidth, cardHeight));
   }, [step]);
 
   useLayoutEffect(() => {
@@ -214,6 +185,8 @@ export function OnboardingTour() {
   useEffect(() => {
     if (onboardingSeen) return;
     const onKey = (e: KeyboardEvent) => {
+      if (useAppStore.getState().commandPaletteVisible) return;
+
       if (e.key === "Escape") {
         e.preventDefault();
         finish();
@@ -247,9 +220,11 @@ export function OnboardingTour() {
   if (onboardingSeen) return null;
   if (typeof document === "undefined") return null;
 
-  const cardStyle: React.CSSProperties = pos.centered
-    ? { top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: `min(${CARD_WIDTH}px, 90vw)` }
-    : { top: `${pos.top}px`, left: `${pos.left}px`, width: `min(${CARD_WIDTH}px, 90vw)` };
+  const cardStyle: React.CSSProperties = {
+    top: `${pos.top}px`,
+    left: `${pos.left}px`,
+    width: `min(${CARD_WIDTH}px, 90vw)`,
+  };
 
   return createPortal(
     <AnimatePresence>
@@ -281,7 +256,7 @@ export function OnboardingTour() {
           {t(step.titleKey)}
         </h2>
         <p id={`onboarding-body-${step.id}`} className="onboarding-card__body">
-          {t(step.bodyKey)}
+          <Trans i18nKey={step.bodyKey} components={{ strong: <strong /> }} />
         </p>
 
         <div className="onboarding-card__footer">
@@ -290,6 +265,15 @@ export function OnboardingTour() {
           </div>
 
           <div className="onboarding-card__actions">
+            {step.ctaKey && step.action && (
+              <button
+                type="button"
+                className="onboarding-card__btn"
+                onClick={() => runStepAction(step.action!)}
+              >
+                {t(step.ctaKey)}
+              </button>
+            )}
             <button
               type="button"
               className="onboarding-card__btn onboarding-card__btn--ghost"

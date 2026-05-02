@@ -370,7 +370,7 @@ export function StatusBar({ editor, line, col }: StatusBarProps) {
 
       <div className="flex items-center gap-2">
         {/* Writing mode: segmented toggle Normal / Focus / Distraction-free */}
-        <div className="flex items-center gap-0 rounded bg-foreground/5 p-0.5">
+        <div className="flex items-center gap-0 rounded bg-foreground/5 p-0.5" data-onboard="writing-modes">
           <button
             onClick={() => setWritingMode("normal")}
             className={cn(
@@ -489,6 +489,7 @@ export function StatusBar({ editor, line, col }: StatusBarProps) {
               onClick={handleToggleCardMode}
               className="flex items-center gap-1 px-1 py-0.5 rounded text-muted-foreground/40 hover:text-muted-foreground transition-colors"
               title={t("cardMode.enter", "Card Mode")}
+              data-onboard="card-mode"
             >
               <LayoutTemplate size={11} />
               <span className="text-[10px]">{t("cardMode.cardMode", "Card")}</span>

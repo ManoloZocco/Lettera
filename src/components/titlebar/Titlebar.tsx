@@ -9,6 +9,7 @@ import { FileText, X, Plus, Settings, Columns2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NEW_FILE, getFolderPath, joinPath, stripExtension } from "@/lib/path-utils";
 import { renamePath } from "@/lib/tauri";
+import { openSettingsWindow } from "@/lib/settings-window";
 
 /** Transparent 1×1 GIF used as drag image */
 const TRANSPARENT_IMG = (() => {
@@ -45,7 +46,6 @@ export function Titlebar() {
   const closeTab = useAppStore((s) => s.safeCloseTab);
   const reorderTabs = useAppStore((s) => s.reorderTabs);
   const newFile = useAppStore((s) => s.newFile);
-  const openSettingsDialog = useAppStore((s) => s.openSettingsDialog);
   const splitMode = useAppStore((s) => s.splitMode);
   const openFileInPane = useAppStore((s) => s.openFileInPane);
 
@@ -171,6 +171,7 @@ export function Titlebar() {
   return (
     <div
       className="titlebar-container flex items-center h-titlebar border-b border-border/30 select-none shrink-0"
+      data-onboard="palette"
       style={{
         backgroundColor: "var(--sidebar)",
         pointerEvents: isMac ? "none" : undefined,
@@ -336,9 +337,10 @@ export function Titlebar() {
 
         {/* SLOT RIGHT — settings, always present */}
         <button
-          onClick={() => openSettingsDialog()}
+          onClick={() => void openSettingsWindow()}
           className="p-1.5 rounded-md hover:bg-foreground/5 transition-colors text-muted-foreground hover:text-foreground shrink-0 mr-1"
           aria-label={t("titlebar.settings")}
+          data-onboard="settings"
         >
           <Settings size={16} />
         </button>

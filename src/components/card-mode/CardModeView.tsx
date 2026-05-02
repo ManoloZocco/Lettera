@@ -57,6 +57,7 @@ import type {
 // ---------------------------------------------------------------------------
 
 const SAVE_DEBOUNCE_MS = 2000;
+const CARD_PRESENTATION_ENABLED = false;
 
 function topBarBtn(active?: boolean): string {
   return cn(
@@ -144,7 +145,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Structural undo history (snapshots of slides array)
-  const [_structuralHistory, setStructuralHistory] = useState<SlideData[][]>([]);
+  const [, setStructuralHistory] = useState<SlideData[][]>([]);
 
   // Refs for latest values (used in save without stale closures)
   const slidesRef = useRef<SlideData[]>(slides);
@@ -177,6 +178,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
   // ── Presenter mode helpers ─────────────────────────────
 
   const startPresenter = useCallback(() => {
+    if (!CARD_PRESENTATION_ENABLED) return;
     const current = slidesRef.current;
     if (current.length === 0) return;
     const idx = focusedSlideId
@@ -189,6 +191,12 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
   const exitPresenter = useCallback(() => {
     setPresenterMode(false);
   }, [setPresenterMode]);
+
+  useEffect(() => {
+    if (!CARD_PRESENTATION_ENABLED && presenterMode) {
+      setPresenterMode(false);
+    }
+  }, [presenterMode, setPresenterMode]);
 
   // ── DnD sensors ────────────────────────────────────────
 
@@ -678,7 +686,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
       }
 
       // Shift+F5 → start presenter mode (standard presenter shortcut)
-      if (e.shiftKey && e.key === "F5") {
+      if (CARD_PRESENTATION_ENABLED && e.shiftKey && e.key === "F5") {
         e.preventDefault();
         startPresenter();
         return;
@@ -802,32 +810,36 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
               total: slides.length,
             })}
           </span>
-          <button
-            type="button"
-            onClick={startPresenter}
-            disabled={slides.length === 0}
-            title={t("cardMode.present", "Start presenter (Shift+F5)")}
-            className={topBarBtn()}
-          >
-            <PlayCircle size={14} />
-            {t("cardMode.present", "Present")}
-          </button>
+          {CARD_PRESENTATION_ENABLED && (
+            <button
+              type="button"
+              onClick={startPresenter}
+              disabled={slides.length === 0}
+              title={t("cardMode.present", "Start presenter (Shift+F5)")}
+              className={topBarBtn()}
+            >
+              <PlayCircle size={14} />
+              {t("cardMode.present", "Present")}
+            </button>
+          )}
           <CardExportPopover
             options={cardSettings.exportOptions}
             onChange={(options) => handleSettingsChange({ ...cardSettings, exportOptions: options })}
             onExport={handleExport}
             isExporting={isExporting}
           />
-          <button
-            type="button"
-            onClick={startPresenter}
-            disabled={slides.length === 0}
-            title={t("cardMode.present", "Start presenter")}
-            className={cn(topBarBtn(), slides.length === 0 && "opacity-40 cursor-not-allowed")}
-          >
-            <PlayCircle size={14} />
-            {t("cardMode.present", "Start presenter")}
-          </button>
+          {CARD_PRESENTATION_ENABLED && (
+            <button
+              type="button"
+              onClick={startPresenter}
+              disabled={slides.length === 0}
+              title={t("cardMode.present", "Start presenter")}
+              className={cn(topBarBtn(), slides.length === 0 && "opacity-40 cursor-not-allowed")}
+            >
+              <PlayCircle size={14} />
+              {t("cardMode.present", "Start presenter")}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -926,7 +938,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
 
       </div>
 
-      {presenterMode && (
+      {CARD_PRESENTATION_ENABLED && presenterMode && (
         <CardDeck
           slides={slides}
           startIndex={presenterStartIndex}

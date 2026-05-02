@@ -30,14 +30,20 @@ import type {
   ExportFormat,
   WatermarkPosition,
 } from "./types";
-import { DEFAULT_MARGINS, BACKGROUND_PRESETS } from "./types";
+import { ASPECT_RATIO_SIZES, DEFAULT_MARGINS, BACKGROUND_PRESETS } from "./types";
 import { ColorPicker } from "@/components/ui/ColorPicker";
 
 // ── Helpers ──────────────────────────────────────────────
 
 const SPRING = { type: "spring" as const, stiffness: 500, damping: 30 };
 
-const ASPECT_RATIOS: AspectRatio[] = ["1:1", "3:4", "4:5", "9:16", "16:9"];
+const ASPECT_RATIOS: AspectRatio[] = [
+  "1:1",
+  "3:4",
+  "4:5",
+  "9:16",
+  // "16:9", // Temporarily disabled from UI; keep code support for later re-enable.
+];
 const FONT_OPTIONS = ["Inter", "Literata", "JetBrains Mono", "Special Elite"];
 
 const GRADIENT_DIRECTION_LABELS: Record<GradientDirection, string> = {
@@ -75,6 +81,56 @@ const MARGIN_PRESETS: { value: SpacingLevel; margins: CardSafeMargins }[] = [
   { value: "normal", margins: { top: 40, bottom: 40, left: 30, right: 30 } },
   { value: "wide", margins: { top: 80, bottom: 80, left: 60, right: 60 } },
 ];
+
+function scaleMarginsForAspectRatio(
+  margins: CardSafeMargins,
+  from: AspectRatio,
+  to: AspectRatio,
+): CardSafeMargins {
+  const fromSize = ASPECT_RATIO_SIZES[from];
+  const toSize = ASPECT_RATIO_SIZES[to];
+  if (!fromSize || !toSize) return margins;
+
+  const hScale = toSize.height / fromSize.height;
+  const wScale = toSize.width / fromSize.width;
+
+  const clamp = (value: number) => Math.max(0, Math.min(500, Math.round(value)));
+
+  const blend = (a: number, b: number, t: number) => a + (b - a) * t;
+
+  const scaled: CardSafeMargins = {
+    top: clamp(margins.top * hScale),
+    bottom: clamp(margins.bottom * hScale),
+    left: clamp(margins.left * wScale),
+    right: clamp(margins.right * wScale),
+  };
+
+  // Horizontal cards need a different visual balance:
+  // keep text higher and constrain side margins to avoid central drift.
+  if (to === "16:9") {
+    const target = DEFAULT_MARGINS["16:9"];
+    return {
+      top: clamp(blend(scaled.top, target.top, 0.65)),
+      bottom: clamp(blend(scaled.bottom, target.bottom, 0.65)),
+      left: clamp(blend(scaled.left, target.left, 0.65)),
+      right: clamp(blend(scaled.right, target.right, 0.65)),
+    };
+  }
+
+  // Coming back from 16:9 to vertical/square formats: bias to target defaults
+  // to avoid carrying over overly wide horizontal side margins.
+  if (from === "16:9") {
+    const target = DEFAULT_MARGINS[to];
+    return {
+      top: clamp(blend(scaled.top, target.top, 0.45)),
+      bottom: clamp(blend(scaled.bottom, target.bottom, 0.45)),
+      left: clamp(blend(scaled.left, target.left, 0.55)),
+      right: clamp(blend(scaled.right, target.right, 0.55)),
+    };
+  }
+
+  return scaled;
+}
 
 function closestMarginPreset(margins: CardSafeMargins): SpacingLevel | null {
   for (const p of MARGIN_PRESETS) {
@@ -358,12 +414,17 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
           {ASPECT_RATIOS.map((ratio) => (
             <button
               key={ratio}
-              onClick={() =>
+              onClick={() => {
+                if (ratio === settings.aspectRatio) return;
                 patch({
                   aspectRatio: ratio,
-                  safeMargins: DEFAULT_MARGINS[ratio],
-                })
-              }
+                  safeMargins: scaleMarginsForAspectRatio(
+                    settings.safeMargins,
+                    settings.aspectRatio,
+                    ratio,
+                  ),
+                });
+              }}
               className={cn(
                 "px-2 py-0.5 text-[10px] rounded transition-colors",
                 settings.aspectRatio === ratio

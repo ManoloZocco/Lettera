@@ -138,7 +138,7 @@ export function CardSlide({
     if (!pageNumberEnabled) return null;
     if (zone === "header" && !pnInHeader) return null;
     if (zone === "footer" && !pnInFooter) return null;
-    return <span>{pageNumberStr}</span>;
+    return <span className="card-page-number">{pageNumberStr}</span>;
   };
 
   const renderHeaderContent = () => {
@@ -146,7 +146,9 @@ export function CardSlide({
     const text = titleText || settings.header.text;
     if (!text) return null;
     return (
-      <span style={{ fontFamily: settings.header.font }}>{text}</span>
+      <span className="card-meta-text" style={{ fontFamily: settings.header.font }}>
+        {text}
+      </span>
     );
   };
 
@@ -155,7 +157,9 @@ export function CardSlide({
     const text = settings.footer.text;
     if (!text) return null;
     return (
-      <span style={{ fontFamily: settings.footer.font }}>{text}</span>
+      <span className="card-meta-text" style={{ fontFamily: settings.footer.font }}>
+        {text}
+      </span>
     );
   };
 
@@ -256,7 +260,10 @@ export function CardSlide({
         <div
           className="card-slide-inner"
           style={{
-            padding: `${margins.top}px ${margins.right}px ${margins.bottom}px ${margins.left}px`,
+            ["--card-meta-inset-x" as string]: "12px",
+            ["--card-meta-inset-y" as string]: "4px",
+            ["--card-meta-inset-top" as string]: "6px",
+            ["--card-meta-inset-bottom" as string]: "6px",
           }}
         >
           {/* Header zone */}
@@ -286,6 +293,7 @@ export function CardSlide({
               fontFamily: bodyFont,
               lineHeight,
               ["--paragraph-gap" as string]: `${paragraphGap}px`,
+              padding: `${margins.top}px ${margins.right}px ${margins.bottom}px ${margins.left}px`,
             }}
           >
             {editor && (

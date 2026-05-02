@@ -19,6 +19,7 @@ import { TemplateSelector } from "@/components/editor/TemplateSelector";
 import { markdownToHtml } from "@/lib/markdown";
 import { getExtension, getFileName } from "@/lib/path-utils";
 import { cn } from "@/lib/utils";
+import { openSettingsWindow } from "@/lib/settings-window";
 
 /* ── Morphing title animation system ──────────────────────────── */
 /*
@@ -251,7 +252,6 @@ export function StartScreen() {
   const syncFolder = useAppStore((s) => s.settings.syncFolder);
   const setSyncFolder = useAppStore((s) => s.setSyncFolder);
   const importState = useAppStore((s) => s.importState);
-  const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
   const setShortcutsOpen = useAppStore((s) => s.setShortcutsOpen);
 
   const [templateOpen, setTemplateOpen] = useState(false);
@@ -661,7 +661,7 @@ export function StartScreen() {
         </div>
         <div className="flex items-center gap-4 shrink-0">
           <button
-            onClick={() => setSettingsOpen(true)}
+            onClick={() => void openSettingsWindow()}
             className="text-sm hover:text-muted-foreground transition-colors cursor-pointer"
           >
             {t("start.settings")}

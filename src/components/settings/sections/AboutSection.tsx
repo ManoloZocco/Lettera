@@ -91,10 +91,8 @@ export function AboutSection() {
     [t],
   );
 
-  // TODO(channels): wire updateChannel into the updater wrapper so beta/dev
-  // channels resolve to tag-specific endpoints. See docs/RELEASING.md.
   const handleCheckForUpdates = async () => {
-    await checkForUpdates();
+    await checkForUpdates({ channel: updateChannel });
   };
 
   return (

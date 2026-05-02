@@ -186,19 +186,27 @@ function ThumbnailCell({
     if (!pageNumberEnabled) return null;
     if (zone === "header" && !pnInHeader) return null;
     if (zone === "footer" && !pnInFooter) return null;
-    return <span>{pageNumberStr}</span>;
+    return <span className="card-page-number">{pageNumberStr}</span>;
   };
 
   const renderHeaderContent = () => {
     if (!settings.header.enabled || hideHeader) return null;
     if (!headerText) return null;
-    return <span style={{ fontFamily: settings.header.font }}>{headerText}</span>;
+    return (
+      <span className="card-meta-text" style={{ fontFamily: settings.header.font }}>
+        {headerText}
+      </span>
+    );
   };
 
   const renderFooterContent = () => {
     if (!settings.footer.enabled || hideFooter) return null;
     if (!settings.footer.text) return null;
-    return <span style={{ fontFamily: settings.footer.font }}>{settings.footer.text}</span>;
+    return (
+      <span className="card-meta-text" style={{ fontFamily: settings.footer.font }}>
+        {settings.footer.text}
+      </span>
+    );
   };
 
   return (
@@ -257,7 +265,10 @@ function ThumbnailCell({
           <div
             className="card-slide-inner"
             style={{
-              padding: `${margins.top}px ${margins.right}px ${margins.bottom}px ${margins.left}px`,
+              ["--card-meta-inset-x" as string]: "12px",
+              ["--card-meta-inset-y" as string]: "4px",
+              ["--card-meta-inset-top" as string]: "6px",
+              ["--card-meta-inset-bottom" as string]: "6px",
             }}
           >
             {/* Header zone */}
@@ -287,6 +298,7 @@ function ThumbnailCell({
                 fontFamily: bodyFont,
                 lineHeight,
                 ["--paragraph-gap" as string]: `${paragraphGap}px`,
+                padding: `${margins.top}px ${margins.right}px ${margins.bottom}px ${margins.left}px`,
               }}
             >
               {/* .tiptap wrapper so card-mode.css paragraph rules apply */}
