@@ -7,6 +7,9 @@ import {
   List, ListOrdered, Quote, Code, Table2,
   CheckSquare, Minus, AlertCircle, Image,
 } from "lucide-react";
+import { TurnIntoMenu } from "./TurnIntoMenu";
+import { getBlockTypeFromNode } from "@/lib/turn-into";
+import { cn } from "@/lib/utils";
 
 interface BlockHandleProps {
   editor: Editor;
@@ -38,12 +41,14 @@ function getBlockMeta(nodeType: string, attrs: Record<string, unknown>): {
   }
 }
 
-/** Node types that should NOT show a block handle (internal/inline nodes). */
+/** Node types that should NOT show a block handle (internal/inline nodes,
+ * atom nodes without editable content, and pure separators). */
 const EXCLUDED_NODE_TYPES = new Set([
   "tableRow", "tableCell", "tableHeader",
   "listItem", "taskItem",
   "footnoteRef", "footnoteContent",
   "doc",
+  "horizontalRule", // atom separator — handle would just float in dead space
 ]);
 
 interface BlockInfo {
@@ -127,9 +132,13 @@ export function BlockHandle({ editor }: BlockHandleProps) {
   const draggingRef = useRef<DraggingState | null>(null);
   const hoveredBlockRef = useRef<BlockInfo | null>(null);
   const dropTargetRef = useRef<DropTarget | null>(null);
+  const menuOpenRef = useRef(false);
 
   /** Hide handle and clear hovered block state. */
   const hideHandle = useCallback(() => {
+    // Don't hide while the Turn-into menu is open — the user is interacting
+    // with the popover and the handle must stay anchored to the locked block.
+    if (menuOpenRef.current) return;
     setHandlePos(null);
     setHoveredBlock(null);
     hoveredBlockRef.current = null;
@@ -288,10 +297,15 @@ export function BlockHandle({ editor }: BlockHandleProps) {
     window.addEventListener("mouseup", handleWindowMouseUp as EventListener);
   }, [editor, handleWindowMouseMove, handleWindowMouseUp]);
 
-  /** 
+  /**
    * Window mousemove handler — detects hovered block using global coordinates.
    * We use window instead of scrollContainer so the handle itself (which has pointer-events: auto)
    * doesn't steal the hover and cause flickering when moving the mouse over it.
+   *
+   * A scroll listener reuses the same logic at the last mouse position so the
+   * handle stays in sync while the user pans the page (two-finger trackpad
+   * scroll without moving the cursor) — without it, the label only refreshed
+   * when scrolling stopped and the next mousemove fired.
    */
   useEffect(() => {
     const dom = editor.view.dom;
@@ -301,87 +315,128 @@ export function BlockHandle({ editor }: BlockHandleProps) {
     // overlaps with the neighbouring pane).
     const paneContainer = dom.closest(".editor-pane") as HTMLElement | null;
     let rafId: number | null = null;
+    let lastClientX: number | null = null;
+    let lastClientY: number | null = null;
 
-    const onMouseMove = (e: MouseEvent) => {
+    const evaluateAt = (clientX: number, clientY: number) => {
       if (draggingRef.current) return;
+      // Pin the handle to the current block while the Turn-into menu is open.
+      // Without this guard, moving the cursor toward the dropdown items causes
+      // the hover detector to retarget a block below, dragging the menu with it.
+      if (menuOpenRef.current) return;
 
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => {
-        // Hard gate: mouse must be inside this pane (no cross-pane bleed).
-        if (paneContainer) {
-          const paneRect = paneContainer.getBoundingClientRect();
-          if (
-            e.clientX < paneRect.left ||
-            e.clientX > paneRect.right ||
-            e.clientY < paneRect.top ||
-            e.clientY > paneRect.bottom
-          ) {
-            hideHandle();
-            return;
-          }
-        }
-
-        const editorRect = dom.getBoundingClientRect();
-
-        // Define the valid hover zone: horizontally from the handle area to the right margin,
-        // and vertically within the editor's visible area.
-        const leftBound = editorRect.left - 80;
-        const rightBound = editorRect.right + 20;
-        const topBound = editorRect.top - 20;
-        const bottomBound = editorRect.bottom + 20;
-
-        // If mouse is outside the editor area, hide handle immediately.
+      // Hard gate: mouse must be inside this pane (no cross-pane bleed in split view).
+      if (paneContainer) {
+        const paneRect = paneContainer.getBoundingClientRect();
         if (
-          e.clientX < leftBound ||
-          e.clientX > rightBound ||
-          e.clientY < topBound ||
-          e.clientY > bottomBound
+          clientX < paneRect.left ||
+          clientX > paneRect.right ||
+          clientY < paneRect.top ||
+          clientY > paneRect.bottom
         ) {
           hideHandle();
           return;
         }
+      }
 
-        // Clamp X to Editor's internal rect so posAtCoords detects the current block line
-        const clampedX = Math.max(editorRect.left + 10, Math.min(e.clientX, editorRect.right - 10));
+      const editorRect = dom.getBoundingClientRect();
 
-        const block = getTopLevelBlockAt(editor, clampedX, e.clientY);
-        if (!block) {
-          hideHandle();
-          return;
-        }
+      // Define the valid hover zone: horizontally from the handle area to the right margin,
+      // and vertically within the editor's visible area.
+      const leftBound = editorRect.left - 80;
+      const rightBound = editorRect.right + 20;
+      const topBound = editorRect.top - 20;
+      const bottomBound = editorRect.bottom + 20;
 
-        const rect = block.dom.getBoundingClientRect();
-        // Vertical: align with the FIRST line of the block, not the whole block's
-        // center. For tall paragraphs the geometric centre lands far from where
-        // the user's cursor is hovering (and from where they expect the handle).
-        const lineHeight =
-          parseFloat(getComputedStyle(block.dom).lineHeight) || rect.height;
-        const firstLineCenter = rect.top + lineHeight / 2;
-        const topPos = firstLineCenter - 11;
-        // Horizontal: 54px to the left of the editable column. In split view
-        // with a wide editor the gutter can be narrower than 54px and the
-        // handle would spill onto the divider, so clamp it inside the pane.
-        let leftPos = editorRect.left - 54;
-        if (paneContainer) {
-          const paneRect = paneContainer.getBoundingClientRect();
-          const minLeft = paneRect.left + 6;
-          if (leftPos < minLeft) leftPos = minLeft;
-        }
-        
-        // Skip state update if we're still over the same block (prevents React jitter)
-        if (hoveredBlockRef.current?.pmPos === block.pmPos) {
-           return; 
-        }
+      // If mouse is outside the editor area, hide handle immediately.
+      if (
+        clientX < leftBound ||
+        clientX > rightBound ||
+        clientY < topBound ||
+        clientY > bottomBound
+      ) {
+        hideHandle();
+        return;
+      }
 
-        setHoveredBlock(block);
-        hoveredBlockRef.current = block;
+      // Clamp X to Editor's internal rect so posAtCoords detects the current block line
+      const clampedX = Math.max(editorRect.left + 10, Math.min(clientX, editorRect.right - 10));
+
+      const block = getTopLevelBlockAt(editor, clampedX, clientY);
+      if (!block) {
+        hideHandle();
+        return;
+      }
+
+      const rect = block.dom.getBoundingClientRect();
+      // Skip blocks that are visually negligible (collapsed, off-screen, or
+      // zero-height containers) — landing the handle on them produces
+      // misleading positions.
+      if (rect.height < 4) return;
+
+      // Vertical: align with the FIRST line of the block, not the whole block's
+      // center. For tall paragraphs the geometric center lands far from where
+      // the user's cursor is hovering.
+      const lineHeight = parseFloat(getComputedStyle(block.dom).lineHeight) || rect.height;
+      const topPos = rect.top + lineHeight / 2 - 11;
+      // Horizontal: 54px to the left of the editable column. In split view with
+      // a wide editor the gutter can be narrower, so clamp it inside the pane.
+      let leftPos = editorRect.left - 54;
+      if (paneContainer) {
+        const paneRect = paneContainer.getBoundingClientRect();
+        if (leftPos < paneRect.left + 6) leftPos = paneRect.left + 6;
+      }
+
+      // Skip state update if we're still over the same block AND the same
+      // node identity. Just comparing pmPos misses the case where a
+      // conversion mutated the block in place: the handle would keep the
+      // stale type label.
+      const prev = hoveredBlockRef.current;
+      if (
+        prev &&
+        prev.pmPos === block.pmPos &&
+        prev.node.type === block.node.type &&
+        prev.node.attrs === block.node.attrs
+      ) {
+        // Block identity unchanged — but scroll may have moved the rect, so
+        // refresh handle position anyway.
         setHandlePos({ top: topPos, left: leftPos });
+        return;
+      }
+
+      setHoveredBlock(block);
+      hoveredBlockRef.current = block;
+      setHandlePos({ top: topPos, left: leftPos });
+    };
+
+    const schedule = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        if (lastClientX !== null && lastClientY !== null) {
+          evaluateAt(lastClientX, lastClientY);
+        }
       });
     };
 
+    const onMouseMove = (e: MouseEvent) => {
+      lastClientX = e.clientX;
+      lastClientY = e.clientY;
+      schedule();
+    };
+
+    // Listen with capture + passive so we catch scrolls from any nested
+    // scroll container (the editor canvas, the page, etc.) without missing
+    // events on macOS trackpad inertial scrolling.
+    const onScroll = () => {
+      if (lastClientX === null || lastClientY === null) return;
+      schedule();
+    };
+
     window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("scroll", onScroll, { capture: true, passive: true });
     return () => {
       window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("scroll", onScroll, { capture: true });
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, [editor, hideHandle]);
@@ -396,31 +451,72 @@ export function BlockHandle({ editor }: BlockHandleProps) {
 
   return (
     <>
-      {/* Block handle — type icon + grip */}
+      {/* Block handle — type icon (Turn-into trigger) + grip */}
       {handlePos && !draggingRef.current && (
         <div
           style={{
             position: "fixed",
-            top: handlePos.top - 6, // adjust for padding
-            left: handlePos.left,
+            top: handlePos.top - 8, // adjust for padding (label is taller now)
+            left: handlePos.left - 4, // shift left to keep grip aligned with previous position
             display: "flex",
             alignItems: "center",
             padding: 6, // expand the reactive area to prevent flickering
             gap: 2,
             zIndex: 40,
             pointerEvents: "auto",
-            cursor: "grab",
           }}
           className="block-handle-container"
         >
-          {/* Block type label */}
-          <div
-            className="flex items-center justify-center rounded text-muted-foreground/25 hover:text-muted-foreground/50 transition-colors cursor-default"
-            style={{ width: 22, height: 22, fontSize: 13, fontWeight: 600 }}
-            title={nodeType}
-          >
-            {Icon ? <Icon size={16} /> : <span style={{ fontSize: 13 }}>{label}</span>}
-          </div>
+          {/* Block type label — opens Turn into menu */}
+          <TurnIntoMenu
+            editor={editor}
+            side="bottom"
+            align="start"
+            currentBlockType={
+              hoveredBlock ? getBlockTypeFromNode(hoveredBlock.node) : undefined
+            }
+            targetRange={
+              hoveredBlock
+                ? {
+                    from: hoveredBlock.pmPos + 1,
+                    to: hoveredBlock.pmPos + hoveredBlock.node.nodeSize - 1,
+                  }
+                : undefined
+            }
+            onOpenChange={(open) => {
+              menuOpenRef.current = open;
+            }}
+            onConverted={() => {
+              // After conversion, refresh the hovered block label by re-resolving
+              // at the same position — the underlying node changed type.
+              const block = hoveredBlockRef.current;
+              if (!block) return;
+              try {
+                const $pos = editor.state.doc.resolve(block.pmPos + 1);
+                const refreshed = $pos.node(1);
+                if (refreshed) {
+                  const next = { ...block, node: refreshed };
+                  setHoveredBlock(next);
+                  hoveredBlockRef.current = next;
+                }
+              } catch { /* ignore: doc may have changed structurally */ }
+            }}
+            trigger={
+              <button
+                type="button"
+                aria-label={`Turn into · current: ${nodeType}`}
+                title={nodeType}
+                className={cn(
+                  "flex items-center justify-center rounded transition-colors cursor-pointer select-none",
+                  "text-muted-foreground/35 hover:text-foreground hover:bg-foreground/5",
+                  "data-[state=open]:text-foreground data-[state=open]:bg-foreground/8",
+                )}
+                style={{ width: 28, height: 28, fontSize: 13, fontWeight: 600 }}
+              >
+                {Icon ? <Icon size={16} /> : <span style={{ fontSize: 13 }}>{label}</span>}
+              </button>
+            }
+          />
 
           {/* Drag grip */}
           <div

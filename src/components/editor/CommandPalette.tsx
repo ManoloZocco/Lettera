@@ -8,8 +8,9 @@ import {
   Settings, AlignCenter, Eye, Maximize, PanelLeft,
   FileText, Search, Replace, Minus, Download, Keyboard, LayoutTemplate, Layers,
   Bug, Table2, Pilcrow, MessageSquareQuote, FolderOpen, Languages, Hash, Clipboard, BookOpen,
-  PlayCircle, Sparkles, Compass,
+  PlayCircle, Sparkles, Compass, CheckSquare,
 } from "lucide-react";
+import { turnInto as turnIntoBlock } from "@/lib/turn-into";
 import { toast } from "sonner";
 import type { Editor } from "@tiptap/react";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
@@ -60,19 +61,22 @@ const COMMANDS_DEF = [
   { id: "code", labelKey: "toolbar.code", shortcut: "Ctrl+E", icon: <Code size={14} />, categoryKey: "command.category.format", requiresEditor: true, action: (e: Editor) => e.chain().focus().toggleCode().run() },
   { id: "highlight", labelKey: "toolbar.highlight", shortcut: "Ctrl+Shift+H", icon: <Highlighter size={14} />, categoryKey: "command.category.format", requiresEditor: true, action: (e: Editor) => e.chain().focus().toggleHighlight().run() },
 
-  // Headings
-  { id: "h1", labelKey: "toolbar.h1", shortcut: "Ctrl+Alt+1", icon: <Heading1 size={14} />, categoryKey: "command.category.heading", requiresEditor: true, action: (e: Editor) => e.chain().focus().toggleHeading({ level: 1 }).run() },
-  { id: "h2", labelKey: "toolbar.h2", shortcut: "Ctrl+Alt+2", icon: <Heading2 size={14} />, categoryKey: "command.category.heading", requiresEditor: true, action: (e: Editor) => e.chain().focus().toggleHeading({ level: 2 }).run() },
-  { id: "h3", labelKey: "toolbar.h3", shortcut: "Ctrl+Alt+3", icon: <Heading3 size={14} />, categoryKey: "command.category.heading", requiresEditor: true, action: (e: Editor) => e.chain().focus().toggleHeading({ level: 3 }).run() },
+  // Headings — routed through turnInto so they preserve "convert" semantics
+  // (clearNodes + setNode) instead of toggling, matching the bubble toolbar
+  // and block handle.
+  { id: "h1", labelKey: "toolbar.h1", shortcut: "Ctrl+Alt+1", icon: <Heading1 size={14} />, categoryKey: "command.category.heading", keywords: ["turn into", "trasforma"], requiresEditor: true, action: (e: Editor) => { e.commands.focus(); turnIntoBlock(e, { kind: "heading", level: 1 }); } },
+  { id: "h2", labelKey: "toolbar.h2", shortcut: "Ctrl+Alt+2", icon: <Heading2 size={14} />, categoryKey: "command.category.heading", keywords: ["turn into", "trasforma"], requiresEditor: true, action: (e: Editor) => { e.commands.focus(); turnIntoBlock(e, { kind: "heading", level: 2 }); } },
+  { id: "h3", labelKey: "toolbar.h3", shortcut: "Ctrl+Alt+3", icon: <Heading3 size={14} />, categoryKey: "command.category.heading", keywords: ["turn into", "trasforma"], requiresEditor: true, action: (e: Editor) => { e.commands.focus(); turnIntoBlock(e, { kind: "heading", level: 3 }); } },
 
   // Blocks
-  { id: "paragraph", labelKey: "toolbar.paragraph", icon: <Pilcrow size={14} />, categoryKey: "command.category.block", keywords: ["normal", "body", "text"], requiresEditor: true, action: (e: Editor) => e.chain().focus().setParagraph().run() },
-  { id: "bullet-list", labelKey: "toolbar.bulletList", icon: <List size={14} />, categoryKey: "command.category.block", requiresEditor: true, action: (e: Editor) => e.chain().focus().toggleBulletList().run() },
-  { id: "ordered-list", labelKey: "toolbar.orderedList", icon: <ListOrdered size={14} />, categoryKey: "command.category.block", requiresEditor: true, action: (e: Editor) => e.chain().focus().toggleOrderedList().run() },
-  { id: "blockquote", labelKey: "toolbar.blockquote", icon: <Quote size={14} />, categoryKey: "command.category.block", requiresEditor: true, action: (e: Editor) => e.chain().focus().toggleBlockquote().run() },
+  { id: "paragraph", labelKey: "toolbar.paragraph", icon: <Pilcrow size={14} />, categoryKey: "command.category.block", keywords: ["normal", "body", "text", "turn into", "trasforma"], requiresEditor: true, action: (e: Editor) => { e.commands.focus(); turnIntoBlock(e, { kind: "paragraph" }); } },
+  { id: "bullet-list", labelKey: "toolbar.bulletList", icon: <List size={14} />, categoryKey: "command.category.block", keywords: ["turn into", "trasforma"], requiresEditor: true, action: (e: Editor) => { e.commands.focus(); turnIntoBlock(e, { kind: "bulletList" }); } },
+  { id: "ordered-list", labelKey: "toolbar.orderedList", icon: <ListOrdered size={14} />, categoryKey: "command.category.block", keywords: ["turn into", "trasforma"], requiresEditor: true, action: (e: Editor) => { e.commands.focus(); turnIntoBlock(e, { kind: "orderedList" }); } },
+  { id: "task-list", labelKey: "toolbar.taskList", icon: <CheckSquare size={14} />, categoryKey: "command.category.block", keywords: ["todo", "checkbox", "turn into", "trasforma"], requiresEditor: true, action: (e: Editor) => { e.commands.focus(); turnIntoBlock(e, { kind: "taskList" }); } },
+  { id: "blockquote", labelKey: "toolbar.blockquote", icon: <Quote size={14} />, categoryKey: "command.category.block", keywords: ["turn into", "trasforma"], requiresEditor: true, action: (e: Editor) => { e.commands.focus(); turnIntoBlock(e, { kind: "blockquote" }); } },
   { id: "callout", labelKey: "toolbar.callout", icon: <MessageSquareQuote size={14} />, categoryKey: "command.category.block", keywords: ["note", "info"], requiresEditor: true, action: (e: Editor) => e.chain().focus().toggleCallout({ type: "info" }).run() },
   { id: "hr", labelKey: "toolbar.horizontalRule", icon: <Minus size={14} />, categoryKey: "command.category.block", requiresEditor: true, action: (e: Editor) => e.chain().focus().setHorizontalRule().run() },
-  { id: "code-block", labelKey: "toolbar.codeBlock", icon: <Code size={14} />, categoryKey: "command.category.block", requiresEditor: true, action: (e: Editor) => e.chain().focus().toggleCodeBlock().run() },
+  { id: "code-block", labelKey: "toolbar.codeBlock", icon: <Code size={14} />, categoryKey: "command.category.block", keywords: ["turn into", "trasforma"], requiresEditor: true, action: (e: Editor) => { e.commands.focus(); turnIntoBlock(e, { kind: "codeBlock" }); } },
   { id: "insert-table", labelKey: "toolbar.table", icon: <Table2 size={14} />, categoryKey: "command.category.block", keywords: ["tabella", "table", "columns", "rows", "grid"], requiresEditor: true, action: (e: Editor, payload?: Record<string, unknown>) => {
     const rowsRaw = payload?.rows;
     const colsRaw = payload?.cols;

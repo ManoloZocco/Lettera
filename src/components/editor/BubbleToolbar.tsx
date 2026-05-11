@@ -11,12 +11,15 @@ import {
   Link,
   Superscript,
   Subscript,
-  List,
-  ListOrdered,
+  Pilcrow,
   Heading1,
   Heading2,
   Heading3,
+  List,
+  ListOrdered,
+  CheckSquare,
   Quote,
+  ChevronDown,
   AlignLeft,
   AlignCenter,
   AlignRight,
@@ -24,6 +27,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
+import { TurnIntoMenu } from "./TurnIntoMenu";
+import { getCurrentBlockType } from "@/lib/turn-into";
 
 interface BubbleToolbarProps {
   editor: Editor;
@@ -38,6 +43,10 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
   const toolbarRef = useRef<HTMLDivElement>(null);
   // Tracks whether the current selection was initiated by mouse or keyboard
   const selectionSource = useRef<"mouse" | "keyboard" | "none">("none");
+  // While a popover (e.g. Turn-into menu) inside the toolbar is open, the
+  // editor blurs and selection updates can fire — both would normally hide
+  // the toolbar. Pin it visible until the popover closes.
+  const pinnedRef = useRef(false);
 
   const getEditorDom = useCallback(() => {
     if (editor.isDestroyed) return null;
@@ -52,13 +61,13 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
   // Position for mouse selections: use DOM range bounding rect (accurate for mouse)
   const updatePositionMouse = useCallback(() => {
     const { empty } = editor.state.selection;
-    if (empty) { setVisible(false); return; }
+    if (empty) { if (!pinnedRef.current) setVisible(false); return; }
 
     const domSelection = window.getSelection();
-    if (!domSelection || domSelection.rangeCount === 0) { setVisible(false); return; }
+    if (!domSelection || domSelection.rangeCount === 0) { if (!pinnedRef.current) setVisible(false); return; }
 
     const rect = domSelection.getRangeAt(0).getBoundingClientRect();
-    if (rect.width === 0 && rect.height === 0) { setVisible(false); return; }
+    if (rect.width === 0 && rect.height === 0) { if (!pinnedRef.current) setVisible(false); return; }
 
     setVisible(true);
     setPosition({ top: rect.bottom + 8, left: rect.left + rect.width / 2 });
@@ -67,7 +76,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
   // Position for keyboard selections: use coordsAtPos on actual characters (not block rect)
   const updatePositionKeyboard = useCallback(() => {
     const { from, to, empty } = editor.state.selection;
-    if (empty) { setVisible(false); return; }
+    if (empty) { if (!pinnedRef.current) setVisible(false); return; }
 
     try {
       // coordsAtPos(from) → viewport coords of first selected char
@@ -79,7 +88,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       setVisible(true);
       setPosition({ top: bottom + 8, left: centerX });
     } catch {
-      setVisible(false);
+      if (!pinnedRef.current) setVisible(false);
     }
   }, [editor]);
 
@@ -146,6 +155,10 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
     };
 
     const onSelectionUpdate = () => {
+      // While pinned, the popover may be moving the selection (e.g. when
+      // turnInto runs). Don't recompute position from the selection — it
+      // would point at the converted block and could collapse the toolbar.
+      if (pinnedRef.current) return;
       if (selectionSource.current === "mouse") updatePositionMouse();
       else if (selectionSource.current === "keyboard") updatePositionKeyboard();
       else {
@@ -159,6 +172,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
 
     const onBlur = () => {
       setTimeout(() => {
+        if (pinnedRef.current) return;
         if (!toolbarRef.current?.contains(document.activeElement)) {
           setVisible(false);
           setShowLinkInput(false);
@@ -242,43 +256,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       title: t("toolbar.highlight"),
     },
     { type: "separator" as const },
-    {
-      icon: Heading1,
-      action: () => editor.chain().focus().toggleHeading({ level: 1 }).run(),
-      isActive: editor.isActive("heading", { level: 1 }),
-      title: t("toolbar.h1"),
-    },
-    {
-      icon: Heading2,
-      action: () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
-      isActive: editor.isActive("heading", { level: 2 }),
-      title: t("toolbar.h2"),
-    },
-    {
-      icon: Heading3,
-      action: () => editor.chain().focus().toggleHeading({ level: 3 }).run(),
-      isActive: editor.isActive("heading", { level: 3 }),
-      title: t("toolbar.h3"),
-    },
-    { type: "separator" as const },
-    {
-      icon: List,
-      action: () => editor.chain().focus().toggleBulletList().run(),
-      isActive: editor.isActive("bulletList"),
-      title: t("toolbar.bulletList"),
-    },
-    {
-      icon: ListOrdered,
-      action: () => editor.chain().focus().toggleOrderedList().run(),
-      isActive: editor.isActive("orderedList"),
-      title: t("toolbar.orderedList"),
-    },
-    {
-      icon: Quote,
-      action: () => editor.chain().focus().toggleBlockquote().run(),
-      isActive: editor.isActive("blockquote"),
-      title: t("toolbar.blockquote"),
-    },
+    { type: "turnInto" as const },
     { type: "separator" as const },
     {
       icon: AlignLeft,
@@ -383,6 +361,15 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
                   />
                 );
               }
+              if ("type" in btn && btn.type === "turnInto") {
+                return (
+                  <TurnIntoTrigger
+                    key="turn-into"
+                    editor={editor}
+                    onOpenChange={(open) => { pinnedRef.current = open; }}
+                  />
+                );
+              }
               const b = btn as {
                 icon: React.ElementType;
                 action: () => void;
@@ -412,5 +399,55 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+/** Compact "Turn into" trigger for the bubble toolbar.
+ *
+ * Shows the icon for the current block type plus a chevron, opening the
+ * shared TurnIntoMenu. preventDefault on mousedown is critical: without it,
+ * pressing the button would steal focus from the editor and collapse the
+ * selection before the menu has a chance to act on it. */
+function TurnIntoTrigger({
+  editor,
+  onOpenChange,
+}: { editor: Editor; onOpenChange?: (open: boolean) => void }) {
+  const { t } = useTranslation();
+  const current = getCurrentBlockType(editor);
+
+  const Icon = (() => {
+    switch (current.kind) {
+      case "heading":     return current.level === 1 ? Heading1 : current.level === 2 ? Heading2 : Heading3;
+      case "bulletList":  return List;
+      case "orderedList": return ListOrdered;
+      case "taskList":    return CheckSquare;
+      case "blockquote":  return Quote;
+      case "codeBlock":   return Code;
+      default:            return Pilcrow;
+    }
+  })();
+
+  return (
+    <TurnIntoMenu
+      editor={editor}
+      side="bottom"
+      align="center"
+      onOpenChange={onOpenChange}
+      trigger={
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          title={t("turnInto.label", "Turn into")}
+          className={cn(
+            "flex items-center gap-0.5 px-1.5 py-1 rounded-md transition-colors",
+            "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
+            "data-[state=open]:bg-foreground/8 data-[state=open]:text-foreground",
+          )}
+        >
+          <Icon size={14} />
+          <ChevronDown size={10} />
+        </button>
+      }
+    />
   );
 }
