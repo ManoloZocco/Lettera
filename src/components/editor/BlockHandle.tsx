@@ -295,6 +295,11 @@ export function BlockHandle({ editor }: BlockHandleProps) {
    */
   useEffect(() => {
     const dom = editor.view.dom;
+    // In split view we must scope the hover zone to THIS pane, otherwise both
+    // panes' BlockHandles react to the same mousemove and the inactive pane
+    // shows its handle at the divider (because ±80px around its editor
+    // overlaps with the neighbouring pane).
+    const paneContainer = dom.closest(".editor-pane") as HTMLElement | null;
     let rafId: number | null = null;
 
     const onMouseMove = (e: MouseEvent) => {
@@ -302,20 +307,34 @@ export function BlockHandle({ editor }: BlockHandleProps) {
 
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(() => {
+        // Hard gate: mouse must be inside this pane (no cross-pane bleed).
+        if (paneContainer) {
+          const paneRect = paneContainer.getBoundingClientRect();
+          if (
+            e.clientX < paneRect.left ||
+            e.clientX > paneRect.right ||
+            e.clientY < paneRect.top ||
+            e.clientY > paneRect.bottom
+          ) {
+            hideHandle();
+            return;
+          }
+        }
+
         const editorRect = dom.getBoundingClientRect();
-        
+
         // Define the valid hover zone: horizontally from the handle area to the right margin,
         // and vertically within the editor's visible area.
         const leftBound = editorRect.left - 80;
         const rightBound = editorRect.right + 20;
         const topBound = editorRect.top - 20;
         const bottomBound = editorRect.bottom + 20;
-        
+
         // If mouse is outside the editor area, hide handle immediately.
         if (
-          e.clientX < leftBound || 
-          e.clientX > rightBound || 
-          e.clientY < topBound || 
+          e.clientX < leftBound ||
+          e.clientX > rightBound ||
+          e.clientY < topBound ||
           e.clientY > bottomBound
         ) {
           hideHandle();
@@ -332,8 +351,22 @@ export function BlockHandle({ editor }: BlockHandleProps) {
         }
 
         const rect = block.dom.getBoundingClientRect();
-        const topPos = rect.top + rect.height / 2 - 11;
-        const leftPos = editorRect.left - 54;
+        // Vertical: align with the FIRST line of the block, not the whole block's
+        // center. For tall paragraphs the geometric centre lands far from where
+        // the user's cursor is hovering (and from where they expect the handle).
+        const lineHeight =
+          parseFloat(getComputedStyle(block.dom).lineHeight) || rect.height;
+        const firstLineCenter = rect.top + lineHeight / 2;
+        const topPos = firstLineCenter - 11;
+        // Horizontal: 54px to the left of the editable column. In split view
+        // with a wide editor the gutter can be narrower than 54px and the
+        // handle would spill onto the divider, so clamp it inside the pane.
+        let leftPos = editorRect.left - 54;
+        if (paneContainer) {
+          const paneRect = paneContainer.getBoundingClientRect();
+          const minLeft = paneRect.left + 6;
+          if (leftPos < minLeft) leftPos = minLeft;
+        }
         
         // Skip state update if we're still over the same block (prevents React jitter)
         if (hoveredBlockRef.current?.pmPos === block.pmPos) {

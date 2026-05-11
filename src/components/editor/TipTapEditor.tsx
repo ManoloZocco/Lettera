@@ -36,6 +36,7 @@ import { useAppStore } from "@/stores/app-store";
 import { useEffect, useCallback, useState, useRef, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useAutoSave } from "@/hooks/useAutoSave";
+import { useAutoLanguageDetect } from "@/hooks/useAutoLanguageDetect";
 import { useKeybindings } from "@/hooks/useKeybindings";
 import type { ActionId } from "@/lib/keybindings";
 import { writeFile, registerTrustedScope } from "@/lib/tauri";
@@ -47,7 +48,6 @@ import { BlockHandle } from "./BlockHandle";
 import { TableHandles } from "./TableHandles";
 import { FindReplace } from "./FindReplace";
 import { CommandPalette } from "./CommandPalette";
-import { StatusBar } from "./StatusBar";
 import { DistractionFreeControls } from "./DistractionFreeControls";
 import { TableSelectionLayer } from "./table/TableSelectionLayer";
 import { useTableSelectionController } from "./table/useTableSelectionController";
@@ -65,6 +65,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   const { t } = useTranslation();
   const setUnsaved = useAppStore((s) => s.setUnsaved);
   const setEditor = useAppStore((s) => s.setEditor);
+  const setPaneEditor = useAppStore((s) => s.setPaneEditor);
   const typewriterMode = useAppStore((s) => s.typewriterMode);
   const typewriterPosition = useAppStore((s) => s.settings.typewriterPosition);
   const typewriterScrollOnClick = useAppStore((s) => s.settings.typewriterScrollOnClick);
@@ -92,7 +93,6 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   const findRequest = useAppStore((s) => s.findRequest);
   const goToLineRequest = useAppStore((s) => s.goToLineRequest);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [cursorPos, setCursorPos] = useState<{ line: number; col: number }>({ line: 1, col: 1 });
 
   const editorStyles = useMemo(() => {
     const activeFontSize = distractionFree ? dfFontSize : fontSize;
@@ -262,11 +262,19 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     },
   });
 
-  // Register editor instance in store
+  // Register editor instance in store, scoped to this pane.
+  // setPaneEditor keeps the global `editor` in sync with the active pane.
   useEffect(() => {
-    setEditor(editor);
-    return () => setEditor(null);
-  }, [editor, setEditor]);
+    if (paneIndex === undefined) {
+      setEditor(editor);
+      return () => setEditor(null);
+    }
+    setPaneEditor(paneIndex as 0 | 1, editor);
+    return () => setPaneEditor(paneIndex as 0 | 1, null);
+  }, [editor, paneIndex, setEditor, setPaneEditor]);
+
+  // Auto-detect writing language and keep spellcheckLanguage in sync
+  useAutoLanguageDetect(editor);
 
   // Sync dialogue focus state with TipTap extension
   const dialogueFocus = useAppStore((s) => s.dialogueFocus);
@@ -591,27 +599,8 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   }, [editor, tableController]);
   // #endregion
 
-  // Track selection line/col for StatusBar
-  useEffect(() => {
-    if (!editor) return;
-    const update = () => {
-      const { from } = editor.state.selection;
-      const text = editor.state.doc.textBetween(0, from, "\n", "\n");
-      const lines = text.split("\n");
-      const line = lines.length;
-      const col = (lines[lines.length - 1]?.length ?? 0) + 1;
-      setCursorPos((prev) =>
-        prev.line === line && prev.col === col ? prev : { line, col }
-      );
-    };
-    update();
-    editor.on("selectionUpdate", update);
-    editor.on("update", update);
-    return () => {
-      editor.off("selectionUpdate", update);
-      editor.off("update", update);
-    };
-  }, [editor]);
+  // Selection line/col tracking moved to the unified StatusBar.
+
 
   // Apply dynamic spellcheck language directly to the ProseMirror DOM.
   // The useEditor `attributes` option is evaluated on creation; setting it on
@@ -746,7 +735,6 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
         </div>
       </div>
       <DistractionFreeControls />
-      <StatusBar editor={editor} line={cursorPos.line} col={cursorPos.col} />
     </div>
   );
 }
