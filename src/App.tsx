@@ -13,6 +13,7 @@ import { Titlebar } from "@/components/titlebar/Titlebar";
 import { Sidebar } from "@/components/sidebar/Sidebar";
 import { StartScreen } from "@/components/start-screen/StartScreen";
 import { SplitContainer } from "@/components/editor/SplitContainer";
+import { StatusBar } from "@/components/editor/StatusBar";
 import { SettingsDialog } from "@/components/settings/SettingsDialog";
 import { SettingsWindow } from "@/components/settings/SettingsWindow";
 import { CompileDialog } from "@/components/compile/CompileDialog";
@@ -79,6 +80,24 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
         const { commandPaletteVisible, setCommandPaletteVisible, setCommandPaletteInitialQuery } = useAppStore.getState();
         setCommandPaletteInitialQuery("");
         setCommandPaletteVisible(!commandPaletteVisible);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // Zoom-in shortcut for layouts where '+' is an unshifted key (e.g. Italian).
+  // The Tauri menu accelerator (CmdOrCtrl+=) matches the physical '=' key (US
+  // position) but misses the Italian '+' key which sits at a different position.
+  // Checking event.key === "+" with !shiftKey captures the Italian case while
+  // leaving Cmd+Shift+= on US keyboards exclusively to the menu accelerator.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return;
+      if (e.key === "+") {
+        e.preventDefault();
+        const store = useAppStore.getState();
+        store.setEditorZoom(store.settings.editorZoom + 0.1);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -215,6 +234,7 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
           <ErrorBoundary>
             {showEditor ? <SplitContainer /> : <StartScreen />}
           </ErrorBoundary>
+          {showEditor && activeEditor && <StatusBar editor={activeEditor} />}
         </main>
       </div>
 

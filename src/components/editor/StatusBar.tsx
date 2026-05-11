@@ -4,6 +4,7 @@ import type { Editor } from "@tiptap/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
 import { useSessionStats } from "@/hooks/useSessionStats";
+import { markManualLanguageOverride } from "@/lib/language-detect";
 import { getTodayRecord } from "@/lib/writing-stats";
 import {
   Target, X, Eye, Maximize, Pen, Check, Loader2, Timer,
@@ -17,8 +18,16 @@ import type { SpellcheckLanguage } from "@/stores/app-store";
 
 interface StatusBarProps {
   editor: Editor;
-  line?: number;
-  col?: number;
+}
+
+function computeCursorPosition(editor: Editor): { line: number; col: number } {
+  const { from } = editor.state.selection;
+  const text = editor.state.doc.textBetween(0, from, "\n", "\n");
+  const lines = text.split("\n");
+  return {
+    line: lines.length,
+    col: (lines[lines.length - 1]?.length ?? 0) + 1,
+  };
 }
 
 const SPELLCHECK_OPTIONS: { value: SpellcheckLanguage; labelKey: string; fallback: string }[] = [
@@ -38,9 +47,10 @@ function formatMmSs(totalSeconds: number): string {
   return `${mm.toString().padStart(2, "0")}:${ss.toString().padStart(2, "0")}`;
 }
 
-export function StatusBar({ editor, line, col }: StatusBarProps) {
+export function StatusBar({ editor }: StatusBarProps) {
   const { t } = useTranslation();
-  // Force re-render on every editor update so word/char counts stay in sync
+  // Force re-render on every editor update so word/char counts and cursor
+  // position stay in sync.
   const [, rerender] = useReducer((x: number) => x + 1, 0);
   useEffect(() => {
     editor.on("update", rerender);
@@ -50,6 +60,7 @@ export function StatusBar({ editor, line, col }: StatusBarProps) {
       editor.off("selectionUpdate", rerender);
     };
   }, [editor]);
+  const { line, col } = computeCursorPosition(editor);
   const isUnsaved = useAppStore((s) => s.isUnsaved);
   const saveState = useAppStore((s) => s.saveState);
   const dailyWordGoal = useAppStore((s) => s.settings.dailyWordGoal);
@@ -176,18 +187,14 @@ export function StatusBar({ editor, line, col }: StatusBarProps) {
         <span>{readingTime} {t("status.minRead")}</span>
 
         {/* Cursor position */}
-        {typeof line === "number" && typeof col === "number" && (
-          <>
-            <span className="text-muted-foreground/20">|</span>
-            <button
-              onClick={() => requestGoToLine()}
-              className="tabular-nums text-muted-foreground/50 hover:text-muted-foreground transition-colors"
-              title={t("statusBar.cursorPosition", "Go to line")}
-            >
-              {t("statusBar.ln", "Ln")} {line} · {t("statusBar.col", "Col")} {col}
-            </button>
-          </>
-        )}
+        <span className="text-muted-foreground/20">|</span>
+        <button
+          onClick={() => requestGoToLine()}
+          className="tabular-nums text-muted-foreground/50 hover:text-muted-foreground transition-colors"
+          title={t("statusBar.cursorPosition", "Go to line")}
+        >
+          {t("statusBar.ln", "Ln")} {line} · {t("statusBar.col", "Col")} {col}
+        </button>
 
         {/* Session stats */}
         {sessionDisplay.wordsWritten > 0 && (
@@ -465,7 +472,7 @@ export function StatusBar({ editor, line, col }: StatusBarProps) {
               {SPELLCHECK_OPTIONS.map((opt) => (
                 <DropdownMenu.Item
                   key={opt.value}
-                  onSelect={() => setSpellcheckLanguage(opt.value)}
+                  onSelect={() => { markManualLanguageOverride(); setSpellcheckLanguage(opt.value); }}
                   className={cn(
                     "flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground hover:bg-foreground/5 hover:text-foreground cursor-pointer outline-hidden",
                     spellcheckLanguage === opt.value && "text-foreground"

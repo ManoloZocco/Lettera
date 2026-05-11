@@ -101,11 +101,13 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .build()?;
 
     // ── View ────────────────────────────────────────────────────────────
-    // Zoom accelerators use `CmdOrCtrl+=` (not `CmdOrCtrl+Plus`): on most
-    // US/EU keyboard layouts the physical `=` key emits `+` only with Shift,
-    // and the non-shifted variant is what users reach for. Tauri v2 resolves
-    // accelerators against physical keys, so `CmdOrCtrl+=` matches both
-    // Cmd+= and Cmd+Shift+= (aka Cmd++) without requiring Shift.
+    // Zoom accelerators use `CmdOrCtrl+=` (not `CmdOrCtrl+Plus`): on US/EU
+    // layouts the physical `=` key emits `+` only with Shift. Tauri v2
+    // resolves accelerators against physical keys, so `CmdOrCtrl+=` matches
+    // both Cmd+= and Cmd+Shift+= without requiring Shift.
+    // NOTE: on Italian keyboards '+' lives on a *different* physical key, so
+    // `CmdOrCtrl+=` misses it. A JS keydown handler in App.tsx covers that
+    // case by checking event.key === "+" with !shiftKey.
     let view = SubmenuBuilder::new(app, "View")
         .item(
             &MenuItemBuilder::with_id("view.toggle-sidebar", "Toggle Sidebar")

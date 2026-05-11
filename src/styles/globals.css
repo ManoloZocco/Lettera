@@ -1175,9 +1175,17 @@ body.lettera-dragging-block * {
   position: relative;
 }
 
-.editor-pane-active {
-  box-shadow: inset 0 0 0 1px var(--primary);
-  border-radius: 2px;
+/* Active-pane indicator: dim the inactive pane's chrome and show a subtle
+   accent rail on the active one. We avoid full borders to keep the editor
+   surface clean. The dimming uses the tab bar (and its tabs) as a focal
+   indicator — the editor body stays untouched so writing isn't distracted. */
+.split-container .editor-pane:not(.editor-pane-active) .pane-tab-bar {
+  opacity: 0.45;
+  transition: opacity 0.15s ease;
+}
+
+.editor-pane-active .pane-tab-bar {
+  box-shadow: inset 0 2px 0 0 var(--primary);
 }
 
 .editor-pane-empty {
@@ -1187,11 +1195,25 @@ body.lettera-dragging-block * {
   flex: 1;
 }
 
+/* Draggable pane divider — wider hit area, visible track, center grip. */
 .pane-divider {
+  position: relative;
   flex-shrink: 0;
   background: var(--border);
   transition: background 0.15s ease;
   z-index: 10;
+}
+
+.pane-divider::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--muted-foreground);
+  opacity: 0.35;
+  border-radius: 999px;
+  transition: opacity 0.15s ease, background 0.15s ease;
 }
 
 .pane-divider:hover,
@@ -1199,14 +1221,29 @@ body.lettera-dragging-block * {
   background: var(--primary);
 }
 
+.pane-divider:hover::after,
+.pane-divider:active::after {
+  opacity: 0;
+}
+
 .pane-divider-vertical {
-  width: 4px;
+  width: 6px;
   cursor: col-resize;
 }
 
+.pane-divider-vertical::after {
+  width: 2px;
+  height: 24px;
+}
+
 .pane-divider-horizontal {
-  height: 4px;
+  height: 6px;
   cursor: row-resize;
+}
+
+.pane-divider-horizontal::after {
+  width: 24px;
+  height: 2px;
 }
 
 /* ── Pane Tab Bar ── */

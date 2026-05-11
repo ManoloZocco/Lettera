@@ -309,6 +309,9 @@ interface AppState {
   // Editor reference
   editor: Editor | null;
   setEditor: (editor: Editor | null) => void;
+  /** Per-pane editor instances. `editor` mirrors paneEditors[activePaneIndex]. */
+  paneEditors: [Editor | null, Editor | null];
+  setPaneEditor: (paneIndex: 0 | 1, editor: Editor | null) => void;
 
   // File operations
   openFile: (path: string) => Promise<void>;
@@ -1001,6 +1004,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       fileContent: activeTab?.content ?? null,
       isUnsaved: activeTab?.isUnsaved ?? false,
       documentTitle: activeTab?.title ?? "Lettera",
+      editor: state.paneEditors[index],
     });
   },
 
@@ -1164,6 +1168,17 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   // Editor reference
   editor: null,
   setEditor: (editor) => set({ editor }),
+  paneEditors: [null, null] as [Editor | null, Editor | null],
+  setPaneEditor: (paneIndex, editor) =>
+    set((state) => {
+      const next = [...state.paneEditors] as [Editor | null, Editor | null];
+      next[paneIndex] = editor;
+      // Keep the global `editor` field in sync with the active pane.
+      const isActivePane = paneIndex === state.activePaneIndex;
+      return isActivePane
+        ? { paneEditors: next, editor }
+        : { paneEditors: next };
+    }),
 
   // File operations — pane-aware
   openFile: async (path: string) => {
