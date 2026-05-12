@@ -4,23 +4,32 @@ import { atomicWriteFile } from "@/lib/tauri";
 import { htmlToMarkdown } from "@/lib/markdown";
 import { NEW_FILE } from "@/lib/path-utils";
 
-export function useAutoSave(getContent: () => string) {
-  const isUnsaved = useAppStore((s) => s.isUnsaved);
+export function useAutoSave(getContent: () => string, paneIndex?: 0 | 1) {
+  const isUnsaved = useAppStore((s) => {
+    if (paneIndex === undefined) return s.isUnsaved;
+    const pane = s.panes[paneIndex];
+    return pane.tabs.find((t) => t.id === pane.activeTabId)?.isUnsaved ?? false;
+  });
   const autoSaveInterval = useAppStore((s) => s.settings.autoSaveInterval);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const save = useCallback(async () => {
-    const { isUnsaved: unsaved, currentFile, setUnsaved, setSaveState } = useAppStore.getState();
-    if (!currentFile || currentFile === NEW_FILE || !unsaved) return;
+    const state = useAppStore.getState();
+    const activePaneIndex = paneIndex ?? state.activePaneIndex;
+    const pane = state.panes[activePaneIndex];
+    const tab = pane.tabs.find((t) => t.id === pane.activeTabId);
+    const currentFile = tab?.path ?? state.currentFile;
+    const unsaved = tab?.isUnsaved ?? state.isUnsaved;
+    if (!currentFile || currentFile === NEW_FILE || !unsaved || tab?.isCardMode) return;
 
     try {
-      setSaveState("saving");
+      state.setSaveState("saving");
       const html = getContent();
       const markdown = htmlToMarkdown(html);
       await atomicWriteFile(currentFile, markdown);
-      setUnsaved(false);
-      setSaveState("saved");
+      state.updateActiveTabInPane(activePaneIndex, { content: html, isUnsaved: false }, { syncMatchingPath: true });
+      state.setSaveState("saved");
 
       // Flash "Saved" for 2 seconds then return to idle
       if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
@@ -29,9 +38,9 @@ export function useAutoSave(getContent: () => string) {
       }, 2000);
     } catch (err) {
       console.error("Auto-save failed:", err);
-      setSaveState("idle");
+      useAppStore.getState().setSaveState("idle");
     }
-  }, [getContent]);
+  }, [getContent, paneIndex]);
 
   // Debounced auto-save: configurable interval after last edit (0 = disabled)
   useEffect(() => {

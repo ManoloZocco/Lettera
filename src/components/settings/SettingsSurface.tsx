@@ -49,7 +49,7 @@ export function SettingsSurface({
   const ActiveSection = activeTabDef?.Component;
 
   return (
-    <div className={cn("flex h-full min-h-0 flex-col bg-background/95", className)}>
+    <div className={cn("flex h-full min-h-0 flex-col bg-background", className)}>
       <div
         onMouseDown={onHeaderMouseDown}
         className={cn(

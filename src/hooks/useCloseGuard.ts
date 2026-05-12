@@ -20,10 +20,10 @@ export function useCloseGuard() {
         const appWindow = getCurrentWindow();
 
         unlisten = await appWindow.onCloseRequested(async (event) => {
-          const { tabs, editor } = useAppStore.getState();
+          const { panes, editor } = useAppStore.getState();
 
           // Check if any tab has unsaved changes
-          const hasUnsaved = tabs.some((t) => t.isUnsaved);
+          const hasUnsaved = panes.some((pane) => pane.tabs.some((t) => t.isUnsaved));
 
           if (!hasUnsaved || !editor) {
             // No unsaved changes — close immediately

@@ -140,6 +140,7 @@ const DASH_DIALOGUE_PATTERN =
 function normalizeWritingLanguage(language: string): Exclude<WritingLanguage, "disabled"> | null {
   if (!language || language === "disabled") return null;
   const base = language.toLowerCase().split("-")[0];
+  if (!base) return null;
   return base in REPORTING_VERBS ? (base as Exclude<WritingLanguage, "disabled">) : null;
 }
 
@@ -167,11 +168,14 @@ function mergeRanges(ranges: { from: number; to: number }[]) {
   if (ranges.length <= 1) return ranges;
 
   const sorted = [...ranges].sort((a, b) => a.from - b.from || a.to - b.to);
-  const merged: { from: number; to: number }[] = [{ ...sorted[0] }];
+  const first = sorted[0];
+  if (!first) return [];
+  const merged: { from: number; to: number }[] = [{ ...first }];
 
   for (let i = 1; i < sorted.length; i++) {
     const current = sorted[i];
     const last = merged[merged.length - 1];
+    if (!current || !last) continue;
     if (current.from <= last.to) {
       last.to = Math.max(last.to, current.to);
     } else {
@@ -203,7 +207,9 @@ function findStructuralDialogueRanges(
     DASH_DIALOGUE_PATTERN.lastIndex = 0;
     let dashMatch: RegExpExecArray | null;
     while ((dashMatch = DASH_DIALOGUE_PATTERN.exec(text)) !== null) {
-      const firstWord = dashMatch[2].trimStart().match(/^[\p{L}'’]+/u)?.[0].toLowerCase();
+      const matchText = dashMatch[2];
+      if (!matchText) continue;
+      const firstWord = matchText.trimStart().match(/^[\p{L}'’]+/u)?.[0].toLowerCase();
       if (firstWord && ALL_REPORTING_VERBS.has(firstWord)) {
         continue;
       }
@@ -232,8 +238,10 @@ function findLanguageAwareDialogueRanges(
     pattern.lastIndex = 0;
     let match: RegExpExecArray | null;
     while ((match = pattern.exec(text)) !== null) {
-      const from = pos + match.index + match[0].length - match[1].length;
-      const to = from + match[1].length;
+      const capture = match[1];
+      if (!capture) continue;
+      const from = pos + match.index + match[0].length - capture.length;
+      const to = from + capture.length;
       addRange(ranges, from, to);
     }
   });

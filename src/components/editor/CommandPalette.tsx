@@ -14,7 +14,7 @@ import { turnInto as turnIntoBlock } from "@/lib/turn-into";
 import { toast } from "sonner";
 import type { Editor } from "@tiptap/react";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
-import { writeFile, writeBinaryFile } from "@/lib/tauri";
+import { readClipboardText, writeClipboardText, writeFile, writeBinaryFile } from "@/lib/tauri";
 import { htmlToMarkdown } from "@/lib/markdown";
 import { exportHtml, exportPdf, exportDocx } from "@/lib/export";
 import { openSettingsWindow } from "@/lib/settings-window";
@@ -189,7 +189,7 @@ const COMMANDS_DEF = [
   { id: "crash-report", labelKey: "command.copyCrashReport", icon: <Bug size={14} />, categoryKey: "command.category.app", action: () => {
     buildCrashReport().then((report) => {
       const text = formatCrashReportForClipboard(report);
-      navigator.clipboard.writeText(text);
+      void writeClipboardText(text);
     });
   }},
   { id: "thesaurus", labelKey: "command.thesaurus", icon: <Languages size={14} />, categoryKey: "command.category.edit", keywords: ["synonyms", "sinonimi", "thesaurus", "dizionario"], requiresEditor: true, action: () => {
@@ -198,12 +198,13 @@ const COMMANDS_DEF = [
   { id: "quick-switcher", labelKey: "command.quickSwitcher", shortcut: "Ctrl+P", icon: <FileText size={14} />, categoryKey: "command.category.file", action: () => { /* handled via keyboard event */ } },
   { id: "go-to-line", labelKey: "command.goToLine", shortcut: "Ctrl+G", icon: <Hash size={14} />, categoryKey: "command.category.edit", requiresEditor: true, action: () => useAppStore.getState().requestGoToLine() },
   { id: "paste-plain-text", labelKey: "command.pastePlainText", shortcut: "Ctrl+Shift+V", icon: <Clipboard size={14} />, categoryKey: "command.category.edit", requiresEditor: true, action: (e: Editor) => {
-    navigator.clipboard.readText().then(text => {
+    readClipboardText().then(text => {
+      if (!text) return;
       e.chain().focus().insertContent(text).run();
     });
   }},
   { id: "copy-as-html", labelKey: "command.copyAsHtml", icon: <Code size={14} />, categoryKey: "command.category.edit", requiresEditor: true, action: (e: Editor) => {
-    navigator.clipboard.writeText(e.getHTML());
+    void writeClipboardText(e.getHTML());
   }},
   { id: "find", labelKey: "command.find", shortcut: "Ctrl+F", icon: <Search size={14} />, categoryKey: "command.category.edit", requiresEditor: true, action: () => useAppStore.getState().requestFind(false) },
   { id: "replace", labelKey: "command.findReplace", shortcut: "Ctrl+H", icon: <Replace size={14} />, categoryKey: "command.category.edit", requiresEditor: true, action: () => useAppStore.getState().requestFind(true) },

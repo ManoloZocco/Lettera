@@ -5,7 +5,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { DialogueFocus, setDialogueFocusEnabled } from "./DialogueFocus";
 
 function getDialogueDecorations(editor: Editor): string[] {
-  const plugin = editor.state.plugins.find((p) => p.key.startsWith("dialogueFocus"));
+  const plugin = editor.state.plugins.find((p) => {
+    const state = p.getState(editor.state) as unknown;
+    return !!state && typeof (state as { find?: unknown }).find === "function";
+  });
   if (!plugin) {
     throw new Error("dialogueFocus plugin not found");
   }

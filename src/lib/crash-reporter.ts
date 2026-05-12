@@ -1,5 +1,6 @@
 import { error as logError, info } from "@tauri-apps/plugin-log";
 import { invoke } from "@tauri-apps/api/core";
+import { getDesktopSystemInfo } from "@/lib/platform";
 
 // ── Ring buffer for recent logs (kept in memory for crash reports) ────
 
@@ -98,11 +99,7 @@ export async function buildCrashReport(error?: {
   let systemInfo = "unknown";
   let backendLogs = "";
 
-  try {
-    systemInfo = await invoke<string>("get_system_info");
-  } catch {
-    systemInfo = `os: ${navigator.platform}, userAgent: ${navigator.userAgent}`;
-  }
+  systemInfo = await getDesktopSystemInfo();
 
   try {
     backendLogs = await invoke<string>("read_crash_logs", { maxLines: 100 });

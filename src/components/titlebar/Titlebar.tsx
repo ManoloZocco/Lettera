@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { NEW_FILE, getFolderPath, joinPath, stripExtension } from "@/lib/path-utils";
 import { renamePath } from "@/lib/tauri";
 import { openSettingsWindow } from "@/lib/settings-window";
+import { toast } from "sonner";
 
 /** Transparent 1×1 GIF used as drag image */
 const TRANSPARENT_IMG = (() => {
@@ -48,6 +49,28 @@ export function Titlebar() {
   const newFile = useAppStore((s) => s.newFile);
   const splitMode = useAppStore((s) => s.splitMode);
   const openFileInPane = useAppStore((s) => s.openFileInPane);
+
+  const handleOpenInOtherPane = useCallback(
+    (tabId: string) => {
+      const tab = rawTabs.find((t) => t.id === tabId);
+      if (!tab || tab.path === NEW_FILE) return;
+
+      const store = useAppStore.getState();
+      const otherPane = store.activePaneIndex === 0 ? 1 : 0;
+      const otherPaneTabs = store.panes[otherPane].tabs;
+      const alreadyOpen = otherPaneTabs.some((t) => t.path === tab.path);
+
+      if (store.splitMode === "none") store.toggleSplit();
+      if (store.activePaneIndex !== otherPane) store.setActivePaneIndex(otherPane);
+      void openFileInPane(tab.path, otherPane);
+      toast.success(
+        alreadyOpen
+          ? t("split.alreadyOpenInOtherPane")
+          : t("split.openedInOtherPane"),
+      );
+    },
+    [openFileInPane, rawTabs, t],
+  );
 
   const hasOpenTabs = tabs.length > 0;
 
@@ -296,13 +319,7 @@ export function Titlebar() {
                 <button
                   className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors"
                   onClick={() => {
-                    const tab = rawTabs.find((t) => t.id === contextMenu.tabId);
-                    if (tab && tab.path !== NEW_FILE) {
-                      const store = useAppStore.getState();
-                      if (store.splitMode === "none") store.toggleSplit();
-                      const otherPane = store.activePaneIndex === 0 ? 1 : 0;
-                      openFileInPane(tab.path, otherPane);
-                    }
+                    handleOpenInOtherPane(contextMenu.tabId);
                     setContextMenu(null);
                   }}
                 >

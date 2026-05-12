@@ -9,6 +9,7 @@ import { getTodayRecord } from "@/lib/writing-stats";
 import {
   Target, X, Eye, Maximize, Pen, Check, Loader2, Timer,
   LayoutTemplate, AlignCenter, Play, Pause, Square, MessageSquareQuote,
+  Minus, Plus,
   SpellCheck,
 } from "lucide-react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
@@ -18,6 +19,7 @@ import type { SpellcheckLanguage } from "@/stores/app-store";
 
 interface StatusBarProps {
   editor: Editor;
+  paneIndex?: 0 | 1;
 }
 
 function computeCursorPosition(editor: Editor): { line: number; col: number } {
@@ -47,7 +49,7 @@ function formatMmSs(totalSeconds: number): string {
   return `${mm.toString().padStart(2, "0")}:${ss.toString().padStart(2, "0")}`;
 }
 
-export function StatusBar({ editor }: StatusBarProps) {
+export function StatusBar({ editor, paneIndex }: StatusBarProps) {
   const { t } = useTranslation();
   // Force re-render on every editor update so word/char counts and cursor
   // position stay in sync.
@@ -70,10 +72,16 @@ export function StatusBar({ editor }: StatusBarProps) {
   const focusMode = useAppStore((s) => s.focusMode);
   const dialogueFocus = useAppStore((s) => s.dialogueFocus);
   const distractionFree = useAppStore((s) => s.distractionFree);
-  const activeTabId = useAppStore((s) => s.activeTabId);
-  const isCardMode = useAppStore((s) => s.tabs.find(tab => tab.id === activeTabId)?.isCardMode ?? false);
+  const isCardMode = useAppStore((s) => {
+    const activePaneIndex = paneIndex ?? s.activePaneIndex;
+    const pane = s.panes[activePaneIndex];
+    return pane.tabs.find((tab) => tab.id === pane.activeTabId)?.isCardMode ?? false;
+  });
   const spellcheckLanguage = useAppStore((s) => s.settings.spellcheckLanguage);
   const setSpellcheckLanguage = useAppStore((s) => s.setSpellcheckLanguage);
+  const editorZoom = useAppStore((s) => s.settings.editorZoom);
+  const setEditorZoom = useAppStore((s) => s.setEditorZoom);
+  const resetEditorZoom = useAppStore((s) => s.resetEditorZoom);
   const requestGoToLine = useAppStore((s) => s.requestGoToLine);
   const {
     phase: pomodoroPhase,
@@ -441,6 +449,30 @@ export function StatusBar({ editor }: StatusBarProps) {
         >
           <AlignCenter size={12} />
         </button>
+
+        <div className="flex items-center gap-0.5 rounded bg-foreground/5 p-0.5">
+          <button
+            onClick={() => setEditorZoom(editorZoom - 0.1)}
+            className="p-0.5 rounded text-muted-foreground/40 hover:text-muted-foreground transition-colors"
+            title={t("statusBar.zoomOut", "Zoom out")}
+          >
+            <Minus size={11} />
+          </button>
+          <button
+            onClick={resetEditorZoom}
+            className="px-1 rounded text-[10px] tabular-nums text-muted-foreground/50 hover:text-muted-foreground transition-colors"
+            title={t("statusBar.zoomReset", "Reset zoom")}
+          >
+            {Math.round(editorZoom * 100)}%
+          </button>
+          <button
+            onClick={() => setEditorZoom(editorZoom + 0.1)}
+            className="p-0.5 rounded text-muted-foreground/40 hover:text-muted-foreground transition-colors"
+            title={t("statusBar.zoomIn", "Zoom in")}
+          >
+            <Plus size={11} />
+          </button>
+        </div>
 
         {/* Spellcheck language picker */}
         <DropdownMenu.Root>

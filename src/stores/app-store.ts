@@ -55,7 +55,8 @@ export interface AppSettings {
   fontSize: number; // editor font size in px (default 18)
   /**
    * Editor zoom multiplier applied on top of `fontSize` (and the rest of
-   * the editor content). Clamped to [0.5, 2.0] in steps of 0.1. Default 1.
+   * the editor content. Clamped to [0.75, 1.5]. Keyboard shortcuts move in
+   * 0.1 steps, while the settings slider allows finer 0.05 increments.
    * Scoped to the `.ProseMirror` surface — does NOT scale the surrounding UI.
    */
   editorZoom: number;
@@ -167,6 +168,7 @@ export interface PaneState {
 }
 
 export type SplitMode = "none" | "horizontal" | "vertical";
+export type PaneCursorPosition = { line: number; col: number };
 
 let nextTabId = 1;
 function generateTabId(): string {
@@ -285,11 +287,20 @@ interface AppState {
   panes: [PaneState, PaneState];
   activePaneIndex: 0 | 1;
   splitRatio: number;
+  editorsByPane: [Editor | null, Editor | null];
+  paneCursorPositions: [PaneCursorPosition, PaneCursorPosition];
   toggleSplit: () => void;
   closeSplit: () => void;
   toggleSplitOrientation: () => void;
   setActivePaneIndex: (index: 0 | 1) => void;
   setSplitRatio: (ratio: number) => void;
+  setEditorForPane: (paneIndex: 0 | 1, editor: Editor | null) => void;
+  setPaneCursorPosition: (paneIndex: 0 | 1, position: PaneCursorPosition) => void;
+  updateActiveTabInPane: (
+    paneIndex: 0 | 1,
+    patch: Partial<Tab>,
+    options?: { syncMatchingPath?: boolean },
+  ) => void;
   openFileInPane: (path: string, paneIndex: 0 | 1) => Promise<void>;
   moveTabToOtherPane: (tabId: string) => void;
   getPaneTabs: (paneIndex: 0 | 1) => Tab[];
@@ -514,10 +525,10 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     })),
   setEditorZoom: (zoom) =>
     set((state) => {
-      // Clamp to [0.5, 2.0] and snap to the nearest 0.1 step to avoid
-      // floating-point drift when the user repeatedly hits zoom-in/out.
-      const clamped = Math.max(0.5, Math.min(2.0, zoom));
-      const snapped = Math.round(clamped * 10) / 10;
+      // Clamp to [0.75, 1.5] and snap to 0.05 increments to keep the settings
+      // slider and keyboard shortcuts stable without floating-point drift.
+      const clamped = Math.max(0.75, Math.min(1.5, zoom));
+      const snapped = Math.round(clamped * 20) / 20;
       return { settings: { ...state.settings, editorZoom: snapped } };
     }),
   resetEditorZoom: () =>
@@ -945,6 +956,11 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   ] as [PaneState, PaneState],
   activePaneIndex: 0 as 0 | 1,
   splitRatio: 0.5,
+  editorsByPane: [null, null] as [Editor | null, Editor | null],
+  paneCursorPositions: [
+    { line: 1, col: 1 },
+    { line: 1, col: 1 },
+  ] as [PaneCursorPosition, PaneCursorPosition],
 
   toggleSplit: () => {
     const state = get();
@@ -998,6 +1014,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     const activeTab = pane.tabs.find((t) => t.id === pane.activeTabId);
     set({
       activePaneIndex: index,
+      editor: state.editorsByPane[index],
       tabs: pane.tabs,
       activeTabId: pane.activeTabId,
       currentFile: activeTab?.path ?? null,
@@ -1009,6 +1026,57 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   },
 
   setSplitRatio: (ratio) => set({ splitRatio: Math.max(0.2, Math.min(0.8, ratio)) }),
+
+  setEditorForPane: (paneIndex, editor) => {
+    set((state) => {
+      const editorsByPane = [...state.editorsByPane] as [Editor | null, Editor | null];
+      editorsByPane[paneIndex] = editor;
+      return {
+        editorsByPane,
+        editor: paneIndex === state.activePaneIndex ? editor : state.editor,
+      };
+    });
+  },
+
+  setPaneCursorPosition: (paneIndex, position) => {
+    set((state) => {
+      const current = state.paneCursorPositions[paneIndex];
+      if (current.line === position.line && current.col === position.col) return state;
+      const paneCursorPositions = [...state.paneCursorPositions] as [PaneCursorPosition, PaneCursorPosition];
+      paneCursorPositions[paneIndex] = position;
+      return { paneCursorPositions };
+    });
+  },
+
+  updateActiveTabInPane: (paneIndex, patch, options) => {
+    set((state) => {
+      const sourcePane = state.panes[paneIndex];
+      const sourceTab = sourcePane.tabs.find((t) => t.id === sourcePane.activeTabId);
+      if (!sourceTab) return state;
+
+      const syncPath = options?.syncMatchingPath && sourceTab.path !== NEW_FILE ? sourceTab.path : null;
+      const newPanes = state.panes.map((pane, idx) => ({
+        ...pane,
+        tabs: pane.tabs.map((tab) => {
+          const isSource = idx === paneIndex && tab.id === sourceTab.id;
+          const isMatchingPath = syncPath !== null && tab.path === syncPath;
+          return isSource || isMatchingPath ? { ...tab, ...patch } : tab;
+        }),
+      })) as [PaneState, PaneState];
+
+      const activePane = newPanes[state.activePaneIndex];
+      const activeTab = activePane.tabs.find((t) => t.id === activePane.activeTabId);
+      return {
+        panes: newPanes,
+        tabs: activePane.tabs,
+        activeTabId: activePane.activeTabId,
+        currentFile: activeTab?.path ?? null,
+        fileContent: activeTab?.content ?? null,
+        isUnsaved: activeTab?.isUnsaved ?? false,
+        documentTitle: activeTab?.title ?? "Lettera",
+      };
+    });
+  },
 
   openFileInPane: async (path, paneIndex) => {
     // Check if the file is already open in this pane
@@ -1064,7 +1132,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
         update.documentTitle = title;
         update.isUnsaved = false;
       }
-      set(update as any);
+      set(update);
     } catch (err) {
       console.error("Failed to open file in pane:", err);
     }
@@ -1088,7 +1156,19 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     newPanes[srcIdx] = { tabs: srcTabs, activeTabId: srcActive };
     // Add to destination
     newPanes[dstIdx] = { tabs: [...newPanes[dstIdx].tabs, tab], activeTabId: tab.id };
-    set({ panes: newPanes, tabs: newPanes[state.activePaneIndex].tabs, activeTabId: newPanes[state.activePaneIndex].activeTabId });
+    const nextActivePaneIndex = srcTabs.length === 0 ? dstIdx : state.activePaneIndex;
+    const activePane = newPanes[nextActivePaneIndex];
+    const activeTab = activePane.tabs.find((t) => t.id === activePane.activeTabId);
+    set({
+      panes: newPanes,
+      activePaneIndex: nextActivePaneIndex,
+      tabs: activePane.tabs,
+      activeTabId: activePane.activeTabId,
+      currentFile: activeTab?.path ?? null,
+      fileContent: activeTab?.content ?? null,
+      isUnsaved: activeTab?.isUnsaved ?? false,
+      documentTitle: activeTab?.title ?? "Lettera",
+    });
   },
 
   getPaneTabs: (paneIndex) => get().panes[paneIndex].tabs,
@@ -1110,7 +1190,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       update.isUnsaved = tab.isUnsaved;
       update.documentTitle = tab.title;
     }
-    set(update as any);
+    set(update);
   },
 
   closeTabInPane: (tabId, paneIndex) => {

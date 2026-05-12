@@ -37,6 +37,7 @@ grep-searcher = "0.1.16"
 grep-matcher = "0.1.8"
 ignore = "0.4.25"
 url = "2.5"
+arboard = "3.4"
 
 [dev-dependencies]
 tempfile = "3.10"

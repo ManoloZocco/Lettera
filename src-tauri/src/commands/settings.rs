@@ -10,6 +10,8 @@ pub struct AppSettings {
     pub recent_files: Vec<RecentFile>,
     #[serde(default = "default_font_size")]
     pub font_size: u32,
+    #[serde(default = "default_editor_zoom")]
+    pub editor_zoom: f32,
     #[serde(default = "default_spellcheck")]
     pub spellcheck: bool,
 
@@ -40,6 +42,12 @@ pub struct AppSettings {
     #[serde(default = "default_language")]
     pub language: String,
 
+    #[serde(default = "default_last_seen_version")]
+    pub last_seen_version: Option<String>,
+
+    #[serde(default = "default_onboarding_seen")]
+    pub onboarding_seen: bool,
+
     // Export defaults
     #[serde(default = "default_export_pdf_margins")]
     pub export_pdf_margins: String,
@@ -61,6 +69,7 @@ pub struct RecentFile {
 }
 
 fn default_font_size() -> u32 { 18 }
+fn default_editor_zoom() -> f32 { 1.0 }
 fn default_spellcheck() -> bool { true }
 fn default_font_family() -> String { "Literata".to_string() }
 fn default_line_height() -> String { "normal".to_string() }
@@ -75,6 +84,8 @@ fn default_backup_folder() -> String { "".to_string() }
 fn default_backup_interval() -> u32 { 300000 }
 fn default_sync_folder() -> String { "".to_string() }
 fn default_language() -> String { "it".to_string() }
+fn default_last_seen_version() -> Option<String> { None }
+fn default_onboarding_seen() -> bool { false }
 
 fn default_export_pdf_margins() -> String { "normal".to_string() }
 fn default_export_pdf_font_size_pt() -> u32 { 11 }
@@ -88,6 +99,7 @@ impl Default for AppSettings {
             skip_start_screen: false,
             recent_files: Vec::new(),
             font_size: default_font_size(),
+            editor_zoom: default_editor_zoom(),
             spellcheck: default_spellcheck(),
 
             font_family: default_font_family(),
@@ -103,6 +115,8 @@ impl Default for AppSettings {
             backup_interval: default_backup_interval(),
             sync_folder: default_sync_folder(),
             language: default_language(),
+            last_seen_version: default_last_seen_version(),
+            onboarding_seen: default_onboarding_seen(),
 
             export_pdf_margins: default_export_pdf_margins(),
             export_pdf_font_size_pt: default_export_pdf_font_size_pt(),
@@ -141,14 +155,36 @@ pub fn load_settings() -> Result<AppSettings, String> {
     let content = fs::read_to_string(&path)
         .map_err(|e| format!("Failed to read settings: {}", e))?;
 
-    serde_json::from_str(&content).map_err(|e| {
-        // If corrupt, return defaults
-        log::warn!("Settings file corrupt, using defaults: {}", e);
-        let defaults = AppSettings::default();
-        let json = serde_json::to_string_pretty(&defaults).unwrap_or_default();
-        let _ = fs::write(&path, json);
-        format!("Reset corrupt settings: {}", e)
-    }).or_else(|_| Ok(AppSettings::default()))
+    let raw: serde_json::Value = match serde_json::from_str(&content) {
+        Ok(value) => value,
+        Err(e) => {
+            // If corrupt, return defaults.
+            log::warn!("Settings file corrupt, using defaults: {}", e);
+            let defaults = AppSettings::default();
+            let json = serde_json::to_string_pretty(&defaults).unwrap_or_default();
+            let _ = fs::write(&path, json);
+            return Ok(defaults);
+        }
+    };
+
+    let mut settings: AppSettings = match serde_json::from_value(raw.clone()) {
+        Ok(settings) => settings,
+        Err(e) => {
+            log::warn!("Settings file has incompatible fields, using defaults: {}", e);
+            let defaults = AppSettings::default();
+            let json = serde_json::to_string_pretty(&defaults).unwrap_or_default();
+            let _ = fs::write(&path, json);
+            return Ok(defaults);
+        }
+    };
+
+    // Migration: older settings files predate `onboardingSeen`. Treat them as
+    // already dismissed so upgrades don't re-open the tour for existing users.
+    if raw.get("onboardingSeen").is_none() {
+        settings.onboarding_seen = true;
+    }
+
+    Ok(settings)
 }
 
 #[tauri::command]
@@ -165,4 +201,47 @@ pub fn get_config_dir() -> Result<String, String> {
     app_config_dir().to_str()
         .map(|s| s.to_string())
         .ok_or_else(|| "Config dir path is not valid UTF-8".to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn deserializes_legacy_settings_without_onboarding_fields() {
+        let json = r#"{
+            "themeMode": "auto",
+            "skipStartScreen": false,
+            "recentFiles": []
+        }"#;
+
+        let settings: AppSettings = serde_json::from_str(json).unwrap();
+        assert_eq!(settings.editor_zoom, 1.0);
+        assert_eq!(settings.last_seen_version, None);
+        assert!(!settings.onboarding_seen);
+    }
+
+    #[test]
+    fn serializes_onboarding_fields() {
+        let settings = AppSettings {
+            onboarding_seen: true,
+            last_seen_version: Some("1.2.3".to_string()),
+            ..AppSettings::default()
+        };
+
+        let json = serde_json::to_string(&settings).unwrap();
+        assert!(json.contains("\"onboardingSeen\":true"));
+        assert!(json.contains("\"lastSeenVersion\":\"1.2.3\""));
+    }
+
+    #[test]
+    fn serializes_editor_zoom_field() {
+        let settings = AppSettings {
+            editor_zoom: 1.2,
+            ..AppSettings::default()
+        };
+
+        let json = serde_json::to_string(&settings).unwrap();
+        assert!(json.contains("\"editorZoom\":1.2"));
+    }
 }

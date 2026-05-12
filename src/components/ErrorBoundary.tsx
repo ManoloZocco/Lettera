@@ -4,6 +4,7 @@ import {
   buildCrashReport,
   formatCrashReportForClipboard,
 } from "@/lib/crash-reporter";
+import { writeClipboardText } from "@/lib/tauri";
 
 interface Props {
   children: ReactNode;
@@ -53,7 +54,7 @@ export class ErrorBoundary extends Component<Props, State> {
         componentStack: this.state.componentStack,
       });
       const text = formatCrashReportForClipboard(report);
-      await navigator.clipboard.writeText(text);
+      await writeClipboardText(text);
       this.setState({ reportCopied: true, copyingReport: false });
     } catch {
       this.setState({ copyingReport: false });

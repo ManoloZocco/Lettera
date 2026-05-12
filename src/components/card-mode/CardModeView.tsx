@@ -399,7 +399,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
   // ── Delete card ────────────────────────────────────────
 
   const deleteCard = useCallback(
-    (id: string) => {
+    async (id: string) => {
       const current = slidesRef.current;
       if (current.length <= 1) return;
 
@@ -407,9 +407,14 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
       const hasContent = slide?.content && slide.content.trim().length > 0;
 
       if (hasContent) {
-        const confirmed = window.confirm(
-          t("cardMode.deleteConfirm", "Delete this card? Its content will be lost."),
-        );
+        const message = t("cardMode.deleteConfirm", "Delete this card? Its content will be lost.");
+        let confirmed = false;
+        try {
+          const { ask } = await import("@tauri-apps/plugin-dialog");
+          confirmed = await ask(message, { title: "Lettera" });
+        } catch {
+          confirmed = window.confirm(message);
+        }
         if (!confirmed) return;
       }
 

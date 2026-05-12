@@ -2,7 +2,7 @@ import { useMemo, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
 import { FONT_FAMILIES, resolveEditorFontCss } from "@/lib/themes";
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus, RotateCcw } from "lucide-react";
 import type {
   FontFamily,
   LineHeight,
@@ -18,6 +18,7 @@ export function EditorSection() {
   const { t } = useTranslation();
   const fontFamily = useAppStore((s) => s.settings.fontFamily);
   const fontSize = useAppStore((s) => s.settings.fontSize);
+  const editorZoom = useAppStore((s) => s.settings.editorZoom);
   const lineHeight = useAppStore((s) => s.settings.lineHeight);
   const editorWidth = useAppStore((s) => s.settings.editorWidth);
   const paragraphIndent = useAppStore((s) => s.settings.paragraphIndent);
@@ -25,6 +26,8 @@ export function EditorSection() {
   const smartTypography = useAppStore((s) => s.settings.smartTypography);
   const autoCloseBrackets = useAppStore((s) => s.settings.autoCloseBrackets);
   const setFontSize = useAppStore((s) => s.setFontSize);
+  const setEditorZoom = useAppStore((s) => s.setEditorZoom);
+  const resetEditorZoom = useAppStore((s) => s.resetEditorZoom);
   const setFontFamily = useAppStore((s) => s.setFontFamily);
   const setLineHeight = useAppStore((s) => s.setLineHeight);
   const setEditorWidth = useAppStore((s) => s.setEditorWidth);
@@ -131,15 +134,24 @@ export function EditorSection() {
           </div>
           <div
             className="mt-1 p-3 rounded-md border border-border bg-foreground/[0.02] text-sm text-foreground/80"
-            style={{ fontFamily: resolveEditorFontCss(fontFamily) }}
+            style={{
+              fontFamily: resolveEditorFontCss(fontFamily),
+              fontSize: `${Math.round(fontSize * editorZoom * 10) / 10}px`,
+            }}
           >
-            Aa Bb Cc — {t("settings.editor.fontPreview", "The quick brown fox jumps over the lazy dog")}
+            Aa Bb Cc 1,2,3 — {t("settings.editor.fontPreview", "The quick brown fox jumps over the lazy dog")}
           </div>
         </div>
       </SearchableBlock>
 
       {/* Font size */}
-      <SettingRow label={t("settings.editor.fontSize")}>
+      <SettingRow
+        label={t("settings.editor.fontSize")}
+        description={t(
+          "settings.editor.fontSizeDesc",
+          "Base size of text in the editor.",
+        )}
+      >
         <div className="flex items-center gap-2">
           <button
             onClick={() => setFontSize(fontSize - 1)}
@@ -160,6 +172,52 @@ export function EditorSection() {
           </button>
         </div>
       </SettingRow>
+
+      <SearchableBlock
+        terms={[
+          t("settings.editor.editorZoom", "Editor zoom"),
+          t("settings.editor.editorZoomDesc", "Only changes the size shown in the editor."),
+          t("settings.editor.resetZoom", "Reset zoom"),
+        ]}
+      >
+        <div className="space-y-1">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm text-foreground">
+                {t("settings.editor.editorZoom", "Editor zoom")}
+              </p>
+              <p className="text-[11px] text-muted-foreground/70">
+                {t(
+                  "settings.editor.editorZoomDesc",
+                  "Only changes the size shown in the editor.",
+                )}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-xs text-muted-foreground tabular-nums w-11 text-right">
+                {Math.round(editorZoom * 100)}%
+              </span>
+              <button
+                onClick={resetEditorZoom}
+                className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground"
+                aria-label={t("settings.editor.resetZoom", "Reset zoom")}
+                title={t("settings.editor.resetZoom", "Reset zoom")}
+              >
+                <RotateCcw size={14} />
+              </button>
+            </div>
+          </div>
+          <input
+            type="range"
+            min={75}
+            max={150}
+            step={5}
+            value={Math.round(editorZoom * 100)}
+            onChange={(e) => setEditorZoom(Number(e.target.value) / 100)}
+            className="w-full accent-primary"
+          />
+        </div>
+      </SearchableBlock>
 
       <SettingRow label={t("settings.editor.lineHeight")}>
         <SegmentedControl options={lineHeightOptions} value={lineHeight} onChange={setLineHeight} />

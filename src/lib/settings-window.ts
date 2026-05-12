@@ -1,5 +1,5 @@
 import { useAppStore, type AppSettings } from "@/stores/app-store";
-import type { LogicalPosition, WindowOptions } from "@tauri-apps/api/window";
+import type { WindowOptions } from "@tauri-apps/api/window";
 import type { SettingsTabId } from "@/components/settings/SettingsTabs";
 
 export const SETTINGS_WINDOW_LABEL = "settings";
@@ -12,6 +12,11 @@ export interface SettingsChangedPayload {
   source: string;
   settings: AppSettings;
 }
+
+const SETTINGS_TRAFFIC_LIGHT_POSITION: NonNullable<WindowOptions["trafficLightPosition"]> = {
+  x: 14,
+  y: 20,
+} as unknown as NonNullable<WindowOptions["trafficLightPosition"]>;
 
 export function isSettingsWindow(
   windowLabel: string | null | undefined,
@@ -47,8 +52,10 @@ export function getSettingsWindowUrl(
 
 type SettingsWindowOptions = WindowOptions & { url: string };
 
+let openingSettingsWindow: Promise<void> | null = null;
+
 function getSettingsWindowOptions(
-  trafficLightPosition: LogicalPosition,
+  trafficLightPosition: NonNullable<WindowOptions["trafficLightPosition"]>,
   initialTab?: SettingsTabId,
 ): SettingsWindowOptions {
   return {
@@ -72,46 +79,79 @@ function getSettingsWindowOptions(
 }
 
 export async function openSettingsWindow(initialTab?: SettingsTabId): Promise<void> {
-  try {
-    const [{ WebviewWindow }, { LogicalPosition }] = await Promise.all([
-      import("@tauri-apps/api/webviewWindow"),
-      import("@tauri-apps/api/window"),
-    ]);
-    const existing = await WebviewWindow.getByLabel(SETTINGS_WINDOW_LABEL);
-
-    if (existing) {
-      await existing.show();
-      await existing.setFocus();
-      if (initialTab) {
+  if (openingSettingsWindow) {
+    await openingSettingsWindow;
+    if (initialTab) {
+      try {
         const { emitTo } = await import("@tauri-apps/api/event");
         await emitTo(SETTINGS_WINDOW_LABEL, SETTINGS_OPEN_TAB_EVENT, initialTab);
+      } catch (err) {
+        console.error("Failed to target settings tab after waiting for existing window:", err);
       }
-      return;
     }
+    return;
+  }
 
-    const webview = new WebviewWindow(
-      SETTINGS_WINDOW_LABEL,
-      getSettingsWindowOptions(new LogicalPosition(14, 16), initialTab),
-    );
-    await new Promise<void>((resolve, reject) => {
-      let settled = false;
-      const settle = (callback: () => void) => {
-        if (settled) return;
-        settled = true;
-        callback();
-      };
+  openingSettingsWindow = (async () => {
+    let nativeWindowReady = false;
+    const closeFallbackDialog = () => {
+      useAppStore.getState().setSettingsInitialTab(null);
+      useAppStore.getState().setSettingsOpen(false);
+    };
 
-      void webview.once("tauri://created", () => settle(resolve));
-      void webview.once("tauri://error", (event) =>
-        settle(() => reject(event.payload ?? new Error("Failed to create settings window"))),
+    try {
+      const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+      const existing = await WebviewWindow.getByLabel(SETTINGS_WINDOW_LABEL);
+
+      if (existing) {
+        nativeWindowReady = true;
+        closeFallbackDialog();
+        await existing.show();
+        await existing.setFocus();
+        if (initialTab) {
+          const { emitTo } = await import("@tauri-apps/api/event");
+          await emitTo(SETTINGS_WINDOW_LABEL, SETTINGS_OPEN_TAB_EVENT, initialTab);
+        }
+        return;
+      }
+
+      const webview = new WebviewWindow(
+        SETTINGS_WINDOW_LABEL,
+        getSettingsWindowOptions(SETTINGS_TRAFFIC_LIGHT_POSITION, initialTab),
       );
-    });
-    await webview.setFocus();
-  } catch (err) {
-    console.error("Failed to open settings window, falling back to dialog:", err);
-    if (initialTab) {
-      useAppStore.getState().setSettingsInitialTab(initialTab);
+      await new Promise<void>((resolve, reject) => {
+        let settled = false;
+        const settle = (callback: () => void) => {
+          if (settled) return;
+          settled = true;
+          callback();
+        };
+
+        void webview.once("tauri://created", () => settle(resolve));
+        void webview.once("tauri://error", (event) =>
+          settle(() => reject(event.payload ?? new Error("Failed to create settings window"))),
+        );
+      });
+      nativeWindowReady = true;
+      closeFallbackDialog();
+      await webview.setFocus();
+    } catch (err) {
+      if (nativeWindowReady) {
+        console.error("Settings window opened, but a follow-up action failed:", err);
+        return;
+      }
+
+      console.error("Failed to open settings window, falling back to dialog:", err);
+      if (initialTab) {
+        useAppStore.getState().setSettingsInitialTab(initialTab);
+      }
+      useAppStore.getState().setSettingsOpen(true);
     }
-    useAppStore.getState().setSettingsOpen(true);
+  })();
+
+  try {
+    await openingSettingsWindow;
+  } finally {
+    openingSettingsWindow = null;
   }
 }

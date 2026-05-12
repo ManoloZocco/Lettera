@@ -642,6 +642,18 @@
   margin-bottom: 0.75rem;
 }
 
+/* Justified alignment needs normal whitespace flow to visibly distribute
+   spacing in some rendering engines (ProseMirror defaults to pre-wrap). */
+.tiptap p[style*="text-align: justify"],
+.tiptap h1[style*="text-align: justify"],
+.tiptap h2[style*="text-align: justify"],
+.tiptap h3[style*="text-align: justify"] {
+  white-space: normal;
+  text-justify: inter-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+
 /* Lists */
 .tiptap ul,
 .tiptap ol {
@@ -1143,6 +1155,14 @@ body.lettera-dragging-block * {
 }
 
 /* Distraction-free: hide all chrome *//* ── Split View ── */
+.split-shell {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
 .split-container {
   display: flex;
   flex: 1;
@@ -1251,7 +1271,7 @@ body.lettera-dragging-block * {
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 2px 6px;
+  padding: 3px 6px;
   border-bottom: 1px solid var(--border);
   background: rgba(0, 0, 0, 0.02);
   overflow-x: auto;
@@ -1266,20 +1286,21 @@ body.lettera-dragging-block * {
 .pane-tab {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 10px;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
   cursor: pointer;
   color: var(--muted-foreground);
   transition: background 0.12s ease, color 0.12s ease;
   white-space: nowrap;
-  max-width: 140px;
+  min-width: 0;
+  max-width: 200px;
   user-select: none;
 }
 
 .pane-tab:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .pane-tab-active {
@@ -1290,16 +1311,17 @@ body.lettera-dragging-block * {
 .pane-tab-close {
   display: flex;
   align-items: center;
-  padding: 1px;
-  border-radius: 2px;
+  padding: 2px;
+  border-radius: 3px;
   opacity: 0;
   transition: opacity 0.12s ease, background 0.12s ease;
   color: var(--muted-foreground);
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .pane-tab:hover .pane-tab-close {
-  opacity: 0.6;
+  opacity: 1;
 }
 
 .pane-tab-close:hover {
@@ -1310,17 +1332,17 @@ body.lettera-dragging-block * {
 .pane-tab-new {
   display: flex;
   align-items: center;
-  padding: 2px;
-  border-radius: 3px;
+  padding: 6px;
+  border-radius: 6px;
   color: var(--muted-foreground);
-  opacity: 0.4;
+  opacity: 0.5;
   cursor: pointer;
   transition: opacity 0.12s ease, background 0.12s ease;
   flex-shrink: 0;
 }
 
 .pane-tab-new:hover {
-  opacity: 0.8;
+  opacity: 1;
   background: rgba(255, 255, 255, 0.06);
 }
 

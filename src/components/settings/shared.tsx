@@ -166,13 +166,18 @@ export function SettingsFooter() {
   const resetSettings = useAppStore((s) => s.resetSettings);
   const importSettings = useAppStore((s) => s.importSettings);
 
-  const handleReset = () => {
-    const ok = window.confirm(
-      t(
-        "settings.reset.confirm",
-        "Reset all settings to defaults? Recent and pinned files will be kept.",
-      ),
+  const handleReset = async () => {
+    const message = t(
+      "settings.reset.confirm",
+      "Reset all settings to defaults? Recent and pinned files will be kept.",
     );
+    let ok = false;
+    try {
+      const { ask } = await import("@tauri-apps/plugin-dialog");
+      ok = await ask(message, { title: "Lettera" });
+    } catch {
+      ok = window.confirm(message);
+    }
     if (!ok) return;
     resetSettings();
     toast.success(t("settings.reset.success", "Settings reset to defaults"));

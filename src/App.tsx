@@ -7,7 +7,7 @@ import { useSync } from "@/hooks/useSync";
 import { useAudio } from "@/hooks/useAudio";
 import { useAppConfiguration } from "@/hooks/useAppConfiguration";
 import { useAppStore } from "@/stores/app-store";
-import { isSettingsWindow } from "@/lib/settings-window";
+import { isSettingsWindow, openSettingsWindow } from "@/lib/settings-window";
 import { cn } from "@/lib/utils";
 import { Titlebar } from "@/components/titlebar/Titlebar";
 import { Sidebar } from "@/components/sidebar/Sidebar";
@@ -24,6 +24,10 @@ import { OnboardingTour } from "@/components/onboarding/OnboardingTour";
 import { CURRENT_VERSION } from "@/content/release-notes";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Toaster } from "sonner";
+
+function isTauriDesktop(): boolean {
+  return typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window);
+}
 
 // Install crash reporting handlers once at module load (before React renders)
 installGlobalErrorHandlers();
@@ -56,6 +60,8 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
   // Global shortcut to prevent Cmd+W from closing the window natively.
   // We ALWAYS want Cmd+W to close the active tab, and never the application window.
   useEffect(() => {
+    if (isTauriDesktop()) return;
+
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "w") {
         e.preventDefault();
@@ -74,6 +80,8 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
   // per-editor `view.commandPalette` keybinding as well — both call the same
   // store setter, so double-firing is a no-op.
   useEffect(() => {
+    if (isTauriDesktop()) return;
+
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -86,20 +94,79 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // Zoom-in shortcut for layouts where '+' is an unshifted key (e.g. Italian).
-  // The Tauri menu accelerator (CmdOrCtrl+=) matches the physical '=' key (US
-  // position) but misses the Italian '+' key which sits at a different position.
-  // Checking event.key === "+" with !shiftKey captures the Italian case while
-  // leaving Cmd+Shift+= on US keyboards exclusively to the menu accelerator.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return;
-      if (e.key === "+") {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT")
+      ) {
+        return;
+      }
+
+      if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key !== ",") {
+        return;
+      }
+
+      e.preventDefault();
+      void openSettingsWindow();
+    };
+
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT")
+      ) {
+        return;
+      }
+
+      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+
+      const store = useAppStore.getState();
+      const activeTab = store.tabs.find((tab) => tab.id === store.activeTabId) ?? null;
+      if (!activeTab || activeTab.isCardMode || activeTab.content.startsWith("__IMAGE__")) {
+        return;
+      }
+
+      // Tauri's native CmdOrCtrl+= accelerator maps to the physical `=` key.
+      // On some layouts `+` lives on a different physical key (for example the
+      // key that also hosts `*` / `]`), so the native accelerator does not fire.
+      // We catch only that desktop-specific gap here to avoid double-triggering
+      // layouts where the native accelerator already works.
+      if (isTauriDesktop() && e.key === "+" && e.code !== "Equal") {
         e.preventDefault();
-        const store = useAppStore.getState();
         store.setEditorZoom(store.settings.editorZoom + 0.1);
+        return;
+      }
+
+      if (isTauriDesktop()) return;
+
+      if (e.key === "=" || e.key === "+") {
+        e.preventDefault();
+        store.setEditorZoom(store.settings.editorZoom + 0.1);
+        return;
+      }
+      if (e.key === "0" && !e.shiftKey) {
+        e.preventDefault();
+        store.resetEditorZoom();
+        return;
+      }
+      if (e.key === "-" && !e.shiftKey) {
+        e.preventDefault();
+        store.setEditorZoom(store.settings.editorZoom - 0.1);
       }
     };
+
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);

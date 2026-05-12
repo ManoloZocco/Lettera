@@ -320,6 +320,23 @@ describe("Split View — moveTabToOtherPane", () => {
     expect(useAppStore.getState().panes[0].tabs).toHaveLength(1);
     expect(useAppStore.getState().panes[1].tabs).toHaveLength(0);
   });
+
+  it("keeps the moved tab visible when the source pane becomes empty", () => {
+    const tabA = makeTab({ id: "t-a", path: "/a.md", title: "A", content: "<p>A</p>" });
+    setupSplitPanes([tabA], [], { activePaneIndex: 0 });
+
+    useAppStore.getState().moveTabToOtherPane("t-a");
+
+    const s = useAppStore.getState();
+    expect(s.splitMode).toBe("horizontal");
+    expect(s.activePaneIndex).toBe(1);
+    expect(s.tabs).toHaveLength(1);
+    expect(s.tabs[0]?.id).toBe("t-a");
+    expect(s.activeTabId).toBe("t-a");
+    expect(s.currentFile).toBe("/a.md");
+    expect(s.panes[0].tabs).toHaveLength(0);
+    expect(s.panes[1].tabs).toHaveLength(1);
+  });
 });
 
 describe("Split View — switchTabInPane", () => {
@@ -373,6 +390,32 @@ describe("Split View — switchTabInPane", () => {
     useAppStore.getState().switchTabInPane("nonexistent", 0);
 
     expect(useAppStore.getState().panes[0].activeTabId).toBe(before);
+  });
+});
+
+describe("Split View — updateActiveTabInPane", () => {
+  beforeEach(() => {
+    useAppStore.setState(useAppStore.getInitialState());
+  });
+
+  it("syncs a rename across panes when paths match", () => {
+    const tabA0 = makeTab({ id: "t-a0", path: "/a.md", title: "A", content: "<p>A</p>" });
+    const tabA1 = makeTab({ id: "t-a1", path: "/a.md", title: "A", content: "<p>A duplicate</p>" });
+    setupSplitPanes([tabA0], [tabA1], { activePaneIndex: 0 });
+
+    useAppStore.getState().updateActiveTabInPane(
+      0,
+      { path: "/renamed.md", title: "Renamed" },
+      { syncMatchingPath: true },
+    );
+
+    const s = useAppStore.getState();
+    expect(s.panes[0].tabs[0]?.path).toBe("/renamed.md");
+    expect(s.panes[0].tabs[0]?.title).toBe("Renamed");
+    expect(s.panes[1].tabs[0]?.path).toBe("/renamed.md");
+    expect(s.panes[1].tabs[0]?.title).toBe("Renamed");
+    expect(s.currentFile).toBe("/renamed.md");
+    expect(s.documentTitle).toBe("Renamed");
   });
 });
 

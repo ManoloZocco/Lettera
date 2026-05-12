@@ -5,33 +5,46 @@ import App from "./App";
 import { useAppStore } from "./stores/app-store";
 import "./styles/globals.css";
 
-// Initialize debug bridge in dev mode only (tree-shaken in production)
-if (import.meta.env.DEV) {
-  import("./lib/debug/debug-bridge").then((m) => m.initDebugBridge());
-}
-
 function Root() {
   const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
     let unlistenMenu: (() => void) | undefined;
+    let disposed = false;
+    let debugBridgeStarted = false;
+
     async function init() {
       try {
         const { getCurrentWindow } = await import("@tauri-apps/api/window");
+        if (disposed) return;
         const label = getCurrentWindow().label;
         useAppStore.setState({ windowLabel: label });
         if (label === "main") {
+          if (import.meta.env.DEV && !debugBridgeStarted) {
+            const { initDebugBridge } = await import("./lib/debug/debug-bridge");
+            if (disposed) return;
+            initDebugBridge();
+            debugBridgeStarted = true;
+          }
           const { initMenuBridge } = await import("./lib/menu-bridge");
-          unlistenMenu = await initMenuBridge();
+          const cleanup = await initMenuBridge();
+          if (disposed) {
+            cleanup();
+            return;
+          }
+          unlistenMenu = cleanup;
         }
       } catch (err) {
         console.error("Failed to get window label:", err);
       } finally {
-        setInitialized(true);
+        if (!disposed) {
+          setInitialized(true);
+        }
       }
     }
     init();
     return () => {
+      disposed = true;
       unlistenMenu?.();
     };
   }, []);

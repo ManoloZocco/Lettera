@@ -39,7 +39,7 @@ import { useAutoSave } from "@/hooks/useAutoSave";
 import { useAutoLanguageDetect } from "@/hooks/useAutoLanguageDetect";
 import { useKeybindings } from "@/hooks/useKeybindings";
 import type { ActionId } from "@/lib/keybindings";
-import { writeFile, registerTrustedScope } from "@/lib/tauri";
+import { writeFile, registerTrustedScope, readClipboardText } from "@/lib/tauri";
 import { htmlToMarkdown } from "@/lib/markdown";
 import { NEW_FILE, getFileName, getFolderPath, stripExtension } from "@/lib/path-utils";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
@@ -61,15 +61,19 @@ interface TipTapEditorProps {
   paneIndex?: 0 | 1;
 }
 
+function isTauriDesktop(): boolean {
+  return typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window);
+}
+
 export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditorProps) {
   const { t } = useTranslation();
-  const setUnsaved = useAppStore((s) => s.setUnsaved);
-  const setEditor = useAppStore((s) => s.setEditor);
-  const setPaneEditor = useAppStore((s) => s.setPaneEditor);
+  const setEditorForPane = useAppStore((s) => s.setEditorForPane);
+  const setPaneCursorPosition = useAppStore((s) => s.setPaneCursorPosition);
   const typewriterMode = useAppStore((s) => s.typewriterMode);
   const typewriterPosition = useAppStore((s) => s.settings.typewriterPosition);
   const typewriterScrollOnClick = useAppStore((s) => s.settings.typewriterScrollOnClick);
   const fontSize = useAppStore((s) => s.settings.fontSize);
+  const editorZoom = useAppStore((s) => s.settings.editorZoom);
   const spellcheck = useAppStore((s) => s.settings.spellcheck);
   const spellcheckLanguage = useAppStore((s) => s.settings.spellcheckLanguage);
   const focusMode = useAppStore((s) => s.focusMode);
@@ -99,35 +103,35 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     const activeWidth = distractionFree ? `${dfWidth}px` : (EDITOR_WIDTH_VALUES[editorWidth] ?? "65ch");
     return {
       fontFamily: resolveEditorFontCss(fontFamily),
-      fontSize: `${activeFontSize}px`,
+      fontSize: `${Math.round(activeFontSize * editorZoom * 10) / 10}px`,
       lineHeight: LINE_HEIGHT_VALUES[lineHeight] ?? 1.6,
       maxWidth: activeWidth,
     };
-  }, [fontFamily, fontSize, lineHeight, editorWidth, distractionFree, dfFontSize, dfWidth]);
+  }, [fontFamily, fontSize, lineHeight, editorWidth, distractionFree, dfFontSize, dfWidth, editorZoom]);
 
-  // DF keyboard shortcuts: Cmd+=/- for font, Cmd+Shift+=/- for width
+  // DF local sizing remains available, but global Cmd+=/- is reserved for editor zoom.
   useEffect(() => {
     if (!distractionFree) return;
     const handler = (e: KeyboardEvent) => {
       const meta = e.metaKey || e.ctrlKey;
       if (!meta) return;
 
-      if (e.shiftKey && (e.key === "=" || e.key === "+")) {
+      if (e.altKey && e.shiftKey && (e.key === "=" || e.key === "+")) {
         e.preventDefault();
         const next = Math.min(1200, dfWidth + 40);
         setDfWidth(next);
         import("sonner").then(({ toast }) => toast(`${next}px`, { duration: 1500 }));
-      } else if (e.shiftKey && e.key === "-") {
+      } else if (e.altKey && e.shiftKey && e.key === "-") {
         e.preventDefault();
         const next = Math.max(500, dfWidth - 40);
         setDfWidth(next);
         import("sonner").then(({ toast }) => toast(`${next}px`, { duration: 1500 }));
-      } else if (!e.shiftKey && (e.key === "=" || e.key === "+")) {
+      } else if (e.altKey && !e.shiftKey && (e.key === "=" || e.key === "+")) {
         e.preventDefault();
         const next = Math.min(36, dfFontSize + 2);
         setDfFontSize(next);
         import("sonner").then(({ toast }) => toast(`${next}px`, { duration: 1500 }));
-      } else if (!e.shiftKey && e.key === "-") {
+      } else if (e.altKey && !e.shiftKey && e.key === "-") {
         e.preventDefault();
         const next = Math.max(14, dfFontSize - 2);
         setDfFontSize(next);
@@ -257,7 +261,16 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       },
     },
     onUpdate: ({ editor: e }) => {
-      setUnsaved(true);
+      if (paneIndex !== undefined) {
+        useAppStore.getState().updateActiveTabInPane(
+          paneIndex,
+          { content: e.getHTML(), isUnsaved: true },
+          { syncMatchingPath: true },
+        );
+      } else {
+        useAppStore.getState().setFileContent(e.getHTML());
+        useAppStore.getState().setUnsaved(true);
+      }
       onUpdate?.(e.getHTML());
     },
   });
@@ -266,12 +279,12 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   // setPaneEditor keeps the global `editor` in sync with the active pane.
   useEffect(() => {
     if (paneIndex === undefined) {
-      setEditor(editor);
-      return () => setEditor(null);
+      useAppStore.getState().setEditor(editor);
+      return () => useAppStore.getState().setEditor(null);
     }
-    setPaneEditor(paneIndex as 0 | 1, editor);
-    return () => setPaneEditor(paneIndex as 0 | 1, null);
-  }, [editor, paneIndex, setEditor, setPaneEditor]);
+    setEditorForPane(paneIndex, editor);
+    return () => setEditorForPane(paneIndex, null);
+  }, [editor, paneIndex, setEditorForPane]);
 
   // Auto-detect writing language and keep spellcheckLanguage in sync
   useAutoLanguageDetect(editor);
@@ -284,36 +297,6 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
 
   // ── Split View: same-file sync between panes ──────────
   const syncLockRef = useRef(false);
-
-  // Wrap onUpdate to flag sync lock
-  useEffect(() => {
-    if (!editor || paneIndex === undefined) return;
-
-    const origOnUpdate = () => {
-      syncLockRef.current = true;
-      // Propagate content to the store for this pane's tab
-      const state = useAppStore.getState();
-      const pi = paneIndex;
-      const pane = state.panes[pi];
-      const tab = pane.tabs.find((t) => t.id === pane.activeTabId);
-      if (tab) {
-        const newHtml = editor.getHTML();
-        const newPanes = [...state.panes] as [import("@/stores/app-store").PaneState, import("@/stores/app-store").PaneState];
-        newPanes[pi] = {
-          ...newPanes[pi],
-          tabs: newPanes[pi].tabs.map((t) =>
-            t.id === tab.id ? { ...t, content: newHtml } : t
-          ),
-        };
-        useAppStore.setState({ panes: newPanes });
-      }
-      // Clear the lock after a brief delay
-      setTimeout(() => { syncLockRef.current = false; }, 50);
-    };
-
-    editor.on("update", origOnUpdate);
-    return () => { editor.off("update", origOnUpdate); };
-  }, [editor, paneIndex]);
 
   // Watch other pane for content changes to same file
   useEffect(() => {
@@ -350,22 +333,35 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     return editor?.getHTML() ?? "";
   }, [editor]);
 
-  useAutoSave(getContent);
+  useAutoSave(getContent, paneIndex);
 
   // Action handler for keybindings
   const handleAction = useCallback(
     (actionId: ActionId) => {
       if (!editor) return;
+      if (paneIndex !== undefined && useAppStore.getState().activePaneIndex !== paneIndex) return;
 
       switch (actionId) {
         case "file.new":
-          useAppStore.getState().newFile();
+          if (!isTauriDesktop()) {
+            useAppStore.getState().newFile();
+          }
           break;
         case "file.save": {
-          const { currentFile, setUnsaved: storeSetUnsaved, setCurrentFile: storeSetFile, setDocumentTitle: storeSetTitle } = useAppStore.getState();
+          const store = useAppStore.getState();
+          const activePaneIndex = paneIndex ?? store.activePaneIndex;
+          const pane = store.panes[activePaneIndex];
+          const tab = pane.tabs.find((t) => t.id === pane.activeTabId);
+          const currentFile = tab?.path ?? store.currentFile;
           if (currentFile && currentFile !== NEW_FILE) {
             const markdown = htmlToMarkdown(editor.getHTML());
-            writeFile(currentFile, markdown).then(() => storeSetUnsaved(false));
+            writeFile(currentFile, markdown).then(() => {
+              store.updateActiveTabInPane(
+                activePaneIndex,
+                { content: editor.getHTML(), isUnsaved: false },
+                { syncMatchingPath: true },
+              );
+            });
           } else {
             saveDialog({
               filters: [{ name: t("dialog.markdown"), extensions: ["md"] }],
@@ -376,10 +372,13 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
                 // Register the chosen directory as trusted before writing
                 await registerTrustedScope(getFolderPath(path));
                 writeFile(path, markdown).then(() => {
-                  storeSetFile(path);
                   const name = getFileName(path);
-                  storeSetTitle(stripExtension(name));
-                  storeSetUnsaved(false);
+                  store.updateActiveTabInPane(activePaneIndex, {
+                    path,
+                    title: stripExtension(name),
+                    content: editor.getHTML(),
+                    isUnsaved: false,
+                  });
                 });
               }
             });
@@ -398,6 +397,12 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
         case "edit.findReplace":
           setFindShowReplace(true);
           setFindVisible(true);
+          break;
+        case "edit.undo":
+          editor.chain().focus().undo().run();
+          break;
+        case "edit.redo":
+          editor.chain().focus().redo().run();
           break;
         case "view.commandPalette": {
           const store = useAppStore.getState();
@@ -423,6 +428,16 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
           if (text) editor.chain().focus().insertContentAt(to, text).run();
           break;
         }
+        case "edit.pastePlainText":
+          void readClipboardText()
+            .then((text) => {
+              if (!text) return;
+              editor.chain().focus().insertContent(text).run();
+            })
+            .catch((err) => {
+              console.warn("Plain text paste failed:", err);
+            });
+          break;
         case "mode.typewriter":
           useAppStore.getState().toggleTypewriterMode();
           break;
@@ -442,13 +457,13 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
           useAppStore.getState().toggleSplitOrientation();
           break;
         // TipTap handles these natively via StarterKit keymaps:
-        // edit.undo, edit.redo, format.bold, format.italic, format.underline,
+        // format.bold, format.italic, format.underline,
         // format.code, format.h1, format.h2, format.h3
         default:
           break;
       }
     },
-    [editor, findVisible],
+    [editor, findVisible, paneIndex, t],
   );
 
   useKeybindings({ editor, onAction: handleAction });
@@ -456,18 +471,20 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   // Respond to find/replace requests dispatched via the store (e.g. from CommandPalette)
   useEffect(() => {
     if (!findRequest) return;
+    if (paneIndex !== undefined && useAppStore.getState().activePaneIndex !== paneIndex) return;
     setFindShowReplace(findRequest.showReplace);
     setFindVisible(true);
-  }, [findRequest]);
+  }, [findRequest, paneIndex]);
 
   // Respond to go-to-line requests by opening the global palette prefilled
   // with ":" so the user can just type the line number and press Enter.
   useEffect(() => {
     if (!goToLineRequest) return;
+    if (paneIndex !== undefined && useAppStore.getState().activePaneIndex !== paneIndex) return;
     const store = useAppStore.getState();
     store.setCommandPaletteInitialQuery(":");
     store.setCommandPaletteVisible(true);
-  }, [goToLineRequest]);
+  }, [goToLineRequest, paneIndex]);
 
   // Typewriter mode: scroll cursor to configured vertical position
   useEffect(() => {
@@ -599,8 +616,27 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   }, [editor, tableController]);
   // #endregion
 
-  // Selection line/col tracking moved to the unified StatusBar.
-
+  // Track selection line/col for StatusBar
+  useEffect(() => {
+    if (!editor) return;
+    const update = () => {
+      const { from } = editor.state.selection;
+      const text = editor.state.doc.textBetween(0, from, "\n", "\n");
+      const lines = text.split("\n");
+      const line = lines.length;
+      const col = (lines[lines.length - 1]?.length ?? 0) + 1;
+      if (paneIndex !== undefined) {
+        setPaneCursorPosition(paneIndex, { line, col });
+      }
+    };
+    update();
+    editor.on("selectionUpdate", update);
+    editor.on("update", update);
+    return () => {
+      editor.off("selectionUpdate", update);
+      editor.off("update", update);
+    };
+  }, [editor, paneIndex, setPaneCursorPosition]);
 
   // Apply dynamic spellcheck language directly to the ProseMirror DOM.
   // The useEditor `attributes` option is evaluated on creation; setting it on

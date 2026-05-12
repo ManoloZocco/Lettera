@@ -20,6 +20,7 @@ import { markdownToHtml } from "@/lib/markdown";
 import { getExtension, getFileName } from "@/lib/path-utils";
 import { cn } from "@/lib/utils";
 import { openSettingsWindow } from "@/lib/settings-window";
+import { getDesktopPlatform } from "@/lib/platform";
 
 /* ── Morphing title animation system ──────────────────────────── */
 /*
@@ -257,12 +258,9 @@ export function StartScreen() {
   const [templateOpen, setTemplateOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // OS detection for keyboard shortcut hints. Simple, no extra deps.
-  const isMac = useMemo(() => {
-    if (typeof navigator === "undefined") return false;
-    const ua = navigator.userAgent || "";
-    const plat = (navigator.platform as string) || "";
-    return /Mac|iPod|iPhone|iPad/.test(plat) || ua.includes("Mac");
+  const [isMac, setIsMac] = useState(false);
+  useEffect(() => {
+    void getDesktopPlatform().then((platform) => setIsMac(platform === "macos"));
   }, []);
 
   const modKey = isMac ? "⌘" : "Ctrl+";
@@ -516,7 +514,7 @@ export function StartScreen() {
                 {action.shortcut && (
                   <kbd
                     aria-hidden="true"
-                    className="absolute bottom-3 right-3 text-[10px] font-mono text-muted-foreground/60 bg-foreground/[0.04] border border-border/40 rounded px-1.5 py-0.5 leading-none opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="absolute top-5 right-3 inline-flex items-center gap-0.5 whitespace-nowrap text-[12px] sm:text-[13px] font-semibold font-mono tracking-[0.08em] text-foreground/65 bg-foreground/[0.05] border border-border/40 rounded-md px-2.5 py-1 leading-none opacity-95 transition-all group-hover:opacity-100 group-hover:bg-foreground/[0.08]"
                   >
                     {action.shortcut}
                   </kbd>

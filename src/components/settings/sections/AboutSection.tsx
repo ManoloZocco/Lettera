@@ -4,6 +4,7 @@ import { ExternalLink, Sparkles, RefreshCw } from "lucide-react";
 import { useAppStore, type UpdateChannel } from "@/stores/app-store";
 import { CURRENT_VERSION } from "@/content/release-notes";
 import { checkForUpdates } from "@/lib/updater";
+import { getDesktopSystemInfo } from "@/lib/platform";
 import { SegmentedControl, Toggle, SettingRow } from "../shared";
 
 /**
@@ -26,22 +27,9 @@ type OsInfo = {
 };
 
 async function resolveOsInfo(): Promise<OsInfo> {
-  // Prefer the Tauri OS plugin when present — it exposes rich, accurate info.
-  try {
-    const mod = await import("@tauri-apps/plugin-os");
-    const family = (await mod.platform()) ?? "unknown";
-    let details: string | undefined;
-    try {
-      details = (await mod.version()) ?? undefined;
-    } catch {
-      /* version may not be available in web dev */
-    }
-    return { family, details };
-  } catch {
-    // Web / non-Tauri fallback — `navigator.platform` is deprecated but still
-    // gives a useful hint during browser dev.
-    return { family: navigator.platform || "web" };
-  }
+  const systemInfo = await getDesktopSystemInfo();
+  const [family, ...rest] = systemInfo.split(", ");
+  return { family: family || "unknown", details: rest.join(", ") || undefined };
 }
 
 export function AboutSection() {

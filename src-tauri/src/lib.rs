@@ -1,9 +1,11 @@
 mod commands;
 mod menu;
 
+use commands::clipboard;
 use commands::diagnostics;
 use commands::files;
 use commands::fonts;
+use commands::menu as menu_commands;
 use commands::search;
 use commands::settings;
 use commands::updates;
@@ -196,6 +198,9 @@ pub fn run() {
             settings::load_settings,
             settings::save_settings,
             settings::get_config_dir,
+            clipboard::read_clipboard_text,
+            clipboard::write_clipboard_text,
+            menu_commands::update_menu_enabled,
             diagnostics::read_crash_logs,
             diagnostics::get_system_info,
             fonts::list_system_font_families,

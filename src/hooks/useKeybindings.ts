@@ -4,6 +4,10 @@ import { resolveKeybindings, eventToKeyCombo } from "@/lib/keybindings";
 import type { ActionId } from "@/lib/keybindings";
 import type { Editor } from "@tiptap/react";
 
+function isTauriDesktop(): boolean {
+  return typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window);
+}
+
 interface UseKeybindingsOptions {
   editor: Editor | null;
   onAction: (actionId: ActionId, e: KeyboardEvent) => void;
@@ -38,6 +42,13 @@ export function useKeybindings({ editor, onAction }: UseKeybindingsOptions) {
 
       for (const [actionId, combo] of Object.entries(resolved)) {
         if (combo && pressed === combo) {
+          if (
+            isTauriDesktop() &&
+            (actionId === "edit.undo" || actionId === "edit.redo")
+          ) {
+            e.preventDefault();
+            return;
+          }
           e.preventDefault();
           onAction(actionId as ActionId, e);
           return;

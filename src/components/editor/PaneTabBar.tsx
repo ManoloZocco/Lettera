@@ -1,9 +1,19 @@
-import { useCallback, useState, useRef, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
 import { FileText, X, Plus, Columns2, ArrowRightLeft } from "lucide-react";
-import { NEW_FILE } from "@/lib/path-utils";
+import { NEW_FILE, getFolderPath, joinPath, stripExtension } from "@/lib/path-utils";
+import { renamePath } from "@/lib/tauri";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+
+/** Transparent 1×1 GIF used as drag image */
+const TRANSPARENT_IMG = (() => {
+  const img = new Image();
+  img.src =
+    "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+  return img;
+})();
 
 interface PaneTabBarProps {
   paneIndex: 0 | 1;
@@ -16,17 +26,35 @@ interface PaneTabBarProps {
 export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
   const { t } = useTranslation();
   const pane = useAppStore((s) => s.panes[paneIndex]);
+  const tabs = useMemo(
+    () =>
+      pane.tabs.map(({ id, path, title, isUnsaved }) => ({
+        id,
+        path,
+        title,
+        isUnsaved,
+      })),
+    [pane.tabs],
+  );
   const activePaneIndex = useAppStore((s) => s.activePaneIndex);
   const setActivePaneIndex = useAppStore((s) => s.setActivePaneIndex);
   const switchTabInPane = useAppStore((s) => s.switchTabInPane);
   const closeTab = useAppStore((s) => s.safeCloseTab);
+  const reorderTabsInPane = useAppStore((s) => s.reorderTabsInPane);
   const newFile = useAppStore((s) => s.newFile);
   const moveTabToOtherPane = useAppStore((s) => s.moveTabToOtherPane);
   const openFileInPane = useAppStore((s) => s.openFileInPane);
+  const updateActiveTabInPane = useAppStore((s) => s.updateActiveTabInPane);
+
+  // Renaming state
+  const [renamingTabId, setRenamingTabId] = useState<string | null>(null);
+  const [newName, setNewName] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // Context menu
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; tabId: string } | null>(null);
   const ctxRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ index: number } | null>(null);
 
   useEffect(() => {
     if (!ctxMenu) return;
@@ -49,33 +77,169 @@ export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
     [paneIndex, activePaneIndex, setActivePaneIndex, switchTabInPane],
   );
 
-  if (pane.tabs.length === 0) return null;
+  useEffect(() => {
+    if (renamingTabId && inputRef.current) {
+      inputRef.current.focus();
+      inputRef.current.select();
+    }
+  }, [renamingTabId]);
+
+  const handleRenameSubmit = async (tab: { id: string; path: string; title: string }) => {
+    if (!newName.trim() || newName === tab.title || tab.path === NEW_FILE) {
+      setRenamingTabId(null);
+      return;
+    }
+
+    try {
+      const dir = getFolderPath(tab.path);
+      const ext = tab.path.includes(".") ? tab.path.split(".").pop() : "md";
+      const cleanName = stripExtension(newName.trim());
+      const newPath = joinPath(dir, `${cleanName}.${ext}`);
+
+      await renamePath(tab.path, newPath);
+      updateActiveTabInPane(
+        paneIndex,
+        { path: newPath, title: newName.trim() },
+        { syncMatchingPath: true },
+      );
+    } catch (err) {
+      console.error("Rename from split tab bar failed:", err);
+    }
+
+    setRenamingTabId(null);
+  };
+
+  const handleMiddleClick = useCallback(
+    (e: React.MouseEvent, tabId: string) => {
+      if (e.button === 1) {
+        e.preventDefault();
+        closeTab(tabId);
+      }
+    },
+    [closeTab],
+  );
+
+  const handleDragStart = useCallback(
+    (e: React.DragEvent, index: number) => {
+      dragRef.current = { index };
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setDragImage(TRANSPARENT_IMG, 0, 0);
+    },
+    [],
+  );
+
+  const handleDragOver = useCallback(
+    (e: React.DragEvent, index: number) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      if (dragRef.current && dragRef.current.index !== index) {
+        reorderTabsInPane(dragRef.current.index, index, paneIndex);
+        dragRef.current.index = index;
+      }
+    },
+    [paneIndex, reorderTabsInPane],
+  );
+
+  const handleDragEnd = useCallback(() => {
+    dragRef.current = null;
+  }, []);
 
   const otherPaneIdx = paneIndex === 0 ? 1 : 0;
+  const handleOpenInOtherPane = useCallback(
+    (tabId: string) => {
+      const tab = pane.tabs.find((t) => t.id === tabId);
+      if (!tab) return;
+
+      // Unsaved tabs don't have a real filesystem path, so `openFileInPane`
+      // cannot open them in the destination pane. Clone via `newFile()`.
+      if (tab.path === NEW_FILE) {
+        if (activePaneIndex !== otherPaneIdx) setActivePaneIndex(otherPaneIdx);
+        newFile();
+        useAppStore.getState().updateActiveTabInPane(otherPaneIdx, {
+          content: tab.content,
+          title: tab.title,
+          isUnsaved: tab.isUnsaved,
+          isCardMode: tab.isCardMode,
+        });
+        toast.success(t("split.openedInOtherPane"));
+        return;
+      }
+
+      const store = useAppStore.getState();
+      const otherPane = store.panes[otherPaneIdx];
+      const alreadyOpen = otherPane.tabs.some((t) => t.path === tab.path);
+
+      if (activePaneIndex !== otherPaneIdx) setActivePaneIndex(otherPaneIdx);
+      void openFileInPane(tab.path, otherPaneIdx);
+      toast.success(
+        alreadyOpen
+          ? t("split.alreadyOpenInOtherPane")
+          : t("split.openedInOtherPane"),
+      );
+    },
+    [activePaneIndex, newFile, openFileInPane, otherPaneIdx, pane.tabs, setActivePaneIndex, t],
+  );
+
+  if (pane.tabs.length === 0) return null;
 
   return (
     <div className="pane-tab-bar">
-      {pane.tabs.map((tab) => {
+      {tabs.map((tab, index) => {
         const isActive = tab.id === pane.activeTabId;
         const isNew = tab.path === NEW_FILE;
 
         return (
           <div
             key={tab.id}
-            onClick={() => handleTabClick(tab.id)}
+            draggable
+            onDragStart={(e) => handleDragStart(e, index)}
+            onDragOver={(e) => handleDragOver(e, index)}
+            onDragEnd={handleDragEnd}
+            onMouseDown={(e) => handleMiddleClick(e, tab.id)}
+            onClick={() => {
+              if (isActive && !isNew) {
+                if (activePaneIndex !== paneIndex) setActivePaneIndex(paneIndex);
+                setRenamingTabId(tab.id);
+                setNewName(tab.title);
+              } else {
+                handleTabClick(tab.id);
+              }
+            }}
             onContextMenu={(e) => {
               e.preventDefault();
               setCtxMenu({ x: e.clientX, y: e.clientY, tabId: tab.id });
             }}
             className={cn(
-              "pane-tab",
+              "pane-tab group",
               isActive && "pane-tab-active",
             )}
+            title={isNew ? t("editor.untitled") : tab.title}
           >
-            <FileText size={10} className="shrink-0 opacity-50" />
-            <span className="truncate">{isNew ? t("editor.untitled") : tab.title}</span>
+            <FileText
+              size={12}
+              className={cn(
+                "shrink-0 opacity-50",
+                isActive && "text-primary opacity-70",
+              )}
+            />
+            {renamingTabId === tab.id ? (
+              <input
+                ref={inputRef}
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                onBlur={() => void handleRenameSubmit(tab)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") void handleRenameSubmit(tab);
+                  if (e.key === "Escape") setRenamingTabId(null);
+                }}
+                className="bg-background border border-primary/30 rounded px-1 py-0 w-full outline-hidden"
+                onClick={(e) => e.stopPropagation()}
+              />
+            ) : (
+              <span className="truncate">{isNew ? t("editor.untitled") : tab.title}</span>
+            )}
             {tab.isUnsaved && (
-              <span className="w-1 h-1 rounded-full bg-foreground/30 shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-foreground-secondary/30" />
             )}
             <button
               onClick={(e) => {
@@ -86,7 +250,7 @@ export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
               className="pane-tab-close"
               aria-label={t("tabs.closeTab", { title: tab.title })}
             >
-              <X size={10} />
+              <X size={12} />
             </button>
           </div>
         );
@@ -102,7 +266,7 @@ export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
         aria-label={t("tabs.newTab")}
         title={t("tabs.newTab")}
       >
-        <Plus size={11} />
+        <Plus size={14} />
       </button>
 
       {/* Pane tab context menu */}
@@ -115,10 +279,7 @@ export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
           <button
             className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors"
             onClick={() => {
-              const tab = pane.tabs.find((t) => t.id === ctxMenu.tabId);
-              if (tab && tab.path !== NEW_FILE) {
-                openFileInPane(tab.path, otherPaneIdx);
-              }
+              handleOpenInOtherPane(ctxMenu.tabId);
               setCtxMenu(null);
             }}
           >

@@ -1,6 +1,7 @@
 import { useCallback, useRef } from "react";
 import { useAppStore } from "@/stores/app-store";
 import { EditorPane } from "./EditorPane";
+import { StatusBar } from "./StatusBar";
 
 function PaneDivider({
   orientation,
@@ -56,22 +57,37 @@ function PaneDivider({
 export function SplitContainer() {
   const splitMode = useAppStore((s) => s.splitMode);
   const splitRatio = useAppStore((s) => s.splitRatio);
+  const activePaneIndex = useAppStore((s) => s.activePaneIndex);
+  const activeEditor = useAppStore((s) => s.editorsByPane[s.activePaneIndex]);
+  const cursorPosition = useAppStore((s) => s.paneCursorPositions[s.activePaneIndex]);
 
   if (splitMode === "none") {
-    return <EditorPane paneIndex={0} />;
+    return (
+      <div className="split-shell">
+        <EditorPane paneIndex={0} />
+        {activeEditor && (
+          <StatusBar editor={activeEditor} line={cursorPosition.line} col={cursorPosition.col} paneIndex={activePaneIndex} />
+        )}
+      </div>
+    );
   }
 
   const isHorizontal = splitMode === "horizontal";
 
   return (
-    <div className={`split-container ${isHorizontal ? "split-h" : "split-v"}`}>
-      <div className="split-pane" style={{ flex: splitRatio }}>
-        <EditorPane paneIndex={0} />
+    <div className="split-shell">
+      <div className={`split-container ${isHorizontal ? "split-h" : "split-v"}`}>
+        <div className="split-pane" style={{ flex: splitRatio }}>
+          <EditorPane paneIndex={0} />
+        </div>
+        <PaneDivider orientation={isHorizontal ? "vertical" : "horizontal"} />
+        <div className="split-pane" style={{ flex: 1 - splitRatio }}>
+          <EditorPane paneIndex={1} />
+        </div>
       </div>
-      <PaneDivider orientation={isHorizontal ? "vertical" : "horizontal"} />
-      <div className="split-pane" style={{ flex: 1 - splitRatio }}>
-        <EditorPane paneIndex={1} />
-      </div>
+      {activeEditor && (
+        <StatusBar editor={activeEditor} line={cursorPosition.line} col={cursorPosition.col} paneIndex={activePaneIndex} />
+      )}
     </div>
   );
 }

@@ -52,7 +52,7 @@ export function SettingsWindow() {
   }, []);
 
   return (
-    <div className="h-screen overflow-hidden bg-background text-foreground">
+    <div className="h-screen overflow-hidden rounded-[18px] border border-border bg-background text-foreground">
       <SettingsSurface
         key={activeTab ?? "appearance"}
         className="h-full"
