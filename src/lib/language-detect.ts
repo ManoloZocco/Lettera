@@ -1,3 +1,4 @@
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { francAll } from "franc-min";
 import type { SpellcheckLanguage } from "@/stores/app-store";
 
@@ -44,8 +45,8 @@ export function detectWritingLanguage(text: string): SpellcheckLanguage | null {
   if (sample.length < MIN_TEXT_LENGTH) return null;
 
   const results = francAll(sample);
-  const top = results.find(([code, score]) => SUPPORTED.has(code) && score >= MIN_SCORE);
+  const top = results.find(([code, score]: [string, number]) => SUPPORTED.has(code) && score >= MIN_SCORE);
   if (!top) return null;
 
-  return ISO3_TO_LANG[top[0]];
+  return ISO3_TO_LANG[top[0]] ?? null;
 }

@@ -59,14 +59,13 @@ export function SplitContainer() {
   const splitRatio = useAppStore((s) => s.splitRatio);
   const activePaneIndex = useAppStore((s) => s.activePaneIndex);
   const activeEditor = useAppStore((s) => s.editorsByPane[s.activePaneIndex]);
-  const cursorPosition = useAppStore((s) => s.paneCursorPositions[s.activePaneIndex]);
 
   if (splitMode === "none") {
     return (
       <div className="split-shell">
         <EditorPane paneIndex={0} />
         {activeEditor && (
-          <StatusBar editor={activeEditor} line={cursorPosition.line} col={cursorPosition.col} paneIndex={activePaneIndex} />
+          <StatusBar editor={activeEditor} paneIndex={activePaneIndex} />
         )}
       </div>
     );
@@ -86,7 +85,7 @@ export function SplitContainer() {
         </div>
       </div>
       {activeEditor && (
-        <StatusBar editor={activeEditor} line={cursorPosition.line} col={cursorPosition.col} paneIndex={activePaneIndex} />
+        <StatusBar editor={activeEditor} paneIndex={activePaneIndex} />
       )}
     </div>
   );

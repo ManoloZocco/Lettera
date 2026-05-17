@@ -1021,7 +1021,6 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       fileContent: activeTab?.content ?? null,
       isUnsaved: activeTab?.isUnsaved ?? false,
       documentTitle: activeTab?.title ?? "Lettera",
-      editor: state.paneEditors[index],
     });
   },
 
