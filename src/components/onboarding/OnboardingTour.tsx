@@ -208,10 +208,15 @@ export function OnboardingTour() {
   const dots = useMemo(
     () =>
       STEPS.map((s, i) => (
-        <span
+        <motion.span
           key={s.id}
           className={`onboarding-card__dot${i === index ? " onboarding-card__dot--active" : ""}`}
-          aria-hidden="true"
+          animate={{
+            width: i === index ? 14 : 5,
+            opacity: i === index ? 1 : 0.45,
+          }}
+          transition={{ type: "spring", stiffness: 500, damping: 35 }}
+          style={{ display: "block" }}
         />
       )),
     [index],
@@ -225,6 +230,8 @@ export function OnboardingTour() {
     left: `${pos.left}px`,
     width: `min(${CARD_WIDTH}px, 90vw)`,
   };
+
+  const progressPct = ((index + 1) / total) * 100;
 
   return createPortal(
     <AnimatePresence>
@@ -243,24 +250,41 @@ export function OnboardingTour() {
         ref={cardRef}
         className="onboarding-card"
         style={cardStyle}
-        initial={{ opacity: 0, scale: 0.96, y: 6 }}
+        initial={{ opacity: 0, scale: 0.95, y: 6 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.96, y: 6 }}
-        transition={{ type: "spring", stiffness: 380, damping: 30 }}
+        exit={{ opacity: 0, scale: 0.95, y: 6 }}
+        transition={{ type: "spring", stiffness: 400, damping: 32 }}
         role="dialog"
         aria-modal="true"
         aria-labelledby={`onboarding-title-${step.id}`}
         aria-describedby={`onboarding-body-${step.id}`}
       >
-        <h2 id={`onboarding-title-${step.id}`} className="onboarding-card__title">
-          {t(step.titleKey)}
-        </h2>
+        {/* Progress bar */}
+        <div className="onboarding-card__progress" aria-hidden="true">
+          <motion.div
+            className="onboarding-card__progress-fill"
+            initial={{ width: `${((index) / total) * 100}%` }}
+            animate={{ width: `${progressPct}%` }}
+            transition={{ duration: 0.35, ease: [0.4, 0, 0.2, 1] }}
+          />
+        </div>
+
+        {/* Header: title + step badge */}
+        <div className="onboarding-card__header">
+          <h2 id={`onboarding-title-${step.id}`} className="onboarding-card__title">
+            {t(step.titleKey)}
+          </h2>
+          <span className="onboarding-card__step-badge" aria-label={t("onboarding.progress", "Step {{current}} of {{total}}", { current: index + 1, total })}>
+            {index + 1} / {total}
+          </span>
+        </div>
+
         <p id={`onboarding-body-${step.id}`} className="onboarding-card__body">
           <Trans i18nKey={step.bodyKey} components={{ strong: <strong /> }} />
         </p>
 
         <div className="onboarding-card__footer">
-          <div className="onboarding-card__dots" aria-label={t("onboarding.progress", "Step {{current}} of {{total}}", { current: index + 1, total })}>
+          <div className="onboarding-card__dots" aria-hidden="true">
             {dots}
           </div>
 

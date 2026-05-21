@@ -52,7 +52,17 @@ export function getSettingsWindowUrl(
 
 type SettingsWindowOptions = WindowOptions & { url: string };
 
+// Cached module import — resolved once, reused for all subsequent calls.
+let webviewWindowModule: typeof import("@tauri-apps/api/webviewWindow") | null = null;
+async function getWebviewWindowModule() {
+  if (!webviewWindowModule) {
+    webviewWindowModule = await import("@tauri-apps/api/webviewWindow");
+  }
+  return webviewWindowModule;
+}
+
 let openingSettingsWindow: Promise<void> | null = null;
+let prewarmPromise: Promise<void> | null = null;
 
 function getSettingsWindowOptions(
   trafficLightPosition: NonNullable<WindowOptions["trafficLightPosition"]>,
@@ -78,6 +88,37 @@ function getSettingsWindowOptions(
   };
 }
 
+/**
+ * Pre-create the settings window hidden in background so the first open is instant.
+ * Called once after app loads; safe to call multiple times (idempotent).
+ */
+export function prewarmSettingsWindow(): void {
+  if (prewarmPromise) return;
+
+  prewarmPromise = (async () => {
+    try {
+      const { WebviewWindow } = await getWebviewWindowModule();
+      const existing = await WebviewWindow.getByLabel(SETTINGS_WINDOW_LABEL);
+      if (existing) return;
+
+      const webview = new WebviewWindow(SETTINGS_WINDOW_LABEL, {
+        ...getSettingsWindowOptions(SETTINGS_TRAFFIC_LIGHT_POSITION),
+        visible: false,
+        focus: false,
+      });
+
+      await new Promise<void>((resolve) => {
+        let settled = false;
+        const settle = () => { if (settled) return; settled = true; resolve(); };
+        void webview.once("tauri://created", settle);
+        void webview.once("tauri://error", settle);
+      });
+    } catch {
+      prewarmPromise = null;
+    }
+  })();
+}
+
 export async function openSettingsWindow(initialTab?: SettingsTabId): Promise<void> {
   if (openingSettingsWindow) {
     await openingSettingsWindow;
@@ -93,6 +134,9 @@ export async function openSettingsWindow(initialTab?: SettingsTabId): Promise<vo
   }
 
   openingSettingsWindow = (async () => {
+    // Wait for prewarm to finish if it's in progress.
+    if (prewarmPromise) await prewarmPromise;
+
     let nativeWindowReady = false;
     const closeFallbackDialog = () => {
       useAppStore.getState().setSettingsInitialTab(null);
@@ -100,7 +144,7 @@ export async function openSettingsWindow(initialTab?: SettingsTabId): Promise<vo
     };
 
     try {
-      const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+      const { WebviewWindow } = await getWebviewWindowModule();
       const existing = await WebviewWindow.getByLabel(SETTINGS_WINDOW_LABEL);
 
       if (existing) {

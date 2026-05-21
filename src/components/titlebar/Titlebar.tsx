@@ -204,19 +204,18 @@ export function Titlebar() {
 
       <div
         onMouseDown={handleMouseDown}
-        className="flex-1 flex items-center gap-1"
+        className="flex-1 flex items-center"
         style={{ pointerEvents: isMac ? "auto" : undefined }}
       >
-        {/* SLOT LEFT — always present */}
-        <TitlebarActions side="left" />
+        {/* SLOT LEFT — flex-1 only when tabs aren't shown (balances centered title) */}
+        <div className={cn("flex items-center justify-start", !(hasOpenTabs && splitMode === "none") && "flex-1")}>
+          <TitlebarActions side="left" />
+        </div>
 
         {hasOpenTabs && splitMode === "none" ? (
           <>
-            {/* Divider */}
-            <div className="w-px h-4 bg-border/30 mx-1 shrink-0" />
-
-            {/* SLOT CENTER — tab bar (single pane mode only) */}
-            <div className="flex items-center gap-0.5 flex-1 min-w-0 overflow-x-auto scrollbar-none">
+            {/* SLOT CENTER — tab bar grows to fill remaining space, starts from left */}
+            <div className="flex-1 flex items-center gap-0.5 min-w-0 overflow-x-auto scrollbar-none">
               {tabs.map((tab, index) => {
                 const isActive = tab.id === activeTabId;
                 const isNew = tab.path === NEW_FILE;
@@ -352,15 +351,17 @@ export function Titlebar() {
           </div>
         )}
 
-        {/* SLOT RIGHT — settings, always present */}
-        <button
-          onClick={() => void openSettingsWindow()}
-          className="p-1.5 rounded-md hover:bg-foreground/5 transition-colors text-muted-foreground hover:text-foreground shrink-0 mr-1"
-          aria-label={t("titlebar.settings")}
-          data-onboard="settings"
-        >
-          <Settings size={16} />
-        </button>
+        {/* SLOT RIGHT — flex-1 only when title is centered (balances left slot) */}
+        <div className={cn("flex items-center justify-end", !(hasOpenTabs && splitMode === "none") && "flex-1")}>
+          <button
+            onClick={() => void openSettingsWindow()}
+            className="p-1.5 rounded-md hover:bg-foreground/5 transition-colors text-muted-foreground hover:text-foreground shrink-0 mr-1"
+            aria-label={t("titlebar.settings")}
+            data-onboard="settings"
+          >
+            <Settings size={16} />
+          </button>
+        </div>
       </div>
 
       {!isMac && <WindowControls />}

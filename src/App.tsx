@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, lazy, Suspense } from "react";
 import "@/i18n"; // Initialize i18n — actual language changes go through the store
 import { installGlobalErrorHandlers } from "@/lib/crash-reporter";
 import { useCloseGuard } from "@/hooks/useCloseGuard";
@@ -7,16 +7,21 @@ import { useSync } from "@/hooks/useSync";
 import { useAudio } from "@/hooks/useAudio";
 import { useAppConfiguration } from "@/hooks/useAppConfiguration";
 import { useAppStore } from "@/stores/app-store";
-import { isSettingsWindow, openSettingsWindow } from "@/lib/settings-window";
+import { isSettingsWindow, openSettingsWindow, prewarmSettingsWindow } from "@/lib/settings-window";
 import { cn } from "@/lib/utils";
 import { Titlebar } from "@/components/titlebar/Titlebar";
 import { Sidebar } from "@/components/sidebar/Sidebar";
 import { StartScreen } from "@/components/start-screen/StartScreen";
 import { SplitContainer } from "@/components/editor/SplitContainer";
-import { StatusBar } from "@/components/editor/StatusBar";
-import { SettingsDialog } from "@/components/settings/SettingsDialog";
-import { SettingsWindow } from "@/components/settings/SettingsWindow";
-import { CompileDialog } from "@/components/compile/CompileDialog";
+const SettingsDialog = lazy(() =>
+  import("@/components/settings/SettingsDialog").then((m) => ({ default: m.SettingsDialog }))
+);
+const SettingsWindow = lazy(() =>
+  import("@/components/settings/SettingsWindow").then((m) => ({ default: m.SettingsWindow }))
+);
+const CompileDialog = lazy(() =>
+  import("@/components/compile/CompileDialog").then((m) => ({ default: m.CompileDialog }))
+);
 import { ShortcutsPanel } from "@/components/editor/ShortcutsPanel";
 import { CommandPalette } from "@/components/editor/CommandPalette";
 import { WhatsNewDialog } from "@/components/dialogs/WhatsNewDialog";
@@ -37,7 +42,11 @@ export default function App() {
   const windowLabel = useAppStore((s) => s.windowLabel);
 
   if (isSettingsWindow(windowLabel)) {
-    return <SettingsWindow />;
+    return (
+      <Suspense fallback={null}>
+        <SettingsWindow />
+      </Suspense>
+    );
   }
 
   return <MainApp configLoaded={configLoaded} />;
@@ -56,6 +65,13 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
 
   // Sync config to/from cloud folder (depends on configLoaded state to re-trigger after local load)
   useSync(configLoaded);
+
+  // Pre-create settings window hidden 2s after config loads so first open is instant.
+  useEffect(() => {
+    if (!configLoaded || !isTauriDesktop()) return;
+    const id = setTimeout(() => prewarmSettingsWindow(), 2000);
+    return () => clearTimeout(id);
+  }, [configLoaded]);
 
   // Global shortcut to prevent Cmd+W from closing the window natively.
   // We ALWAYS want Cmd+W to close the active tab, and never the application window.
@@ -301,13 +317,14 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
           <ErrorBoundary>
             {showEditor ? <SplitContainer /> : <StartScreen />}
           </ErrorBoundary>
-          {showEditor && activeEditor && <StatusBar editor={activeEditor} />}
         </main>
       </div>
 
       <ShortcutsPanel />
-      <SettingsDialog />
-      <CompileDialog />
+      <Suspense fallback={null}>
+        <SettingsDialog />
+        <CompileDialog />
+      </Suspense>
       <WhatsNewDialog />
       <CommandPalette
         editor={activeEditor}

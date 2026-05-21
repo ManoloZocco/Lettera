@@ -329,7 +329,13 @@ pub fn reveal_path(path: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn get_file_previews(paths: Vec<String>) -> Result<std::collections::HashMap<String, String>, String> {
+pub async fn get_file_previews(paths: Vec<String>) -> Result<std::collections::HashMap<String, String>, String> {
+    tauri::async_runtime::spawn_blocking(move || get_file_previews_sync(paths))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn get_file_previews_sync(paths: Vec<String>) -> Result<std::collections::HashMap<String, String>, String> {
     use std::io::Read;
     let mut result = std::collections::HashMap::new();
 

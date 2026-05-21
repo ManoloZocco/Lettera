@@ -360,6 +360,7 @@
   "settings.shortcuts.resetToDefault": "Ripristina predefinito",
   "settings.shortcuts.resetAll": "Ripristina tutti i valori predefiniti",
   "settings.snippets.empty": "Nessuno snippet. Aggiungine uno per iniziare.",
+  "settings.snippets.description": "Gli snippet sono scorciatoie di testo che si espandono automaticamente mentre scrivi. Digita l'attivazione (es. --firma) e premi spazio per inserirla. Utile per firme, blocchi di codice o testo ripetitivo.",
   "settings.snippets.newSnippet": "Nuovo snippet",
   "settings.snippets.editSnippet": "Modifica snippet",
   "settings.snippets.trigger": "Attivazione",

@@ -96,6 +96,11 @@ export function SnippetsSection() {
 
   return (
     <div className="space-y-4">
+      {/* Description */}
+      <p className="text-xs text-muted-foreground/60 leading-relaxed">
+        {t("settings.snippets.description")}
+      </p>
+
       {/* Snippet list */}
       {snippets.length === 0 && !editMode && (
         <p className="text-xs text-muted-foreground/50 text-center py-4">

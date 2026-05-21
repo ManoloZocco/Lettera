@@ -1,131 +1,206 @@
 /* First-run onboarding tour overlay.
  *
- * Layering rationale: we sit above app chrome and ordinary dialogs, but below
- * the command palette (z-index 60) so the palette can be tried during the tour.
+ * Layering: above app chrome (z-index 55–58), below command palette (60).
  */
 
 .onboarding-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.46);
+  backdrop-filter: blur(2.5px);
+  -webkit-backdrop-filter: blur(2.5px);
   z-index: 55;
 }
+
+/* ── Card ─────────────────────────────────────────────────────────── */
 
 .onboarding-card {
   position: fixed;
   background: var(--card, var(--background));
   color: var(--foreground);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 20px 24px;
-  width: min(420px, 90vw);
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.25);
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  border-radius: 13px;
+  padding: 0 0 16px 0;
+  width: min(400px, 90vw);
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.06),
+    0 8px 20px rgba(0, 0, 0, 0.14),
+    0 20px 40px rgba(0, 0, 0, 0.10);
   z-index: 58;
+  overflow: hidden; /* progress bar clips cleanly to border-radius */
+}
+
+/* ── Progress bar (fills at top edge, inside border-radius) ─────── */
+
+.onboarding-card__progress {
+  height: 3px;
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  margin-bottom: 16px;
+}
+
+.onboarding-card__progress-fill {
+  height: 100%;
+  background: var(--primary);
+}
+
+/* ── Header ──────────────────────────────────────────────────────── */
+
+.onboarding-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 20px;
+  margin-bottom: 7px;
 }
 
 .onboarding-card__title {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 1.3;
-  margin: 0 0 8px 0;
+  line-height: 1.35;
+  margin: 0;
+  flex: 1;
+}
+
+.onboarding-card__step-badge {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  opacity: 0.65;
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 7px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
 }
 
 .onboarding-card__body {
-  font-size: 13px;
-  line-height: 1.55;
-  color: var(--muted-foreground, rgba(128, 128, 128, 0.9));
-  margin: 0 0 16px 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+  margin: 0 0 14px 0;
+  padding: 0 20px;
 }
+
+.onboarding-card__body strong {
+  color: var(--foreground);
+  font-weight: 560;
+}
+
+/* ── Footer ──────────────────────────────────────────────────────── */
 
 .onboarding-card__footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  padding: 0 20px;
 }
 
 .onboarding-card__dots {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 
 .onboarding-card__dot {
-  width: 6px;
-  height: 6px;
+  height: 5px;
   border-radius: 999px;
   background: var(--border);
-  transition: background-color 200ms ease, transform 200ms ease;
 }
 
 .onboarding-card__dot--active {
   background: var(--primary);
-  transform: scale(1.3);
 }
 
 .onboarding-card__actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
 }
+
+/* ── Buttons ─────────────────────────────────────────────────────── */
 
 .onboarding-card__btn {
   font-size: 12px;
   font-weight: 500;
-  padding: 6px 12px;
-  border-radius: 6px;
+  padding: 5px 11px;
+  border-radius: 7px;
   border: 1px solid var(--border);
   background: transparent;
   color: var(--muted-foreground);
   cursor: pointer;
-  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+  transition: background-color 130ms ease, color 130ms ease;
+  white-space: nowrap;
 }
 
 .onboarding-card__btn:hover {
-  background: var(--foreground-5, rgba(128, 128, 128, 0.08));
+  background: color-mix(in srgb, var(--foreground) 7%, transparent);
   color: var(--foreground);
+}
+
+.onboarding-card__btn:active {
+  transform: scale(0.97);
 }
 
 .onboarding-card__btn--primary {
   background: var(--primary);
   color: var(--primary-foreground, #fff);
   border-color: var(--primary);
+  font-weight: 550;
 }
 
 .onboarding-card__btn--primary:hover {
-  opacity: 0.9;
-  background: var(--primary);
-  color: var(--primary-foreground, #fff);
+  opacity: 0.87;
 }
 
 .onboarding-card__btn--ghost {
   border-color: transparent;
+  opacity: 0.6;
 }
 
-/* Spotlight / halo around an anchored element. Uses outline + large
- * box-shadow so we don't affect the element's box model. The 9999px
- * shadow creates the dim-everything-else effect seen in product tours.
+.onboarding-card__btn--ghost:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+
+/* ── Spotlight highlight on anchored element ─────────────────────
+ * Uses only box-shadow (no outline) so the glow respects the
+ * element's own border-radius instead of drawing a rectangle.
+ * Three layered shadows: tight ring → medium glow → wide halo.
  */
+
 .onboarding-highlight {
-  outline: 2px solid var(--primary);
-  outline-offset: 4px;
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
   border-radius: inherit;
-  transition: outline-color 300ms ease, box-shadow 300ms ease;
   position: relative;
   z-index: 57;
-  animation: onboarding-pulse 1.8s ease-in-out infinite;
+  box-shadow:
+    0 0 0 9999px rgba(0, 0, 0, 0.5),
+    0 0 0 2.5px var(--primary),
+    0 0 0 7px color-mix(in srgb, var(--primary) 28%, transparent),
+    0 0 0 14px color-mix(in srgb, var(--primary) 10%, transparent);
+  animation: onboarding-beacon 2.2s ease-in-out infinite;
 }
 
-@keyframes onboarding-pulse {
-  0%, 100% { outline-color: var(--primary); }
-  50% { outline-color: color-mix(in srgb, var(--primary) 55%, transparent); }
+@keyframes onboarding-beacon {
+  0%, 100% {
+    box-shadow:
+      0 0 0 9999px rgba(0, 0, 0, 0.5),
+      0 0 0 2.5px var(--primary),
+      0 0 0 7px color-mix(in srgb, var(--primary) 28%, transparent),
+      0 0 0 14px color-mix(in srgb, var(--primary) 10%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 9999px rgba(0, 0, 0, 0.5),
+      0 0 0 2.5px color-mix(in srgb, var(--primary) 70%, transparent),
+      0 0 0 10px color-mix(in srgb, var(--primary) 16%, transparent),
+      0 0 0 20px color-mix(in srgb, var(--primary) 5%, transparent);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .onboarding-highlight {
-    animation: none;
-  }
+  .onboarding-highlight { animation: none; }
 }

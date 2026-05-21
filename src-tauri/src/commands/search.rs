@@ -1,8 +1,10 @@
 use grep_matcher::Matcher;
 use grep_regex::{RegexMatcher, RegexMatcherBuilder};
 use grep_searcher::{BinaryDetection, SearcherBuilder, Sink, SinkMatch};
-use ignore::WalkBuilder;
+use ignore::{WalkBuilder, WalkState};
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use tauri::ipc::Channel;
 
 #[derive(Clone, Serialize)]
@@ -17,7 +19,7 @@ pub struct SearchHit {
 
 #[derive(Clone, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
-#[allow(dead_code)] // `Error` is reserved for future failure reporting via the channel.
+#[allow(dead_code)]
 pub enum SearchEvent {
     #[serde(rename_all = "camelCase")]
     Results { hits: Vec<SearchHit> },
@@ -35,6 +37,8 @@ pub struct SearchOptions {
     pub regex: bool,
 }
 
+const BATCH_SIZE: usize = 32;
+
 #[tauri::command]
 pub async fn workspace_search(
     root: String,
@@ -50,7 +54,6 @@ pub async fn workspace_search(
         return Ok(());
     }
 
-    // `regex: false` escapes the query so it's treated as a literal string.
     let pattern: String = match (options.regex, options.whole_word) {
         (true, true) => format!(r"\b(?:{}\b)", query),
         (true, false) => query.clone(),
@@ -63,90 +66,138 @@ pub async fn workspace_search(
         .build(&pattern)
         .map_err(|e| format!("Invalid regex: {e}"))?;
 
+    let matcher = Arc::new(matcher);
+    let total_hits = Arc::new(AtomicU64::new(0));
+    let file_count = Arc::new(AtomicU64::new(0));
     let root_path = std::path::PathBuf::from(&root);
 
-    // Offload the walk + search so we never block the async runtime.
     tauri::async_runtime::spawn_blocking(move || {
-        let mut searcher = SearcherBuilder::new()
-            .binary_detection(BinaryDetection::quit(b'\x00'))
-            .line_number(true)
-            .build();
-
+        // build_parallel() distributes the directory walk across all available cores.
         let walker = WalkBuilder::new(&root_path)
-            .standard_filters(true) // respects .gitignore, .ignore, hidden rules
+            .standard_filters(true)
             .follow_links(false)
             .hidden(false)
-            .build();
+            .build_parallel();
 
-        let allowed_exts = ["md", "markdown", "txt"];
-        let mut total_hits: u64 = 0;
-        let mut file_count: u64 = 0;
-        let mut batch: Vec<SearchHit> = Vec::with_capacity(32);
-        const BATCH_SIZE: usize = 32;
+        walker.run(|| {
+            // This closure is called once per worker thread to create per-thread state.
+            let mut state = PerThreadState::new(
+                matcher.clone(),
+                channel.clone(),
+                total_hits.clone(),
+                file_count.clone(),
+            );
 
-        for result in walker {
-            let entry = match result {
-                Ok(e) => e,
-                Err(_) => continue,
-            };
-            let path = entry.path();
-            if !path.is_file() {
-                continue;
-            }
-
-            let ext_ok = path
-                .extension()
-                .and_then(|e| e.to_str())
-                .map(|e| allowed_exts.contains(&e.to_ascii_lowercase().as_str()))
-                .unwrap_or(false);
-            if !ext_ok {
-                continue;
-            }
-
-            let mut file_had_hit = false;
-            let path_str = path.to_string_lossy().into_owned();
-
-            {
-                let mut sink = CollectSink {
-                    matcher: &matcher,
-                    path: &path_str,
-                    hits: &mut batch,
-                    totals: &mut total_hits,
-                    channel: &channel,
-                    file_had_hit: &mut file_had_hit,
-                    batch_size: BATCH_SIZE,
+            Box::new(move |result| {
+                let entry = match result {
+                    Ok(e) => e,
+                    Err(_) => return WalkState::Continue,
                 };
+                let path = entry.path();
+                if !path.is_file() {
+                    return WalkState::Continue;
+                }
 
-                let _ = searcher.search_path(&matcher, path, &mut sink);
-            }
+                let ext_ok = path
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .map(|e| ["md", "markdown", "txt"].contains(&e.to_ascii_lowercase().as_str()))
+                    .unwrap_or(false);
+                if !ext_ok {
+                    return WalkState::Continue;
+                }
 
-            if file_had_hit {
-                file_count += 1;
-            }
-        }
+                state.search_file(path);
+                WalkState::Continue
+            })
+            // When this Box<dyn FnMut> is dropped (after run() returns),
+            // `state` is dropped → PerThreadState::drop() flushes any remaining batch.
+        });
 
-        if !batch.is_empty() {
-            let _ = channel.send(SearchEvent::Results {
-                hits: std::mem::take(&mut batch),
-            });
-        }
         let _ = channel.send(SearchEvent::Done {
-            total_hits,
-            file_count,
+            total_hits: total_hits.load(Ordering::Relaxed),
+            file_count: file_count.load(Ordering::Relaxed),
         });
     });
 
     Ok(())
 }
 
+struct PerThreadState {
+    matcher: Arc<RegexMatcher>,
+    channel: Channel<SearchEvent>,
+    total_hits: Arc<AtomicU64>,
+    file_count: Arc<AtomicU64>,
+    searcher: grep_searcher::Searcher,
+    batch: Vec<SearchHit>,
+}
+
+impl PerThreadState {
+    fn new(
+        matcher: Arc<RegexMatcher>,
+        channel: Channel<SearchEvent>,
+        total_hits: Arc<AtomicU64>,
+        file_count: Arc<AtomicU64>,
+    ) -> Self {
+        Self {
+            matcher,
+            channel,
+            total_hits,
+            file_count,
+            searcher: SearcherBuilder::new()
+                .binary_detection(BinaryDetection::quit(b'\x00'))
+                .line_number(true)
+                .build(),
+            batch: Vec::with_capacity(BATCH_SIZE),
+        }
+    }
+
+    fn search_file(&mut self, path: &std::path::Path) {
+        let path_str = path.to_string_lossy().into_owned();
+        let mut file_had_hit = false;
+
+        // Disjoint field borrows let the borrow checker see these as independent.
+        let searcher = &mut self.searcher;
+        let matcher_ref: &RegexMatcher = &self.matcher;
+        let batch = &mut self.batch;
+        let total_hits = &self.total_hits;
+        let channel = &self.channel;
+
+        {
+            let mut sink = CollectSink {
+                matcher: matcher_ref,
+                path: &path_str,
+                hits: batch,
+                total_hits,
+                channel,
+                file_had_hit: &mut file_had_hit,
+            };
+            let _ = searcher.search_path(matcher_ref, path, &mut sink);
+        }
+
+        if file_had_hit {
+            self.file_count.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+}
+
+impl Drop for PerThreadState {
+    fn drop(&mut self) {
+        if !self.batch.is_empty() {
+            let _ = self.channel.send(SearchEvent::Results {
+                hits: std::mem::take(&mut self.batch),
+            });
+        }
+    }
+}
+
 struct CollectSink<'a> {
     matcher: &'a RegexMatcher,
     path: &'a str,
     hits: &'a mut Vec<SearchHit>,
-    totals: &'a mut u64,
+    total_hits: &'a AtomicU64,
     channel: &'a Channel<SearchEvent>,
     file_had_hit: &'a mut bool,
-    batch_size: usize,
 }
 
 impl<'a> Sink for CollectSink<'a> {
@@ -163,7 +214,6 @@ impl<'a> Sink for CollectSink<'a> {
             .trim_end_matches(|c| c == '\n' || c == '\r');
         let line_number = mat.line_number().unwrap_or(0);
 
-        // Walk every match on this line; grep-searcher only guarantees one per call.
         let mut it_start = 0usize;
         while it_start <= line_str.len() {
             let remaining = &line_str.as_bytes()[it_start..];
@@ -180,7 +230,7 @@ impl<'a> Sink for CollectSink<'a> {
             }
 
             let snippet = build_snippet(line_str, abs_start, match_len);
-            *self.totals += 1;
+            self.total_hits.fetch_add(1, Ordering::Relaxed);
             *self.file_had_hit = true;
             self.hits.push(SearchHit {
                 path: self.path.to_string(),
@@ -190,7 +240,7 @@ impl<'a> Sink for CollectSink<'a> {
                 match_length: match_len as u32,
             });
 
-            if self.hits.len() >= self.batch_size {
+            if self.hits.len() >= BATCH_SIZE {
                 let take = std::mem::take(self.hits);
                 let _ = self.channel.send(SearchEvent::Results { hits: take });
             }
@@ -210,16 +260,13 @@ fn build_snippet(line: &str, match_start: usize, match_len: usize) -> Snippet {
     const PAD: usize = 20;
     let start_raw = match_start.saturating_sub(PAD);
     let end_raw = (match_start + match_len + PAD).min(line.len());
-    // Snap to UTF-8 char boundaries so we never slice through a multibyte codepoint.
     let start = floor_char_boundary(line, start_raw);
     let end = ceil_char_boundary(line, end_raw);
     let prefix = if start > 0 { "…" } else { "" };
     let suffix = if end < line.len() { "…" } else { "" };
     let core = &line[start..end];
-    let text = format!("{prefix}{core}{suffix}");
-    // match_start is an offset into the rendered snippet (not the original line).
     Snippet {
-        text,
+        text: format!("{prefix}{core}{suffix}"),
         match_start: prefix.len() + (match_start - start),
     }
 }

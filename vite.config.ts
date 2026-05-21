@@ -24,6 +24,26 @@ export default defineConfig(async () => ({
   optimizeDeps: {
     entries: ["src/**/*.{ts,tsx}"],
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          "vendor-react": ["react", "react-dom", "react-i18next", "i18next"],
+          "vendor-tiptap": [
+            "@tiptap/core",
+            "@tiptap/react",
+            "@tiptap/pm",
+            "@tiptap/starter-kit",
+            "@tiptap/extension-code-block-lowlight",
+            "@tiptap/extension-table",
+            "@tiptap/extension-table-cell",
+            "@tiptap/extension-table-header",
+            "@tiptap/extension-table-row",
+          ],
+        },
+      },
+    },
+  },
   clearScreen: false,
   server: {
     port: 1420,

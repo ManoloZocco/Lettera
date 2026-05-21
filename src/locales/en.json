@@ -360,6 +360,7 @@
   "settings.shortcuts.resetToDefault": "Reset to Default",
   "settings.shortcuts.resetAll": "Reset all defaults",
   "settings.snippets.empty": "No snippets. Add one to get started.",
+  "settings.snippets.description": "Snippets are text shortcuts that expand automatically as you type. Type the trigger (e.g. --sig) and press space to insert it. Useful for signatures, code blocks, or repetitive text.",
   "settings.snippets.newSnippet": "New Snippet",
   "settings.snippets.editSnippet": "Edit Snippet",
   "settings.snippets.trigger": "Trigger",

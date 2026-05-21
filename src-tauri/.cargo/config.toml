@@ -1,0 +1,8 @@
+# Apple Silicon: enable M1-specific instruction scheduling + SHA/AES extensions.
+# All Apple Silicon Macs (M1, M1 Pro/Max/Ultra, M2+) support these instructions.
+[target.aarch64-apple-darwin]
+rustflags = ["-C", "target-cpu=apple-m1"]
+
+# Intel Mac: use native CPU features for locally built binaries.
+[target.x86_64-apple-darwin]
+rustflags = ["-C", "target-cpu=native"]
