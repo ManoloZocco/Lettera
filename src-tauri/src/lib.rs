@@ -50,13 +50,13 @@ pub fn handle_localfile_request(request: &tauri::http::Request<Vec<u8>>) -> Resp
             .unwrap();
     }
 
-    // Restrict localfile:// to image MIME types only
-    let allowed_extensions = ["png", "jpg", "jpeg", "gif", "svg", "webp", "bmp", "ico", "avif"];
+    // Restrict localfile:// to image MIME types and PDF files
+    let allowed_extensions = ["png", "jpg", "jpeg", "gif", "svg", "webp", "bmp", "ico", "avif", "pdf"];
     let ext = file_path.rsplit('.').next().unwrap_or("").to_lowercase();
     if !allowed_extensions.contains(&ext.as_str()) {
         return Response::builder()
             .status(403)
-            .body(b"Only image files are allowed via localfile://".to_vec())
+            .body(b"Only image and PDF files are allowed via localfile://".to_vec())
             .unwrap();
     }
 
@@ -80,6 +80,7 @@ pub fn handle_localfile_request(request: &tauri::http::Request<Vec<u8>>) -> Resp
                 "bmp" => "image/bmp",
                 "ico" => "image/x-icon",
                 "avif" => "image/avif",
+                "pdf" => "application/pdf",
                 _ => "application/octet-stream",
             };
 
@@ -270,6 +271,25 @@ mod tests {
 
         let response = handle_localfile_request(&request);
         assert_eq!(response.status(), 403);
-        assert_eq!(String::from_utf8_lossy(response.body()), "Only image files are allowed via localfile://");
+        assert_eq!(String::from_utf8_lossy(response.body()), "Only image and PDF files are allowed via localfile://");
+    }
+
+    #[test]
+    fn test_handle_localfile_request_pdf_allowed() {
+        let dir = tempdir().unwrap();
+        let file_path = dir.path().join("test.pdf");
+        fs::write(&file_path, "%PDF-1.4...").unwrap();
+        commands::files::add_trusted_scope(dir.path().to_path_buf());
+
+        let uri = if cfg!(windows) {
+            format!("http://localfile.localhost/{}", file_path.to_str().unwrap().replace("\\", "/"))
+        } else {
+            format!("localfile://localhost{}", file_path.to_str().unwrap())
+        };
+
+        let request = Request::builder().uri(&uri).body(Vec::new()).unwrap();
+        let response = handle_localfile_request(&request);
+        assert_eq!(response.status(), 200);
+        assert_eq!(response.headers().get("Content-Type").unwrap(), "application/pdf");
     }
 }
