@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { X } from "lucide-react";
 import type { CompileConfig, CompileSeparator, CompilePageNumberPosition } from "@/lib/binder";
 
 interface CompileSettingsProps {
@@ -53,6 +55,8 @@ function SmallSelect<T extends string>({
 
 export function CompileSettings({ config, onChange }: CompileSettingsProps) {
   const { t } = useTranslation();
+  const [newVarKey, setNewVarKey] = useState("");
+  const [newVarValue, setNewVarValue] = useState("");
 
   const update = <K extends keyof CompileConfig>(key: K, value: CompileConfig[K]) => {
     onChange({ ...config, [key]: value });
@@ -185,6 +189,73 @@ export function CompileSettings({ config, onChange }: CompileSettingsProps) {
               />
             </SettingRow>
           )}
+        </SettingGroup>
+
+        {/* Binder Variables */}
+        <SettingGroup label={t("compile.variables", "Variabili del Binder")}>
+          <div className="space-y-1.5 mt-1">
+            {Object.entries(config.variables || {}).map(([key, val]) => (
+              <div key={key} className="flex items-center gap-1.5 px-1 py-0.5 rounded-md hover:bg-foreground/5 group">
+                <span className="text-[10px] font-mono bg-muted text-muted-foreground px-1.5 py-0.5 rounded max-w-[90px] truncate select-all" title={key}>
+                  {key}
+                </span>
+                <input
+                  type="text"
+                  value={val}
+                  onChange={(e) => {
+                    const updated = { ...(config.variables || {}) };
+                    updated[key] = e.target.value;
+                    update("variables", updated);
+                  }}
+                  className="text-[11px] bg-transparent border-b border-transparent hover:border-border focus:border-primary flex-1 px-1 py-0.5 outline-none min-w-0"
+                />
+                <button
+                  onClick={() => {
+                    const updated = { ...(config.variables || {}) };
+                    delete updated[key];
+                    update("variables", updated);
+                  }}
+                  className="p-1 text-muted-foreground/40 hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity rounded shrink-0"
+                  aria-label={t("common.delete", "Elimina")}
+                >
+                  <X size={10} />
+                </button>
+              </div>
+            ))}
+
+            <div className="flex gap-1 items-center mt-3 pt-2 border-t border-dashed" style={{ borderColor: "var(--border)" }}>
+              <input
+                type="text"
+                placeholder={t("compile.varKeyPlaceholder", "Nome...")}
+                value={newVarKey}
+                onChange={(e) => setNewVarKey(e.target.value.replace(/[^a-zA-Z0-9_-]/g, ""))}
+                className="text-[10px] px-1.5 py-1 bg-transparent border rounded-md outline-none w-[75px] shrink-0"
+                style={{ borderColor: "var(--border)" }}
+              />
+              <input
+                type="text"
+                placeholder={t("compile.varValuePlaceholder", "Valore...")}
+                value={newVarValue}
+                onChange={(e) => setNewVarValue(e.target.value)}
+                className="text-[10px] px-1.5 py-1 bg-transparent border rounded-md outline-none flex-1 min-w-0"
+                style={{ borderColor: "var(--border)" }}
+              />
+              <button
+                onClick={() => {
+                  if (!newVarKey) return;
+                  const updated = { ...(config.variables || {}) };
+                  updated[newVarKey] = newVarValue;
+                  update("variables", updated);
+                  setNewVarKey("");
+                  setNewVarValue("");
+                }}
+                disabled={!newVarKey}
+                className="px-2 py-1 bg-primary text-primary-foreground text-[10px] font-medium rounded-md hover:bg-primary/95 disabled:opacity-50 transition-colors shrink-0"
+              >
+                +
+              </button>
+            </div>
+          </div>
         </SettingGroup>
       </div>
     </div>

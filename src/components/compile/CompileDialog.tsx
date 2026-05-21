@@ -33,6 +33,8 @@ export function CompileDialog() {
   const [docOrder, setDocOrder] = useState<string[]>([]);
   const [config, setConfig] = useState<CompileConfig>(DEFAULT_COMPILE_CONFIG);
   const [loading, setLoading] = useState(false);
+  const [pdfPath, setPdfPath] = useState<string>("");
+  const [compiling, setCompiling] = useState<boolean>(false);
 
   // Load documents when dialog opens
   useEffect(() => {
@@ -88,6 +90,30 @@ export function CompileDialog() {
     () => orderedDocs.filter((d) => selectedIds.has(d.id)),
     [orderedDocs, selectedIds],
   );
+
+  // Trigger PDF compile on config / previewDocs change with 750ms debounce
+  useEffect(() => {
+    if (!open || previewDocs.length === 0) {
+      setPdfPath("");
+      return;
+    }
+
+    setCompiling(true);
+
+    const timer = setTimeout(async () => {
+      try {
+        const { compileProjectToPdf } = await import("@/lib/tauri");
+        const path = await compileProjectToPdf(previewDocs, config);
+        setPdfPath(path);
+      } catch (err) {
+        console.error("PDF preview compilation failed:", err);
+      } finally {
+        setCompiling(false);
+      }
+    }, 750);
+
+    return () => clearTimeout(timer);
+  }, [open, previewDocs, config]);
 
   // Close dialog + save config
   const handleClose = useCallback(async () => {
@@ -318,7 +344,12 @@ export function CompileDialog() {
 
                 {/* Center: Preview */}
                 <div className="flex-1 min-w-0">
-                  <CompilePreview documents={previewDocs} config={config} />
+                  <CompilePreview
+                    documents={previewDocs}
+                    config={config}
+                    pdfPath={pdfPath}
+                    compiling={compiling}
+                  />
                 </div>
 
                 {/* Right: Settings */}

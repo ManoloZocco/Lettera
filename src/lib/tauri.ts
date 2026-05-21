@@ -1,5 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { FileEntry, AppSettings } from "@/stores/app-store";
+import type { CompileConfig } from "@/lib/binder";
+
 
 /**
  * Registers a directory path as trusted in the Rust backend's TRUSTED_SCOPES.
@@ -218,3 +220,11 @@ export async function saveJsonFile<T>(path: string, data: T): Promise<void> {
   const json = JSON.stringify(data, null, 2);
   await atomicWriteFile(path, json);
 }
+
+export async function compileProjectToPdf(
+  documents: { id: string; title: string; html: string; markdown: string }[],
+  config: CompileConfig,
+): Promise<string> {
+  return invoke<string>("compile_project_to_pdf", { documents, config });
+}
+
