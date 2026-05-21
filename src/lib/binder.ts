@@ -28,6 +28,7 @@ export interface CompileConfig {
   selectedDocIds: string[];
   /** Custom ordering of document IDs for compilation. Empty = tree order. */
   docOrder: string[];
+  variables?: Record<string, string>;
 }
 
 export const DEFAULT_COMPILE_CONFIG: CompileConfig = {
@@ -42,6 +43,7 @@ export const DEFAULT_COMPILE_CONFIG: CompileConfig = {
   pageNumberPosition: "bottomCenter",
   selectedDocIds: [],
   docOrder: [],
+  variables: {},
 };
 
 export interface BinderManifest {

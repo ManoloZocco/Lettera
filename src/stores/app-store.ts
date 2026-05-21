@@ -12,6 +12,7 @@ import { isImageFile } from "@/lib/file-icons";
 import type { CardSettings, CardPreset } from "@/components/card-mode/types";
 import type { SettingsTabId } from "@/components/settings/SettingsTabs";
 import i18n from "@/i18n";
+import { DEFAULT_COMPILE_CONFIG } from "@/lib/binder";
 
 export interface FileEntry {
   name: string;
@@ -272,6 +273,8 @@ interface AppState {
   activeProjectDir: string | null;
   projectManifest: import("../lib/binder").BinderManifest | null;
   openProject: (dir: string, manifest: import("../lib/binder").BinderManifest) => Promise<void>;
+  updateVariable: (key: string, value: string) => void;
+  deleteVariable: (key: string) => void;
 
   // ── Tabs (backward-compat: proxied from panes[activePaneIndex]) ──
   tabs: Tab[];
@@ -783,6 +786,55 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   projectManifest: null,
   openProject: async (dir, manifest) => {
     set({ activeProjectDir: dir, projectManifest: manifest });
+  },
+  updateVariable: (key, value) => {
+    set((state) => {
+      if (!state.projectManifest) return {};
+      const compileConfig = state.projectManifest.compileConfig ?? { ...DEFAULT_COMPILE_CONFIG };
+      const variables = { ...compileConfig.variables, [key]: value };
+      const newManifest = {
+        ...state.projectManifest,
+        compileConfig: {
+          ...compileConfig,
+          variables,
+        },
+      };
+
+      if (state.activeProjectDir) {
+        import("@/lib/binder").then(({ saveProjectManifest }) => {
+          saveProjectManifest(state.activeProjectDir!, newManifest).catch((err) =>
+            console.error("Failed to auto-save manifest variables:", err)
+          );
+        });
+      }
+
+      return { projectManifest: newManifest };
+    });
+  },
+  deleteVariable: (key) => {
+    set((state) => {
+      if (!state.projectManifest || !state.projectManifest.compileConfig) return {};
+      const compileConfig = state.projectManifest.compileConfig;
+      const variables = { ...compileConfig.variables };
+      delete variables[key];
+      const newManifest = {
+        ...state.projectManifest,
+        compileConfig: {
+          ...compileConfig,
+          variables,
+        },
+      };
+
+      if (state.activeProjectDir) {
+        import("@/lib/binder").then(({ saveProjectManifest }) => {
+          saveProjectManifest(state.activeProjectDir!, newManifest).catch((err) =>
+            console.error("Failed to auto-save manifest variables:", err)
+          );
+        });
+      }
+
+      return { projectManifest: newManifest };
+    });
   },
   reorderFileTree: (parentPath, fromIndex, toIndex) => {
     set((state) => {
