@@ -29,6 +29,8 @@ import { FootnoteRef, FootnoteContent, FootnoteRenumber } from "./extensions/Foo
 import { ImageDrop } from "./extensions/ImageDrop";
 import { SnippetExpander } from "./extensions/SnippetExpander";
 import { Variable } from "./extensions/Variable";
+import { LayoutRow } from "./extensions/LayoutRow";
+import { LayoutColumn } from "./extensions/LayoutColumn";
 import { DialogueFocus, setDialogueFocusEnabled } from "./extensions/DialogueFocus";
 import { FocusScope } from "./extensions/FocusScope";
 import Focus from "@tiptap/extension-focus";
@@ -207,6 +209,8 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       ImageDrop,
       SnippetExpander,
       Variable,
+      LayoutRow,
+      LayoutColumn,
       DialogueFocus.configure({
         getWritingLanguage: () => useAppStore.getState().settings.spellcheckLanguage,
       }),
