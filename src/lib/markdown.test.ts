@@ -185,4 +185,31 @@ describe('markdownToHtml', () => {
     const backToMd = htmlToMarkdown(html);
     expect(backToMd.trim()).toBe('Ciao {{nome}}, come stai?');
   });
+
+  it('should parse layout markdown blocks to HTML', () => {
+    const md = '::: layout-row\n::: layout-column {width="50%"}\nLeft\n:::\n::: layout-column {width="50%"}\nRight\n:::\n:::';
+    const html = markdownToHtml(md);
+    expect(html).toContain('data-type="layout-row"');
+    expect(html).toContain('data-type="layout-column"');
+    expect(html).toContain('data-width="50%"');
+    expect(html).toContain('Left');
+    expect(html).toContain('Right');
+  });
+
+  it('should serialize layout HTML to markdown blocks', () => {
+    const html = '<div data-type="layout-row"><div data-type="layout-column" data-width="40%"><p>Col A</p></div><div data-type="layout-column" data-width="60%"><p>Col B</p></div></div>';
+    const md = htmlToMarkdown(html);
+    expect(md).toContain('::: layout-row');
+    expect(md).toContain('::: layout-column {width="40%"}');
+    expect(md).toContain('Col A');
+    expect(md).toContain('Col B');
+  });
+
+  it('should round-trip layout block syntax', () => {
+    const md = '::: layout-row\n::: layout-column {width="50%"}\nLeft\n:::\n\n::: layout-column {width="50%"}\nRight\n:::\n:::';
+    const html = markdownToHtml(md);
+    const backToMd = htmlToMarkdown(html);
+    expect(backToMd).toContain('::: layout-row');
+    expect(backToMd).toContain('::: layout-column {width="50%"}');
+  });
 });

@@ -67,6 +67,34 @@ turndown.addRule("highlight", {
   replacement: (content) => `==${content}==`,
 });
 
+// Layout Row
+turndown.addRule("layoutRow", {
+  filter: (node) => {
+    return (
+      node.nodeName === "DIV" &&
+      node.getAttribute("data-type") === "layout-row"
+    );
+  },
+  replacement: (content) => {
+    return `\n::: layout-row\n${content.trim()}\n:::\n\n`;
+  },
+});
+
+// Layout Column
+turndown.addRule("layoutColumn", {
+  filter: (node) => {
+    return (
+      node.nodeName === "DIV" &&
+      node.getAttribute("data-type") === "layout-column"
+    );
+  },
+  replacement: (content, node) => {
+    const width = (node as HTMLElement).getAttribute("data-width");
+    const widthAttr = width ? ` {width="${width}"}` : "";
+    return `\n::: layout-column${widthAttr}\n${content.trim()}\n:::\n\n`;
+  },
+});
+
 // Callout blocks
 turndown.addRule("callout", {
   filter: (node) => {
@@ -536,6 +564,111 @@ marked.use({
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       renderer(token: any) {
         return `<span data-type="variable" data-key="${escapeHtml(token.key)}"></span>`;
+      },
+    },
+    // Layout Row: ::: layout-row
+    {
+      name: "layoutRow",
+      level: "block",
+      start(src: string) {
+        return src.match(/:::/)?.index;
+      },
+      tokenizer(src: string) {
+        const match = src.match(/^:::\s+layout-row[^\n]*\n/);
+        if (!match) return undefined;
+
+        const lines = src.split("\n");
+        let depth = 0;
+        let matchIndex = -1;
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i]!.trim();
+          if (line.startsWith("::: layout-row")) {
+            depth++;
+          } else if (line.startsWith("::: layout-column")) {
+            depth++;
+          } else if (line === ":::") {
+            depth--;
+            if (depth === 0) {
+              matchIndex = i;
+              break;
+            }
+          }
+        }
+
+        if (matchIndex === -1) return undefined;
+
+        const raw = lines.slice(0, matchIndex + 1).join("\n");
+        const content = lines.slice(1, matchIndex).join("\n");
+
+        const token = {
+          type: "layoutRow",
+          raw: raw,
+          text: content,
+          tokens: [] as any[],
+        };
+
+        (this as any).lexer.blockTokens(content, token.tokens);
+        return token;
+      },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      renderer(token: any) {
+        const body = (this as any).parser.parse(token.tokens);
+        return `<div data-type="layout-row">${body}</div>\n`;
+      },
+    },
+    // Layout Column: ::: layout-column {width="50%"}
+    {
+      name: "layoutColumn",
+      level: "block",
+      start(src: string) {
+        return src.match(/:::/)?.index;
+      },
+      tokenizer(src: string) {
+        const match = src.match(/^:::\s+layout-column(?:\s+\{width="([^"]+)"\})?[^\n]*\n/);
+        if (!match) return undefined;
+        const width = match[1] || "";
+
+        const lines = src.split("\n");
+        let depth = 0;
+        let matchIndex = -1;
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i]!.trim();
+          if (line.startsWith("::: layout-row")) {
+            depth++;
+          } else if (line.startsWith("::: layout-column")) {
+            depth++;
+          } else if (line === ":::") {
+            depth--;
+            if (depth === 0) {
+              matchIndex = i;
+              break;
+            }
+          }
+        }
+
+        if (matchIndex === -1) return undefined;
+
+        const raw = lines.slice(0, matchIndex + 1).join("\n");
+        const content = lines.slice(1, matchIndex).join("\n");
+
+        const token = {
+          type: "layoutColumn",
+          raw: raw,
+          width: width,
+          text: content,
+          tokens: [] as any[],
+        };
+
+        (this as any).lexer.blockTokens(content, token.tokens);
+        return token;
+      },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      renderer(token: any) {
+        const body = (this as any).parser.parse(token.tokens);
+        const widthAttr = token.width ? ` data-width="${token.width}"` : "";
+        return `<div data-type="layout-column"${widthAttr}>${body}</div>\n`;
       },
     },
   ],
