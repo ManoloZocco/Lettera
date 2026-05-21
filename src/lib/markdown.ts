@@ -14,6 +14,13 @@ const turndown = new TurndownService({
   emDelimiter: "*",
   strongDelimiter: "**",
   linkStyle: "inlined",
+  blankReplacement: (content, node) => {
+    if (node.nodeName === "SPAN" && node.getAttribute("data-type") === "variable") {
+      const key = (node as HTMLElement).getAttribute("data-key") || "";
+      return `{{${key}}}`;
+    }
+    return (node as any).isBlock ? "\n\n" : "";
+  }
 });
 
 // Task list items
@@ -31,6 +38,20 @@ turndown.addRule("taskListItem", {
     const checked = checkbox?.hasAttribute("checked") ?? false;
     const prefix = checked ? "- [x] " : "- [ ] ";
     return prefix + content.trim() + "\n";
+  },
+});
+
+// Variables
+turndown.addRule("variable", {
+  filter: (node) => {
+    return (
+      node.nodeName === "SPAN" &&
+      node.getAttribute("data-type") === "variable"
+    );
+  },
+  replacement: (_content, node) => {
+    const key = (node as HTMLElement).getAttribute("data-key") || "";
+    return `{{${key}}}`;
   },
 });
 
@@ -492,6 +513,29 @@ marked.use({
       renderer(token: any) {
         const id = `fn-loaded-${escapeHtml(token.index)}`;
         return `<div data-footnote-content data-footnote-id="${id}" class="lettera-footnote-content"><span class="lettera-footnote-back">${escapeHtml(token.index)}. </span><span class="lettera-footnote-text">${escapeHtml(token.text)}</span></div>\n`;
+      },
+    },
+    // Variables: {{key}}
+    {
+      name: "variable",
+      level: "inline",
+      start(src: string) {
+        return src.match(/\{\{/)?.index;
+      },
+      tokenizer(src: string) {
+        const match = src.match(/^\{\{\s*([a-zA-Z0-9_\-]+)\s*\}\}/);
+        if (match) {
+          return {
+            type: "variable",
+            raw: match[0],
+            key: match[1]!,
+          };
+        }
+        return undefined;
+      },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      renderer(token: any) {
+        return `<span data-type="variable" data-key="${escapeHtml(token.key)}"></span>`;
       },
     },
   ],

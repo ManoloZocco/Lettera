@@ -22,7 +22,7 @@ const config = {
   ALLOWED_ATTR: [
     'href', 'name', 'target', 'src', 'alt', 'title', 'class', 'style',
     // Lettera custom data attributes
-    'data-type', 'data-callout-type', 'data-footnote-ref', 'data-footnote-id',
+    'data-type', 'data-key', 'data-callout-type', 'data-footnote-ref', 'data-footnote-id',
     'data-footnote-content', 'data-width', 'data-width-preset', 'data-caption',
     'data-relative-src',
     // TaskList checkbox state

@@ -166,4 +166,23 @@ describe('markdownToHtml', () => {
     expect(backToMd).toContain('```mermaid');
     expect(backToMd).toContain('A --> B');
   });
+
+  it('should convert variable markdown syntax to HTML span', () => {
+    const md = 'Ciao {{nome}}, come stai?';
+    const html = markdownToHtml(md);
+    expect(html).toContain('<span data-type="variable" data-key="nome"></span>');
+  });
+
+  it('should convert variable HTML span to markdown syntax', () => {
+    const html = 'Ciao <span data-type="variable" data-key="nome">Artù</span>, come stai?';
+    const md = htmlToMarkdown(html);
+    expect(md.trim()).toBe('Ciao {{nome}}, come stai?');
+  });
+
+  it('should round-trip variables: MD -> HTML -> MD preserves syntax', () => {
+    const md = 'Ciao {{nome}}, come stai?';
+    const html = markdownToHtml(md);
+    const backToMd = htmlToMarkdown(html);
+    expect(backToMd.trim()).toBe('Ciao {{nome}}, come stai?');
+  });
 });
