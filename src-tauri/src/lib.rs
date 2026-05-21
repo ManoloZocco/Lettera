@@ -2,6 +2,7 @@ mod commands;
 mod menu;
 
 use commands::clipboard;
+use commands::compile;
 use commands::diagnostics;
 use commands::files;
 use commands::fonts;
@@ -9,6 +10,7 @@ use commands::menu as menu_commands;
 use commands::search;
 use commands::settings;
 use commands::updates;
+
 use tauri::Manager;
 use tauri::http::Response;
 
@@ -207,7 +209,9 @@ pub fn run() {
             fonts::list_system_font_families,
             search::workspace_search,
             updates::check_and_install_update_from_endpoint,
+            compile::compile_project_to_pdf,
         ])
+
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
