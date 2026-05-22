@@ -91,6 +91,9 @@ function getSettingsWindowOptions(
 /**
  * Pre-create the settings window hidden in background so the first open is instant.
  * Called once after app loads; safe to call multiple times (idempotent).
+ *
+ * The window intercepts its own close event and hides instead of destroying,
+ * so it can be reused on subsequent opens without recreating the webview.
  */
 export function prewarmSettingsWindow(): void {
   if (prewarmPromise) return;

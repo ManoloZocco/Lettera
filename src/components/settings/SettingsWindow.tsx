@@ -51,6 +51,32 @@ export function SettingsWindow() {
     };
   }, []);
 
+  useEffect(() => {
+    let unlistenClose: (() => void) | undefined;
+    async function setupClose() {
+      try {
+        const { getCurrentWindow } = await import("@tauri-apps/api/window");
+        const win = getCurrentWindow();
+        unlistenClose = await win.onCloseRequested(async (event) => {
+          console.log("SettingsWindow: onCloseRequested triggered");
+          event.preventDefault();
+          try {
+            await win.hide();
+            console.log("SettingsWindow: successfully hidden");
+          } catch (hideErr) {
+            console.error("SettingsWindow: failed to hide window:", hideErr);
+          }
+        });
+      } catch (err) {
+        console.error("Failed to setup settings window close interceptor:", err);
+      }
+    }
+    setupClose();
+    return () => {
+      unlistenClose?.();
+    };
+  }, []);
+
   return (
     <div className="h-screen overflow-hidden rounded-[10px] bg-background text-foreground">
       <SettingsSurface

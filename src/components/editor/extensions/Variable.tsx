@@ -5,8 +5,7 @@ import { useAppStore } from "@/stores/app-store";
 
 export function VariableNodeView({ node }: { node: any }) {
   const key = node.attrs.key || "";
-  const variables = useAppStore((s) => s.projectManifest?.compileConfig?.variables || {});
-  const value = variables[key] || "";
+  const value = useAppStore((s) => s.projectManifest?.compileConfig?.variables?.[key] || "");
   const updateVariable = useAppStore((s) => s.updateVariable);
 
   const [isEditing, setIsEditing] = useState(false);
