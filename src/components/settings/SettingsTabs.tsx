@@ -215,7 +215,7 @@ export function getSettingsSections(): SettingsSection[] {
       labelKey: "settings.tabs.about",
       icon: <Info size={16} />,
       Component: AboutSection,
-      searchKeys: ["settings.about.skipStartScreen", "app.version", "app.tagline"],
+      searchKeys: ["settings.about.startupMode", "app.version", "app.tagline"],
     },
   ];
 }

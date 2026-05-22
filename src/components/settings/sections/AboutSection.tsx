@@ -5,7 +5,8 @@ import { useAppStore, type UpdateChannel } from "@/stores/app-store";
 import { CURRENT_VERSION } from "@/content/release-notes";
 import { checkForUpdates } from "@/lib/updater";
 import { getDesktopSystemInfo } from "@/lib/platform";
-import { SegmentedControl, Toggle, SettingRow } from "../shared";
+import { SegmentedControl, SettingRow } from "../shared";
+import { Select } from "@/components/ui/Select";
 
 /**
  * Commit SHA (short). Populated at build-time via `VITE_COMMIT_SHA`; falls
@@ -162,10 +163,19 @@ export function AboutSection() {
         </a>
       </div>
 
-      {/* General preference retained from the original section */}
+      {/* General preference: startup mode */}
       <div className="pt-4 border-t border-border">
-        <SettingRow label={t("settings.about.skipStartScreen")}>
-          <Toggle checked={skipStartScreen} onChange={setSkipStartScreen} />
+        <SettingRow label={t("settings.about.startupMode")}>
+          <div className="w-56">
+            <Select
+              value={skipStartScreen ? "blank-sheet" : "start-screen"}
+              onChange={(val) => setSkipStartScreen(val === "blank-sheet")}
+              options={[
+                { value: "start-screen", label: t("settings.about.startupMode.startScreen") },
+                { value: "blank-sheet", label: t("settings.about.startupMode.blankSheet") },
+              ]}
+            />
+          </div>
         </SettingRow>
       </div>
 
