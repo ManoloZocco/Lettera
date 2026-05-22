@@ -29,6 +29,7 @@ import { OnboardingTour } from "@/components/onboarding/OnboardingTour";
 import { CURRENT_VERSION } from "@/content/release-notes";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Toaster } from "sonner";
+import { perfMonitor } from "@/lib/debug/perf-monitor";
 
 function isTauriDesktop(): boolean {
   return typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window);
@@ -53,9 +54,12 @@ export default function App() {
 }
 
 function MainApp({ configLoaded }: { configLoaded: boolean }) {
+  perfMonitor.mark("lettera:app-mount-start");
   const [isMounted, setIsMounted] = useState(false);
   useEffect(() => {
     setIsMounted(true);
+    perfMonitor.mark("lettera:app-mount-end");
+    perfMonitor.measure("lettera:app-mount-duration", "lettera:app-mount-start", "lettera:app-mount-end");
   }, []);
 
   // Global shortcut to prevent Cmd+W from closing the window natively.
@@ -329,6 +333,11 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
 }
 
 function DeferredServices({ configLoaded }: { configLoaded: boolean }) {
+  useEffect(() => {
+    perfMonitor.mark("lettera:deferred-services-ready");
+    perfMonitor.measure("lettera:deferred-services-mount", "lettera:app-mount-start", "lettera:deferred-services-ready");
+  }, []);
+
   // Initialize audio experience
   useAudio();
 

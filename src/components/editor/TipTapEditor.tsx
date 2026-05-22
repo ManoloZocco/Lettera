@@ -55,6 +55,7 @@ import { DistractionFreeControls } from "./DistractionFreeControls";
 import { TableSelectionLayer } from "./table/TableSelectionLayer";
 import { useTableSelectionController } from "./table/useTableSelectionController";
 import { resolveEditorFontCss, LINE_HEIGHT_VALUES, EDITOR_WIDTH_VALUES } from "@/lib/themes";
+import { perfMonitor } from "@/lib/debug/perf-monitor";
 
 const lowlight = createLowlight(common);
 
@@ -66,6 +67,14 @@ interface TipTapEditorProps {
 
 function isTauriDesktop(): boolean {
   return typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window);
+}
+
+function isEditorViewReady(editor: any): boolean {
+  try {
+    return !!(editor && !editor.isDestroyed && editor.view && editor.view.dom);
+  } catch {
+    return false;
+  }
 }
 
 export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditorProps) {
@@ -100,6 +109,8 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   const findRequest = useAppStore((s) => s.findRequest);
   const goToLineRequest = useAppStore((s) => s.goToLineRequest);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const [viewReady, setViewReady] = useState(false);
 
   const editorStyles = useMemo(() => {
     const activeFontSize = distractionFree ? dfFontSize : fontSize;
@@ -280,6 +291,32 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       onUpdate?.(e.getHTML());
     },
   });
+
+  useEffect(() => {
+    if (!editor) return;
+    if (isEditorViewReady(editor)) {
+      setViewReady(true);
+      return;
+    }
+    const handleMount = () => setViewReady(true);
+    editor.on("mount", handleMount);
+    return () => {
+      editor.off("mount", handleMount);
+    };
+  }, [editor]);
+
+  useEffect(() => {
+    if (viewReady) {
+      perfMonitor.mark("lettera:editor-ready");
+      perfMonitor.measure("lettera:editor-load-duration", "lettera:bootstrap-start", "lettera:editor-ready");
+      
+      if (import.meta.env.DEV) {
+        import("@/lib/debug/debug-bridge").then((bridge) => {
+          bridge.sendPerformanceReport();
+        });
+      }
+    }
+  }, [viewReady]);
 
   // Register editor instance in store, scoped to this pane.
   // setPaneEditor keeps the global `editor` in sync with the active pane.
@@ -494,7 +531,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
 
   // Typewriter mode: scroll cursor to configured vertical position
   useEffect(() => {
-    if (!editor || !typewriterMode || !scrollRef.current) return;
+    if (!editor || !viewReady || !typewriterMode || !scrollRef.current) return;
 
     let rafId: number | null = null;
 
@@ -524,7 +561,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       editor.off("selectionUpdate", handleSelectionUpdate);
       if (rafId !== null) cancelAnimationFrame(rafId);
     };
-  }, [editor, typewriterMode, typewriterPosition]);
+  }, [editor, viewReady, typewriterMode, typewriterPosition]);
 
   // Typewriter mode: scroll on click (optional)
   useEffect(() => {
@@ -550,10 +587,10 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     editor?.chain().focus().run();
   }, [editor]);
 
-  const tableController = useTableSelectionController(editor);
+  const tableController = useTableSelectionController(editor, viewReady);
 
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || !viewReady) return;
     const dom = editor.view.dom;
 
     const onCopy = (event: ClipboardEvent) => {
@@ -580,11 +617,11 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       dom.removeEventListener("cut", onCut);
       dom.removeEventListener("paste", onPaste);
     };
-  }, [editor, tableController]);
+  }, [editor, viewReady, tableController]);
 
   // #region table backspace/delete hotkeys (AFFiNE parity)
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || !viewReady) return;
 
     const dom = editor.view.dom;
 
@@ -619,7 +656,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     return () => {
       dom.removeEventListener("keydown", onKeyDown);
     };
-  }, [editor, tableController]);
+  }, [editor, viewReady, tableController]);
   // #endregion
 
   // Track selection line/col for StatusBar
@@ -649,7 +686,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   // the live DOM ensures the browser spellchecker picks up the current value,
   // and the empty transaction refreshes language-aware dialogue decorations.
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || !viewReady) return;
     const dom = editor.view.dom;
     const enabled = spellcheck && spellcheckLanguage !== "disabled";
     dom.setAttribute("spellcheck", enabled ? "true" : "false");
@@ -659,24 +696,24 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       dom.setAttribute("lang", spellcheckLanguage);
     }
     editor.view.dispatch(editor.state.tr);
-  }, [editor, spellcheck, spellcheckLanguage]);
+  }, [editor, viewReady, spellcheck, spellcheckLanguage]);
 
   // Reflect focus-mode scope on the editor root so CSS can branch, and nudge
   // the FocusScope plugin to recompute its decorations (it reads the scope via
   // a live getter, so an empty transaction is enough to re-run `apply`).
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || !viewReady) return;
     const dom = editor.view.dom;
     if (focusMode) dom.setAttribute("data-focus-scope", focusModeScope);
     else dom.removeAttribute("data-focus-scope");
     editor.view.dispatch(editor.state.tr);
-  }, [editor, focusMode, focusModeScope]);
+  }, [editor, viewReady, focusMode, focusModeScope]);
 
   // Assign stable DOM ids to headings so scroll-spy can track them. The id
   // attribute is set directly on the rendered DOM (not in the schema), so it
   // does not round-trip into getHTML()/markdown output.
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || !viewReady) return;
     const sync = () => {
       const seen = new Set<string>();
       editor.state.doc.descendants((node, pos) => {
@@ -698,11 +735,11 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     return () => {
       editor.off("update", sync);
     };
-  }, [editor, setActiveHeadingId]);
+  }, [editor, viewReady, setActiveHeadingId]);
 
   // Scroll-spy: track the heading closest to the top of the viewport.
   useEffect(() => {
-    if (!editor || !scrollRef.current) return;
+    if (!editor || !viewReady || !scrollRef.current) return;
     const container = scrollRef.current;
     let rafId: number | null = null;
 
@@ -738,18 +775,20 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       container.removeEventListener("scroll", onScroll);
       if (rafId !== null) cancelAnimationFrame(rafId);
     };
-  }, [editor, setActiveHeadingId]);
+  }, [editor, viewReady, setActiveHeadingId]);
 
   if (!editor) return null;
 
   return (
     <div className="flex-1 flex flex-col min-h-0 relative">
-      <FindReplace
-        editor={editor}
-        visible={findVisible}
-        onClose={() => setFindVisible(false)}
-        showReplace={findShowReplace}
-      />
+      {viewReady && (
+        <FindReplace
+          editor={editor}
+          visible={findVisible}
+          onClose={() => setFindVisible(false)}
+          showReplace={findShowReplace}
+        />
+      )}
       <CommandPalette
         editor={editor}
         visible={slashPaletteVisible}
@@ -760,7 +799,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
           setSlashAnchor(null);
         }}
       />
-      <BlockHandle editor={editor} />
+      {viewReady && <BlockHandle editor={editor} />}
       <div
         ref={scrollRef}
         className="flex-1 overflow-y-auto scrollbar-auto-hide cursor-text"
@@ -770,9 +809,11 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
           className={`mx-auto px-8 py-12 ${paragraphIndent === "first-line" ? "indent-paragraphs" : ""}`}
           style={editorStyles}
         >
-          <BubbleToolbar editor={editor} />
+          {viewReady && <BubbleToolbar editor={editor} />}
           <TableSelectionLayer rect={tableController.selectionRect} />
-          <TableHandles editor={editor} tableController={tableController} />
+          {viewReady && (
+            <TableHandles editor={editor} tableController={tableController} />
+          )}
           <EditorContent editor={editor} />
         </div>
       </div>

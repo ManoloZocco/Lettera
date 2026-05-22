@@ -3,7 +3,10 @@ import ReactDOM from "react-dom/client";
 import { MotionConfig } from "framer-motion";
 import App from "./App";
 import { useAppStore } from "./stores/app-store";
+import { perfMonitor } from "./lib/debug/perf-monitor";
 import "./styles/globals.css";
+
+perfMonitor.mark("lettera:bootstrap-start");
 
 function Root() {
   const [initialized, setInitialized] = useState(false);
@@ -38,6 +41,8 @@ function Root() {
         console.error("Failed to get window label:", err);
       } finally {
         if (!disposed) {
+          perfMonitor.mark("lettera:root-initialized");
+          perfMonitor.measure("lettera:bootstrap-to-root", "lettera:bootstrap-start", "lettera:root-initialized");
           setInitialized(true);
         }
       }
