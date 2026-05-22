@@ -171,7 +171,17 @@ export interface PaneState {
 export type SplitMode = "none" | "horizontal" | "vertical";
 export type PaneCursorPosition = { line: number; col: number };
 
-let nextTabId = 1;
+const initialSkipStartScreen = typeof window !== "undefined" && localStorage.getItem("lettera_skip_start_screen") === "true";
+const initialTabId = "tab-1";
+const initialTab: Tab = {
+  id: initialTabId,
+  path: NEW_FILE,
+  content: "",
+  title: "Untitled",
+  isUnsaved: false,
+};
+
+let nextTabId = initialSkipStartScreen ? 2 : 1;
 function generateTabId(): string {
   return `tab-${nextTabId++}`;
 }
@@ -518,10 +528,14 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     set((state) => ({
       settings: { ...state.settings, themeMode: mode },
     })),
-  setSkipStartScreen: (skip) =>
+  setSkipStartScreen: (skip) => {
+    if (typeof window !== "undefined") {
+      localStorage.setItem("lettera_skip_start_screen", String(skip));
+    }
     set((state) => ({
       settings: { ...state.settings, skipStartScreen: skip },
-    })),
+    }));
+  },
   setFontSize: (size) =>
     set((state) => ({
       settings: { ...state.settings, fontSize: Math.max(12, Math.min(28, size)) },
@@ -706,14 +720,22 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
         },
       };
     }),
-  loadSettings: (settings) =>
+  loadSettings: (settings) => {
+    if (typeof window !== "undefined" && settings.skipStartScreen !== undefined) {
+      localStorage.setItem("lettera_skip_start_screen", String(settings.skipStartScreen));
+    }
     set((state) => ({
       settings: { ...state.settings, ...settings },
-    })),
-  syncSettings: (settings) =>
+    }));
+  },
+  syncSettings: (settings) => {
+    if (typeof window !== "undefined" && settings.skipStartScreen !== undefined) {
+      localStorage.setItem("lettera_skip_start_screen", String(settings.skipStartScreen));
+    }
     set((state) => ({
       settings: { ...state.settings, ...settings },
-    })),
+    }));
+  },
 
   resetSettings: () =>
     set((state) => ({
@@ -866,8 +888,8 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   },
 
   // ── Tabs (backward-compat: operate on active pane) ──────
-  tabs: [],
-  activeTabId: null,
+  tabs: initialSkipStartScreen ? [initialTab] : [],
+  activeTabId: initialSkipStartScreen ? initialTabId : null,
 
   switchTab: (tabId) => {
     const state = get();
@@ -1032,10 +1054,15 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
 
   // ── Split View ────────────────────────────────────────
   splitMode: "none" as SplitMode,
-  panes: [
-    { tabs: [], activeTabId: null },
-    { tabs: [], activeTabId: null },
-  ] as [PaneState, PaneState],
+  panes: (initialSkipStartScreen
+    ? [
+        { tabs: [initialTab], activeTabId: initialTabId },
+        { tabs: [], activeTabId: null },
+      ]
+    : [
+        { tabs: [], activeTabId: null },
+        { tabs: [], activeTabId: null },
+      ]) as [PaneState, PaneState],
   activePaneIndex: 0 as 0 | 1,
   splitRatio: 0.5,
   editorsByPane: [null, null] as [Editor | null, Editor | null],
@@ -1300,7 +1327,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   },
 
   // ── Derived from active tab (backward-compatible) ─────
-  currentFile: null,
+  currentFile: initialSkipStartScreen ? NEW_FILE : null,
   setCurrentFile: (path) => {
     if (path === null) {
       set({ currentFile: null });
@@ -1312,7 +1339,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     }));
   },
 
-  fileContent: null,
+  fileContent: initialSkipStartScreen ? "" : null,
   setFileContent: (content) =>
     set((state) => ({
       fileContent: content,
@@ -1491,7 +1518,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   },
 
   // Document title (derived from active tab)
-  documentTitle: "Lettera",
+  documentTitle: initialSkipStartScreen ? "Untitled" : "Lettera",
   setDocumentTitle: (title) =>
     set((state) => ({
       documentTitle: title,
