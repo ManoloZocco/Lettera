@@ -20,7 +20,7 @@ import { TableCell } from "@tiptap/extension-table-cell";
 import { TableHeader } from "@tiptap/extension-table-header";
 import { CellSelection, selectedRect } from "@tiptap/pm/tables";
 import { EditorState } from "@tiptap/pm/state";
-import { DOMParser } from "@tiptap/pm/model";
+import { DOMParser, Node as ProseMirrorNode } from "@tiptap/pm/model";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import { common, createLowlight } from "lowlight";
 import { MathBlock } from "./extensions/MathBlock";
@@ -120,6 +120,10 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   const lastSavedContentRef = useRef<string>(content);
   const isSwitchingRef = useRef<boolean>(false);
 
+  // Two-phase rendering: HTML preview shown while DOMParser runs async
+  const [htmlPreview, setHtmlPreview] = useState<string | null>(null);
+  const parseGenRef = useRef(0);
+
   // Monitor active tab ID and all open tab IDs for this pane
   const activeTabId = useAppStore((s) => {
     if (paneIndex !== undefined) {
@@ -184,6 +188,11 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     extensions: [
       StarterKit.configure({
         codeBlock: false,
+        // Disabled here because we add our own custom-configured versions below.
+        // StarterKit v3 includes both by default — omitting these flags causes
+        // duplicate extension warnings and double schema/parse overhead.
+        link: false,
+        underline: false,
         horizontalRule: {
           HTMLAttributes: {
             class: "lettera-hr",
@@ -416,7 +425,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     if (!editor || !viewReady || !activeTabId) return;
 
     const prevTabId = prevTabIdRef.current;
-    
+
     // 1. Save state of the previous tab
     if (prevTabId && prevTabId !== activeTabId) {
       const scrollEl = scrollRef.current;
@@ -428,46 +437,97 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       };
     }
 
-    // 2. Restore state of the new tab
-    const cached = tabCacheRef.current[activeTabId];
+    // 2. Get new tab data
     const store = useAppStore.getState();
     const currentTab = paneIndex !== undefined
-      ? store.panes[paneIndex].tabs.find(t => t.id === activeTabId)
-      : store.tabs.find(t => t.id === activeTabId);
+      ? store.panes[paneIndex].tabs.find((t) => t.id === activeTabId)
+      : store.tabs.find((t) => t.id === activeTabId);
     const tabContent = currentTab?.content ?? "";
 
-    isSwitchingRef.current = true;
-    try {
-      if (cached && cached.content === tabContent) {
-        // Cache hit: restore the entire ProseMirror state (includes undo history & selection)
-        editor.view.updateState(cached.state);
-        if (scrollRef.current) {
-          scrollRef.current.scrollTop = cached.scrollTop;
-        }
-        // Force TipTap to re-sync
-        editor.view.dispatch(editor.state.tr);
-      } else {
-        // Cache miss or external edit: load content freshly and reset scroll/history
-        const element = document.createElement("div");
-        element.innerHTML = tabContent;
-        const newDoc = DOMParser.fromSchema(editor.schema).parse(element);
-        const newState = EditorState.create({
-          doc: newDoc,
-          plugins: editor.state.plugins,
-        });
-        editor.view.updateState(newState);
-        if (scrollRef.current) {
-          scrollRef.current.scrollTop = 0;
-        }
-        editor.view.dispatch(editor.state.tr);
-      }
-    } finally {
-      isSwitchingRef.current = false;
-    }
-
-    // 3. Update active refs
     prevTabIdRef.current = activeTabId;
     lastSavedContentRef.current = tabContent;
+
+    // 3a. Cache hit: restore full EditorState (instant, includes undo history & selection)
+    const cached = tabCacheRef.current[activeTabId];
+    if (cached && cached.content === tabContent) {
+      const scrollTop = cached.scrollTop;
+      const state = cached.state;
+      setTimeout(() => {
+        isSwitchingRef.current = true;
+        try {
+          editor.view.updateState(state);
+          if (scrollRef.current) scrollRef.current.scrollTop = scrollTop;
+          editor.view.dispatch(editor.state.tr);
+        } finally {
+          isSwitchingRef.current = false;
+        }
+      }, 0);
+      return;
+    }
+
+    // 3b. JSON fast path: tab was parsed earlier this session — Node.fromJSON is ~10x faster than DOMParser
+    if (currentTab?.pmDocJson) {
+      const pmDocJson = currentTab.pmDocJson;
+      setTimeout(() => {
+        isSwitchingRef.current = true;
+        try {
+          const doc = ProseMirrorNode.fromJSON(editor.schema, pmDocJson);
+          const newState = EditorState.create({ doc, plugins: editor.state.plugins });
+          editor.view.updateState(newState);
+          if (scrollRef.current) scrollRef.current.scrollTop = 0;
+          editor.view.dispatch(editor.state.tr);
+        } finally {
+          isSwitchingRef.current = false;
+        }
+      }, 0);
+      return;
+    }
+
+    // 3c. Full DOMParser needed (first open): show HTML preview immediately, parse async
+    const gen = ++parseGenRef.current;
+    setHtmlPreview(tabContent);
+
+    const doParse = () => {
+      // Bail if a newer parse was requested (user switched tabs again)
+      if (gen !== parseGenRef.current) return;
+
+      // Bail if this tab is no longer active
+      const s = useAppStore.getState();
+      const currentActiveId = paneIndex !== undefined
+        ? s.panes[paneIndex].activeTabId
+        : s.activeTabId;
+      if (currentActiveId !== activeTabId) {
+        setHtmlPreview(null);
+        return;
+      }
+
+      const element = document.createElement("div");
+      element.innerHTML = tabContent;
+      const newDoc = DOMParser.fromSchema(editor.schema).parse(element);
+      const newState = EditorState.create({ doc: newDoc, plugins: editor.state.plugins });
+
+      isSwitchingRef.current = true;
+      try {
+        editor.view.updateState(newState);
+        if (scrollRef.current) scrollRef.current.scrollTop = 0;
+        editor.view.dispatch(editor.state.tr);
+      } finally {
+        isSwitchingRef.current = false;
+      }
+
+      setHtmlPreview(null);
+
+      // Store doc JSON so future re-opens (after tab close) use the fast path
+      const docJson = newDoc.toJSON() as Record<string, unknown>;
+      const targetPane = paneIndex ?? s.activePaneIndex;
+      s.updateActiveTabInPane(targetPane, { pmDocJson: docJson });
+    };
+
+    if (typeof requestIdleCallback !== "undefined") {
+      requestIdleCallback(doParse, { timeout: 500 });
+    } else {
+      setTimeout(doParse, 0);
+    }
   }, [editor, viewReady, activeTabId, paneIndex]);
 
   // Garbage Collection: clean up cache entries for tabs that are no longer open
@@ -907,9 +967,25 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       {viewReady && <BlockHandle editor={editor} />}
       <div
         ref={scrollRef}
-        className="flex-1 overflow-y-auto scrollbar-auto-hide cursor-text"
+        className="flex-1 overflow-y-auto scrollbar-auto-hide cursor-text relative"
         onClick={handleEditorClick}
       >
+        {htmlPreview !== null && (
+          <div
+            className="absolute top-0 left-0 right-0 z-10 bg-background"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              className={`mx-auto px-8 py-12 ${paragraphIndent === "first-line" ? "indent-paragraphs" : ""}`}
+              style={editorStyles}
+            >
+              <div
+                className="prose prose-lg max-w-none min-h-[calc(100vh-8rem)]"
+                dangerouslySetInnerHTML={{ __html: htmlPreview }}
+              />
+            </div>
+          </div>
+        )}
         <div
           className={`mx-auto px-8 py-12 ${paragraphIndent === "first-line" ? "indent-paragraphs" : ""}`}
           style={editorStyles}
