@@ -215,14 +215,12 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
   const setCommandPaletteVisible = useAppStore((s) => s.setCommandPaletteVisible);
   const commandPaletteInitialQuery = useAppStore((s) => s.commandPaletteInitialQuery);
   const setCommandPaletteInitialQuery = useAppStore((s) => s.setCommandPaletteInitialQuery);
-  const skipStartScreen = useAppStore((s) => s.settings.skipStartScreen);
   const typewriterMode = useAppStore((s) => s.typewriterMode);
   const focusMode = useAppStore((s) => s.focusMode);
   const focusModeOpacity = useAppStore((s) => s.settings.focusModeOpacity);
   const distractionFree = useAppStore((s) => s.distractionFree);
   const dialogueFocus = useAppStore((s) => s.dialogueFocus);
   const dfBackground = useAppStore((s) => s.settings.distractionFreeBackground);
-  const newFile = useAppStore((s) => s.newFile);
   const onboardingSeen = useAppStore((s) => s.settings.onboardingSeen);
 
   // (Removed skipStartScreen async tab creation as tabs are pre-populated synchronously in store initialization)

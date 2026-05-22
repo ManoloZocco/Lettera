@@ -50,7 +50,7 @@ export const LayoutRow = Node.create<LayoutRowOptions>({
         (cols = 2) =>
         ({ tr, dispatch, state }) => {
           const { schema } = state;
-          if (!schema.nodes.layoutRow || !schema.nodes.layoutColumn) {
+          if (!schema.nodes.layoutRow || !schema.nodes.layoutColumn || !schema.nodes.paragraph) {
             return false;
           }
           const columns = [];

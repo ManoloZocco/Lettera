@@ -171,7 +171,28 @@ export interface PaneState {
 export type SplitMode = "none" | "horizontal" | "vertical";
 export type PaneCursorPosition = { line: number; col: number };
 
-const initialSkipStartScreen = typeof window !== "undefined" && localStorage.getItem("lettera_skip_start_screen") === "true";
+function safeGetLocalStorage(key: string): string | null {
+  try {
+    if (typeof window !== "undefined" && typeof localStorage !== "undefined" && typeof localStorage.getItem === "function") {
+      return localStorage.getItem(key);
+    }
+  } catch (e) {
+    // Ignore error
+  }
+  return null;
+}
+
+function safeSetLocalStorage(key: string, value: string): void {
+  try {
+    if (typeof window !== "undefined" && typeof localStorage !== "undefined" && typeof localStorage.setItem === "function") {
+      localStorage.setItem(key, value);
+    }
+  } catch (e) {
+    // Ignore error
+  }
+}
+
+const initialSkipStartScreen = safeGetLocalStorage("lettera_skip_start_screen") === "true";
 const initialTabId = "tab-1";
 const initialTab: Tab = {
   id: initialTabId,
@@ -529,9 +550,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       settings: { ...state.settings, themeMode: mode },
     })),
   setSkipStartScreen: (skip) => {
-    if (typeof window !== "undefined") {
-      localStorage.setItem("lettera_skip_start_screen", String(skip));
-    }
+    safeSetLocalStorage("lettera_skip_start_screen", String(skip));
     set((state) => ({
       settings: { ...state.settings, skipStartScreen: skip },
     }));
@@ -721,16 +740,16 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       };
     }),
   loadSettings: (settings) => {
-    if (typeof window !== "undefined" && settings.skipStartScreen !== undefined) {
-      localStorage.setItem("lettera_skip_start_screen", String(settings.skipStartScreen));
+    if (settings.skipStartScreen !== undefined) {
+      safeSetLocalStorage("lettera_skip_start_screen", String(settings.skipStartScreen));
     }
     set((state) => ({
       settings: { ...state.settings, ...settings },
     }));
   },
   syncSettings: (settings) => {
-    if (typeof window !== "undefined" && settings.skipStartScreen !== undefined) {
-      localStorage.setItem("lettera_skip_start_screen", String(settings.skipStartScreen));
+    if (settings.skipStartScreen !== undefined) {
+      safeSetLocalStorage("lettera_skip_start_screen", String(settings.skipStartScreen));
     }
     set((state) => ({
       settings: { ...state.settings, ...settings },

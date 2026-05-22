@@ -14,7 +14,7 @@ const turndown = new TurndownService({
   emDelimiter: "*",
   strongDelimiter: "**",
   linkStyle: "inlined",
-  blankReplacement: (content, node) => {
+  blankReplacement: (_content, node) => {
     if (node.nodeName === "SPAN" && node.getAttribute("data-type") === "variable") {
       const key = (node as HTMLElement).getAttribute("data-key") || "";
       return `{{${key}}}`;

@@ -9,7 +9,7 @@ interface CompilePreviewProps {
   compiling: boolean;
 }
 
-export function CompilePreview({ documents, config, pdfPath, compiling }: CompilePreviewProps) {
+export function CompilePreview({ documents, config: _config, pdfPath, compiling }: CompilePreviewProps) {
   const { t } = useTranslation();
 
   const selectedDocs = documents.filter((d) => !d.missing);

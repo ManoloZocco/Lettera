@@ -1,5 +1,6 @@
 import type { Editor } from "@tiptap/react";
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import {
   Bold,
@@ -40,7 +41,61 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const [showLinkInput, setShowLinkInput] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
-  const toolbarRef = useRef<HTMLDivElement>(null);
+  const [toolbarSize, setToolbarSize] = useState({ width: 0, height: 0 });
+
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
+  const observerRef = useRef<ResizeObserver | null>(null);
+  const setToolbarRef = useCallback((node: HTMLDivElement | null) => {
+    toolbarRef.current = node;
+    if (observerRef.current) {
+      observerRef.current.disconnect();
+      observerRef.current = null;
+    }
+    if (node) {
+      const observer = new ResizeObserver((entries) => {
+        if (entries[0]) {
+          const target = entries[0].target as HTMLElement;
+          setToolbarSize({
+            width: target.offsetWidth,
+            height: target.offsetHeight,
+          });
+        }
+      });
+      observer.observe(node);
+      observerRef.current = observer;
+    }
+  }, []);
+
+  // Compute clamped position dynamically based on selection position and measured toolbar size.
+  const EDGE_PADDING = 8; // px from viewport edge
+  const clampedPosition = useMemo(() => {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const halfWidth = toolbarSize.width > 0 ? toolbarSize.width / 2 : 200;
+
+    // Left coordinate of the toolbar (no longer using translateX(-50%))
+    let clampedLeft = position.left - halfWidth;
+    if (toolbarSize.width > 0) {
+      if (clampedLeft < EDGE_PADDING) {
+        clampedLeft = EDGE_PADDING;
+      } else if (clampedLeft + toolbarSize.width > vw - EDGE_PADDING) {
+        clampedLeft = vw - toolbarSize.width - EDGE_PADDING;
+      }
+    }
+
+    // Clamp vertically: if the toolbar would go below the viewport, show it above the selection instead
+    let clampedTop = position.top;
+    if (toolbarSize.height > 0) {
+      if (clampedTop + toolbarSize.height > vh - EDGE_PADDING) {
+        clampedTop = position.top - 8 - toolbarSize.height - 8;
+      }
+      if (clampedTop < EDGE_PADDING) {
+        clampedTop = EDGE_PADDING;
+      }
+    }
+
+    return { top: clampedTop, left: clampedLeft };
+  }, [position, toolbarSize]);
   // Tracks whether the current selection was initiated by mouse or keyboard
   const selectionSource = useRef<"mouse" | "keyboard" | "none">("none");
   // While a popover (e.g. Turn-into menu) inside the toolbar is open, the
@@ -307,20 +362,20 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
     },
   ];
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {visible && (
         <motion.div
-          ref={toolbarRef}
+          ref={setToolbarRef}
           initial={{ opacity: 0, y: 4, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 4, scale: 0.95 }}
           transition={{ duration: 0.12 }}
           className="fixed z-50 flex items-center gap-0.5 rounded-lg border border-border p-1"
           style={{
-            top: `${position.top}px`,
-            left: `${position.left}px`,
-            transform: "translateX(-50%)",
+            top: `${clampedPosition.top}px`,
+            left: `${clampedPosition.left}px`,
+            visibility: toolbarSize.width > 0 ? "visible" : "hidden",
             backgroundColor: "color-mix(in srgb, var(--background) 95%, transparent)",
             backdropFilter: "blur(12px)",
             WebkitBackdropFilter: "blur(12px)",
@@ -398,7 +453,8 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
           )}
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 
