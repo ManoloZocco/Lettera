@@ -22,10 +22,18 @@ const SettingsWindow = lazy(() =>
 const CompileDialog = lazy(() =>
   import("@/components/compile/CompileDialog").then((m) => ({ default: m.CompileDialog }))
 );
-import { ShortcutsPanel } from "@/components/editor/ShortcutsPanel";
-import { CommandPalette } from "@/components/editor/CommandPalette";
-import { WhatsNewDialog } from "@/components/dialogs/WhatsNewDialog";
-import { OnboardingTour } from "@/components/onboarding/OnboardingTour";
+const ShortcutsPanel = lazy(() =>
+  import("@/components/editor/ShortcutsPanel").then((m) => ({ default: m.ShortcutsPanel }))
+);
+const CommandPalette = lazy(() =>
+  import("@/components/editor/CommandPalette").then((m) => ({ default: m.CommandPalette }))
+);
+const WhatsNewDialog = lazy(() =>
+  import("@/components/dialogs/WhatsNewDialog").then((m) => ({ default: m.WhatsNewDialog }))
+);
+const OnboardingTour = lazy(() =>
+  import("@/components/onboarding/OnboardingTour").then((m) => ({ default: m.OnboardingTour }))
+);
 import { CURRENT_VERSION } from "@/content/release-notes";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Toaster } from "sonner";
@@ -303,12 +311,10 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
       </div>
 
       {isMounted && (
-        <>
+        <Suspense fallback={null}>
           <ShortcutsPanel />
-          <Suspense fallback={null}>
-            <SettingsDialog />
-            <CompileDialog />
-          </Suspense>
+          <SettingsDialog />
+          <CompileDialog />
           <WhatsNewDialog />
           <CommandPalette
             editor={activeEditor}
@@ -324,7 +330,7 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
               have hydrated — avoids a one-frame flash of the tour for returning
               users whose `onboardingSeen` is true on disk. */}
           {configLoaded && !onboardingSeen && <OnboardingTour />}
-        </>
+        </Suspense>
       )}
       <DeferredServices configLoaded={configLoaded} />
       <Toaster position="bottom-center" richColors closeButton />
