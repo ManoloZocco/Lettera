@@ -6,6 +6,7 @@
  */
 
 import { useAppStore } from "@/stores/app-store";
+import { perfMonitor } from "./perf-monitor";
 
 // ── Types ────────────────────────────────────────────────
 
@@ -317,6 +318,17 @@ const handlers: Record<
     errors: errorBuffer.length,
     timestamp: new Date().toISOString(),
   }),
+
+  "window.reload": () => {
+    setTimeout(() => {
+      window.location.reload();
+    }, 100);
+    return { reloading: true };
+  },
+
+  "perf.get_metrics": () => {
+    return perfMonitor.getMetrics();
+  },
 };
 
 // ── Message handler ──────────────────────────────────────
@@ -416,4 +428,8 @@ export function destroyDebugBridge() {
   if (reconnectTimer) clearTimeout(reconnectTimer);
   if (ws) ws.close();
   ws = null;
+}
+
+export function sendPerformanceReport() {
+  sendNotification("perf.report", perfMonitor.getMetrics());
 }
