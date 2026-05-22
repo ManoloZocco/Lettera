@@ -1,5 +1,12 @@
 import { Node, mergeAttributes } from "@tiptap/core";
-import katex from "katex";
+
+let katexInstance: any = null;
+async function getKatex() {
+  if (!katexInstance) {
+    katexInstance = await import("katex").then((m) => m.default);
+  }
+  return katexInstance;
+}
 
 export interface MathInlineOptions {
   HTMLAttributes: Record<string, unknown>;
@@ -72,7 +79,7 @@ export const MathInline = Node.create<MathInlineOptions>({
       input.setAttribute("contenteditable", "true");
       input.setAttribute("spellcheck", "false");
 
-      const renderMath = (latex: string) => {
+      const renderMath = async (latex: string) => {
         if (!latex.trim()) {
           preview.innerHTML =
             '<span class="lettera-math-placeholder">$…$</span>';
@@ -80,6 +87,7 @@ export const MathInline = Node.create<MathInlineOptions>({
           return;
         }
         try {
+          const katex = await getKatex();
           preview.innerHTML = katex.renderToString(latex, {
             displayMode: false,
             throwOnError: false,
