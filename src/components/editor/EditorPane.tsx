@@ -1,9 +1,11 @@
-import { useEffect, useCallback } from "react";
+import { useEffect, useCallback, lazy, Suspense } from "react";
 import { useAppStore } from "@/stores/app-store";
 import { NEW_FILE } from "@/lib/path-utils";
 import { TipTapEditor } from "./TipTapEditor";
 import { ImageViewer } from "./ImageViewer";
-import { CardModeView } from "../card-mode/CardModeView";
+const CardModeView = lazy(() =>
+  import("../card-mode/CardModeView").then((m) => ({ default: m.CardModeView }))
+);
 import { PaneTabBar } from "./PaneTabBar";
 import { cn } from "@/lib/utils";
 
@@ -56,7 +58,9 @@ export function EditorPane({ paneIndex }: EditorPaneProps) {
       {isImage ? (
         <ImageViewer key={editorKey} content={content} filePath={activeTab.path} />
       ) : activeTab.isCardMode ? (
-        <CardModeView key={editorKey} content={content} filePath={activeTab.path} />
+        <Suspense fallback={<div className="flex-1 flex items-center justify-center text-muted-foreground/60 text-sm">Caricamento...</div>}>
+          <CardModeView key={editorKey} content={content} filePath={activeTab.path} />
+        </Suspense>
       ) : (
         <TipTapEditor key={editorKey} content={content} paneIndex={paneIndex} />
       )}
