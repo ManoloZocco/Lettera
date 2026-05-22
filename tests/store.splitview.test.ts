@@ -458,6 +458,53 @@ describe("Split View — closeTab pane-aware", () => {
     expect(s.panes[0].activeTabId).not.toBeNull();
     expect(s.panes[0].activeTabId).not.toBe("t-b");
   });
+
+  it("closes last tab in pane 0 and auto-closes the split, retaining pane 1's tabs in pane 0", () => {
+    const tabA = makeTab({ id: "t-a", path: "/a.md" });
+    const tabB = makeTab({ id: "t-b", path: "/b.md" });
+    setupSplitPanes([tabA], [tabB], { activePaneIndex: 0 });
+
+    useAppStore.getState().closeTab("t-a");
+
+    const s = useAppStore.getState();
+    expect(s.splitMode).toBe("none");
+    expect(s.activePaneIndex).toBe(0);
+    expect(s.panes[0].tabs).toHaveLength(1);
+    expect(s.panes[0].tabs[0]!.id).toBe("t-b");
+    expect(s.panes[1].tabs).toHaveLength(0);
+  });
+
+  it("closes a tab in pane 1 when active pane index is 0, closing the split if it was last tab", () => {
+    const tabA = makeTab({ id: "t-a", path: "/a.md" });
+    const tabB = makeTab({ id: "t-b", path: "/b.md" });
+    setupSplitPanes([tabA], [tabB], { activePaneIndex: 0 });
+
+    // Close tab B in Pane 1 (active is 0)
+    useAppStore.getState().closeTab("t-b");
+
+    const s = useAppStore.getState();
+    expect(s.splitMode).toBe("none");
+    expect(s.activePaneIndex).toBe(0);
+    expect(s.panes[0].tabs).toHaveLength(1);
+    expect(s.panes[0].tabs[0]!.id).toBe("t-a");
+    expect(s.panes[1].tabs).toHaveLength(0);
+  });
+
+  it("closing a tab in split mode does not close split mode if the pane still has tabs", () => {
+    const tabA = makeTab({ id: "t-a", path: "/a.md" });
+    const tabB = makeTab({ id: "t-b", path: "/b.md" });
+    const tabC = makeTab({ id: "t-c", path: "/c.md" });
+    setupSplitPanes([tabA, tabB], [tabC], { activePaneIndex: 0 });
+
+    useAppStore.getState().closeTab("t-a");
+
+    const s = useAppStore.getState();
+    expect(s.splitMode).toBe("horizontal");
+    expect(s.panes[0].tabs).toHaveLength(1);
+    expect(s.panes[0].tabs[0]!.id).toBe("t-b");
+    expect(s.panes[1].tabs).toHaveLength(1);
+    expect(s.panes[1].tabs[0]!.id).toBe("t-c");
+  });
 });
 
 describe("Split View — reorderTabsInPane", () => {

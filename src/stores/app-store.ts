@@ -889,31 +889,48 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
 
   closeTab: (tabId) => {
     const state = get();
-    const pi = state.activePaneIndex;
-    const pane = state.panes[pi];
-    const idx = pane.tabs.findIndex((t) => t.id === tabId);
-    if (idx === -1) return;
+    
+    // Find which pane index (0 or 1) contains the tab
+    let pi: 0 | 1 = state.activePaneIndex;
+    let idx = state.panes[pi].tabs.findIndex((t) => t.id === tabId);
+    if (idx === -1) {
+      const otherPi = pi === 0 ? 1 : 0;
+      const otherIdx = state.panes[otherPi].tabs.findIndex((t) => t.id === tabId);
+      if (otherIdx !== -1) {
+        pi = otherPi;
+        idx = otherIdx;
+      } else {
+        return; // Not found anywhere
+      }
+    }
 
+    const pane = state.panes[pi];
     const newTabs = pane.tabs.filter((t) => t.id !== tabId);
     const newPanes = [...state.panes] as [PaneState, PaneState];
 
     if (newTabs.length === 0) {
       newPanes[pi] = { tabs: [], activeTabId: null };
-      // If this is the split pane and it's empty, close the split
-      if (pi === 1 && state.splitMode !== "none") {
+      
+      // If split pane mode is active, close the split and keep the other pane
+      if (state.splitMode !== "none") {
+        const remainingPi: 0 | 1 = pi === 0 ? 1 : 0;
+        const remainingPane = state.panes[remainingPi];
+        const activeTab = remainingPane.tabs.find((t) => t.id === remainingPane.activeTabId);
+        
         set({
           splitMode: "none",
-          panes: [state.panes[0], { tabs: [], activeTabId: null }],
+          panes: [remainingPane, { tabs: [], activeTabId: null }],
           activePaneIndex: 0,
-          tabs: state.panes[0].tabs,
-          activeTabId: state.panes[0].activeTabId,
-          currentFile: state.panes[0].tabs.find((t) => t.id === state.panes[0].activeTabId)?.path ?? null,
-          fileContent: state.panes[0].tabs.find((t) => t.id === state.panes[0].activeTabId)?.content ?? null,
-          isUnsaved: state.panes[0].tabs.find((t) => t.id === state.panes[0].activeTabId)?.isUnsaved ?? false,
-          documentTitle: state.panes[0].tabs.find((t) => t.id === state.panes[0].activeTabId)?.title ?? "Lettera",
+          tabs: remainingPane.tabs,
+          activeTabId: remainingPane.activeTabId,
+          currentFile: activeTab?.path ?? null,
+          fileContent: activeTab?.content ?? null,
+          isUnsaved: activeTab?.isUnsaved ?? false,
+          documentTitle: activeTab?.title ?? "Lettera",
         });
         return;
       }
+
       set({
         panes: newPanes,
         tabs: [],
@@ -930,28 +947,34 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       const newIdx = Math.min(idx, newTabs.length - 1);
       const newActive = newTabs[newIdx]!;
       newPanes[pi] = { tabs: newTabs, activeTabId: newActive.id };
-      set({
-        panes: newPanes,
-        tabs: newPanes[state.activePaneIndex].tabs,
-        activeTabId: newPanes[state.activePaneIndex].activeTabId,
-        currentFile: newActive.path,
-        fileContent: newActive.content,
-        isUnsaved: newActive.isUnsaved,
-        documentTitle: newActive.title,
-      });
+      
+      const update: Partial<AppState> = { panes: newPanes };
+      if (pi === state.activePaneIndex) {
+        update.tabs = newTabs;
+        update.activeTabId = newActive.id;
+        update.currentFile = newActive.path;
+        update.fileContent = newActive.content;
+        update.isUnsaved = newActive.isUnsaved;
+        update.documentTitle = newActive.title;
+      }
+      set(update);
     } else {
       newPanes[pi] = { tabs: newTabs, activeTabId: pane.activeTabId };
-      set({
-        panes: newPanes,
-        tabs: newPanes[state.activePaneIndex].tabs,
-      });
+      const update: Partial<AppState> = { panes: newPanes };
+      if (pi === state.activePaneIndex) {
+        update.tabs = newTabs;
+      }
+      set(update);
     }
   },
 
   safeCloseTab: async (tabId) => {
     const state = get();
-    const pi = state.activePaneIndex;
-    const tab = state.panes[pi].tabs.find((t) => t.id === tabId);
+    let tab: Tab | undefined;
+    for (const pane of state.panes) {
+      tab = pane.tabs.find((t) => t.id === tabId);
+      if (tab) break;
+    }
     if (!tab) return;
     if (tab.isUnsaved) {
       try {
@@ -970,20 +993,27 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
 
   closeOtherTabs: (tabId) => {
     const state = get();
-    const pi = state.activePaneIndex;
-    const tab = state.panes[pi].tabs.find((t) => t.id === tabId);
-    if (!tab) return;
+    let pi = state.activePaneIndex;
+    let tab = state.panes[pi].tabs.find((t) => t.id === tabId);
+    if (!tab) {
+      const otherPi = pi === 0 ? 1 : 0;
+      tab = state.panes[otherPi].tabs.find((t) => t.id === tabId);
+      if (!tab) return;
+      pi = otherPi;
+    }
     const newPanes = [...state.panes] as [PaneState, PaneState];
     newPanes[pi] = { tabs: [tab], activeTabId: tab.id };
-    set({
-      panes: newPanes,
-      tabs: [tab],
-      activeTabId: tab.id,
-      currentFile: tab.path,
-      fileContent: tab.content,
-      isUnsaved: tab.isUnsaved,
-      documentTitle: tab.title,
-    });
+    
+    const update: Partial<AppState> = { panes: newPanes };
+    if (pi === state.activePaneIndex) {
+      update.tabs = [tab];
+      update.activeTabId = tab.id;
+      update.currentFile = tab.path;
+      update.fileContent = tab.content;
+      update.isUnsaved = tab.isUnsaved;
+      update.documentTitle = tab.title;
+    }
+    set(update);
   },
 
   reorderTabs: (fromIndex, toIndex) => {
