@@ -36,7 +36,7 @@ import { FocusScope } from "./extensions/FocusScope";
 import Focus from "@tiptap/extension-focus";
 import "katex/dist/katex.min.css";
 import { useAppStore } from "@/stores/app-store";
-import { useEffect, useCallback, useState, useRef, useMemo } from "react";
+import { useEffect, useCallback, useState, useRef, useMemo, lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { useAutoLanguageDetect } from "@/hooks/useAutoLanguageDetect";
@@ -50,7 +50,9 @@ import { BubbleToolbar } from "./BubbleToolbar";
 import { BlockHandle } from "./BlockHandle";
 import { TableHandles } from "./TableHandles";
 import { FindReplace } from "./FindReplace";
-import { CommandPalette } from "./CommandPalette";
+const CommandPalette = lazy(() =>
+  import("./CommandPalette").then((m) => ({ default: m.CommandPalette }))
+);
 import { DistractionFreeControls } from "./DistractionFreeControls";
 import { TableSelectionLayer } from "./table/TableSelectionLayer";
 import { useTableSelectionController } from "./table/useTableSelectionController";
@@ -789,16 +791,18 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
           showReplace={findShowReplace}
         />
       )}
-      <CommandPalette
-        editor={editor}
-        visible={slashPaletteVisible}
-        mode="slash"
-        slashAnchor={slashAnchor}
-        onClose={() => {
-          setSlashPaletteVisible(false);
-          setSlashAnchor(null);
-        }}
-      />
+      <Suspense fallback={null}>
+        <CommandPalette
+          editor={editor}
+          visible={slashPaletteVisible}
+          mode="slash"
+          slashAnchor={slashAnchor}
+          onClose={() => {
+            setSlashPaletteVisible(false);
+            setSlashAnchor(null);
+          }}
+        />
+      </Suspense>
       {viewReady && <BlockHandle editor={editor} />}
       <div
         ref={scrollRef}
