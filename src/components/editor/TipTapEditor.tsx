@@ -19,6 +19,8 @@ import { TableRow } from "@tiptap/extension-table-row";
 import { TableCell } from "@tiptap/extension-table-cell";
 import { TableHeader } from "@tiptap/extension-table-header";
 import { CellSelection, selectedRect } from "@tiptap/pm/tables";
+import { EditorState } from "@tiptap/pm/state";
+import { DOMParser } from "@tiptap/pm/model";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import { common, createLowlight } from "lowlight";
 import { MathBlock } from "./extensions/MathBlock";
@@ -111,6 +113,26 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   const findRequest = useAppStore((s) => s.findRequest);
   const goToLineRequest = useAppStore((s) => s.goToLineRequest);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Local cache for tab states (ProseMirror state, scroll, and content)
+  const tabCacheRef = useRef<Record<string, { state: any; scrollTop: number; content: string }>>({});
+  const prevTabIdRef = useRef<string | null>(null);
+  const lastSavedContentRef = useRef<string>(content);
+  const isSwitchingRef = useRef<boolean>(false);
+
+  // Monitor active tab ID and all open tab IDs for this pane
+  const activeTabId = useAppStore((s) => {
+    if (paneIndex !== undefined) {
+      return s.panes[paneIndex].activeTabId;
+    }
+    return s.activeTabId;
+  });
+  const openTabIds = useAppStore((s) => {
+    if (paneIndex !== undefined) {
+      return s.panes[paneIndex].tabs.map(t => t.id);
+    }
+    return s.tabs.map(t => t.id);
+  });
 
   const [viewReady, setViewReady] = useState(false);
 
@@ -280,17 +302,25 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       },
     },
     onUpdate: ({ editor: e }) => {
+      const html = e.getHTML();
+      lastSavedContentRef.current = html;
+      
+      if (isSwitchingRef.current) {
+        onUpdate?.(html);
+        return;
+      }
+
       if (paneIndex !== undefined) {
         useAppStore.getState().updateActiveTabInPane(
           paneIndex,
-          { content: e.getHTML(), isUnsaved: true },
+          { content: html, isUnsaved: true },
           { syncMatchingPath: true },
         );
       } else {
-        useAppStore.getState().setFileContent(e.getHTML());
+        useAppStore.getState().setFileContent(html);
         useAppStore.getState().setUnsaved(true);
       }
-      onUpdate?.(e.getHTML());
+      onUpdate?.(html);
     },
   });
 
@@ -365,6 +395,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
         if (otherContent !== currentHtml) {
           syncLockRef.current = true;
           editor.commands.setContent(otherContent, { emitUpdate: false });
+          lastSavedContentRef.current = otherContent;
           setTimeout(() => { syncLockRef.current = false; }, 50);
         }
       },
@@ -379,6 +410,75 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   }, [editor]);
 
   useAutoSave(getContent, paneIndex);
+
+  // ── Tab Switching Cache and Restore Effect ──────────
+  useEffect(() => {
+    if (!editor || !viewReady || !activeTabId) return;
+
+    const prevTabId = prevTabIdRef.current;
+    
+    // 1. Save state of the previous tab
+    if (prevTabId && prevTabId !== activeTabId) {
+      const scrollEl = scrollRef.current;
+      const scrollTop = scrollEl ? scrollEl.scrollTop : 0;
+      tabCacheRef.current[prevTabId] = {
+        state: editor.state,
+        scrollTop,
+        content: lastSavedContentRef.current,
+      };
+    }
+
+    // 2. Restore state of the new tab
+    const cached = tabCacheRef.current[activeTabId];
+    const store = useAppStore.getState();
+    const currentTab = paneIndex !== undefined
+      ? store.panes[paneIndex].tabs.find(t => t.id === activeTabId)
+      : store.tabs.find(t => t.id === activeTabId);
+    const tabContent = currentTab?.content ?? "";
+
+    isSwitchingRef.current = true;
+    try {
+      if (cached && cached.content === tabContent) {
+        // Cache hit: restore the entire ProseMirror state (includes undo history & selection)
+        editor.view.updateState(cached.state);
+        if (scrollRef.current) {
+          scrollRef.current.scrollTop = cached.scrollTop;
+        }
+        // Force TipTap to re-sync
+        editor.view.dispatch(editor.state.tr);
+      } else {
+        // Cache miss or external edit: load content freshly and reset scroll/history
+        const element = document.createElement("div");
+        element.innerHTML = tabContent;
+        const newDoc = DOMParser.fromSchema(editor.schema).parse(element);
+        const newState = EditorState.create({
+          doc: newDoc,
+          plugins: editor.state.plugins,
+        });
+        editor.view.updateState(newState);
+        if (scrollRef.current) {
+          scrollRef.current.scrollTop = 0;
+        }
+        editor.view.dispatch(editor.state.tr);
+      }
+    } finally {
+      isSwitchingRef.current = false;
+    }
+
+    // 3. Update active refs
+    prevTabIdRef.current = activeTabId;
+    lastSavedContentRef.current = tabContent;
+  }, [editor, viewReady, activeTabId, paneIndex]);
+
+  // Garbage Collection: clean up cache entries for tabs that are no longer open
+  useEffect(() => {
+    const cachedIds = Object.keys(tabCacheRef.current);
+    cachedIds.forEach((id) => {
+      if (!openTabIds.includes(id)) {
+        delete tabCacheRef.current[id];
+      }
+    });
+  }, [openTabIds]);
 
   // Action handler for keybindings
   const handleAction = useCallback(
