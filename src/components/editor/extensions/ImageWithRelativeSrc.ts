@@ -1,6 +1,18 @@
 import Image from "@tiptap/extension-image";
 import { ReactNodeViewRenderer } from "@tiptap/react";
-import { ImageNodeView } from "./ImageNodeView";
+import React, { Suspense, lazy } from "react";
+
+const LazyImageNodeView = lazy(() =>
+  import("./ImageNodeView").then((m) => ({ default: m.ImageNodeView }))
+);
+
+function ImageNodeViewWrapper(props: any) {
+  return React.createElement(
+    Suspense,
+    { fallback: null },
+    React.createElement(LazyImageNodeView, props)
+  );
+}
 
 /**
  * Extends the default TipTap Image node with attributes for:
@@ -54,6 +66,6 @@ export const ImageWithRelativeSrc = Image.extend({
   },
 
   addNodeView() {
-    return ReactNodeViewRenderer(ImageNodeView);
+    return ReactNodeViewRenderer(ImageNodeViewWrapper);
   },
 });
