@@ -53,25 +53,10 @@ export default function App() {
 }
 
 function MainApp({ configLoaded }: { configLoaded: boolean }) {
-
-  // Initialize audio experience
-  useAudio();
-
-  // Guard against closing with unsaved changes
-  useCloseGuard();
-
-  // Periodic backup to user-configured folder
-  useBackup();
-
-  // Sync config to/from cloud folder (depends on configLoaded state to re-trigger after local load)
-  useSync(configLoaded);
-
-  // Pre-create settings window hidden 2s after config loads so first open is instant.
+  const [isMounted, setIsMounted] = useState(false);
   useEffect(() => {
-    if (!configLoaded || !isTauriDesktop()) return;
-    const id = setTimeout(() => prewarmSettingsWindow(), 2000);
-    return () => clearTimeout(id);
-  }, [configLoaded]);
+    setIsMounted(true);
+  }, []);
 
   // Global shortcut to prevent Cmd+W from closing the window natively.
   // We ALWAYS want Cmd+W to close the active tab, and never the application window.
@@ -240,12 +225,7 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
   const newFile = useAppStore((s) => s.newFile);
   const onboardingSeen = useAppStore((s) => s.settings.onboardingSeen);
 
-  // When skipStartScreen is enabled and no tabs exist, create one
-  useEffect(() => {
-    if (skipStartScreen && tabCount === 0) {
-      newFile();
-    }
-  }, [skipStartScreen, tabCount, newFile]);
+  // (Removed skipStartScreen async tab creation as tabs are pre-populated synchronously in store initialization)
 
   const showEditor = tabCount > 0;
 
@@ -320,27 +300,55 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
         </main>
       </div>
 
-      <ShortcutsPanel />
-      <Suspense fallback={null}>
-        <SettingsDialog />
-        <CompileDialog />
-      </Suspense>
-      <WhatsNewDialog />
-      <CommandPalette
-        editor={activeEditor}
-        visible={commandPaletteVisible}
-        mode="dialog"
-        initialQuery={commandPaletteInitialQuery}
-        onClose={() => {
-          setCommandPaletteVisible(false);
-          setCommandPaletteInitialQuery("");
-        }}
-      />
-      {/* Gated on configLoaded so we only decide AFTER persisted settings
-          have hydrated — avoids a one-frame flash of the tour for returning
-          users whose `onboardingSeen` is true on disk. */}
-      {configLoaded && !onboardingSeen && <OnboardingTour />}
+      {isMounted && (
+        <>
+          <ShortcutsPanel />
+          <Suspense fallback={null}>
+            <SettingsDialog />
+            <CompileDialog />
+          </Suspense>
+          <WhatsNewDialog />
+          <CommandPalette
+            editor={activeEditor}
+            visible={commandPaletteVisible}
+            mode="dialog"
+            initialQuery={commandPaletteInitialQuery}
+            onClose={() => {
+              setCommandPaletteVisible(false);
+              setCommandPaletteInitialQuery("");
+            }}
+          />
+          {/* Gated on configLoaded so we only decide AFTER persisted settings
+              have hydrated — avoids a one-frame flash of the tour for returning
+              users whose `onboardingSeen` is true on disk. */}
+          {configLoaded && !onboardingSeen && <OnboardingTour />}
+        </>
+      )}
+      <DeferredServices configLoaded={configLoaded} />
       <Toaster position="bottom-center" richColors closeButton />
     </div>
   );
+}
+
+function DeferredServices({ configLoaded }: { configLoaded: boolean }) {
+  // Initialize audio experience
+  useAudio();
+
+  // Guard against closing with unsaved changes
+  useCloseGuard();
+
+  // Periodic backup to user-configured folder
+  useBackup();
+
+  // Sync config to/from cloud folder (depends on configLoaded state to re-trigger after local load)
+  useSync(configLoaded);
+
+  // Pre-create settings window hidden 2s after config loads so first open is instant.
+  useEffect(() => {
+    if (!configLoaded || !isTauriDesktop()) return;
+    const id = setTimeout(() => prewarmSettingsWindow(), 2000);
+    return () => clearTimeout(id);
+  }, [configLoaded]);
+
+  return null;
 }
