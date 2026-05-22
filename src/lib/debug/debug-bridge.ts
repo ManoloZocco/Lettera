@@ -21,6 +21,7 @@ type JsonRpcRequest = {
 
 let ws: WebSocket | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+let pendingPerfReport = false;
 
 const errorBuffer: Array<{
   level: string;
@@ -399,6 +400,12 @@ function connect() {
     console.log("[debug-bridge] Connected to relay server");
     // Identify as the webview client
     ws!.send(JSON.stringify({ __role: "webview" }));
+
+    // Flush any buffered perf report that arrived before the WS was open
+    if (pendingPerfReport) {
+      pendingPerfReport = false;
+      sendNotification("perf.report", perfMonitor.getMetrics());
+    }
   };
 
   ws.onmessage = (event) => {
@@ -431,5 +438,10 @@ export function destroyDebugBridge() {
 }
 
 export function sendPerformanceReport() {
-  sendNotification("perf.report", perfMonitor.getMetrics());
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    sendNotification("perf.report", perfMonitor.getMetrics());
+  } else {
+    // WebSocket not connected yet — buffer and flush in onopen
+    pendingPerfReport = true;
+  }
 }
