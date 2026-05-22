@@ -77,7 +77,7 @@ function replaceCellText(
   editor.view.dispatch(tr);
 }
 
-export function useTableSelectionController(editor: Editor | null) {
+export function useTableSelectionController(editor: Editor | null, viewReady = true) {
   const [selection, setSelection] = useState<TableSelectionModel | null>(null);
   const [selectionRect, setSelectionRect] = useState<DOMRect | null>(null);
   const dragRef = useRef<{ anchorCell: number } | null>(null);
@@ -222,7 +222,7 @@ export function useTableSelectionController(editor: Editor | null) {
   );
 
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || !viewReady) return;
 
     const onSelectionUpdate = () => {
       if (editor.state.selection instanceof CellSelection) {
@@ -287,7 +287,7 @@ export function useTableSelectionController(editor: Editor | null) {
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("mouseup", onMouseUp);
     };
-  }, [editor, refreshOverlayFromDom]);
+  }, [editor, viewReady, refreshOverlayFromDom]);
 
   return useMemo(
     () => ({

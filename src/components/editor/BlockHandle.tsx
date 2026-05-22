@@ -75,11 +75,20 @@ interface DropTarget {
   insertPos: number; // ProseMirror position to insert at
 }
 
+function isEditorViewReady(editor: any): boolean {
+  try {
+    return !!(editor && !editor.isDestroyed && editor.view && editor.view.dom);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Finds the top-level block node at the given viewport coordinates.
  * Returns null for inline nodes, excluded types, or when outside the editor.
  */
 function getTopLevelBlockAt(editor: Editor, clientX: number, clientY: number): BlockInfo | null {
+  if (!isEditorViewReady(editor)) return null;
   const posInfo = editor.view.posAtCoords({ left: clientX, top: clientY });
   if (!posInfo) return null;
 
@@ -100,11 +109,8 @@ function getTopLevelBlockAt(editor: Editor, clientX: number, clientY: number): B
   return { pmPos, node, dom: dom as HTMLElement };
 }
 
-/**
- * Executes a ProseMirror transaction to move a top-level block.
- * Handles offset adjustment for the deletion.
- */
 function moveBlock(editor: Editor, nodeStart: number, nodeEnd: number, insertPos: number) {
+  if (!isEditorViewReady(editor)) return;
   const { state } = editor.view;
   const { doc, tr } = state;
   const nodeSize = nodeEnd - nodeStart;
@@ -308,6 +314,7 @@ export function BlockHandle({ editor }: BlockHandleProps) {
    * when scrolling stopped and the next mousemove fired.
    */
   useEffect(() => {
+    if (!editor || !isEditorViewReady(editor)) return;
     const dom = editor.view.dom;
     // In split view we must scope the hover zone to THIS pane, otherwise both
     // panes' BlockHandles react to the same mousemove and the inactive pane
@@ -440,6 +447,8 @@ export function BlockHandle({ editor }: BlockHandleProps) {
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, [editor, hideHandle]);
+
+  if (!isEditorViewReady(editor)) return null;
 
   // Derive block meta for the label/icon
   const nodeType = hoveredBlock?.node.type.name ?? "paragraph";

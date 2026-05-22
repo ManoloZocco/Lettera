@@ -26,3 +26,7 @@ test-project/
 
 # Export artifacts from CLI tools / ad-hoc runs
 cli-exports/
+
+# CLI environment
+.antigravitycli/
+

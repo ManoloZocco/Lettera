@@ -32,7 +32,6 @@ export default defineConfig(async () => ({
           "vendor-tiptap": [
             "@tiptap/core",
             "@tiptap/react",
-            "@tiptap/pm",
             "@tiptap/starter-kit",
             "@tiptap/extension-code-block-lowlight",
             "@tiptap/extension-table",

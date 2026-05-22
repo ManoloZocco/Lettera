@@ -23,6 +23,14 @@ interface TableRect {
   height: number;
 }
 
+function isEditorViewReady(editor: any): boolean {
+  try {
+    return !!(editor && !editor.isDestroyed && editor.view && editor.view.dom);
+  } catch {
+    return false;
+  }
+}
+
 export function TableHandles({ editor, tableController }: TableHandlesProps) {
   const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
@@ -72,6 +80,7 @@ export function TableHandles({ editor, tableController }: TableHandlesProps) {
   }, []);
 
   const updateFocusedTable = useCallback(() => {
+    if (!editor || !isEditorViewReady(editor)) return;
     if (!editor.isActive("table")) {
       focusedTableRef.current = null;
       if (!hoveredTableRef.current && !overHandlesRef.current) {
@@ -98,6 +107,7 @@ export function TableHandles({ editor, tableController }: TableHandlesProps) {
   }, [editor, updatePosition]);
 
   useEffect(() => {
+    if (!editor || !isEditorViewReady(editor)) return;
     const dom = editor.view.dom;
     const onMouseMove = (event: MouseEvent) => {
       const target = event.target as Element | null;
@@ -150,7 +160,7 @@ export function TableHandles({ editor, tableController }: TableHandlesProps) {
     updateFocusedTable();
   }, [updateFocusedTable]);
 
-  if (!visible || !rect) return null;
+  if (!editor || !isEditorViewReady(editor) || !visible || !rect) return null;
 
   const focusHoveredTable = () => {
     // Prefer the cell currently under the pointer (hover tracking), otherwise fall back to the cell
