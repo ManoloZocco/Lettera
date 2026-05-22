@@ -127,11 +127,11 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     }
     return s.activeTabId;
   });
-  const openTabIds = useAppStore((s) => {
+  const tabs = useAppStore((s) => {
     if (paneIndex !== undefined) {
-      return s.panes[paneIndex].tabs.map(t => t.id);
+      return s.panes[paneIndex].tabs;
     }
-    return s.tabs.map(t => t.id);
+    return s.tabs;
   });
 
   const [viewReady, setViewReady] = useState(false);
@@ -472,13 +472,14 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
 
   // Garbage Collection: clean up cache entries for tabs that are no longer open
   useEffect(() => {
+    const openIds = tabs.map((t) => t.id);
     const cachedIds = Object.keys(tabCacheRef.current);
     cachedIds.forEach((id) => {
-      if (!openTabIds.includes(id)) {
+      if (!openIds.includes(id)) {
         delete tabCacheRef.current[id];
       }
     });
-  }, [openTabIds]);
+  }, [tabs]);
 
   // Action handler for keybindings
   const handleAction = useCallback(
