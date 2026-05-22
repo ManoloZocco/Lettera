@@ -4,12 +4,14 @@ import { MotionConfig } from "framer-motion";
 import App from "./App";
 import { useAppStore } from "./stores/app-store";
 import { perfMonitor } from "./lib/debug/perf-monitor";
+import { isSettingsWindow } from "./lib/settings-window";
 import "./styles/globals.css";
 
 perfMonitor.mark("lettera:bootstrap-start");
 
 function Root() {
-  const [initialized, setInitialized] = useState(false);
+  const isSettings = isSettingsWindow(null, typeof window !== "undefined" ? window.location.search : "");
+  const [initialized, setInitialized] = useState(!isSettings);
 
   useEffect(() => {
     let unlistenMenu: (() => void) | undefined;
@@ -22,6 +24,14 @@ function Root() {
         if (disposed) return;
         const label = getCurrentWindow().label;
         useAppStore.setState({ windowLabel: label });
+
+        if (isSettings) {
+          perfMonitor.mark("lettera:root-initialized");
+          perfMonitor.measure("lettera:bootstrap-to-root", "lettera:bootstrap-start", "lettera:root-initialized");
+          setInitialized(true);
+          return;
+        }
+
         if (label === "main") {
           if (import.meta.env.DEV && !debugBridgeStarted) {
             const { initDebugBridge } = await import("./lib/debug/debug-bridge");
@@ -39,20 +49,20 @@ function Root() {
         }
       } catch (err) {
         console.error("Failed to get window label:", err);
-      } finally {
-        if (!disposed) {
-          perfMonitor.mark("lettera:root-initialized");
-          perfMonitor.measure("lettera:bootstrap-to-root", "lettera:bootstrap-start", "lettera:root-initialized");
-          setInitialized(true);
-        }
       }
     }
+
+    if (!isSettings) {
+      perfMonitor.mark("lettera:root-initialized");
+      perfMonitor.measure("lettera:bootstrap-to-root", "lettera:bootstrap-start", "lettera:root-initialized");
+    }
+
     init();
     return () => {
       disposed = true;
       unlistenMenu?.();
     };
-  }, []);
+  }, [isSettings]);
 
   if (!initialized) return null;
 
