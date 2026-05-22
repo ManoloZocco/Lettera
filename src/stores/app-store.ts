@@ -2,7 +2,8 @@ import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 import type { ThemeMode } from "@/hooks/useTheme";
 import type { Editor } from "@tiptap/react";
-import { readFile, readImageBase64, registerTrustedScope } from "@/lib/tauri";
+import { readFile, registerTrustedScope } from "@/lib/tauri";
+import { toLocalFileUrl } from "@/lib/local-file-url";
 import { markdownToHtml, isMarkdownContent, resolveImagePaths } from "@/lib/markdown";
 import type { KeybindingsMap, ActionId } from "@/lib/keybindings";
 import type { SnippetsList } from "@/lib/snippets";
@@ -161,6 +162,7 @@ export interface Tab {
   title: string;       // display title (filename without extension)
   isUnsaved: boolean;
   isCardMode?: boolean; // true if file has cardMode: true in frontmatter
+  pmDocJson?: Record<string, unknown>; // cached ProseMirror doc JSON — set after first parse, enables fast re-open
 }
 
 export interface PaneState {
@@ -1224,12 +1226,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
 
       let content: string;
       if (isImageFile(name)) {
-        try {
-          const dataUri = await readImageBase64(path);
-          content = `__IMAGE__:${dataUri}`;
-        } catch {
-          content = "__IMAGE_ERROR__";
-        }
+        content = `__IMAGE__:${toLocalFileUrl(path)}`;
       } else {
         const raw = await readFile(path);
         const { isCardModeDocument } = await import("@/components/card-mode/useCardDocument");
@@ -1410,13 +1407,8 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       let content: string;
 
       if (isImageFile(name)) {
-        // Image files: load as base64 data URI with sentinel prefix
-        try {
-          const dataUri = await readImageBase64(path);
-          content = `__IMAGE__:${dataUri}`;
-        } catch {
-          content = "__IMAGE_ERROR__";
-        }
+        // Image files: use localfile:// protocol directly to bypass slow Base64 IPC
+        content = `__IMAGE__:${toLocalFileUrl(path)}`;
       } else {
         // Text files: read as string
         const raw = await readFile(path);

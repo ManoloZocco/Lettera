@@ -3,13 +3,17 @@ import type { FileEntry, AppSettings } from "@/stores/app-store";
 import type { CompileConfig } from "@/lib/binder";
 
 
+const _registeredScopes = new Set<string>();
+
 /**
  * Registers a directory path as trusted in the Rust backend's TRUSTED_SCOPES.
  * Must be called before any filesystem operation on paths within that directory.
  * This is the security gate: only paths the user explicitly chose get registered.
  */
 export async function registerTrustedScope(path: string): Promise<void> {
-  return invoke<void>("register_trusted_scope", { path });
+  if (_registeredScopes.has(path)) return;
+  await invoke<void>("register_trusted_scope", { path });
+  _registeredScopes.add(path);
 }
 
 /**
