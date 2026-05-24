@@ -31,6 +31,11 @@ jobs:
       - name: Install frontend deps
         run: bun install
 
+      - name: Push tag to releases repository
+        run: |
+          git remote add releases https://x-access-token:${{ secrets.LETTERA_RELEASES_PAT }}@github.com/ManoloZocco/lettera-releases.git
+          git push releases ${{ github.ref_name }}
+
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.LETTERA_RELEASES_PAT }}

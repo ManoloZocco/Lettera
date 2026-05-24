@@ -138,6 +138,13 @@ pub fn run() {
         })
         .menu(|app| menu::build_menu(app))
         .on_menu_event(menu::on_menu_event)
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::Destroyed = event {
+                if window.label() == "main" {
+                    window.app_handle().exit(0);
+                }
+            }
+        })
         .setup(|app| {
             // Logging always enabled — Warn in production, Debug in dev
             let log_level = if cfg!(debug_assertions) {
