@@ -33,7 +33,7 @@ jobs:
 
       - name: Push tag to releases repository
         run: |
-          git remote add releases https://x-access-token:${{ secrets.LETTERA_RELEASES_PAT }}@github.com/ManoloZocco/lettera-releases.git
+          git remote add releases https://oauth2:${{ secrets.LETTERA_RELEASES_PAT }}@github.com/ManoloZocco/lettera-releases.git
           git push releases ${{ github.ref_name }}
 
       - uses: tauri-apps/tauri-action@v0
