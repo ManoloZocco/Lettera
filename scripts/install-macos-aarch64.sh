@@ -83,11 +83,7 @@ if [[ -n "${GITHUB_TOKEN:-}" ]]; then
   API_HEADERS=(-H "Authorization: token $GITHUB_TOKEN")
 fi
 
-if [[ "$TAG" == "latest" ]]; then
-  API_URL="https://api.github.com/repos/${REPO}/releases/latest"
-else
-  API_URL="https://api.github.com/repos/${REPO}/releases/tags/${TAG}"
-fi
+API_URL="https://api.github.com/repos/${REPO}/releases"
 
 TMP_DIR="$(mktemp -d)"
 cleanup() {
@@ -102,47 +98,82 @@ MOUNT_POINT="${TMP_DIR}/mnt"
 TARGET_APP="/Applications/${APP_NAME}.app"
 
 echo "Resolving release assets..."
+RESOLVED_TAG=""
+DMG_NAME=""
+ASSET_ID=""
+
 if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
   if [[ "$TAG" == "latest" ]]; then
-    DMG_NAME=$(gh api "repos/${REPO}/releases/latest" --jq '.assets[].name' | grep -E '_aarch64\.dmg$' | head -n 1 || true)
+    PARSED=$(gh api "repos/${REPO}/releases" --jq '.[] | select(.draft == false) | "\(.tag_name)\n\(.assets[] | select(.name | endswith("_aarch64.dmg")) | "\(.name)\n\(.id)")"' 2>/dev/null | head -n 3 || true)
   else
-    DMG_NAME=$(gh api "repos/${REPO}/releases/tags/${TAG}" --jq '.assets[].name' | grep -E '_aarch64\.dmg$' | head -n 1 || true)
+    PARSED=$(gh api "repos/${REPO}/releases" --jq ".[] | select(.tag_name == \"$TAG\") | \"\(.tag_name)\n\(.assets[] | select(.name | endswith(\"_aarch64.dmg\")) | \"\(.name)\n\(.id)\")\"" 2>/dev/null | head -n 3 || true)
+  fi
+  
+  if [[ -n "$PARSED" ]]; then
+    RESOLVED_TAG=$(echo "$PARSED" | sed -n '1p')
+    DMG_NAME=$(echo "$PARSED" | sed -n '2p')
+    ASSET_ID=$(echo "$PARSED" | sed -n '3p')
   fi
 else
+  # Use curl + python3 parser
   if ! RELEASE_JSON=$(curl -fsSL "${API_HEADERS[@]}" "$API_URL" 2>/dev/null); then
     echo "Error: Failed to fetch release info. If this is a private repository, make sure GITHUB_TOKEN is set or gh CLI is authenticated." >&2
     exit 1
   fi
-  DMG_NAME=$(echo "$RELEASE_JSON" | grep -o '"name": "[^"]*_aarch64\.dmg"' | head -n 1 | cut -d'"' -f4 || true)
+  
+  PARSED=$(echo "$RELEASE_JSON" | TAG_TO_FIND="$TAG" python3 -c '
+import os, sys, json
+tag = os.environ.get("TAG_TO_FIND", "latest")
+try:
+    releases = json.load(sys.stdin)
+    if isinstance(releases, dict):
+        sys.exit(1)
+    for r in releases:
+        match = False
+        if tag == "latest":
+            if not r.get("draft", False):
+                match = True
+        else:
+            if r.get("tag_name") == tag:
+                match = True
+        if match:
+            dmg_assets = [a for a in r.get("assets", []) if a.get("name", "").endswith("_aarch64.dmg")]
+            if dmg_assets:
+                print(r["tag_name"])
+                print(dmg_assets[0]["name"])
+                print(dmg_assets[0]["id"])
+                sys.exit(0)
+except Exception:
+    pass
+sys.exit(1)
+' 2>/dev/null || true)
+
+  if [[ -n "$PARSED" ]]; then
+    RESOLVED_TAG=$(echo "$PARSED" | sed -n '1p')
+    DMG_NAME=$(echo "$PARSED" | sed -n '2p')
+    ASSET_ID=$(echo "$PARSED" | sed -n '3p')
+  fi
 fi
 
 if [[ -z "$DMG_NAME" ]]; then
-  echo "Error: Could not find any release asset ending in _aarch64.dmg." >&2
+  echo "Error: Could not find any suitable release or DMG asset." >&2
   exit 1
 fi
+
+echo "Target release: $RESOLVED_TAG"
+echo "Target DMG asset: $DMG_NAME"
 
 DMG_PATH="${TMP_DIR}/${DMG_NAME}"
 
 if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
   echo "Downloading ${DMG_NAME} using gh CLI..."
-  if [[ "$TAG" == "latest" ]]; then
-    gh release download --repo "$REPO" -p "$DMG_NAME" -D "$TMP_DIR" --clobber >/dev/null
-  else
-    gh release download "$TAG" --repo "$REPO" -p "$DMG_NAME" -D "$TMP_DIR" --clobber >/dev/null
-  fi
+  gh release download "$RESOLVED_TAG" --repo "$REPO" -p "$DMG_NAME" -D "$TMP_DIR" --clobber >/dev/null
 else
-  if [[ "$TAG" == "latest" ]]; then
-    DOWNLOAD_URL="https://github.com/${REPO}/releases/latest/download/${DMG_NAME}"
-  else
-    DOWNLOAD_URL="https://github.com/${REPO}/releases/download/${TAG}/${DMG_NAME}"
-  fi
+  DOWNLOAD_URL="https://github.com/${REPO}/releases/download/${RESOLVED_TAG}/${DMG_NAME}"
   
-  if [[ -n "${GITHUB_TOKEN:-}" ]]; then
-    ASSET_ID=$(echo "$RELEASE_JSON" | grep -B 2 -A 10 "\"name\": \"$DMG_NAME\"" | grep -m 1 '"id":' | tr -d '[:space:]' | cut -d: -f2 | cut -d, -f1)
-    if [[ -n "$ASSET_ID" ]]; then
-      DOWNLOAD_URL="https://api.github.com/repos/${REPO}/releases/assets/${ASSET_ID}"
-      API_HEADERS+=(-H "Accept: application/octet-stream")
-    fi
+  if [[ -n "${GITHUB_TOKEN:-}" && -n "$ASSET_ID" ]]; then
+    DOWNLOAD_URL="https://api.github.com/repos/${REPO}/releases/assets/${ASSET_ID}"
+    API_HEADERS+=(-H "Accept: application/octet-stream")
   fi
   
   echo "Downloading: ${DMG_NAME}"
