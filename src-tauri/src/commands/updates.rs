@@ -69,6 +69,101 @@ fn is_tag_for_channel(tag: &str, channel: &str) -> bool {
     }
 }
 
+pub async fn resolve_channel_endpoint(channel: &str) -> Result<String, String> {
+    let client = reqwest::Client::builder()
+        .user_agent("lettera-updater")
+        .timeout(Duration::from_secs(15))
+        .build()
+        .map_err(|e| format!("Failed to build HTTP client: {e}"))?;
+
+    let url = "https://api.github.com/repos/ManoloZocco/lettera-releases/releases?per_page=50";
+    let response = client
+        .get(url)
+        .send()
+        .await
+        .map_err(|e| format!("GitHub API request failed: {e}"))?;
+
+    if !response.status().is_success() {
+        return Err(format!("GitHub API returned error status: {}", response.status()));
+    }
+
+    let releases: Vec<serde_json::Value> = response
+        .json()
+        .await
+        .map_err(|e| format!("Failed to parse GitHub releases: {e}"))?;
+
+    if channel == "stable" {
+        // Find the latest stable release (prerelease: false, draft: false)
+        let matched = releases
+            .into_iter()
+            .find(|r| {
+                let draft = r["draft"].as_bool().unwrap_or(false);
+                let prerelease = r["prerelease"].as_bool().unwrap_or(false);
+                !draft && !prerelease
+            });
+
+        match matched {
+            Some(r) => {
+                // Look for an asset that ends with .json
+                if let Some(assets) = r["assets"].as_array() {
+                    for asset in assets {
+                        if let Some(name) = asset["name"].as_str() {
+                            if name.ends_with(".json") {
+                                if let Some(download_url) = asset["browser_download_url"].as_str() {
+                                    return Ok(download_url.to_string());
+                                }
+                            }
+                        }
+                    }
+                }
+                // Fallback to standard URL
+                let tag = r["tag_name"].as_str().unwrap_or("v0.1.0");
+                Ok(format!("https://github.com/ManoloZocco/lettera-releases/releases/download/{}/latest.json", tag))
+            }
+            None => Err("No published stable release found".to_string()),
+        }
+    } else {
+        // dev or beta
+        let matched = releases
+            .into_iter()
+            .find(|r| {
+                let draft = r["draft"].as_bool().unwrap_or(false);
+                let prerelease = r["prerelease"].as_bool().unwrap_or(false);
+                let tag = r["tag_name"].as_str().unwrap_or("");
+                !draft && prerelease && is_tag_for_channel(tag, channel)
+            });
+
+        match matched {
+            Some(r) => {
+                // Look for an asset that ends with .json
+                if let Some(assets) = r["assets"].as_array() {
+                    for asset in assets {
+                        if let Some(name) = asset["name"].as_str() {
+                            if name.ends_with(".json") {
+                                if let Some(download_url) = asset["browser_download_url"].as_str() {
+                                    return Ok(download_url.to_string());
+                                }
+                            }
+                        }
+                    }
+                }
+                let tag = r["tag_name"].as_str().unwrap_or("");
+                Ok(format!("https://github.com/ManoloZocco/lettera-releases/releases/download/{}/latest.json", tag))
+            }
+            None => Err(format!("No published {channel} release found")),
+        }
+    }
+}
+
+#[tauri::command]
+pub async fn check_and_install_channel_update<R: Runtime>(
+    webview: Webview<R>,
+    channel: String,
+) -> Result<Option<String>, String> {
+    let endpoint = resolve_channel_endpoint(&channel).await?;
+    check_and_install_update_from_endpoint(webview, endpoint, None).await
+}
+
 pub async fn run_cli_update(
     app_handle: &tauri::AppHandle,
     cli_channel: Option<String>,
@@ -79,44 +174,7 @@ pub async fn run_cli_update(
     println!("Checking for updates on channel: {}", channel);
 
     // 2. Resolve endpoint
-    let endpoint = if channel == "stable" {
-        "https://github.com/ManoloZocco/lettera-releases/releases/latest/download/latest.json".to_string()
-    } else {
-        println!("Resolving channel endpoint from GitHub...");
-        let client = reqwest::Client::builder()
-            .user_agent("lettera-updater")
-            .timeout(Duration::from_secs(15))
-            .build()
-            .map_err(|e| format!("Failed to build HTTP client: {e}"))?;
-
-        let url = "https://api.github.com/repos/ManoloZocco/lettera-releases/releases?per_page=50";
-        let response = client
-            .get(url)
-            .send()
-            .await
-            .map_err(|e| format!("GitHub API request failed: {e}"))?;
-
-        if !response.status().is_success() {
-            return Err(format!("GitHub API returned error status: {}", response.status()));
-        }
-
-        let releases: Vec<GithubRelease> = response
-            .json()
-            .await
-            .map_err(|e| format!("Failed to parse GitHub releases: {e}"))?;
-
-        let matched = releases
-            .into_iter()
-            .find(|r| !r.draft && r.prerelease && is_tag_for_channel(&r.tag_name, &channel));
-
-        match matched {
-            Some(r) => format!(
-                "https://github.com/ManoloZocco/lettera-releases/releases/download/{}/latest.json",
-                r.tag_name
-            ),
-            None => return Err(format!("No published {channel} release found")),
-        }
-    };
+    let endpoint = resolve_channel_endpoint(&channel).await?;
 
     println!("Resolved updater endpoint: {}", endpoint);
     let parsed_url = Url::parse(&endpoint).map_err(|e| format!("Invalid endpoint URL: {e}"))?;

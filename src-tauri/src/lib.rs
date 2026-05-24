@@ -241,6 +241,7 @@ pub fn run() {
             fonts::list_system_font_families,
             search::workspace_search,
             updates::check_and_install_update_from_endpoint,
+            updates::check_and_install_channel_update,
             compile::compile_project_to_pdf,
         ])
 
