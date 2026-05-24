@@ -42,6 +42,9 @@ pub struct AppSettings {
     #[serde(default = "default_language")]
     pub language: String,
 
+    #[serde(default = "default_update_channel")]
+    pub update_channel: String,
+
     #[serde(default = "default_last_seen_version")]
     pub last_seen_version: Option<String>,
 
@@ -84,6 +87,7 @@ fn default_backup_folder() -> String { "".to_string() }
 fn default_backup_interval() -> u32 { 300000 }
 fn default_sync_folder() -> String { "".to_string() }
 fn default_language() -> String { "it".to_string() }
+fn default_update_channel() -> String { "stable".to_string() }
 fn default_last_seen_version() -> Option<String> { None }
 fn default_onboarding_seen() -> bool { false }
 
@@ -115,6 +119,7 @@ impl Default for AppSettings {
             backup_interval: default_backup_interval(),
             sync_folder: default_sync_folder(),
             language: default_language(),
+            update_channel: default_update_channel(),
             last_seen_version: default_last_seen_version(),
             onboarding_seen: default_onboarding_seen(),
 
@@ -219,6 +224,31 @@ mod tests {
         assert_eq!(settings.editor_zoom, 1.0);
         assert_eq!(settings.last_seen_version, None);
         assert!(!settings.onboarding_seen);
+    }
+
+    #[test]
+    fn deserializes_settings_with_update_channel() {
+        let json = r#"{
+            "themeMode": "auto",
+            "skipStartScreen": false,
+            "recentFiles": [],
+            "updateChannel": "dev"
+        }"#;
+
+        let settings: AppSettings = serde_json::from_str(json).unwrap();
+        assert_eq!(settings.update_channel, "dev");
+    }
+
+    #[test]
+    fn deserializes_settings_default_update_channel() {
+        let json = r#"{
+            "themeMode": "auto",
+            "skipStartScreen": false,
+            "recentFiles": []
+        }"#;
+
+        let settings: AppSettings = serde_json::from_str(json).unwrap();
+        assert_eq!(settings.update_channel, "stable");
     }
 
     #[test]

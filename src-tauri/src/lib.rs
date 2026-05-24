@@ -184,6 +184,31 @@ pub fn run() {
                 );
             }
 
+            let args: Vec<String> = std::env::args().collect();
+            let is_update = args.iter().any(|arg| arg == "update");
+
+            let mut cli_channel = None;
+            for (i, arg) in args.iter().enumerate() {
+                if arg == "--channel" && i + 1 < args.len() {
+                    cli_channel = Some(args[i + 1].clone());
+                }
+            }
+
+            if !is_update {
+                let _ = window.show();
+            } else {
+                let app_handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    match commands::updates::run_cli_update(&app_handle, cli_channel).await {
+                        Ok(_) => std::process::exit(0),
+                        Err(e) => {
+                            eprintln!("Update error: {e}");
+                            std::process::exit(1);
+                        }
+                    }
+                });
+            }
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
