@@ -33,7 +33,8 @@ jobs:
 
       - name: Push tag to releases repository
         run: |
-          git -c credential.helper= push https://oauth2:${{ secrets.LETTERA_RELEASES_PAT }}@github.com/ManoloZocco/lettera-releases.git ${{ github.ref_name }}
+          git config --local --unset-all http.https://github.com/.extraheader || true
+          git push https://oauth2:${{ secrets.LETTERA_RELEASES_PAT }}@github.com/ManoloZocco/lettera-releases.git ${{ github.ref_name }}
 
       - uses: tauri-apps/tauri-action@v0
         env:
