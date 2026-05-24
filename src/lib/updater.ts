@@ -37,7 +37,13 @@ type ChannelRelease = {
 };
 
 function isTagForChannel(tag: string, channel: Exclude<UpdateChannel, "stable">): boolean {
-  const marker = `-${channel}.`;
+  if (channel === "dev") {
+    return tag.includes("-dev") || tag.includes("-test");
+  }
+  if (channel === "beta") {
+    return tag.includes("-beta");
+  }
+  const marker = `-${channel}`;
   return tag.includes(marker);
 }
 
