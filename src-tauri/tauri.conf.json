@@ -48,7 +48,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEFDNzc0NDM3MTJDNEUwREUKUldUZTRNUVNOMFIzckxLRk9VUzdFRUNHWSs5dVEybkEzYUh3eGhLUEw0eW5xazRXTHpNbTNDYWgK",
       "endpoints": [
-        "https://github.com/ManoloZocco/Lettera/releases/latest/download/latest.json"
+        "https://github.com/ManoloZocco/lettera-releases/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"

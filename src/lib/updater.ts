@@ -18,7 +18,7 @@ type ProgressEvent =
  */
 const PAT = (import.meta.env.VITE_UPDATE_PAT as string | undefined) ?? "";
 const GITHUB_OWNER = "ManoloZocco";
-const GITHUB_REPO = "Lettera";
+const GITHUB_REPO = "lettera-releases";
 const STABLE_CHANNEL = "stable" as const;
 
 function authHeaders(): Record<string, string> {

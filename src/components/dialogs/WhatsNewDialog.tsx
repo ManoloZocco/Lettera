@@ -10,7 +10,7 @@ import {
   type ReleaseTag,
 } from "@/content/release-notes";
 
-const ALL_RELEASES_URL = "https://github.com/ManoloZocco/Lettera/releases";
+const ALL_RELEASES_URL = "https://github.com/ManoloZocco/lettera-releases/releases";
 
 function tagToTone(tag: ReleaseTag): string {
   switch (tag) {
