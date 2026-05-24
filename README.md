@@ -2,36 +2,31 @@
 
 Editor di testo per macOS (Apple Silicon).
 
+Il codice sorgente dell'applicazione è privato, ma le release pubbliche e lo script di installazione sono ospitati nel repository pubblico [lettera-releases](https://github.com/ManoloZocco/lettera-releases).
+
 ## Installazione (macOS Arm64)
 
-Puoi installare rapidamente l'applicazione utilizzando lo script di installazione automatica. Lo script si occupa di scaricare il file DMG dall'ultima release di GitHub, installare l'app in `/Applications` e rimuovere l'attributo di quarantena di macOS per consentire l'esecuzione immediata dell'applicazione.
-
-Scegli una delle seguenti modalità di installazione:
-
-### Opzione 1: Installazione rapida tramite GitHub CLI (`gh`)
-Se hai installato la CLI di GitHub (`gh`) e sei autenticato (raccomandato per repository privati), puoi eseguire l'installatore con un singolo comando:
+Puoi installare rapidamente l'applicazione eseguendo il seguente comando nel Terminale. Lo script si occuperà di scaricare il file DMG dall'ultima release pubblica, installarlo in `/Applications` e rimuovere l'attributo di quarantena di macOS per consentire l'esecuzione immediata dell'applicazione.
 
 ```bash
-gh release download --repo ManoloZocco/Lettera -p install-macos-aarch64.sh -O - | bash
+curl -fsSL https://github.com/ManoloZocco/lettera-releases/releases/latest/download/install-macos-aarch64.sh | bash
 ```
 
-### Opzione 2: Esecuzione locale (se hai clonato il repository)
-Se hai già clonato il repository in locale, puoi eseguire direttamente lo script presente nella cartella `scripts`:
+### Opzioni Avanzate
+
+Se desideri installare una versione specifica (es. una pre-release come `v0.1.1-test5`), puoi scaricare ed eseguire lo script passando il tag come argomento:
 
 ```bash
-chmod +x scripts/install-macos-aarch64.sh
-./scripts/install-macos-aarch64.sh
-```
+# Scarica lo script di installazione
+curl -fsSL -o install.sh https://github.com/ManoloZocco/lettera-releases/releases/latest/download/install-macos-aarch64.sh
 
-### Opzione 3: Tramite `curl` (usando un token d'accesso)
-Se vuoi scaricare ed eseguire lo script via `curl` su un sistema in cui non è configurata la CLI di GitHub, assicurati di esportare la variabile `GITHUB_TOKEN` prima di eseguire il comando:
+# Esegui per installare una versione specifica
+bash install.sh --tag v0.1.1-test5
 
-```bash
-export GITHUB_TOKEN="il_tuo_token_personale"
-curl -fsSL -H "Authorization: token $GITHUB_TOKEN" \
-  https://raw.githubusercontent.com/ManoloZocco/Lettera/main/scripts/install-macos-aarch64.sh | bash
+# Pulisci il file temporaneo
+rm install.sh
 ```
 
 ---
 
-*Nota: Lo script richiede privilegi di amministratore (`sudo`) durante l'installazione per poter copiare l'app nella cartella `/Applications` e rimuovere i flag di quarantena di Gatekeeper.*
+*Nota: Lo script richiede i privilegi di amministratore (`sudo`) per copiare l'app nella cartella `/Applications` e rimuovere i flag di quarantena di Gatekeeper.*

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO="ManoloZocco/Lettera"
+REPO="ManoloZocco/lettera-releases"
 TAG="latest"
 APP_NAME="Lettera"
 TMP_DIR=""

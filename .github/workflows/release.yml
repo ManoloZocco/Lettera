@@ -33,12 +33,14 @@ jobs:
 
       - uses: tauri-apps/tauri-action@v0
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.LETTERA_RELEASES_PAT }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           VITE_UPDATE_PAT: ${{ secrets.LETTERA_UPDATE_PAT }}
           VITE_COMMIT_SHA: ${{ github.sha }}
         with:
+          owner: ManoloZocco
+          repo: lettera-releases
           tagName: ${{ github.ref_name }}
           releaseName: "Lettera ${{ github.ref_name }}"
           releaseDraft: true
@@ -49,9 +51,9 @@ jobs:
 
       - name: Upload installer script asset
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.LETTERA_RELEASES_PAT }}
         run: |
           gh release upload "${{ github.ref_name }}" \
             "scripts/install-macos-aarch64.sh#install-macos-aarch64.sh" \
-            --repo "${{ github.repository }}" \
+            --repo "ManoloZocco/lettera-releases" \
             --clobber
