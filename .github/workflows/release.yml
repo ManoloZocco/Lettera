@@ -43,7 +43,7 @@ jobs:
           repo: lettera-releases
           tagName: ${{ github.ref_name }}
           releaseName: "Lettera ${{ github.ref_name }}"
-          releaseDraft: true
+          releaseDraft: ${{ !(contains(github.ref_name, 'test') || contains(github.ref_name, 'beta') || contains(github.ref_name, 'dev')) }}
           prerelease: ${{ contains(github.ref_name, 'test') || contains(github.ref_name, 'beta') || contains(github.ref_name, 'dev') }}
           includeUpdaterJson: true
           updaterJsonPreferNsis: false
