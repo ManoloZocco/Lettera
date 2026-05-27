@@ -49,7 +49,7 @@ export function WhatsNewDialog() {
   }, []);
 
   const latest = RELEASE_NOTES[0];
-  const displayVersion = latest?.version ?? resolvedVersion;
+  const displayVersion = resolvedVersion;
 
   const handleDismiss = () => {
     setLastSeenVersion(resolvedVersion);
