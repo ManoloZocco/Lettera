@@ -116,7 +116,7 @@ if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
   fi
 else
   # Use curl + python3 parser
-  if ! RELEASE_JSON=$(curl -fsSL "${API_HEADERS[@]}" "$API_URL" 2>/dev/null); then
+  if ! RELEASE_JSON=$(curl -fsSL "${API_HEADERS[@]+"${API_HEADERS[@]}"}" "$API_URL" 2>/dev/null); then
     echo "Error: Failed to fetch release info. If this is a private repository, make sure GITHUB_TOKEN is set or gh CLI is authenticated." >&2
     exit 1
   fi
@@ -177,7 +177,7 @@ else
   fi
   
   echo "Downloading: ${DMG_NAME}"
-  curl -fL "${API_HEADERS[@]}" --retry 3 --retry-delay 2 -o "${DMG_PATH}" "${DOWNLOAD_URL}"
+  curl -fL "${API_HEADERS[@]+"${API_HEADERS[@]}"}" --retry 3 --retry-delay 2 -o "${DMG_PATH}" "${DOWNLOAD_URL}"
 fi
 
 echo "Mounting DMG..."
