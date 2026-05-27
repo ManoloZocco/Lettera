@@ -104,7 +104,7 @@ ASSET_ID=""
 
 if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
   if [[ "$TAG" == "latest" ]]; then
-    PARSED=$(gh api "repos/${REPO}/releases" --jq '.[] | select(.draft == false) | "\(.tag_name)\n\(.assets[] | select(.name | endswith("_aarch64.dmg")) | "\(.name)\n\(.id)")"' 2>/dev/null | head -n 3 || true)
+    PARSED=$(gh api "repos/${REPO}/releases" --jq 'sort_by(.published_at) | reverse | .[] | select(.draft == false) | "\(.tag_name)\n\(.assets[] | select(.name | endswith("_aarch64.dmg")) | "\(.name)\n\(.id)")"' 2>/dev/null | head -n 3 || true)
   else
     PARSED=$(gh api "repos/${REPO}/releases" --jq ".[] | select(.tag_name == \"$TAG\") | \"\(.tag_name)\n\(.assets[] | select(.name | endswith(\"_aarch64.dmg\")) | \"\(.name)\n\(.id)\")\"" 2>/dev/null | head -n 3 || true)
   fi
@@ -128,6 +128,7 @@ try:
     releases = json.load(sys.stdin)
     if isinstance(releases, dict):
         sys.exit(1)
+    releases.sort(key=lambda x: x.get("published_at", ""), reverse=True)
     for r in releases:
         match = False
         if tag == "latest":
