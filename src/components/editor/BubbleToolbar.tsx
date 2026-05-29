@@ -40,6 +40,8 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
   const [visible, setVisible] = useState(false);
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const [showLinkInput, setShowLinkInput] = useState(false);
+  const showLinkInputRef = useRef(showLinkInput);
+  showLinkInputRef.current = showLinkInput;
   const [linkUrl, setLinkUrl] = useState("");
   const [toolbarSize, setToolbarSize] = useState({ width: 0, height: 0 });
   const [hoveredLink, setHoveredLink] = useState<HTMLAnchorElement | null>(null);
@@ -371,8 +373,8 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
         return;
       }
 
-      if (showLinkInput) return;
-
+      if (showLinkInputRef.current) return;
+ 
       if (selectionSource.current === "mouse") updatePositionMouse();
       else if (selectionSource.current === "keyboard") updatePositionKeyboard();
       else {
@@ -382,11 +384,11 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
         else updatePositionKeyboard();
       }
     };
-
+ 
     const onBlur = () => {
       if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);
       blurTimeoutRef.current = setTimeout(() => {
-        if (pinnedRef.current || showLinkInput) return;
+        if (pinnedRef.current || showLinkInputRef.current) return;
         if (!toolbarRef.current?.contains(document.activeElement)) {
           setVisible(false);
           setShowLinkInput(false);
@@ -394,7 +396,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
         }
       }, 150);
     };
-
+ 
     const onEditorUnmount = () => {
       if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);
       detachDomListeners();
@@ -402,13 +404,13 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       setShowLinkInput(false);
       selectionSource.current = "none";
     };
-
+ 
     attachDomListeners();
     editor.on("mount", attachDomListeners);
     editor.on("unmount", onEditorUnmount);
     editor.on("selectionUpdate", onSelectionUpdate);
     editor.on("blur", onBlur);
-
+ 
     return () => {
       if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);
       detachDomListeners();
@@ -417,7 +419,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       editor.off("selectionUpdate", onSelectionUpdate);
       editor.off("blur", onBlur);
     };
-  }, [editor, getEditorDom, updatePositionMouse, updatePositionKeyboard, showLinkInput]);
+  }, [editor, getEditorDom, updatePositionMouse, updatePositionKeyboard]);
 
   const handleSetLink = () => {
     if (linkUrl.trim()) {
