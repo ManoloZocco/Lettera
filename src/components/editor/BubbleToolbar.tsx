@@ -42,6 +42,62 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
   const [showLinkInput, setShowLinkInput] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
   const [toolbarSize, setToolbarSize] = useState({ width: 0, height: 0 });
+  const [hoveredLink, setHoveredLink] = useState<HTMLAnchorElement | null>(null);
+  const [linkRect, setLinkRect] = useState<DOMRect | null>(null);
+  const [modifierPressed, setModifierPressed] = useState(false);
+
+  useEffect(() => {
+    if (!hoveredLink) {
+      setLinkRect(null);
+      return;
+    }
+
+    const updateRect = () => {
+      setLinkRect(hoveredLink.getBoundingClientRect());
+    };
+
+    updateRect();
+
+    window.addEventListener("scroll", updateRect, { capture: true, passive: true });
+    window.addEventListener("resize", updateRect, { passive: true });
+
+    return () => {
+      window.removeEventListener("scroll", updateRect, { capture: true });
+      window.removeEventListener("resize", updateRect);
+    };
+  }, [hoveredLink]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
+      const isMod = isMac ? e.metaKey : e.ctrlKey;
+      if (isMod) {
+        setModifierPressed(true);
+      }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
+      const isModKey = isMac ? e.key === "Meta" : e.key === "Control";
+      if (isModKey || (!e.metaKey && !e.ctrlKey)) {
+        setModifierPressed(false);
+      }
+    };
+
+    const handleBlur = () => {
+      setModifierPressed(false);
+    };
+
+    window.addEventListener("keydown", handleKeyDown, { capture: true });
+    window.addEventListener("keyup", handleKeyUp, { capture: true });
+    window.addEventListener("blur", handleBlur);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown, { capture: true });
+      window.removeEventListener("keyup", handleKeyUp, { capture: true });
+      window.removeEventListener("blur", handleBlur);
+    };
+  }, []);
 
   const toolbarRef = useRef<HTMLDivElement | null>(null);
   const observerRef = useRef<ResizeObserver | null>(null);
@@ -198,6 +254,42 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       }
     };
 
+    const onMouseMove = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      const linkElement = target.closest("a.lettera-link") || target.closest("a");
+      if (linkElement) {
+        setHoveredLink(linkElement as HTMLAnchorElement);
+      } else {
+        setHoveredLink(null);
+      }
+    };
+
+    const onMouseLeave = () => {
+      setHoveredLink(null);
+    };
+
+    const onClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      const linkElement = target.closest("a");
+      if (linkElement) {
+        const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
+        const isMod = isMac ? e.metaKey : e.ctrlKey;
+        if (isMod) {
+          e.preventDefault();
+          e.stopPropagation();
+
+          const url = linkElement.getAttribute("href") || "";
+          if (url) {
+            import("@tauri-apps/api/core").then(({ invoke }) => {
+              invoke("open_external_url", { url }).catch((err) => {
+                console.error("Failed to open URL:", err);
+              });
+            });
+          }
+        }
+      }
+    };
+
     // --- Keyboard tracking ---
     // Keys that extend a selection (Shift+anything directional, Cmd+A)
     const isSelectionKey = (e: KeyboardEvent) =>
@@ -233,6 +325,9 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       dom.removeEventListener("mousedown", onMouseDown);
       dom.removeEventListener("mouseup", onMouseUp);
       dom.removeEventListener("keydown", onKeyDown);
+      dom.removeEventListener("mousemove", onMouseMove);
+      dom.removeEventListener("mouseleave", onMouseLeave);
+      dom.removeEventListener("click", onClick);
       document.removeEventListener("keydown", onDocKeyDown);
       dom = null;
     };
@@ -246,6 +341,9 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       dom.addEventListener("mousedown", onMouseDown);
       dom.addEventListener("mouseup", onMouseUp);
       dom.addEventListener("keydown", onKeyDown);
+      dom.addEventListener("mousemove", onMouseMove);
+      dom.addEventListener("mouseleave", onMouseLeave);
+      dom.addEventListener("click", onClick);
       document.addEventListener("keydown", onDocKeyDown);
     };
 
@@ -414,99 +512,139 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
     },
   ];
 
-  return createPortal(
-    <AnimatePresence>
-      {visible && (
+  const renderTooltip = () => {
+    if (!hoveredLink || !linkRect) return null;
+
+    const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
+    const helperText = isMac
+      ? "Premi Command + Click per navigare"
+      : "Premi Control + Click per navigare";
+    const tooltipText = modifierPressed ? "Clicca per navigare" : helperText;
+
+    return createPortal(
+      <AnimatePresence>
         <motion.div
-          ref={setToolbarRef}
           initial={{ opacity: 0, y: 4, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 4, scale: 0.95 }}
-          transition={{ duration: 0.12 }}
-          className="fixed z-50 flex items-center gap-0.5 rounded-lg border border-border p-1"
+          transition={{ duration: 0.1 }}
+          className={cn(
+            "fixed z-[60] text-xs pointer-events-none select-none text-[11px] font-medium tracking-wide whitespace-nowrap",
+            modifierPressed
+              ? "px-2 py-0.5 rounded shadow-sm bg-black/90 text-white dark:bg-white/95 dark:text-black border border-border/20"
+              : "text-primary px-1 py-0.5 drop-shadow-xs"
+          )}
           style={{
-            top: `${clampedPosition.top}px`,
-            left: `${clampedPosition.left}px`,
-            visibility: toolbarSize.width > 0 ? "visible" : "hidden",
-            backgroundColor: "color-mix(in srgb, var(--background) 95%, transparent)",
-            backdropFilter: "blur(12px)",
-            WebkitBackdropFilter: "blur(12px)",
-            boxShadow: "var(--shadow-deep)",
+            top: `${linkRect.top - 24}px`,
+            left: `${linkRect.left + linkRect.width / 2}px`,
+            transform: "translateX(-50%)",
           }}
         >
-          {showLinkInput ? (
-            <div className="flex items-center gap-1 px-1">
-              <input
-                type="url"
-                value={linkUrl}
-                onChange={(e) => setLinkUrl(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") handleSetLink();
-                  if (e.key === "Escape") {
-                    setShowLinkInput(false);
-                    setLinkUrl("");
-                  }
-                }}
-                placeholder="https://..."
-                className="h-6 w-48 px-2 text-xs rounded border border-border bg-secondary text-foreground outline-hidden focus:border-primary"
-                autoFocus
-              />
-              <button
-                onClick={handleSetLink}
-                className="h-6 px-2 text-xs rounded bg-primary text-primary-foreground hover:opacity-90"
-              >
-                {t("common.set")}
-              </button>
-            </div>
-          ) : (
-            buttons.map((btn, i) => {
-              if ("type" in btn && btn.type === "separator") {
-                return (
-                  <div
-                    key={`sep-${i}`}
-                    className="w-px h-5 bg-border mx-0.5"
-                  />
-                );
-              }
-              if ("type" in btn && btn.type === "turnInto") {
-                return (
-                  <TurnIntoTrigger
-                    key="turn-into"
-                    editor={editor}
-                    onOpenChange={(open) => { pinnedRef.current = open; }}
-                  />
-                );
-              }
-              const b = btn as {
-                icon: React.ElementType;
-                action: () => void;
-                isActive: boolean;
-                title: string;
-              };
-              return (
-                <button
-                  key={b.title}
-                  onMouseDown={(e) => {
-                    e.preventDefault(); // Prevent stealing focus from editor
-                    b.action();
-                  }}
-                  title={b.title}
-                  className={cn(
-                    "p-1.5 rounded-md transition-colors",
-                    b.isActive
-                      ? "bg-primary/10 text-primary"
-                      : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
-                  )}
-                >
-                  <b.icon size={14} />
-                </button>
-              );
-            })
-          )}
+          {tooltipText}
         </motion.div>
+      </AnimatePresence>,
+      document.body
+    );
+  };
+
+  return (
+    <>
+      {createPortal(
+        <AnimatePresence>
+          {visible && (
+            <motion.div
+              ref={setToolbarRef}
+              initial={{ opacity: 0, y: 4, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 4, scale: 0.95 }}
+              transition={{ duration: 0.12 }}
+              className="fixed z-50 flex items-center gap-0.5 rounded-lg border border-border p-1"
+              style={{
+                top: `${clampedPosition.top}px`,
+                left: `${clampedPosition.left}px`,
+                visibility: toolbarSize.width > 0 ? "visible" : "hidden",
+                backgroundColor: "color-mix(in srgb, var(--background) 95%, transparent)",
+                backdropFilter: "blur(12px)",
+                WebkitBackdropFilter: "blur(12px)",
+                boxShadow: "var(--shadow-deep)",
+              }}
+            >
+              {showLinkInput ? (
+                <div className="flex items-center gap-1 px-1">
+                  <input
+                    type="url"
+                    value={linkUrl}
+                    onChange={(e) => setLinkUrl(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") handleSetLink();
+                      if (e.key === "Escape") {
+                        setShowLinkInput(false);
+                        setLinkUrl("");
+                      }
+                    }}
+                    placeholder="https://..."
+                    className="h-6 w-48 px-2 text-xs rounded border border-border bg-secondary text-foreground outline-hidden focus:border-primary"
+                    autoFocus
+                  />
+                  <button
+                    onClick={handleSetLink}
+                    className="h-6 px-2 text-xs rounded bg-primary text-primary-foreground hover:opacity-90"
+                  >
+                    {t("common.set")}
+                  </button>
+                </div>
+              ) : (
+                buttons.map((btn, i) => {
+                  if ("type" in btn && btn.type === "separator") {
+                    return (
+                      <div
+                        key={`sep-${i}`}
+                        className="w-px h-5 bg-border mx-0.5"
+                      />
+                    );
+                  }
+                  if ("type" in btn && btn.type === "turnInto") {
+                    return (
+                      <TurnIntoTrigger
+                        key="turn-into"
+                        editor={editor}
+                        onOpenChange={(open) => { pinnedRef.current = open; }}
+                      />
+                    );
+                  }
+                  const b = btn as {
+                    icon: React.ElementType;
+                    action: () => void;
+                    isActive: boolean;
+                    title: string;
+                  };
+                  return (
+                    <button
+                      key={b.title}
+                      onMouseDown={(e) => {
+                        e.preventDefault(); // Prevent stealing focus from editor
+                        b.action();
+                      }}
+                      title={b.title}
+                      className={cn(
+                        "p-1.5 rounded-md transition-colors",
+                        b.isActive
+                          ? "bg-primary/10 text-primary"
+                          : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
+                      )}
+                    >
+                      <b.icon size={14} />
+                    </button>
+                  );
+                })
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body,
       )}
-    </AnimatePresence>,
-    document.body,
+      {renderTooltip()}
+    </>
   );
 }
 
