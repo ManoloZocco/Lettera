@@ -45,6 +45,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
   const [hoveredLink, setHoveredLink] = useState<HTMLAnchorElement | null>(null);
   const [linkRect, setLinkRect] = useState<DOMRect | null>(null);
   const [modifierPressed, setModifierPressed] = useState(false);
+  const blurTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     if (!hoveredLink) {
@@ -222,17 +223,21 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
     if (!showLinkInput) return;
 
     const handlePointerDown = (e: PointerEvent) => {
-      if (toolbarRef.current && !toolbarRef.current.contains(e.target as Node)) {
-        setShowLinkInput(false);
-        setVisible(false);
+      const target = e.target as HTMLElement;
+      if (target.closest(".lettera-bubble-toolbar")) {
+        return;
       }
+      setShowLinkInput(false);
+      setVisible(false);
     };
 
     const handleFocusIn = (e: FocusEvent) => {
-      if (toolbarRef.current && !toolbarRef.current.contains(e.target as Node)) {
-        setShowLinkInput(false);
-        setVisible(false);
+      const target = e.target as HTMLElement;
+      if (target.closest(".lettera-bubble-toolbar")) {
+        return;
       }
+      setShowLinkInput(false);
+      setVisible(false);
     };
 
     document.addEventListener("pointerdown", handlePointerDown);
@@ -361,6 +366,9 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
         const previousUrl = editor.getAttributes("link").href ?? "";
         setLinkUrl(previousUrl);
         setShowLinkInput(true);
+        if (selectionSource.current === "mouse") updatePositionMouse();
+        else updatePositionKeyboard();
+        return;
       }
 
       if (showLinkInput) return;
@@ -376,7 +384,8 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
     };
 
     const onBlur = () => {
-      setTimeout(() => {
+      if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);
+      blurTimeoutRef.current = setTimeout(() => {
         if (pinnedRef.current || showLinkInput) return;
         if (!toolbarRef.current?.contains(document.activeElement)) {
           setVisible(false);
@@ -387,6 +396,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
     };
 
     const onEditorUnmount = () => {
+      if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);
       detachDomListeners();
       setVisible(false);
       setShowLinkInput(false);
@@ -400,6 +410,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
     editor.on("blur", onBlur);
 
     return () => {
+      if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);
       detachDomListeners();
       editor.off("mount", attachDomListeners);
       editor.off("unmount", onEditorUnmount);
@@ -558,7 +569,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 4, scale: 0.95 }}
               transition={{ duration: 0.12 }}
-              className="fixed z-50 flex items-center gap-0.5 rounded-lg border border-border p-1"
+              className="lettera-bubble-toolbar fixed z-50 flex items-center gap-0.5 rounded-lg border border-border p-1"
               style={{
                 top: `${clampedPosition.top}px`,
                 left: `${clampedPosition.left}px`,
