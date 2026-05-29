@@ -404,6 +404,39 @@ pub fn get_pending_open_files() -> Vec<String> {
     crate::get_pending_open_files_internal()
 }
 
+#[tauri::command]
+pub fn open_external_url(url: String) -> Result<(), String> {
+    if !url.starts_with("http://") && !url.starts_with("https://") && !url.starts_with("mailto:") {
+        return Err("Only http, https, and mailto links are allowed".to_string());
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(&url)
+            .spawn()
+            .map_err(|e| format!("Failed to open URL on macOS: {}", e))?;
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("cmd")
+            .args(["/c", "start", &url])
+            .spawn()
+            .map_err(|e| format!("Failed to open URL on Windows: {}", e))?;
+    }
+
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(&url)
+            .spawn()
+            .map_err(|e| format!("Failed to open URL on Linux: {}", e))?;
+    }
+
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -511,5 +544,14 @@ mod tests {
         // Read file
         let content = read_file(file_path_str).unwrap();
         assert_eq!(content, "hello world");
+    }
+
+    #[test]
+    fn test_open_external_url_validation() {
+        assert!(open_external_url("https://google.com".to_string()).is_ok());
+        assert!(open_external_url("http://localhost:3000".to_string()).is_ok());
+        assert!(open_external_url("mailto:test@example.com".to_string()).is_ok());
+        assert!(open_external_url("ftp://malicious.com".to_string()).is_err());
+        assert!(open_external_url("file:///etc/passwd".to_string()).is_err());
     }
 }

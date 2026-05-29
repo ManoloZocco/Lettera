@@ -257,6 +257,7 @@ pub fn run() {
             updates::check_and_install_channel_update,
             compile::compile_project_to_pdf,
             files::get_pending_open_files,
+            files::open_external_url,
         ]);
 
     let app = builder
