@@ -1,11 +1,11 @@
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import { useAppStore } from "@/stores/app-store";
-import { readClipboardText, saveCurrentDocument, writeClipboardText, writeFile } from "@/lib/tauri";
+import { readClipboardText, saveCurrentDocument, writeClipboardText, writeFile, registerTrustedScope } from "@/lib/tauri";
 import { openSettingsWindow } from "@/lib/settings-window";
 import { checkForUpdates } from "@/lib/updater";
 import { buildCrashReport, formatCrashReportForClipboard } from "@/lib/crash-reporter";
-import { NEW_FILE } from "@/lib/path-utils";
+import { NEW_FILE, getFileName, getFolderPath, stripExtension } from "@/lib/path-utils";
 
 interface MenuCommandPayload {
   id: string;
@@ -283,18 +283,28 @@ async function dispatchMenuCommand(id: string): Promise<void> {
     case "file.save-as": {
       const state = useAppStore.getState();
       if (!state.editor) return;
-      const [{ save: saveDialog }, { htmlToMarkdown }] = await Promise.all([
+      const [{ save: saveDialog }, { htmlToMarkdown }, { getSaveDialogFilters }, i18nMod] = await Promise.all([
         import("@tauri-apps/plugin-dialog"),
         import("@/lib/markdown"),
+        import("@/lib/document-formats"),
+        import("i18next"),
       ]);
       const title = state.documentTitle || "Untitled";
       const path = await saveDialog({
-        filters: [{ name: "Markdown", extensions: ["md"] }],
+        filters: getSaveDialogFilters(i18nMod.default.t.bind(i18nMod.default)),
         defaultPath: `${title}.md`,
       });
       if (!path) return;
       const md = htmlToMarkdown(state.editor.getHTML());
+      await registerTrustedScope(getFolderPath(path));
       await writeFile(path, md);
+      const name = getFileName(path);
+      state.updateActiveTabInPane(state.activePaneIndex, {
+        path,
+        title: stripExtension(name),
+        content: state.editor.getHTML(),
+        isUnsaved: false,
+      });
       return;
     }
 

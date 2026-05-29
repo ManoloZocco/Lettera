@@ -48,6 +48,7 @@ import { writeFile, registerTrustedScope, readClipboardText } from "@/lib/tauri"
 import { htmlToMarkdown } from "@/lib/markdown";
 import { NEW_FILE, getFileName, getFolderPath, stripExtension } from "@/lib/path-utils";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
+import { getSaveDialogFilters } from "@/lib/document-formats";
 import { BubbleToolbar } from "./BubbleToolbar";
 import { BlockHandle } from "./BlockHandle";
 import { TableHandles } from "./TableHandles";
@@ -570,7 +571,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
             });
           } else {
             saveDialog({
-              filters: [{ name: t("dialog.markdown"), extensions: ["md"] }],
+              filters: getSaveDialogFilters(t),
               defaultPath: "untitled.md",
             }).then(async (path) => {
               if (path) {
