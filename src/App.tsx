@@ -70,6 +70,53 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
     perfMonitor.measure("lettera:app-mount-duration", "lettera:app-mount-start", "lettera:app-mount-end");
   }, []);
 
+  // Listen for file open requests from macOS "Open with" or double-click
+  useEffect(() => {
+    if (!configLoaded) return;
+
+    let unlisten: (() => void) | undefined;
+    let cancelled = false;
+
+    async function setupFileOpenListener() {
+      // 1. Process files that were opened before the frontend loaded
+      try {
+        const { invoke } = await import("@tauri-apps/api/core");
+        const pendingFiles = await invoke<string[]>("get_pending_open_files");
+        const store = useAppStore.getState();
+        for (const file of pendingFiles) {
+          await store.openFile(file);
+        }
+      } catch (err) {
+        console.error("Failed to load pending open files:", err);
+      }
+
+      if (cancelled) return;
+
+      // 2. Listen for runtime file open events
+      try {
+        const { listen } = await import("@tauri-apps/api/event");
+        const cleanup = await listen<string>("open-file", async (event) => {
+          const store = useAppStore.getState();
+          await store.openFile(event.payload);
+        });
+        if (cancelled) {
+          cleanup();
+        } else {
+          unlisten = cleanup;
+        }
+      } catch (err) {
+        console.error("Failed to setup runtime open-file listener:", err);
+      }
+    }
+
+    setupFileOpenListener();
+
+    return () => {
+      cancelled = true;
+      if (unlisten) unlisten();
+    };
+  }, [configLoaded]);
+
   // Global shortcut to prevent Cmd+W from closing the window natively.
   // We ALWAYS want Cmd+W to close the active tab, and never the application window.
   useEffect(() => {
