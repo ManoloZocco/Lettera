@@ -1,7 +1,7 @@
 import { readDirectory, readFile } from "@/lib/tauri";
 import type { FileEntry } from "@/stores/app-store";
 
-const TEXT_EXTENSIONS = [".md", ".markdown", ".txt"];
+const TEXT_EXTENSIONS = [".md", ".markdown", ".mdx", ".txt"];
 
 export interface SearchHit {
   path: string;
