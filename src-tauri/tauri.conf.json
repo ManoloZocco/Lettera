@@ -43,6 +43,20 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
+    ],
+    "fileAssociations": [
+      {
+        "ext": ["md", "markdown", "mdx"],
+        "name": "Markdown Document",
+        "role": "Editor",
+        "rank": "Default"
+      },
+      {
+        "ext": ["txt", "text", "json", "html", "htm", "xml", "js", "ts", "css", "yaml", "yml", "toml", "ini", "conf", "log", "csv", "rtf"],
+        "name": "Plain Text Document",
+        "role": "Editor",
+        "rank": "Alternate"
+      }
     ]
   },
   "plugins": {
