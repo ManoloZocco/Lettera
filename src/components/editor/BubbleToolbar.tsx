@@ -116,13 +116,27 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
   // Position for mouse selections: use DOM range bounding rect (accurate for mouse)
   const updatePositionMouse = useCallback(() => {
     const { empty } = editor.state.selection;
-    if (empty) { if (!pinnedRef.current) setVisible(false); return; }
+    const isLink = editor.isActive("link");
+    if (empty && !isLink) { if (!pinnedRef.current) setVisible(false); return; }
 
     const domSelection = window.getSelection();
     if (!domSelection || domSelection.rangeCount === 0) { if (!pinnedRef.current) setVisible(false); return; }
 
-    const rect = domSelection.getRangeAt(0).getBoundingClientRect();
-    if (rect.width === 0 && rect.height === 0) { if (!pinnedRef.current) setVisible(false); return; }
+    let rect = domSelection.getRangeAt(0).getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) {
+      if (isLink) {
+        const linkElement = domSelection.anchorNode?.parentElement?.closest("a");
+        if (linkElement) {
+          rect = linkElement.getBoundingClientRect();
+        } else {
+          if (!pinnedRef.current) setVisible(false);
+          return;
+        }
+      } else {
+        if (!pinnedRef.current) setVisible(false);
+        return;
+      }
+    }
 
     setVisible(true);
     setPosition({ top: rect.bottom + 8, left: rect.left + rect.width / 2 });
@@ -131,7 +145,8 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
   // Position for keyboard selections: use coordsAtPos on actual characters (not block rect)
   const updatePositionKeyboard = useCallback(() => {
     const { from, to, empty } = editor.state.selection;
-    if (empty) { if (!pinnedRef.current) setVisible(false); return; }
+    const isLink = editor.isActive("link");
+    if (empty && !isLink) { if (!pinnedRef.current) setVisible(false); return; }
 
     try {
       // coordsAtPos(from) → viewport coords of first selected char
@@ -146,6 +161,31 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       if (!pinnedRef.current) setVisible(false);
     }
   }, [editor]);
+
+  useEffect(() => {
+    if (!showLinkInput) return;
+
+    const handlePointerDown = (e: PointerEvent) => {
+      if (toolbarRef.current && !toolbarRef.current.contains(e.target as Node)) {
+        setShowLinkInput(false);
+        setVisible(false);
+      }
+    };
+
+    const handleFocusIn = (e: FocusEvent) => {
+      if (toolbarRef.current && !toolbarRef.current.contains(e.target as Node)) {
+        setShowLinkInput(false);
+        setVisible(false);
+      }
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("focusin", handleFocusIn);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("focusin", handleFocusIn);
+    };
+  }, [showLinkInput]);
 
   useEffect(() => {
     let dom: HTMLElement | null = null;
@@ -214,20 +254,32 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       // turnInto runs). Don't recompute position from the selection — it
       // would point at the converted block and could collapse the toolbar.
       if (pinnedRef.current) return;
+
+      const { empty } = editor.state.selection;
+      const isLink = editor.isActive("link");
+
+      // Auto-open link input if cursor is inside an existing link
+      if (empty && isLink) {
+        const previousUrl = editor.getAttributes("link").href ?? "";
+        setLinkUrl(previousUrl);
+        setShowLinkInput(true);
+      }
+
+      if (showLinkInput) return;
+
       if (selectionSource.current === "mouse") updatePositionMouse();
       else if (selectionSource.current === "keyboard") updatePositionKeyboard();
       else {
         // Source unknown (e.g. Cmd+A intercepted before keydown fires) —
         // if there's a non-empty selection, treat it as keyboard.
-        const { empty } = editor.state.selection;
-        if (empty) setVisible(false);
+        if (empty && !isLink) setVisible(false);
         else updatePositionKeyboard();
       }
     };
 
     const onBlur = () => {
       setTimeout(() => {
-        if (pinnedRef.current) return;
+        if (pinnedRef.current || showLinkInput) return;
         if (!toolbarRef.current?.contains(document.activeElement)) {
           setVisible(false);
           setShowLinkInput(false);
@@ -256,7 +308,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       editor.off("selectionUpdate", onSelectionUpdate);
       editor.off("blur", onBlur);
     };
-  }, [editor, getEditorDom, updatePositionMouse, updatePositionKeyboard]);
+  }, [editor, getEditorDom, updatePositionMouse, updatePositionKeyboard, showLinkInput]);
 
   const handleSetLink = () => {
     if (linkUrl.trim()) {
