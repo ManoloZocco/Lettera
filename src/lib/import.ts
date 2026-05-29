@@ -5,6 +5,7 @@ import { readFile as readBinaryFile, stat } from "@tauri-apps/plugin-fs";
 import { readFile, writeBinaryFile, createDirectory } from "@/lib/tauri";
 import { parseOdt } from "@/lib/import-odt";
 import { getFileName, getFolderPath, stripExtension, getExtension, joinPath } from "@/lib/path-utils";
+import { NATIVE_TEXT_EXTENSIONS } from "@/lib/document-formats";
 
 // ── Shared types ──────────────────────────────────────────
 
@@ -294,9 +295,9 @@ export async function importFile(filePath: string): Promise<ImportResult> {
 
 // ── Supported import extensions ───────────────────────────
 
-export const IMPORT_EXTENSIONS = ["docx", "rtf", "odt", "html", "htm", "txt"];
+export const IMPORT_EXTENSIONS = ["docx", "rtf", "odt", "html", "htm"];
 
-const MD_EXTENSIONS = ["md", "mdx", "markdown"];
+const MD_EXTENSIONS = NATIVE_TEXT_EXTENSIONS;
 const ALL_SUPPORTED_EXTENSIONS = [...MD_EXTENSIONS, ...IMPORT_EXTENSIONS];
 
 // ── Shared open/import UI flow ───────────────────────────
