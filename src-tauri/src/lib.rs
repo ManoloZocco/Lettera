@@ -13,6 +13,19 @@ use commands::updates;
 
 use tauri::Manager;
 use tauri::http::Response;
+use tauri::Emitter;
+use std::sync::Mutex;
+use once_cell::sync::Lazy;
+
+static PENDING_OPEN_FILES: Lazy<Mutex<Vec<String>>> = Lazy::new(|| Mutex::new(Vec::new()));
+
+pub fn get_pending_open_files_internal() -> Vec<String> {
+    if let Ok(mut pending) = PENDING_OPEN_FILES.lock() {
+        std::mem::take(&mut *pending)
+    } else {
+        Vec::new()
+    }
+}
 
 pub fn handle_localfile_request(request: &tauri::http::Request<Vec<u8>>) -> Response<Vec<u8>> {
     let uri = request.uri().to_string();
@@ -132,7 +145,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init());
 
-    builder
+    let builder = builder
         .register_uri_scheme_protocol("localfile", |_app, request| {
             handle_localfile_request(&request)
         })
@@ -243,10 +256,38 @@ pub fn run() {
             updates::check_and_install_update_from_endpoint,
             updates::check_and_install_channel_update,
             compile::compile_project_to_pdf,
-        ])
+            files::get_pending_open_files,
+        ]);
 
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+    let app = builder
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application");
+
+    app.run(|app_handle, event| {
+        match event {
+            tauri::RunEvent::Opened { urls } => {
+                let mut paths = Vec::new();
+                for url in urls {
+                    if url.scheme() == "file" {
+                        if let Ok(path) = url.to_file_path() {
+                            if let Some(path_str) = path.to_str() {
+                                paths.push(path_str.to_string());
+                            }
+                        }
+                    }
+                }
+
+                for path in &paths {
+                    let _ = app_handle.emit("open-file", path);
+                }
+
+                if let Ok(mut pending) = PENDING_OPEN_FILES.lock() {
+                    pending.extend(paths);
+                }
+            }
+            _ => {}
+        }
+    });
 }
 
 #[cfg(test)]

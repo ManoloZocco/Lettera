@@ -399,6 +399,11 @@ fn get_file_previews_sync(paths: Vec<String>) -> Result<std::collections::HashMa
     Ok(result)
 }
 
+#[tauri::command]
+pub fn get_pending_open_files() -> Vec<String> {
+    crate::get_pending_open_files_internal()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
