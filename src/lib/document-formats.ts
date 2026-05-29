@@ -1,4 +1,9 @@
-export const NATIVE_TEXT_EXTENSIONS = ["md", "markdown", "mdx", "txt"];
+export const NATIVE_TEXT_EXTENSIONS = [
+  "md", "markdown", "mdx", "txt", "text",
+  "json", "html", "htm", "xml", "js", "ts",
+  "css", "yaml", "yml", "toml", "ini", "conf",
+  "log", "csv", "rtf"
+];
 
 export interface SaveDialogFilter {
   name: string;
