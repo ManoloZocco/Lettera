@@ -404,11 +404,37 @@ pub fn get_pending_open_files() -> Vec<String> {
     crate::get_pending_open_files_internal()
 }
 
+/// Validate a URL before handing it to an OS-level opener.
+///
+/// Enforces an allow-list of safe schemes (http/https/mailto) and rejects any
+/// string carrying characters that never appear unencoded in a legitimate URL
+/// (ASCII control chars, whitespace, and the RFC 3986 "unsafe" set). This last
+/// check is the defense against shell-metacharacter injection on platforms
+/// whose opener could re-parse the argument (e.g. Windows `start`). Note that
+/// `&` is intentionally allowed: it is legal in query strings, and injection is
+/// prevented structurally by never passing the URL through a shell.
+pub fn validate_external_url(url: &str) -> Result<(), String> {
+    // Reject characters that must be percent-encoded in a valid URL. Their
+    // presence indicates either a malformed URL or an injection attempt.
+    if url.chars().any(|c| {
+        c.is_control()
+            || c == ' '
+            || matches!(c, '"' | '<' | '>' | '\\' | '^' | '`' | '{' | '}' | '|')
+    }) {
+        return Err("URL contains illegal characters".to_string());
+    }
+
+    let parsed = url::Url::parse(url).map_err(|_| "Invalid URL".to_string())?;
+
+    match parsed.scheme() {
+        "http" | "https" | "mailto" => Ok(()),
+        _ => Err("Only http, https, and mailto links are allowed".to_string()),
+    }
+}
+
 #[tauri::command]
 pub fn open_external_url(url: String) -> Result<(), String> {
-    if !url.starts_with("http://") && !url.starts_with("https://") && !url.starts_with("mailto:") {
-        return Err("Only http, https, and mailto links are allowed".to_string());
-    }
+    validate_external_url(&url)?;
 
     #[cfg(target_os = "macos")]
     {
@@ -420,8 +446,11 @@ pub fn open_external_url(url: String) -> Result<(), String> {
 
     #[cfg(target_os = "windows")]
     {
-        std::process::Command::new("cmd")
-            .args(["/c", "start", &url])
+        // Use rundll32's FileProtocolHandler instead of `cmd /c start`: it
+        // receives the URL as a single argv entry with no shell re-parsing,
+        // eliminating the `&`/`|`/`^` command-injection vector.
+        std::process::Command::new("rundll32")
+            .args(["url.dll,FileProtocolHandler", &url])
             .spawn()
             .map_err(|e| format!("Failed to open URL on Windows: {}", e))?;
     }
@@ -547,11 +576,32 @@ mod tests {
     }
 
     #[test]
-    fn test_open_external_url_validation() {
-        assert!(open_external_url("https://google.com".to_string()).is_ok());
-        assert!(open_external_url("http://localhost:3000".to_string()).is_ok());
-        assert!(open_external_url("mailto:test@example.com".to_string()).is_ok());
-        assert!(open_external_url("ftp://malicious.com".to_string()).is_err());
-        assert!(open_external_url("file:///etc/passwd".to_string()).is_err());
+    fn test_validate_external_url_allows_safe_schemes() {
+        assert!(validate_external_url("https://google.com").is_ok());
+        assert!(validate_external_url("http://localhost:3000").is_ok());
+        assert!(validate_external_url("mailto:test@example.com").is_ok());
+        // Case-insensitive scheme must also be accepted.
+        assert!(validate_external_url("HTTPS://google.com").is_ok());
+    }
+
+    #[test]
+    fn test_validate_external_url_rejects_dangerous_schemes() {
+        assert!(validate_external_url("ftp://malicious.com").is_err());
+        assert!(validate_external_url("file:///etc/passwd").is_err());
+        assert!(validate_external_url("javascript:alert(1)").is_err());
+        assert!(validate_external_url("not-a-url").is_err());
+    }
+
+    #[test]
+    fn test_validate_external_url_rejects_shell_metacharacters() {
+        // Regression for Windows `cmd /c start` command injection: a URL whose
+        // scheme is allowed must still be rejected if it carries raw shell
+        // metacharacters or control/whitespace that a real URL never contains
+        // unencoded. e.g. https://evil.com & calc.exe
+        assert!(validate_external_url("https://evil.com & calc.exe").is_err());
+        assert!(validate_external_url("https://evil.com\n& calc").is_err());
+        assert!(validate_external_url("https://evil.com\"&calc&\"").is_err());
+        assert!(validate_external_url("https://evil.com|calc").is_err());
+        assert!(validate_external_url("https://evil.com\0calc").is_err());
     }
 }
