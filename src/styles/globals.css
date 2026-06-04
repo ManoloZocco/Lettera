@@ -1186,6 +1186,14 @@ body.lettera-dragging-block * {
   overflow: hidden;
 }
 
+.split-h > .split-pane {
+  height: 100%;
+}
+
+.split-v > .split-pane {
+  width: 100%;
+}
+
 .editor-pane {
   flex: 1;
   display: flex;

@@ -40,8 +40,11 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
   const [visible, setVisible] = useState(false);
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const [showLinkInput, setShowLinkInput] = useState(false);
-  const showLinkInputRef = useRef(showLinkInput);
-  showLinkInputRef.current = showLinkInput;
+  const showLinkInputRef = useRef(false);
+  const setShowLinkInputSync = useCallback((val: boolean) => {
+    showLinkInputRef.current = val;
+    setShowLinkInput(val);
+  }, []);
   const [linkUrl, setLinkUrl] = useState("");
   const [toolbarSize, setToolbarSize] = useState({ width: 0, height: 0 });
   const [hoveredLink, setHoveredLink] = useState<HTMLAnchorElement | null>(null);
@@ -176,10 +179,10 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
   const updatePositionMouse = useCallback(() => {
     const { empty } = editor.state.selection;
     const isLink = editor.isActive("link");
-    if (empty && !isLink) { if (!pinnedRef.current) setVisible(false); return; }
+    if (empty && !isLink) { if (!pinnedRef.current && !showLinkInputRef.current) setVisible(false); return; }
 
     const domSelection = window.getSelection();
-    if (!domSelection || domSelection.rangeCount === 0) { if (!pinnedRef.current) setVisible(false); return; }
+    if (!domSelection || domSelection.rangeCount === 0) { if (!pinnedRef.current && !showLinkInputRef.current) setVisible(false); return; }
 
     let rect = domSelection.getRangeAt(0).getBoundingClientRect();
     if (rect.width === 0 && rect.height === 0) {
@@ -188,11 +191,11 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
         if (linkElement) {
           rect = linkElement.getBoundingClientRect();
         } else {
-          if (!pinnedRef.current) setVisible(false);
+          if (!pinnedRef.current && !showLinkInputRef.current) setVisible(false);
           return;
         }
       } else {
-        if (!pinnedRef.current) setVisible(false);
+        if (!pinnedRef.current && !showLinkInputRef.current) setVisible(false);
         return;
       }
     }
@@ -205,7 +208,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
   const updatePositionKeyboard = useCallback(() => {
     const { from, to, empty } = editor.state.selection;
     const isLink = editor.isActive("link");
-    if (empty && !isLink) { if (!pinnedRef.current) setVisible(false); return; }
+    if (empty && !isLink) { if (!pinnedRef.current && !showLinkInputRef.current) setVisible(false); return; }
 
     try {
       // coordsAtPos(from) → viewport coords of first selected char
@@ -217,7 +220,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       setVisible(true);
       setPosition({ top: bottom + 8, left: centerX });
     } catch {
-      if (!pinnedRef.current) setVisible(false);
+      if (!pinnedRef.current && !showLinkInputRef.current) setVisible(false);
     }
   }, [editor]);
 
@@ -229,7 +232,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       if (target.closest(".lettera-bubble-toolbar")) {
         return;
       }
-      setShowLinkInput(false);
+      setShowLinkInputSync(false);
       setVisible(false);
     };
 
@@ -238,7 +241,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       if (target.closest(".lettera-bubble-toolbar")) {
         return;
       }
-      setShowLinkInput(false);
+      setShowLinkInputSync(false);
       setVisible(false);
     };
 
@@ -284,7 +287,6 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
         if (isMod) {
           e.preventDefault();
           e.stopPropagation();
-
           const url = linkElement.getAttribute("href") || "";
           if (url) {
             import("@tauri-apps/api/core").then(({ invoke }) => {
@@ -293,6 +295,11 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
               });
             });
           }
+        } else {
+          e.preventDefault();
+          const previousUrl = linkElement.getAttribute("href") ?? "";
+          setLinkUrl(previousUrl);
+          setShowLinkInputSync(true);
         }
       }
     };
@@ -363,13 +370,13 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       const { empty } = editor.state.selection;
       const isLink = editor.isActive("link");
 
-      // Auto-open link input if cursor is inside an existing link
+      // Cursor inside a link with no selection: show toolbar at link position.
+      // Link editor opens only via explicit click (handled in onClick).
       if (empty && isLink) {
-        const previousUrl = editor.getAttributes("link").href ?? "";
-        setLinkUrl(previousUrl);
-        setShowLinkInput(true);
-        if (selectionSource.current === "mouse") updatePositionMouse();
-        else updatePositionKeyboard();
+        if (!showLinkInputRef.current) {
+          if (selectionSource.current === "mouse") updatePositionMouse();
+          else updatePositionKeyboard();
+        }
         return;
       }
 
@@ -391,7 +398,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
         if (pinnedRef.current || showLinkInputRef.current) return;
         if (!toolbarRef.current?.contains(document.activeElement)) {
           setVisible(false);
-          setShowLinkInput(false);
+          setShowLinkInputSync(false);
           selectionSource.current = "none";
         }
       }, 150);
@@ -401,7 +408,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);
       detachDomListeners();
       setVisible(false);
-      setShowLinkInput(false);
+      setShowLinkInputSync(false);
       selectionSource.current = "none";
     };
  
@@ -419,7 +426,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       editor.off("selectionUpdate", onSelectionUpdate);
       editor.off("blur", onBlur);
     };
-  }, [editor, getEditorDom, updatePositionMouse, updatePositionKeyboard]);
+  }, [editor, getEditorDom, updatePositionMouse, updatePositionKeyboard, setShowLinkInputSync]);
 
   const handleSetLink = () => {
     if (linkUrl.trim()) {
@@ -432,7 +439,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
     } else {
       editor.chain().focus().extendMarkRange("link").unsetLink().run();
     }
-    setShowLinkInput(false);
+    setShowLinkInputSync(false);
     setLinkUrl("");
   };
 
@@ -518,50 +525,48 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       action: () => {
         const previousUrl = editor.getAttributes("link").href ?? "";
         setLinkUrl(previousUrl);
-        setShowLinkInput(true);
+        setShowLinkInputSync(true);
       },
       isActive: editor.isActive("link"),
       title: t("toolbar.link"),
     },
   ];
 
-  const renderTooltip = () => {
-    if (!hoveredLink || !linkRect) return null;
-
-    const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
-    const helperText = isMac
-      ? "Premi Command + Click per navigare"
-      : "Premi Control + Click per navigare";
-    const tooltipText = modifierPressed ? "Clicca per navigare" : helperText;
-
-    return createPortal(
-      <AnimatePresence>
-        <motion.div
-          initial={{ opacity: 0, y: 4, scale: 0.95 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 4, scale: 0.95 }}
-          transition={{ duration: 0.1 }}
-          className={cn(
-            "fixed z-[60] text-xs pointer-events-none select-none text-[11px] font-medium tracking-wide whitespace-nowrap",
-            modifierPressed
-              ? "px-2 py-0.5 rounded shadow-sm bg-black/90 text-white dark:bg-white/95 dark:text-black border border-border/20"
-              : "text-primary px-1 py-0.5 drop-shadow-xs"
-          )}
-          style={{
-            top: `${linkRect.top - 24}px`,
-            left: `${linkRect.left + linkRect.width / 2}px`,
-            transform: "translateX(-50%)",
-          }}
-        >
-          {tooltipText}
-        </motion.div>
-      </AnimatePresence>,
-      document.body
-    );
-  };
+  const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
+  const helperText = isMac
+    ? "Premi Command + Click per navigare"
+    : "Premi Control + Click per navigare";
+  const tooltipText = modifierPressed ? "Clicca per navigare" : helperText;
 
   return (
     <>
+      {createPortal(
+        <AnimatePresence>
+          {hoveredLink && linkRect && (
+            <motion.div
+              key="link-tooltip"
+              initial={{ opacity: 0, y: 4, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 4, scale: 0.95 }}
+              transition={{ duration: 0.1 }}
+              className={cn(
+                "fixed z-[60] pointer-events-none select-none text-[11px] font-medium tracking-wide whitespace-nowrap",
+                modifierPressed
+                  ? "px-2 py-0.5 rounded shadow-sm bg-black/90 text-white dark:bg-white/95 dark:text-black border border-border/20"
+                  : "text-primary px-1 py-0.5 drop-shadow-xs"
+              )}
+              style={{
+                top: `${linkRect.top - 24}px`,
+                left: `${linkRect.left + linkRect.width / 2}px`,
+                transform: "translateX(-50%)",
+              }}
+            >
+              {tooltipText}
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
       {createPortal(
         <AnimatePresence>
           {visible && (
@@ -591,7 +596,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
                     onKeyDown={(e) => {
                       if (e.key === "Enter") handleSetLink();
                       if (e.key === "Escape") {
-                        setShowLinkInput(false);
+                        setShowLinkInputSync(false);
                         setLinkUrl("");
                       }
                     }}
@@ -656,7 +661,6 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
         </AnimatePresence>,
         document.body,
       )}
-      {renderTooltip()}
     </>
   );
 }

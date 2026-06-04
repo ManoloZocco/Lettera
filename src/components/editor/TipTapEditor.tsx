@@ -19,8 +19,9 @@ import { TableRow } from "@tiptap/extension-table-row";
 import { TableCell } from "@tiptap/extension-table-cell";
 import { TableHeader } from "@tiptap/extension-table-header";
 import { CellSelection, selectedRect } from "@tiptap/pm/tables";
-import { EditorState } from "@tiptap/pm/state";
+import { EditorState, Plugin } from "@tiptap/pm/state";
 import { DOMParser, Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { Extension } from "@tiptap/core";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import { common, createLowlight } from "lowlight";
 import { MathBlock } from "./extensions/MathBlock";
@@ -211,6 +212,30 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
         openOnClick: false,
         HTMLAttributes: {
           class: "lettera-link",
+        },
+      }),
+      Extension.create({
+        name: "linkStoredMarksCleaner",
+        addProseMirrorPlugins() {
+          return [
+            new Plugin({
+              appendTransaction(_transactions, _oldState, newState) {
+                const { selection, storedMarks } = newState;
+                if (!selection.empty || !storedMarks?.length) return null;
+                const linkMark = newState.schema.marks.link;
+                if (!linkMark) return null;
+                const hasStoredLink = storedMarks.some(m => m.type === linkMark);
+                if (!hasStoredLink) return null;
+                const { $from } = selection;
+                const nodeBeforeHasLink = $from.nodeBefore && linkMark.isInSet($from.nodeBefore.marks);
+                const nodeAfterHasLink = $from.nodeAfter && linkMark.isInSet($from.nodeAfter.marks);
+                if (!nodeBeforeHasLink && !nodeAfterHasLink) {
+                  return newState.tr.removeStoredMark(linkMark);
+                }
+                return null;
+              },
+            }),
+          ];
         },
       }),
       ImageWithRelativeSrc.configure({

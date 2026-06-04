@@ -40,7 +40,9 @@ import CharacterCount from "@tiptap/extension-character-count";
 import { TextStyle } from "@tiptap/extension-text-style";
 import { Color } from "@tiptap/extension-color";
 import Placeholder from "@tiptap/extension-placeholder";
+import { Extension } from "@tiptap/core";
 import type { Extensions } from "@tiptap/core";
+import { Plugin } from "@tiptap/pm/state";
 
 /**
  * Returns the TipTap extension list for a card editor.
@@ -63,6 +65,30 @@ export function getCardExtensions(placeholderText: string): Extensions {
       openOnClick: false,
       HTMLAttributes: {
         class: "lettera-link",
+      },
+    }),
+    Extension.create({
+      name: "linkStoredMarksCleaner",
+      addProseMirrorPlugins() {
+        return [
+          new Plugin({
+            appendTransaction(_transactions, _oldState, newState) {
+              const { selection, storedMarks } = newState;
+              if (!selection.empty || !storedMarks?.length) return null;
+              const linkMark = newState.schema.marks.link;
+              if (!linkMark) return null;
+              const hasStoredLink = storedMarks.some(m => m.type === linkMark);
+              if (!hasStoredLink) return null;
+              const { $from } = selection;
+              const nodeBeforeHasLink = $from.nodeBefore && linkMark.isInSet($from.nodeBefore.marks);
+              const nodeAfterHasLink = $from.nodeAfter && linkMark.isInSet($from.nodeAfter.marks);
+              if (!nodeBeforeHasLink && !nodeAfterHasLink) {
+                return newState.tr.removeStoredMark(linkMark);
+              }
+              return null;
+            },
+          }),
+        ];
       },
     }),
     Superscript,
