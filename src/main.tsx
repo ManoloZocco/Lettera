@@ -9,6 +9,10 @@ import "./styles/globals.css";
 
 perfMonitor.mark("lettera:bootstrap-start");
 
+// Block the native WebView context menu (Reload / Share / Inspect Element).
+// Custom React context menus are DOM-rendered and unaffected.
+document.addEventListener("contextmenu", (e) => e.preventDefault(), { capture: true });
+
 function Root() {
   const isSettings = isSettingsWindow(null, typeof window !== "undefined" ? window.location.search : "");
   const [initialized, setInitialized] = useState(!isSettings);

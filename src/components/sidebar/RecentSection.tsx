@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronRight, Clock } from "lucide-react";
+import { ChevronRight, Clock, FolderOpen } from "lucide-react";
 import { useAppStore } from "@/stores/app-store";
 import { getFileName } from "@/lib/path-utils";
+import { revealPath } from "@/lib/tauri";
 import { cn } from "@/lib/utils";
 
 const MAX_RECENT = 6;
@@ -13,6 +14,22 @@ export function RecentSection() {
   const openFile = useAppStore((s) => s.openFile);
   const currentFile = useAppStore((s) => s.currentFile);
   const [expanded, setExpanded] = useState(true);
+  const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; path: string } | null>(null);
+  const ctxRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!ctxMenu) return;
+    const handler = (e: MouseEvent) => {
+      if (!ctxRef.current?.contains(e.target as Node)) setCtxMenu(null);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [ctxMenu]);
+
+  const handleContextMenu = useCallback((e: React.MouseEvent, path: string) => {
+    e.preventDefault();
+    setCtxMenu({ x: e.clientX, y: e.clientY, path });
+  }, []);
 
   if (!recentFiles || recentFiles.length === 0) return null;
 
@@ -43,6 +60,7 @@ export function RecentSection() {
               key={recent.path}
               type="button"
               onClick={() => openFile(recent.path)}
+              onContextMenu={(e) => handleContextMenu(e, recent.path)}
               title={recent.path}
               className={cn(
                 "w-full px-2 py-1 rounded-md text-[11px] transition-colors text-left truncate block",
@@ -54,6 +72,25 @@ export function RecentSection() {
               {recent.name || getFileName(recent.path)}
             </button>
           ))}
+        </div>
+      )}
+
+      {ctxMenu && (
+        <div
+          ref={ctxRef}
+          className="fixed z-[100] min-w-[180px] rounded-lg border border-border bg-background shadow-xl py-1 text-xs text-foreground"
+          style={{ top: ctxMenu.y, left: ctxMenu.x }}
+        >
+          <button
+            className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors"
+            onClick={() => {
+              void revealPath(ctxMenu.path);
+              setCtxMenu(null);
+            }}
+          >
+            <FolderOpen size={13} className="text-muted-foreground/60" />
+            {t("sidebar.contextMenu.reveal", "Mostra nel Finder")}
+          </button>
         </div>
       )}
     </div>

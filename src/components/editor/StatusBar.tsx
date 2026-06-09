@@ -5,12 +5,13 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
 import { useSessionStats } from "@/hooks/useSessionStats";
 import { markManualLanguageOverride } from "@/lib/language-detect";
+import { revealPath } from "@/lib/tauri";
+import { NEW_FILE } from "@/lib/path-utils";
 import { getTodayRecord } from "@/lib/writing-stats";
 import {
   Target, X, Eye, Maximize, Pen, Check, Loader2, Timer,
   LayoutTemplate, AlignCenter, Play, Pause, Square, MessageSquareQuote,
-  Minus, Plus,
-  SpellCheck,
+  Minus, Plus, SpellCheck, FolderOpen,
 } from "lucide-react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { cn } from "@/lib/utils";
@@ -65,6 +66,11 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
   const { line, col } = computeCursorPosition(editor);
   const isUnsaved = useAppStore((s) => s.isUnsaved);
   const saveState = useAppStore((s) => s.saveState);
+  const currentFile = useAppStore((s) => {
+    const pi = paneIndex ?? s.activePaneIndex;
+    const pane = s.panes[pi];
+    return pane.tabs.find((t) => t.id === pane.activeTabId)?.path ?? s.currentFile;
+  });
   const dailyWordGoal = useAppStore((s) => s.settings.dailyWordGoal);
   const setDailyWordGoal = useAppStore((s) => s.setDailyWordGoal);
   const writingStats = useAppStore((s) => s.writingStats);
@@ -532,6 +538,19 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
             >
               <LayoutTemplate size={11} />
               <span className="text-[10px]">{t("cardMode.cardMode", "Card")}</span>
+            </button>
+          </>
+        )}
+
+        {currentFile && currentFile !== NEW_FILE && (
+          <>
+            <span className="text-muted-foreground/20">|</span>
+            <button
+              onClick={() => void revealPath(currentFile)}
+              className="p-0.5 rounded text-muted-foreground/40 hover:text-muted-foreground transition-colors"
+              title={t("sidebar.contextMenu.reveal", "Mostra nel Finder")}
+            >
+              <FolderOpen size={11} />
             </button>
           </>
         )}

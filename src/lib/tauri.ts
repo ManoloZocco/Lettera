@@ -104,6 +104,10 @@ export async function deletePath(path: string): Promise<void> {
   return invoke<void>("delete_path", { path });
 }
 
+export async function revealPath(path: string): Promise<void> {
+  return invoke<void>("reveal_path", { path });
+}
+
 export async function fileExists(path: string): Promise<boolean> {
   return invoke<boolean>("file_exists", { path });
 }

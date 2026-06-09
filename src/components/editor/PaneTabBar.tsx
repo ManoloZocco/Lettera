@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
-import { FileText, X, Plus, Columns2, ArrowRightLeft } from "lucide-react";
+import { FileText, X, Plus, Columns2, ArrowRightLeft, FolderOpen } from "lucide-react";
 import { NEW_FILE, getFolderPath, joinPath, stripExtension } from "@/lib/path-utils";
-import { renamePath } from "@/lib/tauri";
+import { renamePath, revealPath } from "@/lib/tauri";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -276,6 +276,21 @@ export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
           className="fixed z-[100] min-w-[170px] rounded-lg border border-border bg-background shadow-xl py-1 text-xs text-foreground"
           style={{ top: ctxMenu.y, left: ctxMenu.x }}
         >
+          {(() => {
+            const ctxTab = tabs.find((t) => t.id === ctxMenu.tabId);
+            return ctxTab && ctxTab.path !== NEW_FILE ? (
+              <button
+                className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors"
+                onClick={() => {
+                  void revealPath(ctxTab.path);
+                  setCtxMenu(null);
+                }}
+              >
+                <FolderOpen size={13} className="text-muted-foreground/60" />
+                {t("sidebar.contextMenu.reveal", "Mostra nel Finder")}
+              </button>
+            ) : null;
+          })()}
           <button
             className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors"
             onClick={() => {

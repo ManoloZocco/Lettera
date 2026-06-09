@@ -5,10 +5,10 @@ import { useAppStore } from "@/stores/app-store";
 import { WindowControls } from "./WindowControls";
 import { TitlebarActions } from "./TitlebarActions";
 import { DocumentTitle } from "./DocumentTitle";
-import { FileText, X, Plus, Settings, Columns2 } from "lucide-react";
+import { FileText, X, Plus, Settings, Columns2, FolderOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NEW_FILE, getFolderPath, joinPath, stripExtension } from "@/lib/path-utils";
-import { renamePath } from "@/lib/tauri";
+import { renamePath, revealPath } from "@/lib/tauri";
 import { openSettingsWindow } from "@/lib/settings-window";
 import { toast } from "sonner";
 
@@ -309,35 +309,50 @@ export function Titlebar() {
             </div>
 
             {/* Context menu */}
-            {contextMenu && (
-              <div
-                ref={ctxRef}
-                className="fixed z-[100] min-w-[180px] rounded-lg border border-border bg-background shadow-xl py-1 text-xs text-foreground"
-                style={{ top: contextMenu.y, left: contextMenu.x }}
-              >
-                <button
-                  className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors"
-                  onClick={() => {
-                    handleOpenInOtherPane(contextMenu.tabId);
-                    setContextMenu(null);
-                  }}
+            {contextMenu && (() => {
+              const ctxTab = rawTabs.find((t) => t.id === contextMenu.tabId);
+              return (
+                <div
+                  ref={ctxRef}
+                  className="fixed z-[100] min-w-[180px] rounded-lg border border-border bg-background shadow-xl py-1 text-xs text-foreground"
+                  style={{ top: contextMenu.y, left: contextMenu.x }}
                 >
-                  <Columns2 size={13} className="text-muted-foreground/60" />
-                  {t("split.openInOtherPane")}
-                </button>
-                <div className="h-px bg-border my-1" />
-                <button
-                  className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors text-red-400"
-                  onClick={() => {
-                    closeTab(contextMenu.tabId);
-                    setContextMenu(null);
-                  }}
-                >
-                  <X size={13} />
-                  {t("tabs.close", "Chiudi tab")}
-                </button>
-              </div>
-            )}
+                  {ctxTab && ctxTab.path !== NEW_FILE && (
+                    <button
+                      className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors"
+                      onClick={() => {
+                        void revealPath(ctxTab.path);
+                        setContextMenu(null);
+                      }}
+                    >
+                      <FolderOpen size={13} className="text-muted-foreground/60" />
+                      {t("sidebar.contextMenu.reveal", "Mostra nel Finder")}
+                    </button>
+                  )}
+                  <button
+                    className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors"
+                    onClick={() => {
+                      handleOpenInOtherPane(contextMenu.tabId);
+                      setContextMenu(null);
+                    }}
+                  >
+                    <Columns2 size={13} className="text-muted-foreground/60" />
+                    {t("split.openInOtherPane")}
+                  </button>
+                  <div className="h-px bg-border my-1" />
+                  <button
+                    className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors text-red-400"
+                    onClick={() => {
+                      closeTab(contextMenu.tabId);
+                      setContextMenu(null);
+                    }}
+                  >
+                    <X size={13} />
+                    {t("tabs.close", "Chiudi tab")}
+                  </button>
+                </div>
+              );
+            })()}
           </>
         ) : hasOpenTabs ? (
           /* SLOT CENTER — split mode: just show title, tabs are in pane bars */
