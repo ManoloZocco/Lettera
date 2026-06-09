@@ -91,12 +91,16 @@ pub fn register_trusted_scope(path: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn read_directory(path: String) -> Result<Vec<FileEntry>, String> {
-    let validated = validate_path(&path)?;
-    if !validated.is_dir() {
-        return Err(format!("Not a directory: {}", path));
-    }
-    read_dir_recursive(&validated, 0, 3)
+pub async fn read_directory(path: String) -> Result<Vec<FileEntry>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let validated = validate_path(&path)?;
+        if !validated.is_dir() {
+            return Err(format!("Not a directory: {}", path));
+        }
+        read_dir_recursive(&validated, 0, 3)
+    })
+    .await
+    .map_err(|e| format!("Task join error: {}", e))?
 }
 
 fn read_dir_recursive(path: &Path, depth: usize, max_depth: usize) -> Result<Vec<FileEntry>, String> {
@@ -180,117 +184,161 @@ pub fn get_platform() -> String {
 }
 
 #[tauri::command]
-pub fn read_file(path: String) -> Result<String, String> {
-    let validated = validate_path(&path)?;
-    fs::read_to_string(&validated)
-        .map_err(|e| format!("Failed to read file {}: {}", path, e))
+pub async fn read_file(path: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let validated = validate_path(&path)?;
+        fs::read_to_string(&validated)
+            .map_err(|e| format!("Failed to read file {}: {}", path, e))
+    })
+    .await
+    .map_err(|e| format!("Task join error: {}", e))?
 }
 
 #[tauri::command]
-pub fn write_file(path: String, content: String) -> Result<(), String> {
-    let validated = validate_write_path(&path)?;
-    fs::write(&validated, &content)
-        .map_err(|e| format!("Failed to write file {}: {}", path, e))
+pub async fn write_file(path: String, content: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let validated = validate_write_path(&path)?;
+        fs::write(&validated, &content)
+            .map_err(|e| format!("Failed to write file {}: {}", path, e))
+    })
+    .await
+    .map_err(|e| format!("Task join error: {}", e))?
 }
 
 #[tauri::command]
-pub fn create_file(path: String) -> Result<(), String> {
-    let validated = validate_write_path(&path)?;
-    if validated.exists() {
-        return Err(format!("File already exists: {}", path));
-    }
-    fs::write(&validated, "")
-        .map_err(|e| format!("Failed to create file {}: {}", path, e))
+pub async fn create_file(path: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let validated = validate_write_path(&path)?;
+        if validated.exists() {
+            return Err(format!("File already exists: {}", path));
+        }
+        fs::write(&validated, "")
+            .map_err(|e| format!("Failed to create file {}: {}", path, e))
+    })
+    .await
+    .map_err(|e| format!("Task join error: {}", e))?
 }
 
 #[tauri::command]
-pub fn read_image_base64(path: String) -> Result<String, String> {
-    let validated = validate_path(&path)?;
-    if !validated.exists() {
-        return Err(format!("File not found: {}", path));
-    }
+pub async fn read_image_base64(path: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let validated = validate_path(&path)?;
+        if !validated.exists() {
+            return Err(format!("File not found: {}", path));
+        }
 
-    let ext = validated
-        .extension()
-        .and_then(|e| e.to_str())
-        .unwrap_or("")
-        .to_lowercase();
+        let ext = validated
+            .extension()
+            .and_then(|e| e.to_str())
+            .unwrap_or("")
+            .to_lowercase();
 
-    let mime = match ext.as_str() {
-        "png" => "image/png",
-        "jpg" | "jpeg" => "image/jpeg",
-        "gif" => "image/gif",
-        "svg" => "image/svg+xml",
-        "webp" => "image/webp",
-        "bmp" => "image/bmp",
-        "ico" => "image/x-icon",
-        "avif" => "image/avif",
-        _ => return Err(format!("Unsupported image format: {}", ext)),
-    };
+        let mime = match ext.as_str() {
+            "png" => "image/png",
+            "jpg" | "jpeg" => "image/jpeg",
+            "gif" => "image/gif",
+            "svg" => "image/svg+xml",
+            "webp" => "image/webp",
+            "bmp" => "image/bmp",
+            "ico" => "image/x-icon",
+            "avif" => "image/avif",
+            _ => return Err(format!("Unsupported image format: {}", ext)),
+        };
 
-    let bytes = fs::read(&validated)
-        .map_err(|e| format!("Failed to read image {}: {}", path, e))?;
-    let b64 = general_purpose::STANDARD.encode(&bytes);
+        let bytes = fs::read(&validated)
+            .map_err(|e| format!("Failed to read image {}: {}", path, e))?;
+        let b64 = general_purpose::STANDARD.encode(&bytes);
 
-    Ok(format!("data:{};base64,{}", mime, b64))
+        Ok(format!("data:{};base64,{}", mime, b64))
+    })
+    .await
+    .map_err(|e| format!("Task join error: {}", e))?
 }
 
 #[tauri::command]
-pub fn write_binary_file(path: String, data: Vec<u8>) -> Result<(), String> {
-    let validated = validate_write_path(&path)?;
-    fs::write(&validated, &data)
-        .map_err(|e| format!("Failed to write binary file {}: {}", path, e))
+pub async fn write_binary_file(path: String, data: Vec<u8>) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let validated = validate_write_path(&path)?;
+        fs::write(&validated, &data)
+            .map_err(|e| format!("Failed to write binary file {}: {}", path, e))
+    })
+    .await
+    .map_err(|e| format!("Task join error: {}", e))?
 }
 
 #[tauri::command]
-pub fn create_directory(path: String) -> Result<(), String> {
-    let validated = validate_write_path(&path)?;
-    fs::create_dir_all(&validated)
-        .map_err(|e| format!("Failed to create directory {}: {}", path, e))
+pub async fn create_directory(path: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let validated = validate_write_path(&path)?;
+        fs::create_dir_all(&validated)
+            .map_err(|e| format!("Failed to create directory {}: {}", path, e))
+    })
+    .await
+    .map_err(|e| format!("Task join error: {}", e))?
 }
 
 #[tauri::command]
-pub fn rename_path(old_path: String, new_path: String) -> Result<(), String> {
-    let validated_old = validate_write_path(&old_path)?;
-    let validated_new = validate_write_path(&new_path)?;
-    fs::rename(&validated_old, &validated_new)
-        .map_err(|e| format!("Failed to rename {} to {}: {}", old_path, new_path, e))
+pub async fn rename_path(old_path: String, new_path: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let validated_old = validate_write_path(&old_path)?;
+        let validated_new = validate_write_path(&new_path)?;
+        fs::rename(&validated_old, &validated_new)
+            .map_err(|e| format!("Failed to rename {} to {}: {}", old_path, new_path, e))
+    })
+    .await
+    .map_err(|e| format!("Task join error: {}", e))?
 }
 
 #[tauri::command]
-pub fn delete_path(path: String) -> Result<(), String> {
-    let validated = validate_write_path(&path)?;
-    if validated.is_dir() {
-        fs::remove_dir_all(&validated)
-            .map_err(|e| format!("Failed to delete directory {}: {}", path, e))
-    } else {
-        fs::remove_file(&validated)
-            .map_err(|e| format!("Failed to delete file {}: {}", path, e))
-    }
+pub async fn delete_path(path: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let validated = validate_write_path(&path)?;
+        if validated.is_dir() {
+            fs::remove_dir_all(&validated)
+                .map_err(|e| format!("Failed to delete directory {}: {}", path, e))
+        } else {
+            fs::remove_file(&validated)
+                .map_err(|e| format!("Failed to delete file {}: {}", path, e))
+        }
+    })
+    .await
+    .map_err(|e| format!("Task join error: {}", e))?
 }
 
 #[tauri::command]
-pub fn atomic_write_file(path: String, content: String) -> Result<(), String> {
-    let validated = validate_write_path(&path)?;
-    let tmp_path = format!("{}.tmp", validated.display());
-    fs::write(&tmp_path, &content)
-        .map_err(|e| format!("Failed to write temp file {}: {}", tmp_path, e))?;
-    fs::rename(&tmp_path, &validated)
-        .map_err(|e| format!("Failed to rename {} to {}: {}", tmp_path, path, e))
+pub async fn atomic_write_file(path: String, content: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let validated = validate_write_path(&path)?;
+        let tmp_path = format!("{}.tmp", validated.display());
+        fs::write(&tmp_path, &content)
+            .map_err(|e| format!("Failed to write temp file {}: {}", tmp_path, e))?;
+        fs::rename(&tmp_path, &validated)
+            .map_err(|e| format!("Failed to rename {} to {}: {}", tmp_path, path, e))
+    })
+    .await
+    .map_err(|e| format!("Task join error: {}", e))?
 }
 
 #[tauri::command]
-pub fn file_exists(path: String) -> Result<bool, String> {
-    let validated = validate_path(&path)?;
-    Ok(validated.exists())
+pub async fn file_exists(path: String) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let validated = validate_path(&path)?;
+        Ok(validated.exists())
+    })
+    .await
+    .map_err(|e| format!("Task join error: {}", e))?
 }
 
 #[tauri::command]
-pub fn get_file_size(path: String) -> Result<u64, String> {
-    let validated = validate_path(&path)?;
-    let metadata = fs::metadata(&validated)
-        .map_err(|e| format!("Failed to get file size for {}: {}", path, e))?;
-    Ok(metadata.len())
+pub async fn get_file_size(path: String) -> Result<u64, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let validated = validate_path(&path)?;
+        let metadata = fs::metadata(&validated)
+            .map_err(|e| format!("Failed to get file size for {}: {}", path, e))?;
+        Ok(metadata.len())
+    })
+    .await
+    .map_err(|e| format!("Task join error: {}", e))?
 }
 
 #[tauri::command]
@@ -567,12 +615,14 @@ mod tests {
         let file_path = path.join("test_save.txt");
         let file_path_str = file_path.to_str().unwrap().to_string();
         
-        // Write file
-        write_file(file_path_str.clone(), "hello world".to_string()).unwrap();
-        
-        // Read file
-        let content = read_file(file_path_str).unwrap();
-        assert_eq!(content, "hello world");
+        tauri::async_runtime::block_on(async {
+            // Write file
+            write_file(file_path_str.clone(), "hello world".to_string()).await.unwrap();
+            
+            // Read file
+            let content = read_file(file_path_str).await.unwrap();
+            assert_eq!(content, "hello world");
+        });
     }
 
     #[test]
