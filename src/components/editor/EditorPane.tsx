@@ -62,7 +62,7 @@ export function EditorPane({ paneIndex }: EditorPaneProps) {
           <CardModeView key={editorKey} content={content} filePath={activeTab.path} />
         </Suspense>
       ) : (
-        <TipTapEditor key={`pane-${paneIndex}`} content={content} paneIndex={paneIndex} />
+        <TipTapEditor key={editorKey} content={content} paneIndex={paneIndex} />
       )}
     </div>
   );

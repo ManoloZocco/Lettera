@@ -121,6 +121,8 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   const prevTabIdRef = useRef<string | null>(null);
   const lastSavedContentRef = useRef<string>(content);
   const isSwitchingRef = useRef<boolean>(false);
+  const editorRef = useRef<ReturnType<typeof useEditor>>(null);
+  const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Two-phase rendering: HTML preview shown while DOMParser runs async
   const [htmlPreview, setHtmlPreview] = useState<string | null>(null);
@@ -296,19 +298,20 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     autofocus: "start",
     editorProps: {
       handleKeyDown: (view, event) => {
-        if (event.key === "Backspace" && (event.metaKey || event.ctrlKey) && editor?.isActive("table")) {
-          const chain = editor.chain().focus();
-          if (event.altKey && event.shiftKey && editor.can().deleteTable()) {
+        const ed = editorRef.current;
+        if (event.key === "Backspace" && (event.metaKey || event.ctrlKey) && ed?.isActive("table")) {
+          const chain = ed.chain().focus();
+          if (event.altKey && event.shiftKey && ed.can().deleteTable()) {
             chain.deleteTable().run();
             event.preventDefault();
             return true;
           }
-          if (event.shiftKey && editor.can().deleteRow()) {
+          if (event.shiftKey && ed.can().deleteRow()) {
             chain.deleteRow().run();
             event.preventDefault();
             return true;
           }
-          if (event.altKey && editor.can().deleteColumn()) {
+          if (event.altKey && ed.can().deleteColumn()) {
             chain.deleteColumn().run();
             event.preventDefault();
             return true;
@@ -385,6 +388,11 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     }
   }, [viewReady]);
 
+  // Keep editorRef current so editorProps closures always have latest instance.
+  useEffect(() => {
+    editorRef.current = editor;
+  }, [editor]);
+
   // Register editor instance in store, scoped to this pane.
   // setPaneEditor keeps the global `editor` in sync with the active pane.
   useEffect(() => {
@@ -431,12 +439,16 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
           syncLockRef.current = true;
           editor.commands.setContent(otherContent, { emitUpdate: false });
           lastSavedContentRef.current = otherContent;
-          setTimeout(() => { syncLockRef.current = false; }, 50);
+          if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+          syncTimerRef.current = setTimeout(() => { syncLockRef.current = false; }, 50);
         }
       },
     );
 
-    return unsub;
+    return () => {
+      unsub();
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    };
   }, [editor, paneIndex]);
 
   // Auto-save

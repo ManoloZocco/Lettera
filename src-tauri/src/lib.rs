@@ -67,7 +67,11 @@ pub fn handle_localfile_request(request: &tauri::http::Request<Vec<u8>>) -> Resp
 
     // Restrict localfile:// to image MIME types and PDF files
     let allowed_extensions = ["png", "jpg", "jpeg", "gif", "svg", "webp", "bmp", "ico", "avif", "pdf"];
-    let ext = file_path.rsplit('.').next().unwrap_or("").to_lowercase();
+    let ext = std::path::Path::new(&file_path)
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_lowercase();
     if !allowed_extensions.contains(&ext.as_str()) {
         return Response::builder()
             .status(403)
@@ -86,7 +90,7 @@ pub fn handle_localfile_request(request: &tauri::http::Request<Vec<u8>>) -> Resp
     match std::fs::read(&file_path) {
         Ok(data) => {
             // Guess MIME type from extension
-            let mime = match file_path.rsplit('.').next().unwrap_or("").to_lowercase().as_str() {
+            let mime = match std::path::Path::new(&file_path).extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase().as_str() {
                 "png" => "image/png",
                 "jpg" | "jpeg" => "image/jpeg",
                 "gif" => "image/gif",

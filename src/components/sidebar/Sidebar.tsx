@@ -113,6 +113,12 @@ export function Sidebar() {
   }, [setSidebarWidth]);
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearchQuery(searchQuery), 150);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   // ── File tree interaction state (sort / collapse-all / F2 rename / multi-select) ──
   const [sortMode, setSortMode] = useState<SortMode>("nameAsc");
@@ -256,9 +262,9 @@ export function Sidebar() {
   };
 
   const filteredTree = useMemo(() => {
-    if (!searchQuery.trim()) return fileTree;
-    return filterTree(fileTree, searchQuery.toLowerCase());
-  }, [fileTree, searchQuery]);
+    if (!debouncedSearchQuery.trim()) return fileTree;
+    return filterTree(fileTree, debouncedSearchQuery.toLowerCase());
+  }, [fileTree, debouncedSearchQuery]);
 
   // Auto-switch to card tab when entering Card Mode
   useEffect(() => {

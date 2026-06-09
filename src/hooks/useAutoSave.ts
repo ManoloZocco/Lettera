@@ -13,8 +13,10 @@ export function useAutoSave(getContent: () => string, paneIndex?: 0 | 1) {
   const autoSaveInterval = useAppStore((s) => s.settings.autoSaveInterval);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const savingRef = useRef(false);
 
   const save = useCallback(async () => {
+    if (savingRef.current) return;
     const state = useAppStore.getState();
     const activePaneIndex = paneIndex ?? state.activePaneIndex;
     const pane = state.panes[activePaneIndex];
@@ -23,6 +25,7 @@ export function useAutoSave(getContent: () => string, paneIndex?: 0 | 1) {
     const unsaved = tab?.isUnsaved ?? state.isUnsaved;
     if (!currentFile || currentFile === NEW_FILE || !unsaved || tab?.isCardMode) return;
 
+    savingRef.current = true;
     try {
       state.setSaveState("saving");
       const html = getContent();
@@ -39,6 +42,8 @@ export function useAutoSave(getContent: () => string, paneIndex?: 0 | 1) {
     } catch (err) {
       console.error("Auto-save failed:", err);
       useAppStore.getState().setSaveState("idle");
+    } finally {
+      savingRef.current = false;
     }
   }, [getContent, paneIndex]);
 
