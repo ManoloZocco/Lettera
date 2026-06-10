@@ -16,7 +16,8 @@ interface SidebarToolbarProps {
   onSortChange: (mode: SortMode) => void;
   onNewFile: () => void;
   onNewFolder: () => void;
-  onCollapseAll: () => void;
+  /** Omit to hide the collapse-all button (card view has no tree to collapse). */
+  onCollapseAll?: () => void;
 }
 
 function ToolbarButton({
@@ -145,12 +146,14 @@ export function SidebarToolbar({
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
 
-        <ToolbarButton
-          label={t("sidebar.toolbar.collapseAll", "Collapse all")}
-          onClick={onCollapseAll}
-        >
-          <ChevronsDownUp size={14} />
-        </ToolbarButton>
+        {onCollapseAll && (
+          <ToolbarButton
+            label={t("sidebar.toolbar.collapseAll", "Collapse all")}
+            onClick={onCollapseAll}
+          >
+            <ChevronsDownUp size={14} />
+          </ToolbarButton>
+        )}
       </div>
     </Tooltip.Provider>
   );

@@ -35,7 +35,7 @@ export function SettingsDialog() {
       {settingsOpen && (
         <div
           ref={constraintsRef}
-          className="fixed inset-0 z-50 pointer-events-none flex items-center justify-center"
+          className="fixed inset-0 z-[110] pointer-events-none flex items-center justify-center"
         >
           <motion.div
             drag

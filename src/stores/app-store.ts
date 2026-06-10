@@ -79,6 +79,8 @@ export interface AppSettings {
   backupFolder: string; // empty = disabled
   backupInterval: number; // ms: 300000 (5min) / 3600000 (1hr) / 86400000 (daily)
   syncFolder: string; // empty = disabled; path to cloud folder with Lettera config
+  /** `true` once the user dismissed the sync-folder suggestion on the Start Screen. */
+  syncPromptDismissed: boolean;
   language: string; // "it" | "en" | any ISO 639-1 code
 
   // Export defaults (PDF/DOCX)
@@ -243,6 +245,7 @@ interface AppState {
   setBackupFolder: (path: string) => void;
   setBackupInterval: (ms: number) => void;
   setSyncFolder: (path: string) => void;
+  setSyncPromptDismissed: (dismissed: boolean) => void;
   setLanguage: (lang: string) => void;
   setExportPdfMargins: (margins: PdfMargins) => void;
   setExportPdfFontSizePt: (fontSizePt: number) => void;
@@ -510,6 +513,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   backupFolder: "",
   backupInterval: 300000,
   syncFolder: "",
+  syncPromptDismissed: false,
   language: "it",
 
   exportPdfMargins: "normal",
@@ -656,6 +660,10 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   setSyncFolder: (path) =>
     set((state) => ({
       settings: { ...state.settings, syncFolder: path },
+    })),
+  setSyncPromptDismissed: (dismissed) =>
+    set((state) => ({
+      settings: { ...state.settings, syncPromptDismissed: dismissed },
     })),
   setLanguage: (lang) => {
     set((state) => ({

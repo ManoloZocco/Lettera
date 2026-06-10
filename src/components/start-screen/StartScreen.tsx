@@ -14,6 +14,7 @@ import {
   Loader2,
   Pin,
   ArrowRight,
+  X,
 } from "lucide-react";
 import { TemplateSelector } from "@/components/editor/TemplateSelector";
 import { markdownToHtml } from "@/lib/markdown";
@@ -251,6 +252,8 @@ export function StartScreen() {
   const setFileTree = useAppStore((s) => s.setFileTree);
   const setSidebarOpen = useAppStore((s) => s.setSidebarOpen);
   const syncFolder = useAppStore((s) => s.settings.syncFolder);
+  const syncPromptDismissed = useAppStore((s) => s.settings.syncPromptDismissed);
+  const setSyncPromptDismissed = useAppStore((s) => s.setSyncPromptDismissed);
   const setSyncFolder = useAppStore((s) => s.setSyncFolder);
   const importState = useAppStore((s) => s.importState);
   const setShortcutsOpen = useAppStore((s) => s.setShortcutsOpen);
@@ -647,14 +650,24 @@ export function StartScreen() {
         className="flex items-center justify-between gap-4 py-5 px-5 text-xs text-muted-foreground/50 border-t border-border/30"
       >
         <div className="flex-1">
-          {!syncFolder && (
-            <button
-              onClick={handleImportSync}
-              className="inline-flex items-center gap-2 hover:text-muted-foreground transition-colors cursor-pointer"
-            >
-              <FolderIcon size={14} />
-              <span>{t("start.syncPrompt")}</span>
-            </button>
+          {!syncFolder && !syncPromptDismissed && (
+            <span className="inline-flex items-center gap-1 group">
+              <button
+                onClick={handleImportSync}
+                className="inline-flex items-center gap-2 hover:text-muted-foreground transition-colors cursor-pointer"
+              >
+                <FolderIcon size={14} />
+                <span>{t("start.syncPrompt")}</span>
+              </button>
+              <button
+                onClick={() => setSyncPromptDismissed(true)}
+                aria-label={t("start.syncPromptDismiss", "Don't ask again")}
+                title={t("start.syncPromptDismiss", "Don't ask again")}
+                className="p-0.5 rounded opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-muted-foreground hover:bg-foreground/5 transition-all cursor-pointer"
+              >
+                <X size={12} />
+              </button>
+            </span>
           )}
         </div>
         <div className="flex items-center gap-4 shrink-0">

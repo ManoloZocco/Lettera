@@ -46,6 +46,7 @@
   "start.timeAgo.daysAgo": "{{count}}d ago",
   "start.timeAgo.weeksAgo": "{{count}} week ago",
   "start.timeAgo.weeksAgoPlural": "{{count}} weeks ago",
+  "start.syncPromptDismiss": "Don't ask again",
   "editor.placeholder": "Start writing...",
   "editor.saving": "Saving",
   "editor.saved": "Saved",

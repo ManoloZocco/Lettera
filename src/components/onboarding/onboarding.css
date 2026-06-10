@@ -1,6 +1,6 @@
 /* First-run onboarding tour overlay.
  *
- * Layering: above app chrome (z-index 55–58), below command palette (60).
+ * Layering: above modal dialogs (z-index 110), below command palette (120).
  */
 
 .onboarding-backdrop {
@@ -9,7 +9,7 @@
   background: rgba(0, 0, 0, 0.46);
   backdrop-filter: blur(2.5px);
   -webkit-backdrop-filter: blur(2.5px);
-  z-index: 55;
+  z-index: 114;
 }
 
 /* ── Card ─────────────────────────────────────────────────────────── */
@@ -26,7 +26,7 @@
     0 2px 4px rgba(0, 0, 0, 0.06),
     0 8px 20px rgba(0, 0, 0, 0.14),
     0 20px 40px rgba(0, 0, 0, 0.10);
-  z-index: 58;
+  z-index: 117;
   overflow: hidden; /* progress bar clips cleanly to border-radius */
 }
 
@@ -175,7 +175,7 @@
 .onboarding-highlight {
   border-radius: inherit;
   position: relative;
-  z-index: 57;
+  z-index: 116;
   box-shadow:
     0 0 0 9999px rgba(0, 0, 0, 0.5),
     0 0 0 2.5px var(--primary),

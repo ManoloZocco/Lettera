@@ -280,7 +280,7 @@ export function CompileDialog() {
       {open && (
         <div
           ref={constraintsRef}
-          className="fixed inset-0 z-50 flex items-center justify-center"
+          className="fixed inset-0 z-[110] flex items-center justify-center"
           style={{ backgroundColor: "rgba(0,0,0,0.4)", backdropFilter: "blur(4px)" }}
         >
           <motion.div

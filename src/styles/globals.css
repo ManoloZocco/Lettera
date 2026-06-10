@@ -1074,22 +1074,34 @@
 
 /* ===== Writing Modes ===== */
 
+/* Mode dim transitions live on the BASE state so they animate both ways:
+   a transition declared only inside `.focus-mode` snaps on exit, because
+   the property disappears together with the class. */
+.tiptap > * {
+  transition: opacity 250ms ease, color 250ms ease;
+}
+
 /* Typewriter mode: keep cursor at configurable vertical position */
 .typewriter-mode .tiptap {
   padding-top: 50vh;
   /* padding-bottom già presente globalmente su .tiptap */
+  /* Soften the layout jump when the mode is toggled on */
+  animation: typewriter-settle 300ms ease;
+}
+
+@keyframes typewriter-settle {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
 }
 
 /* Focus mode: dim all paragraphs except the one being edited */
 .focus-mode .tiptap > * {
   opacity: var(--focus-dim-opacity, 0.25);
-  transition: opacity 200ms ease;
 }
 
 .focus-mode .tiptap > .has-focus,
 .focus-mode .tiptap > *:has(.has-focus) {
   opacity: 1;
-  transition: opacity 200ms ease;
 }
 
 /* Focus scope overrides (sentence / line).
@@ -1104,7 +1116,6 @@
 .focus-mode .tiptap[data-focus-scope="line"] > .has-focus,
 .focus-mode .tiptap[data-focus-scope="line"] > *:has(.has-focus) {
   color: color-mix(in srgb, var(--foreground) calc(var(--focus-dim-opacity, 0.25) * 100%), transparent);
-  transition: color 200ms ease;
 }
 
 .focus-mode .tiptap[data-focus-scope="sentence"] .focus-sentence-active,
@@ -1116,12 +1127,16 @@
 /* Dialogue Focus mode: dim non-dialogue text, keep only quoted dialogue prominent */
 .dialogue-focus .tiptap > * {
   color: color-mix(in srgb, var(--foreground) calc(var(--focus-dim-opacity, 0.25) * 100%), transparent);
-  transition: color 200ms ease;
 }
 
 .dialogue-focus .tiptap .dialogue-text {
   color: var(--foreground);
   font-weight: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tiptap > * { transition: none; }
+  .typewriter-mode .tiptap { animation: none; }
 }
 
 /* ===== Block Drag Handle ===== */
@@ -1399,7 +1414,10 @@ body.lettera-dragging-block * {
 }
 
 .distraction-free .df-controls:hover,
-.distraction-free .df-controls:focus-within {
+.distraction-free .df-controls:focus-within,
+/* Shown briefly on mode entry (React adds the class for ~3s) so the
+   panel is discoverable before it hands over to hover reveal. */
+.distraction-free .df-controls--intro {
   opacity: 1;
 }
 

@@ -1,7 +1,8 @@
 import { useAppStore } from "@/stores/app-store";
 import { useTranslation } from "react-i18next";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Type, ArrowLeftRight, Minimize2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export function DistractionFreeControls() {
   const { t } = useTranslation();
@@ -11,6 +12,20 @@ export function DistractionFreeControls() {
   const dfWidth = useAppStore((s) => s.settings.distractionFreeWidth);
   const setDfFontSize = useAppStore((s) => s.setDistractionFreeFontSize);
   const setDfWidth = useAppStore((s) => s.setDistractionFreeWidth);
+
+  // Show the panel for a few seconds on entry so first-time users learn it
+  // exists, then hand control back to the hover/focus reveal behavior.
+  const [intro, setIntro] = useState(false);
+  useEffect(() => {
+    if (!distractionFree) return;
+    const raf = requestAnimationFrame(() => setIntro(true));
+    const id = setTimeout(() => setIntro(false), 3000);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(id);
+      setIntro(false);
+    };
+  }, [distractionFree]);
 
   // Escape key exits distraction-free mode
   useEffect(() => {
@@ -29,7 +44,7 @@ export function DistractionFreeControls() {
   if (!distractionFree) return null;
 
   return (
-    <div className="df-controls">
+    <div className={cn("df-controls", intro && "df-controls--intro")}>
       <div className="df-controls-inner">
         <div className="df-control-row">
           <Type size={14} />

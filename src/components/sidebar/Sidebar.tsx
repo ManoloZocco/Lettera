@@ -8,7 +8,7 @@ import { DocumentOutline } from "./DocumentOutline";
 import { StatsPanel } from "./StatsPanel";
 import { SidebarToolbar } from "./SidebarToolbar";
 import { RecentSection } from "./RecentSection";
-import { FileTreeContext, type SortMode } from "./FileTreeContext";
+import { FileTreeContext, sortEntries, type SortMode } from "./FileTreeContext";
 import { createDirectory, readDirectory, fileExists } from "@/lib/tauri";
 import { joinPath } from "@/lib/path-utils";
 import { FolderOpen, Files, ListTree, BarChart3, LayoutTemplate, Pin, BookOpen, List, LayoutList, Search as SearchIcon } from "lucide-react";
@@ -387,20 +387,18 @@ export function Sidebar() {
         ) : activeTab === "files" && currentFolder ? (
           <div className="flex-1 flex flex-col min-h-0">
             <SearchFilter value={searchQuery} onChange={setSearchQuery} />
-            {fileView === "tree" && (
-              <SidebarToolbar
-                sortMode={sortMode}
-                onSortChange={setSortMode}
-                onNewFile={toolbarNewFile}
-                onNewFolder={toolbarNewFolder}
-                onCollapseAll={toolbarCollapseAll}
-              />
-            )}
+            <SidebarToolbar
+              sortMode={sortMode}
+              onSortChange={setSortMode}
+              onNewFile={toolbarNewFile}
+              onNewFolder={toolbarNewFolder}
+              onCollapseAll={fileView === "tree" ? toolbarCollapseAll : undefined}
+            />
             <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2">
               <PinnedSection />
               <RecentSection />
               {fileView === "card" ? (
-                <FileCardList entries={filteredTree} depth={0} />
+                <FileCardList entries={sortEntries(filteredTree, sortMode)} depth={0} />
               ) : (
                 <FileTreeContext.Provider value={fileTreeCtxValue}>
                   <FileTree entries={filteredTree} depth={0} />

@@ -475,7 +475,7 @@ export function CommandPalette({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.1 }}
-          className={isSlashMode ? "fixed inset-0 z-[60] pointer-events-none" : "fixed inset-0 z-[60] flex items-start justify-center pt-[20vh]"}
+          className={isSlashMode ? "fixed inset-0 z-[120] pointer-events-none" : "fixed inset-0 z-[120] flex items-start justify-center pt-[20vh]"}
         >
           {!isSlashMode && (
             <div className="absolute inset-0 bg-black/20 backdrop-blur-sm" onClick={closePalette} />
