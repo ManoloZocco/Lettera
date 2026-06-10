@@ -74,6 +74,8 @@ export interface AppSettings {
   autoCloseBrackets: boolean;
   dailyWordGoal: number; // 0 = disabled
   autoSaveInterval: number; // debounce ms: 0 = off, 1000/2000/5000/15000/30000/60000
+  /** Restore open tabs, split layout and workspace folder on launch (default true). */
+  restoreSession: boolean;
   backupFolder: string; // empty = disabled
   backupInterval: number; // ms: 300000 (5min) / 3600000 (1hr) / 86400000 (daily)
   syncFolder: string; // empty = disabled; path to cloud folder with Lettera config
@@ -165,6 +167,12 @@ export interface Tab {
   isUnsaved: boolean;
   isCardMode?: boolean; // true if file has cardMode: true in frontmatter
   pmDocJson?: Record<string, unknown>; // cached ProseMirror doc JSON — set after first parse, enables fast re-open
+  /**
+   * Last-modified time (ms epoch) of the file as last seen by Lettera —
+   * set on open and after each save. A newer mtime on disk means the file
+   * was changed outside the editor (external change detection).
+   */
+  lastKnownMtime?: number;
 }
 
 export interface PaneState {
@@ -231,6 +239,7 @@ interface AppState {
   setMermaidSplitView: (enabled: boolean) => void;
   setDailyWordGoal: (goal: number) => void;
   setAutoSaveInterval: (ms: number) => void;
+  setRestoreSession: (enabled: boolean) => void;
   setBackupFolder: (path: string) => void;
   setBackupInterval: (ms: number) => void;
   setSyncFolder: (path: string) => void;
@@ -365,15 +374,29 @@ interface AppState {
   // File operations
   openFile: (path: string) => Promise<void>;
   newFile: () => void;
+  /**
+   * Re-reads a file from disk and replaces the content of every tab bound to
+   * that path (both panes). Used when an external change is detected.
+   * Skips image and card-mode tabs.
+   */
+  reloadTabFromDisk: (path: string) => Promise<void>;
+  /** Stats the file and records its mtime on every tab bound to that path. */
+  refreshTabMtime: (path: string) => Promise<void>;
+
+  /**
+   * `true` while the previous session is being restored at startup —
+   * the main area shows nothing instead of flashing the Start Screen.
+   */
+  sessionRestoring: boolean;
+  setSessionRestoring: (restoring: boolean) => void;
 
   // Document title (derived from active tab)
   documentTitle: string;
   setDocumentTitle: (title: string) => void;
 
-  // Settings dialog
+  // Settings dialog (in-window fallback when the native window can't open)
   settingsOpen: boolean;
   setSettingsOpen: (open: boolean) => void;
-  openSettingsDialog: () => void;
   settingsInitialTab: SettingsTabId | null;
   setSettingsInitialTab: (tab: SettingsTabId | null) => void;
 
@@ -483,6 +506,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   autoCloseBrackets: false,
   dailyWordGoal: 0,
   autoSaveInterval: 2000,
+  restoreSession: true,
   backupFolder: "",
   backupInterval: 300000,
   syncFolder: "",
@@ -616,6 +640,10 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   setAutoSaveInterval: (ms) =>
     set((state) => ({
       settings: { ...state.settings, autoSaveInterval: ms },
+    })),
+  setRestoreSession: (enabled) =>
+    set((state) => ({
+      settings: { ...state.settings, restoreSession: enabled },
     })),
   setBackupFolder: (path) =>
     set((state) => ({
@@ -1025,8 +1053,13 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       try {
         const { ask } = await import("@tauri-apps/plugin-dialog");
         const discard = await ask(
-          "This tab has unsaved changes. Close anyway?",
-          { title: "Lettera", kind: "warning", okLabel: "Discard", cancelLabel: "Cancel" },
+          i18n.t("tabs.unsavedClosePrompt", "This tab has unsaved changes. Close anyway?"),
+          {
+            title: "Lettera",
+            kind: "warning",
+            okLabel: i18n.t("tabs.discard", "Discard"),
+            cancelLabel: i18n.t("common.cancel", "Cancel"),
+          },
         );
         if (!discard) return;
       } catch {
@@ -1259,6 +1292,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
         update.isUnsaved = false;
       }
       set(update);
+      void get().refreshTabMtime(path);
     } catch (err) {
       console.error("Failed to open file in pane:", err);
     }
@@ -1504,6 +1538,8 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
         };
       });
 
+      void get().refreshTabMtime(path);
+
       get().addRecentFile({
         name,
         path,
@@ -1532,6 +1568,75 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       console.error("Failed to open file:", err);
     }
   },
+
+  reloadTabFromDisk: async (path) => {
+    const state = get();
+    const hasTab = state.panes.some((pane) =>
+      pane.tabs.some((t) => t.path === path && !t.isCardMode && !t.content.startsWith("__IMAGE__")),
+    );
+    if (!hasTab) return;
+
+    try {
+      const raw = await readFile(path);
+      const folderPath = getFolderPath(path);
+      const html = isMarkdownContent(raw) ? markdownToHtml(raw) : raw;
+      const content = resolveImagePaths(html, folderPath);
+      const mtime = await import("@/lib/tauri").then((m) => m.getFileMtime(path));
+
+      set((s) => {
+        const newPanes = s.panes.map((pane) => ({
+          ...pane,
+          tabs: pane.tabs.map((t) =>
+            t.path === path && !t.isCardMode
+              ? { ...t, content, isUnsaved: false, pmDocJson: undefined, lastKnownMtime: mtime ?? t.lastKnownMtime }
+              : t,
+          ),
+        })) as [PaneState, PaneState];
+        const activePane = newPanes[s.activePaneIndex];
+        const activeTab = activePane.tabs.find((t) => t.id === activePane.activeTabId);
+        return {
+          panes: newPanes,
+          tabs: activePane.tabs,
+          currentFile: activeTab?.path ?? null,
+          fileContent: activeTab?.content ?? null,
+          isUnsaved: activeTab?.isUnsaved ?? false,
+        };
+      });
+
+      // Push the fresh content into any live editor showing this file.
+      const after = get();
+      after.panes.forEach((pane, idx) => {
+        const activeTab = pane.tabs.find((t) => t.id === pane.activeTabId);
+        if (activeTab?.path === path && !activeTab.isCardMode) {
+          const paneEditor = after.paneEditors[idx as 0 | 1];
+          paneEditor?.commands.setContent(content);
+        }
+      });
+    } catch (err) {
+      console.error("Failed to reload file from disk:", err);
+    }
+  },
+
+  refreshTabMtime: async (path) => {
+    if (!path || path === NEW_FILE) return;
+    try {
+      const { getFileMtime } = await import("@/lib/tauri");
+      const mtime = await getFileMtime(path);
+      if (mtime === null) return;
+      set((s) => {
+        const newPanes = s.panes.map((pane) => ({
+          ...pane,
+          tabs: pane.tabs.map((t) => (t.path === path ? { ...t, lastKnownMtime: mtime } : t)),
+        })) as [PaneState, PaneState];
+        return { panes: newPanes, tabs: newPanes[s.activePaneIndex].tabs };
+      });
+    } catch {
+      // Stat failures are non-fatal — detection simply stays disabled for this file.
+    }
+  },
+
+  sessionRestoring: false,
+  setSessionRestoring: (restoring) => set({ sessionRestoring: restoring }),
 
   newFile: () => {
     const now = Date.now();
@@ -1573,7 +1678,6 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   // Settings dialog
   settingsOpen: false,
   setSettingsOpen: (open) => set({ settingsOpen: open }),
-  openSettingsDialog: () => set({ settingsOpen: true }),
   settingsInitialTab: null,
   setSettingsInitialTab: (tab) => set({ settingsInitialTab: tab }),
 

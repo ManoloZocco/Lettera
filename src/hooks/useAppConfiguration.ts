@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { useAppStore } from "@/stores/app-store";
+import { useAppStore, type AppSettings } from "@/stores/app-store";
 import i18n from "@/i18n";
 import { useTheme } from "@/hooks/useTheme";
 import { useThemeScheduler } from "@/lib/hooks/useThemeScheduler";
@@ -87,15 +87,29 @@ export function useAppConfiguration(): boolean {
 
   // Load persisted settings on startup.
   useEffect(() => {
-    loadSettings()
-      .then((saved) => {
-        const store = useAppStore.getState();
+    async function hydrateSettings() {
+      const store = useAppStore.getState();
+      try {
+        const saved = await loadSettings();
         store.loadSettings(saved);
-        if (saved?.language) {
-          store.setLanguage(saved.language);
-        }
-      })
-      .catch((err) => console.error("Failed to load settings:", err));
+      } catch (err) {
+        console.error("Failed to load settings:", err);
+      }
+      // The Rust-side struct only persists a subset of fields; the complete
+      // settings live in settings.json (written by subscribeAutoSaveJson).
+      // Merge it on top so fields like pomodoro/audio/typewriter survive
+      // restarts even without a sync folder.
+      try {
+        const dir = await getConfigDirCached();
+        const full = await loadJsonFile<Partial<AppSettings>>(joinPath(dir, "settings.json"));
+        if (full) store.loadSettings(full);
+      } catch (err) {
+        console.error("Failed to load full settings.json:", err);
+      }
+      const { language } = useAppStore.getState().settings;
+      if (language) store.setLanguage(language);
+    }
+    void hydrateSettings();
   }, []);
 
   // Load keybindings, snippets, and writing stats from config dir on startup.

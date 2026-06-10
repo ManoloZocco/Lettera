@@ -1,8 +1,9 @@
 import { useEffect, useRef, useCallback } from "react";
 import { useAppStore } from "@/stores/app-store";
-import { atomicWriteFile } from "@/lib/tauri";
+import { atomicWriteFile, getFileMtime } from "@/lib/tauri";
 import { htmlToMarkdown } from "@/lib/markdown";
 import { NEW_FILE } from "@/lib/path-utils";
+import i18n from "@/i18n";
 
 export function useAutoSave(getContent: () => string, paneIndex?: 0 | 1) {
   const isUnsaved = useAppStore((s) => {
@@ -27,11 +28,46 @@ export function useAutoSave(getContent: () => string, paneIndex?: 0 | 1) {
 
     savingRef.current = true;
     try {
+      // External-change guard: if the file on disk is newer than the version
+      // we loaded, someone else wrote it — ask before overwriting their work.
+      if (tab?.lastKnownMtime) {
+        const diskMtime = await getFileMtime(currentFile);
+        if (diskMtime !== null && diskMtime > tab.lastKnownMtime) {
+          const { ask } = await import("@tauri-apps/plugin-dialog");
+          const overwrite = await ask(
+            i18n.t("conflict.overwritePrompt", "This file was changed outside Lettera. Overwrite it with your version?"),
+            {
+              title: "Lettera",
+              kind: "warning",
+              okLabel: i18n.t("conflict.overwrite", "Overwrite"),
+              cancelLabel: i18n.t("common.cancel", "Cancel"),
+            },
+          );
+          if (!overwrite) {
+            // Acknowledge the disk version so the prompt doesn't repeat on
+            // every auto-save tick (the user chose to keep their edits), and
+            // offer the opposite resolution — reload the external version.
+            void state.refreshTabMtime(currentFile);
+            const { toast } = await import("sonner");
+            toast.warning(i18n.t("conflict.keptLocal", "Keeping your version"), {
+              description: i18n.t("conflict.keptLocalDesc", "The next save will overwrite the external changes."),
+              action: {
+                label: i18n.t("conflict.reload", "Reload from disk"),
+                onClick: () => void useAppStore.getState().reloadTabFromDisk(currentFile),
+              },
+              duration: 10000,
+            });
+            return;
+          }
+        }
+      }
+
       state.setSaveState("saving");
       const html = getContent();
       const markdown = htmlToMarkdown(html);
       await atomicWriteFile(currentFile, markdown);
       state.updateActiveTabInPane(activePaneIndex, { content: html, isUnsaved: false }, { syncMatchingPath: true });
+      await state.refreshTabMtime(currentFile);
       state.setSaveState("saved");
 
       // Flash "Saved" for 2 seconds then return to idle

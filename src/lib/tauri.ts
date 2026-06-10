@@ -88,6 +88,15 @@ export async function getFileSize(path: string): Promise<number> {
   return invoke<number>("get_file_size", { path });
 }
 
+/** Last-modified time in ms since epoch. Returns null when unavailable (dev mode, missing file). */
+export async function getFileMtime(path: string): Promise<number | null> {
+  try {
+    return await invoke<number>("get_file_mtime", { path });
+  } catch {
+    return null;
+  }
+}
+
 export async function writeBinaryFile(path: string, data: Uint8Array): Promise<void> {
   return invoke<void>("write_binary_file", { path, data: Array.from(data) });
 }
@@ -100,8 +109,14 @@ export async function renamePath(oldPath: string, newPath: string): Promise<void
   return invoke<void>("rename_path", { oldPath, newPath });
 }
 
+/** Moves the path to the OS trash (recoverable by the user). */
 export async function deletePath(path: string): Promise<void> {
-  return invoke<void>("delete_path", { path });
+  return invoke<void>("delete_path", { path, permanently: false });
+}
+
+/** Permanently removes the path. Reserved for internal cleanup (backup retention, temp files). */
+export async function deletePathPermanently(path: string): Promise<void> {
+  return invoke<void>("delete_path", { path, permanently: true });
 }
 
 export async function revealPath(path: string): Promise<void> {
@@ -143,6 +158,7 @@ export async function saveCurrentDocument(): Promise<boolean> {
       { content: editor.getHTML(), isUnsaved: false },
       { syncMatchingPath: true },
     );
+    void useAppStore.getState().refreshTabMtime(currentFile);
     return true;
   } catch (err) {
     console.error("Save failed:", err);
@@ -175,6 +191,7 @@ export async function saveAllDocuments(): Promise<void> {
       const markdown = htmlToMarkdown(tab.content);
       await writeFile(tab.path, markdown);
       savedPaths.add(tab.path);
+      void useAppStore.getState().refreshTabMtime(tab.path);
       useAppStore.setState((s) => {
         const panes = s.panes.map((paneState) => ({
           ...paneState,

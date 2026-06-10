@@ -4,11 +4,15 @@ import { useAppStore } from "@/stores/app-store";
 import { open } from "@tauri-apps/plugin-dialog";
 import { FolderOpen } from "lucide-react";
 import { Select } from "@/components/ui/Select";
+import { Toggle, SettingRow } from "@/components/settings/shared";
+import { BackupRestorePanel } from "./BackupRestorePanel";
 
 export function SavingSection() {
   const { t } = useTranslation();
   const autoSaveInterval = useAppStore((s) => s.settings.autoSaveInterval);
   const setAutoSaveInterval = useAppStore((s) => s.setAutoSaveInterval);
+  const restoreSession = useAppStore((s) => s.settings.restoreSession);
+  const setRestoreSession = useAppStore((s) => s.setRestoreSession);
   const backupFolder = useAppStore((s) => s.settings.backupFolder);
   const setBackupFolder = useAppStore((s) => s.setBackupFolder);
   const backupInterval = useAppStore((s) => s.settings.backupInterval);
@@ -71,6 +75,22 @@ export function SavingSection() {
         />
       </div>
 
+      {/* Session restore */}
+      <div className="space-y-2">
+        <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+          {t("settings.saving.session", "Session")}
+        </h3>
+        <SettingRow
+          label={t("settings.saving.restoreSession", "Resume where you left off")}
+          description={t(
+            "settings.saving.restoreSessionDesc",
+            "Reopen your tabs, split layout and workspace folder on launch.",
+          )}
+        >
+          <Toggle checked={restoreSession} onChange={setRestoreSession} />
+        </SettingRow>
+      </div>
+
       {/* Backup folder */}
       <div className="space-y-2">
         <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
@@ -118,6 +138,8 @@ export function SavingSection() {
               </button>
             </div>
           )}
+
+          <BackupRestorePanel />
         </div>
       </div>
 

@@ -160,12 +160,19 @@ export function FileContextMenu({
     try {
       const { ask } = await import("@tauri-apps/plugin-dialog");
       const confirmed = await ask(
-        `Delete "${fileName}"? This cannot be undone.`,
-        { title: "Lettera", kind: "warning", okLabel: "Delete", cancelLabel: "Cancel" },
+        t("fileMenu.trashConfirm", { defaultValue: "Move “{{name}}” to the Trash?", name: fileName }),
+        {
+          title: "Lettera",
+          kind: "warning",
+          okLabel: t("fileMenu.moveToTrash", "Move to Trash"),
+          cancelLabel: t("common.cancel", "Cancel"),
+        },
       );
       if (!confirmed) return;
       await deletePath(targetPath);
       await refreshTree();
+      const { toast } = await import("sonner");
+      toast.success(t("fileMenu.movedToTrash", "Moved to Trash"), { description: fileName });
     } catch (err) {
       console.error("Delete failed:", err);
     }
@@ -177,8 +184,13 @@ export function FileContextMenu({
     try {
       const { ask } = await import("@tauri-apps/plugin-dialog");
       const confirmed = await ask(
-        `Delete ${multiPaths.length} items? This cannot be undone.`,
-        { title: "Lettera", kind: "warning", okLabel: "Delete", cancelLabel: "Cancel" },
+        t("fileMenu.trashConfirmMulti", { defaultValue: "Move {{count}} items to the Trash?", count: multiPaths.length }),
+        {
+          title: "Lettera",
+          kind: "warning",
+          okLabel: t("fileMenu.moveToTrash", "Move to Trash"),
+          cancelLabel: t("common.cancel", "Cancel"),
+        },
       );
       if (!confirmed) return;
       for (const p of multiPaths) {
@@ -189,6 +201,8 @@ export function FileContextMenu({
         }
       }
       await refreshTree();
+      const { toast } = await import("sonner");
+      toast.success(t("fileMenu.movedToTrash", "Moved to Trash"));
     } catch (err) {
       console.error("Delete failed:", err);
     }

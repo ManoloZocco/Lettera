@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
 import { saveAllDocuments } from "@/lib/tauri";
+import { persistSessionNow } from "@/lib/session";
 
 /**
  * Intercepts the window close event. If there are unsaved changes
@@ -26,7 +27,8 @@ export function useCloseGuard() {
           const hasUnsaved = panes.some((pane) => pane.tabs.some((t) => t.isUnsaved));
 
           if (!hasUnsaved || !editor) {
-            // No unsaved changes — close immediately
+            // No unsaved changes — flush the session snapshot and close
+            await persistSessionNow(useAppStore.getState()).catch(() => {});
             await appWindow.destroy();
             return;
           }
@@ -48,6 +50,7 @@ export function useCloseGuard() {
           }
 
           // Close regardless (user chose save or discard, not cancel)
+          await persistSessionNow(useAppStore.getState()).catch(() => {});
           await appWindow.destroy();
         });
       } catch {

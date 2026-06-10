@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 import { useAppStore } from "@/stores/app-store";
-import { readFile, atomicWriteFile, createDirectory, readDirectory, deletePath } from "@/lib/tauri";
+import { readFile, atomicWriteFile, createDirectory, readDirectory, deletePathPermanently, saveJsonFile } from "@/lib/tauri";
 import { joinPath, NEW_FILE } from "@/lib/path-utils";
-import { formatBackupTimestamp, getSnapshotsToPurge, disambiguateFileNames } from "@/lib/backup";
+import { formatBackupTimestamp, getSnapshotsToPurge, disambiguateFileNames, SNAPSHOT_MANIFEST_NAME, type SnapshotManifest } from "@/lib/backup";
 
 /**
  * Periodically backs up open files to the configured backup folder.
@@ -55,8 +55,23 @@ export function useBackup() {
 
         // If no files were backed up, remove the empty snapshot dir
         if (backedUp === 0) {
-          try { await deletePath(snapshotDir); } catch { /* ignore */ }
+          try { await deletePathPermanently(snapshotDir); } catch { /* ignore */ }
           return;
+        }
+
+        // Write a manifest mapping snapshot copies back to their original
+        // paths — the restore UI in Settings needs it to put files back.
+        const manifest: SnapshotManifest = {
+          createdAt: new Date().toISOString(),
+          files: filePaths
+            .map((originalPath, i) => ({ name: destNames[i]!, originalPath, ok: results[i]!.status === "fulfilled" }))
+            .filter((f) => f.ok)
+            .map(({ name, originalPath }) => ({ name, originalPath })),
+        };
+        try {
+          await saveJsonFile(joinPath(snapshotDir, SNAPSHOT_MANIFEST_NAME), manifest);
+        } catch {
+          // Manifest is best-effort; the snapshot itself is already safe.
         }
 
         // Run retention cleanup
@@ -68,7 +83,7 @@ export function useBackup() {
 
           const toPurge = getSnapshotsToPurge(snapshotNames);
           await Promise.allSettled(
-            toPurge.map((name) => deletePath(joinPath(backupDir, name)))
+            toPurge.map((name) => deletePathPermanently(joinPath(backupDir, name)))
           );
         } catch {
           // Backup dir might not have old snapshots yet — that's fine

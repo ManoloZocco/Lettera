@@ -1,0 +1,222 @@
+import { useState, useCallback } from "react";
+import { useTranslation } from "react-i18next";
+import { motion, AnimatePresence } from "framer-motion";
+import { toast } from "sonner";
+import { ChevronRight, History, FolderOpen, RotateCcw, Loader2 } from "lucide-react";
+import { useAppStore } from "@/stores/app-store";
+import { readDirectory, readFile, atomicWriteFile, loadJsonFile, revealPath, registerTrustedScope } from "@/lib/tauri";
+import { joinPath, getFileName, getFolderPath } from "@/lib/path-utils";
+import { parseBackupTimestamp, SNAPSHOT_MANIFEST_NAME, type SnapshotManifest } from "@/lib/backup";
+import { cn } from "@/lib/utils";
+
+interface SnapshotInfo {
+  name: string; // directory name (timestamp)
+  date: Date;
+  path: string;
+  fileNames: string[];
+  manifest: SnapshotManifest | null;
+}
+
+/**
+ * Browse & restore backup snapshots, inline in Settings → Saving.
+ * Snapshots with a manifest can restore files in place (the original path is
+ * known); older snapshots without one fall back to "reveal in file manager".
+ */
+export function BackupRestorePanel() {
+  const { t, i18n } = useTranslation();
+  const backupFolder = useAppStore((s) => s.settings.backupFolder);
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [snapshots, setSnapshots] = useState<SnapshotInfo[]>([]);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState<string | null>(null); // snapshot/file key
+
+  const loadSnapshots = useCallback(async () => {
+    if (!backupFolder) return;
+    setLoading(true);
+    try {
+      const backupDir = joinPath(backupFolder, "backup");
+      await registerTrustedScope(backupDir).catch(() => {});
+      const entries = await readDirectory(backupDir);
+      const dirs = entries
+        .filter((e) => e.isDirectory && parseBackupTimestamp(e.name) !== null)
+        .sort((a, b) => b.name.localeCompare(a.name));
+
+      const infos = await Promise.all(
+        dirs.map(async (dir): Promise<SnapshotInfo> => {
+          const snapshotPath = joinPath(backupDir, dir.name);
+          const manifest = await loadJsonFile<SnapshotManifest>(
+            joinPath(snapshotPath, SNAPSHOT_MANIFEST_NAME),
+          );
+          const fileNames = (dir.children ?? [])
+            .filter((c) => !c.isDirectory && c.name !== SNAPSHOT_MANIFEST_NAME)
+            .map((c) => c.name);
+          return {
+            name: dir.name,
+            date: parseBackupTimestamp(dir.name)!,
+            path: snapshotPath,
+            fileNames,
+            manifest,
+          };
+        }),
+      );
+      setSnapshots(infos.filter((s) => s.fileNames.length > 0));
+    } catch (err) {
+      console.error("Failed to list backup snapshots:", err);
+      setSnapshots([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [backupFolder]);
+
+  const handleToggleOpen = async () => {
+    const next = !open;
+    setOpen(next);
+    if (next) await loadSnapshots();
+  };
+
+  const handleRestoreFile = async (snapshot: SnapshotInfo, fileName: string) => {
+    const originalPath = snapshot.manifest?.files.find((f) => f.name === fileName)?.originalPath;
+    if (!originalPath) return;
+
+    try {
+      const { ask } = await import("@tauri-apps/plugin-dialog");
+      const confirmed = await ask(
+        t("settings.saving.restoreConfirm", {
+          defaultValue: "Overwrite “{{name}}” with the backup copy from {{date}}?",
+          name: getFileName(originalPath),
+          date: snapshot.date.toLocaleString(i18n.language),
+        }),
+        {
+          title: "Lettera",
+          kind: "warning",
+          okLabel: t("settings.saving.restore", "Restore"),
+          cancelLabel: t("common.cancel", "Cancel"),
+        },
+      );
+      if (!confirmed) return;
+
+      const key = `${snapshot.name}/${fileName}`;
+      setRestoring(key);
+      const content = await readFile(joinPath(snapshot.path, fileName));
+      await registerTrustedScope(getFolderPath(originalPath)).catch(() => {});
+      await atomicWriteFile(originalPath, content);
+      // If the file is open in this window, refresh it. The main window picks
+      // the change up via external-change detection on focus.
+      await useAppStore.getState().reloadTabFromDisk(originalPath);
+      toast.success(t("settings.saving.restored", "File restored"), {
+        description: getFileName(originalPath),
+      });
+    } catch (err) {
+      console.error("Restore failed:", err);
+      toast.error(t("settings.saving.restoreFailed", "Could not restore the file"));
+    } finally {
+      setRestoring(null);
+    }
+  };
+
+  if (!backupFolder) return null;
+
+  return (
+    <div className="space-y-2">
+      <button
+        onClick={() => void handleToggleOpen()}
+        className="flex items-center gap-1.5 h-7 px-2.5 text-[11px] rounded-md border border-border text-muted-foreground hover:bg-foreground/5 hover:text-foreground transition-colors"
+      >
+        <History size={12} />
+        {t("settings.saving.browseBackups", "Browse backups…")}
+        <ChevronRight size={12} className={cn("transition-transform", open && "rotate-90")} />
+      </button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="overflow-hidden"
+          >
+            <div className="rounded-md border border-border max-h-64 overflow-y-auto divide-y divide-border">
+              {loading && (
+                <div className="flex items-center gap-2 px-3 py-2 text-[11px] text-muted-foreground/60">
+                  <Loader2 size={12} className="animate-spin" />
+                  {t("common.loading", "Loading…")}
+                </div>
+              )}
+              {!loading && snapshots.length === 0 && (
+                <div className="px-3 py-2 text-[11px] text-muted-foreground/60">
+                  {t("settings.saving.noSnapshots", "No snapshots yet. Backups appear here as you write.")}
+                </div>
+              )}
+              {!loading &&
+                snapshots.map((snapshot) => (
+                  <div key={snapshot.name}>
+                    <button
+                      onClick={() =>
+                        setExpanded(expanded === snapshot.name ? null : snapshot.name)
+                      }
+                      className="flex w-full items-center justify-between px-3 py-2 text-left hover:bg-foreground/5 transition-colors"
+                    >
+                      <span className="text-xs text-foreground">
+                        {snapshot.date.toLocaleString(i18n.language, {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}
+                      </span>
+                      <span className="text-[10px] text-muted-foreground/60">
+                        {t("settings.saving.snapshotFiles", {
+                          defaultValue: "{{count}} files",
+                          count: snapshot.fileNames.length,
+                        })}
+                      </span>
+                    </button>
+
+                    {expanded === snapshot.name && (
+                      <div className="px-3 pb-2 space-y-1">
+                        {snapshot.fileNames.map((fileName) => {
+                          const canRestore = !!snapshot.manifest?.files.find(
+                            (f) => f.name === fileName,
+                          );
+                          const key = `${snapshot.name}/${fileName}`;
+                          return (
+                            <div
+                              key={fileName}
+                              className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground"
+                            >
+                              <span className="truncate">{fileName}</span>
+                              {canRestore ? (
+                                <button
+                                  onClick={() => void handleRestoreFile(snapshot, fileName)}
+                                  disabled={restoring === key}
+                                  className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] text-primary hover:bg-primary/10 transition-colors disabled:opacity-50 shrink-0"
+                                >
+                                  {restoring === key ? (
+                                    <Loader2 size={10} className="animate-spin" />
+                                  ) : (
+                                    <RotateCcw size={10} />
+                                  )}
+                                  {t("settings.saving.restore", "Restore")}
+                                </button>
+                              ) : (
+                                <button
+                                  onClick={() => void revealPath(joinPath(snapshot.path, fileName))}
+                                  className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] text-muted-foreground/60 hover:text-foreground hover:bg-foreground/5 transition-colors shrink-0"
+                                  title={t("sidebar.contextMenu.reveal", "Reveal in file manager")}
+                                >
+                                  <FolderOpen size={10} />
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

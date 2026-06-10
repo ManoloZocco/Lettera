@@ -289,16 +289,32 @@ pub async fn rename_path(old_path: String, new_path: String) -> Result<(), Strin
     .map_err(|e| format!("Task join error: {}", e))?
 }
 
+/// Moves a path to the OS trash so the user can recover it. Falls back to
+/// permanent removal only when the platform trash is unavailable.
+/// Pass `permanently: true` for internal cleanup (e.g. backup retention)
+/// that should not clutter the user's trash.
 #[tauri::command]
-pub async fn delete_path(path: String) -> Result<(), String> {
+pub async fn delete_path(path: String, permanently: Option<bool>) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
         let validated = validate_write_path(&path)?;
-        if validated.is_dir() {
-            fs::remove_dir_all(&validated)
-                .map_err(|e| format!("Failed to delete directory {}: {}", path, e))
-        } else {
-            fs::remove_file(&validated)
-                .map_err(|e| format!("Failed to delete file {}: {}", path, e))
+        let remove_permanently = |p: &std::path::Path| {
+            if p.is_dir() {
+                fs::remove_dir_all(p)
+                    .map_err(|e| format!("Failed to delete directory {}: {}", path, e))
+            } else {
+                fs::remove_file(p).map_err(|e| format!("Failed to delete file {}: {}", path, e))
+            }
+        };
+
+        if permanently.unwrap_or(false) {
+            return remove_permanently(&validated);
+        }
+
+        match trash::delete(&validated) {
+            Ok(()) => Ok(()),
+            // Trash unavailable (e.g. headless/odd mount) — fall back so the
+            // user's explicit delete still succeeds.
+            Err(_) => remove_permanently(&validated),
         }
     })
     .await
@@ -324,6 +340,26 @@ pub async fn file_exists(path: String) -> Result<bool, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let validated = validate_path(&path)?;
         Ok(validated.exists())
+    })
+    .await
+    .map_err(|e| format!("Task join error: {}", e))?
+}
+
+/// Last-modified time in milliseconds since the Unix epoch.
+/// Used by the frontend to detect files changed outside the editor.
+#[tauri::command]
+pub async fn get_file_mtime(path: String) -> Result<u64, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let validated = validate_path(&path)?;
+        let metadata = fs::metadata(&validated)
+            .map_err(|e| format!("Failed to get metadata for {}: {}", path, e))?;
+        let modified = metadata
+            .modified()
+            .map_err(|e| format!("Failed to get mtime for {}: {}", path, e))?;
+        modified
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis() as u64)
+            .map_err(|e| format!("Invalid mtime for {}: {}", path, e))
     })
     .await
     .map_err(|e| format!("Task join error: {}", e))?

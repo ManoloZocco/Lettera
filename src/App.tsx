@@ -4,6 +4,8 @@ import { installGlobalErrorHandlers } from "@/lib/crash-reporter";
 import { useCloseGuard } from "@/hooks/useCloseGuard";
 import { useBackup } from "@/hooks/useBackup";
 import { useSync } from "@/hooks/useSync";
+import { useSession } from "@/hooks/useSession";
+import { useExternalChanges } from "@/hooks/useExternalChanges";
 import { useAudio } from "@/hooks/useAudio";
 import { useAppConfiguration } from "@/hooks/useAppConfiguration";
 import { useAppStore } from "@/stores/app-store";
@@ -282,6 +284,7 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
   const dialogueFocus = useAppStore((s) => s.dialogueFocus);
   const dfBackground = useAppStore((s) => s.settings.distractionFreeBackground);
   const onboardingSeen = useAppStore((s) => s.settings.onboardingSeen);
+  const sessionRestoring = useAppStore((s) => s.sessionRestoring);
 
   // (Removed skipStartScreen async tab creation as tabs are pre-populated synchronously in store initialization)
 
@@ -353,7 +356,9 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
 
         <main className="flex-1 flex flex-col min-w-0" style={{ backgroundColor: "var(--background)" }}>
           <ErrorBoundary>
-            {showEditor ? <SplitContainer /> : <StartScreen />}
+            {/* While the previous session is loading, render nothing instead of
+                flashing the Start Screen for users who will land in the editor. */}
+            {showEditor ? <SplitContainer /> : sessionRestoring ? null : <StartScreen />}
           </ErrorBoundary>
         </main>
       </div>
@@ -397,6 +402,12 @@ function DeferredServices({ configLoaded }: { configLoaded: boolean }) {
 
   // Guard against closing with unsaved changes
   useCloseGuard();
+
+  // Restore previous session on launch; keep session.json updated while working
+  useSession(configLoaded);
+
+  // Detect files changed outside Lettera (cloud sync, git, other editors)
+  useExternalChanges();
 
   // Periodic backup to user-configured folder
   useBackup();

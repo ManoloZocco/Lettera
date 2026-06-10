@@ -244,6 +244,7 @@ pub fn run() {
             files::atomic_write_file,
             files::file_exists,
             files::get_file_size,
+            files::get_file_mtime,
             files::reveal_path,
             files::get_file_previews,
             files::register_trusted_scope,

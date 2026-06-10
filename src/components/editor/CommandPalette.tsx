@@ -7,7 +7,7 @@ import {
   Heading1, Heading2, Heading3, List, ListOrdered, Quote,
   Settings, AlignCenter, Eye, Maximize, PanelLeft,
   FileText, Search, Replace, Minus, Download, Keyboard, LayoutTemplate, Layers,
-  Bug, Table2, Pilcrow, MessageSquareQuote, FolderOpen, Languages, Hash, Clipboard, BookOpen,
+  Bug, Table2, Pilcrow, MessageSquareQuote, FolderOpen, Hash, Clipboard, BookOpen,
   PlayCircle, Sparkles, Compass, CheckSquare,
 } from "lucide-react";
 import { turnInto as turnIntoBlock } from "@/lib/turn-into";
@@ -191,9 +191,6 @@ const COMMANDS_DEF = [
       const text = formatCrashReportForClipboard(report);
       void writeClipboardText(text);
     });
-  }},
-  { id: "thesaurus", labelKey: "command.thesaurus", icon: <Languages size={14} />, categoryKey: "command.category.edit", keywords: ["synonyms", "sinonimi", "thesaurus", "dizionario"], requiresEditor: true, action: () => {
-    window.dispatchEvent(new CustomEvent("lettera:open-thesaurus"));
   }},
   { id: "quick-switcher", labelKey: "command.quickSwitcher", shortcut: "Ctrl+P", icon: <FileText size={14} />, categoryKey: "command.category.file", action: () => { /* handled via keyboard event */ } },
   { id: "go-to-line", labelKey: "command.goToLine", shortcut: "Ctrl+G", icon: <Hash size={14} />, categoryKey: "command.category.edit", requiresEditor: true, action: () => useAppStore.getState().requestGoToLine() },

@@ -33,6 +33,8 @@ pub struct AppSettings {
     pub daily_word_goal: u32,
     #[serde(default = "default_auto_save_interval")]
     pub auto_save_interval: u32,
+    #[serde(default = "default_restore_session")]
+    pub restore_session: bool,
     #[serde(default = "default_backup_folder")]
     pub backup_folder: String,
     #[serde(default = "default_backup_interval")]
@@ -83,6 +85,7 @@ fn default_smart_typography() -> bool { true }
 fn default_auto_close_brackets() -> bool { false }
 fn default_daily_word_goal() -> u32 { 0 }
 fn default_auto_save_interval() -> u32 { 2000 }
+fn default_restore_session() -> bool { true }
 fn default_backup_folder() -> String { "".to_string() }
 fn default_backup_interval() -> u32 { 300000 }
 fn default_sync_folder() -> String { "".to_string() }
@@ -115,6 +118,7 @@ impl Default for AppSettings {
             auto_close_brackets: default_auto_close_brackets(),
             daily_word_goal: default_daily_word_goal(),
             auto_save_interval: default_auto_save_interval(),
+            restore_session: default_restore_session(),
             backup_folder: default_backup_folder(),
             backup_interval: default_backup_interval(),
             sync_folder: default_sync_folder(),

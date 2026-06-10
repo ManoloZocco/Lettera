@@ -1,6 +1,21 @@
 /**
- * Backup utilities: timestamp formatting, retention policy.
+ * Backup utilities: timestamp formatting, retention policy, snapshot manifest.
  */
+
+/** Name of the per-snapshot manifest file mapping copies to original paths. */
+export const SNAPSHOT_MANIFEST_NAME = "lettera-manifest.json";
+
+export interface SnapshotManifestFile {
+  /** File name inside the snapshot directory (possibly disambiguated). */
+  name: string;
+  /** Absolute path the file was backed up from. */
+  originalPath: string;
+}
+
+export interface SnapshotManifest {
+  createdAt: string; // ISO date
+  files: SnapshotManifestFile[];
+}
 
 /** Format current date/time as "YYYY-MM-DD_HHmm" for backup directory names */
 export function formatBackupTimestamp(): string {
@@ -10,7 +25,7 @@ export function formatBackupTimestamp(): string {
 }
 
 /** Parse a backup directory name back to a Date (returns null if invalid) */
-function parseBackupTimestamp(name: string): Date | null {
+export function parseBackupTimestamp(name: string): Date | null {
   const match = name.match(/^(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})$/);
   if (!match) return null;
   const [, year, month, day, hour, minute] = match;

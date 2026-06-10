@@ -390,71 +390,84 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
       </div>
 
       <div className="flex items-center gap-2">
-        {/* Writing mode: segmented toggle Normal / Focus / Distraction-free */}
-        <div className="flex items-center gap-0 rounded bg-foreground/5 p-0.5" data-onboard="writing-modes">
-          <button
-            onClick={() => setWritingMode("normal")}
-            className={cn(
-              "px-1.5 py-0.5 rounded text-[10px] transition-colors",
-              writingMode === "normal"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground/50 hover:text-muted-foreground"
-            )}
-            title={t("status.normalMode", "Normal")}
-          >
-            {t("status.normal", "Normal")}
-          </button>
-          <button
-            onClick={() => setWritingMode("focus")}
-            className={cn(
-              "p-0.5 rounded transition-colors",
-              writingMode === "focus"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground/50 hover:text-muted-foreground"
-            )}
-            title={t("status.focus")}
-          >
-            <Eye size={11} />
-          </button>
-          <button
-            onClick={() => setWritingMode("distraction")}
-            className={cn(
-              "p-0.5 rounded transition-colors",
-              writingMode === "distraction"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground/50 hover:text-muted-foreground"
-            )}
-            title={t("status.distractionFree")}
-          >
-            <Maximize size={11} />
-          </button>
-          <button
-            onClick={() => setWritingMode("dialogue")}
-            className={cn(
-              "p-0.5 rounded transition-colors",
-              writingMode === "dialogue"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground/50 hover:text-muted-foreground"
-            )}
-            title={t("status.dialogueFocus")}
-          >
-            <MessageSquareQuote size={11} />
-          </button>
-        </div>
-
-        {/* Typewriter mode: independent toggle */}
-        <button
-          onClick={() => useAppStore.getState().toggleTypewriterMode()}
-          className={cn(
-            "p-0.5 rounded transition-colors",
-            typewriterMode
-              ? "text-primary"
-              : "text-muted-foreground/40 hover:text-muted-foreground"
-          )}
-          title={t("status.typewriter")}
-        >
-          <AlignCenter size={12} />
-        </button>
+        {/* Writing mode: single selector — the 4 modes are mutually exclusive,
+            so one labelled control replaces a row of cryptic icon toggles.
+            Typewriter is orthogonal and lives in the same menu as a switch. */}
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger asChild>
+            <button
+              data-onboard="writing-modes"
+              className={cn(
+                "flex items-center gap-1 px-1.5 py-0.5 rounded transition-colors data-[state=open]:text-foreground",
+                writingMode !== "normal" || typewriterMode
+                  ? "text-primary bg-primary/5 hover:bg-primary/10"
+                  : "text-muted-foreground/40 hover:text-muted-foreground hover:bg-foreground/5"
+              )}
+              title={t("status.writingMode", "Writing mode")}
+            >
+              {writingMode === "focus" && <Eye size={11} />}
+              {writingMode === "distraction" && <Maximize size={11} />}
+              {writingMode === "dialogue" && <MessageSquareQuote size={11} />}
+              {writingMode === "normal" && <Pen size={11} />}
+              <span className="text-[10px]">
+                {writingMode === "focus" && t("status.mode.short.focus", "Focus")}
+                {writingMode === "distraction" && t("status.mode.short.distraction", "Distraction-free")}
+                {writingMode === "dialogue" && t("status.mode.short.dialogue", "Dialogue")}
+                {writingMode === "normal" && t("status.mode.short.normal", "Normal")}
+              </span>
+              {typewriterMode && <AlignCenter size={9} />}
+            </button>
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content
+              align="end"
+              side="top"
+              sideOffset={6}
+              className="z-50 min-w-[190px] rounded-lg border border-border bg-popover py-1 shadow-lg"
+            >
+              {(
+                [
+                  { mode: "normal", icon: <Pen size={12} />, label: t("status.normal", "Normal") },
+                  { mode: "focus", icon: <Eye size={12} />, label: t("status.focus") },
+                  { mode: "dialogue", icon: <MessageSquareQuote size={12} />, label: t("status.dialogueFocus") },
+                  { mode: "distraction", icon: <Maximize size={12} />, label: t("status.distractionFree") },
+                ] as const
+              ).map((opt) => (
+                <DropdownMenu.Item
+                  key={opt.mode}
+                  onSelect={() => setWritingMode(opt.mode)}
+                  className={cn(
+                    "flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground hover:bg-foreground/5 hover:text-foreground cursor-pointer outline-hidden",
+                    writingMode === opt.mode && "text-foreground"
+                  )}
+                >
+                  <span className="w-3 shrink-0">
+                    {writingMode === opt.mode ? <Check size={12} /> : null}
+                  </span>
+                  {opt.icon}
+                  {opt.label}
+                </DropdownMenu.Item>
+              ))}
+              <DropdownMenu.Separator className="my-1 h-px bg-border" />
+              <DropdownMenu.Item
+                onSelect={(e) => {
+                  e.preventDefault();
+                  useAppStore.getState().toggleTypewriterMode();
+                }}
+                className={cn(
+                  "flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground hover:bg-foreground/5 hover:text-foreground cursor-pointer outline-hidden",
+                  typewriterMode && "text-foreground"
+                )}
+              >
+                <span className="w-3 shrink-0">
+                  {typewriterMode ? <Check size={12} /> : null}
+                </span>
+                <AlignCenter size={12} />
+                {t("status.typewriter")}
+              </DropdownMenu.Item>
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
 
         <div className="flex items-center gap-0.5 rounded bg-foreground/5 p-0.5">
           <button

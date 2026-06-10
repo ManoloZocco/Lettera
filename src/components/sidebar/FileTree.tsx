@@ -23,6 +23,43 @@ async function refreshTree() {
   }
 }
 
+/**
+ * Physically moves a file/folder into a directory, with an "Undo" toast —
+ * a stray drag & drop should never be a one-way operation.
+ */
+async function moveIntoFolder(sourcePath: string, targetDirPath: string) {
+  const fileName = getFileName(sourcePath);
+  const newPath = joinPath(targetDirPath, fileName);
+  try {
+    await renamePath(sourcePath, newPath);
+    await refreshTree();
+    const [{ toast }, { default: i18n }] = await Promise.all([
+      import("sonner"),
+      import("@/i18n"),
+    ]);
+    toast.success(
+      i18n.t("fileMenu.moved", { defaultValue: "Moved “{{name}}”", name: fileName }),
+      {
+        description: getFileName(targetDirPath),
+        action: {
+          label: i18n.t("common.undo", "Undo"),
+          onClick: async () => {
+            try {
+              await renamePath(newPath, sourcePath);
+              await refreshTree();
+            } catch (err) {
+              console.error("Undo move failed:", err);
+            }
+          },
+        },
+        duration: 8000,
+      },
+    );
+  } catch (err) {
+    console.error("Move failed:", err);
+  }
+}
+
 export function FileTree({ entries, depth, parentPath = null }: FileTreeProps) {
   const activeProjectDir = useAppStore((s) => s.activeProjectDir);
   const projectManifest = useAppStore((s) => s.projectManifest);
@@ -54,14 +91,7 @@ export function FileTree({ entries, depth, parentPath = null }: FileTreeProps) {
 
       // If dropped ON a directory, move the file into it
       if (targetEntry.isDirectory && sourcePath !== targetEntry.path) {
-        try {
-          const fileName = getFileName(sourcePath);
-          const newPath = joinPath(targetEntry.path, fileName);
-          await renamePath(sourcePath, newPath);
-          await refreshTree();
-        } catch (err) {
-          console.error("Move failed:", err);
-        }
+        await moveIntoFolder(sourcePath, targetEntry.path);
       }
       // If dropped on the same level (for reordering)
       else if (dragState.current.index !== targetIndex) {
@@ -490,14 +520,7 @@ export function FileCardList({ entries, depth, parentPath = null }: FileCardList
       const sourcePath = dragState.current.path;
 
       if (targetEntry.isDirectory && sourcePath !== targetEntry.path) {
-        try {
-          const fileName = getFileName(sourcePath);
-          const newPath = joinPath(targetEntry.path, fileName);
-          await renamePath(sourcePath, newPath);
-          await refreshTree();
-        } catch (err) {
-          console.error("Move failed:", err);
-        }
+        await moveIntoFolder(sourcePath, targetEntry.path);
       } else if (dragState.current.index !== targetIndex) {
         reorderFileTree(parentPath ?? null, dragState.current.index, targetIndex);
       }

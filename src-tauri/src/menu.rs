@@ -331,7 +331,6 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
 
     // ── Tools ───────────────────────────────────────────────────────────
     let tools = SubmenuBuilder::new(app, "Tools")
-        .item(&MenuItemBuilder::with_id("tools.thesaurus", "Thesaurus").build(app)?)
         .item(
             &MenuItemBuilder::with_id("tools.workspaceSearch", "Workspace Search")
                 .build(app)?,

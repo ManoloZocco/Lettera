@@ -94,7 +94,6 @@ const MENU_IDS_BY_CAPABILITY = {
     "insert.mathInline",
     "insert.mathBlock",
     "insert.mermaidDiagram",
-    "tools.thesaurus",
   ],
   canToggleCardMode: [
     "view.cardMode",
@@ -552,9 +551,6 @@ async function dispatchMenuCommand(id: string): Promise<void> {
     }
 
     // ── Tools ──────────────────────────────────────────────
-    case "tools.thesaurus":
-      window.dispatchEvent(new CustomEvent("lettera:open-thesaurus"));
-      return;
     case "tools.workspaceSearch":
       store.setSidebarOpen(true);
       store.setSidebarActiveTab("search");
