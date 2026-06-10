@@ -121,7 +121,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   const prevTabIdRef = useRef<string | null>(null);
   const lastSavedContentRef = useRef<string>(content);
   const isSwitchingRef = useRef<boolean>(false);
-  const editorRef = useRef<ReturnType<typeof useEditor>>(null);
+  const editorRef = useRef<ReturnType<typeof useEditor> | null>(null);
   const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Two-phase rendering: HTML preview shown while DOMParser runs async
@@ -161,6 +161,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     const handler = (e: KeyboardEvent) => {
       const meta = e.metaKey || e.ctrlKey;
       if (!meta) return;
+      if (e.repeat) return;
 
       if (e.altKey && e.shiftKey && (e.key === "=" || e.key === "+")) {
         e.preventDefault();

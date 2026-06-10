@@ -337,16 +337,22 @@ export function Sidebar() {
 
         {/* Content */}
         {!currentFolder && !hasOpenTabs ? (
-          <div className="flex-1 flex flex-col items-center justify-center px-4">
-            <button
-              onClick={handleOpenFolder}
-              className="flex flex-col items-center gap-2 px-4 py-3 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors cursor-pointer"
-            >
-              <FolderOpen size={32} strokeWidth={1.5} className="opacity-50" />
-              <span className="text-xs text-center opacity-70">
-                {t("sidebar.openFolder")}
-              </span>
-            </button>
+          <div className="flex-1 flex flex-col min-h-0">
+            <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2 pt-2">
+              <PinnedSection />
+              <RecentSection />
+            </div>
+            <div className="px-2 py-3 flex justify-center shrink-0">
+              <button
+                onClick={handleOpenFolder}
+                className="flex flex-col items-center gap-2 px-4 py-3 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors cursor-pointer"
+              >
+                <FolderOpen size={28} strokeWidth={1.5} className="opacity-50" />
+                <span className="text-xs text-center opacity-70">
+                  {t("sidebar.openFolder")}
+                </span>
+              </button>
+            </div>
           </div>
         ) : activeTab === "search" ? (
           <WorkspaceSearch />
@@ -403,16 +409,22 @@ export function Sidebar() {
             </div>
           </div>
         ) : activeTab === "files" && !currentFolder ? (
-          <div className="flex-1 flex flex-col items-center justify-center px-4">
-            <button
-              onClick={handleOpenFolder}
-              className="flex flex-col items-center gap-2 px-4 py-3 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors cursor-pointer"
-            >
-              <FolderOpen size={32} strokeWidth={1.5} className="opacity-50" />
-              <span className="text-xs text-center opacity-70">
-                {t("sidebar.openFolder")}
-              </span>
-            </button>
+          <div className="flex-1 flex flex-col min-h-0">
+            <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2 pt-2">
+              <PinnedSection />
+              <RecentSection />
+            </div>
+            <div className="px-2 py-3 flex justify-center shrink-0">
+              <button
+                onClick={handleOpenFolder}
+                className="flex flex-col items-center gap-2 px-4 py-3 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors cursor-pointer"
+              >
+                <FolderOpen size={28} strokeWidth={1.5} className="opacity-50" />
+                <span className="text-xs text-center opacity-70">
+                  {t("sidebar.openFolder")}
+                </span>
+              </button>
+            </div>
           </div>
         ) : null}
 

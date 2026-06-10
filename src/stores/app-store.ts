@@ -15,6 +15,8 @@ import type { SettingsTabId } from "@/components/settings/SettingsTabs";
 import i18n from "@/i18n";
 import { DEFAULT_COMPILE_CONFIG } from "@/lib/binder";
 
+let _lastNewFileMs = 0;
+
 export interface FileEntry {
   name: string;
   path: string;
@@ -1446,6 +1448,34 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
           return;
         }
 
+        // Detect escaped Markdown (e.g. Perplexity AI export) and offer repair
+        const { detectEscapedMarkdown } = await import("@/lib/markdown-repair");
+        if (detectEscapedMarkdown(raw)) {
+          const { toast } = await import("sonner");
+          const { repairMarkdown } = await import("@/lib/markdown-repair");
+          const { writeFile } = await import("@/lib/tauri");
+          const { joinPath } = await import("@/lib/path-utils");
+          toast.warning(i18n.t("repair.detected"), {
+            description: i18n.t("repair.detectedDesc"),
+            action: {
+              label: i18n.t("repair.createClean"),
+              onClick: async () => {
+                try {
+                  const repaired = repairMarkdown(raw);
+                  const base = stripExtension(name);
+                  const cleanPath = joinPath(folderPath, `${base}_clean.md`);
+                  await writeFile(cleanPath, repaired);
+                  await get().openFile(cleanPath);
+                  toast.success(i18n.t("repair.created"));
+                } catch {
+                  toast.error(i18n.t("repair.failed"));
+                }
+              },
+            },
+            duration: 15000,
+          });
+        }
+
         // Normal markdown/text: convert to HTML
         const html = isMarkdownContent(raw) ? markdownToHtml(raw) : raw;
         content = resolveImagePaths(html, folderPath);
@@ -1504,6 +1534,10 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   },
 
   newFile: () => {
+    const now = Date.now();
+    if (now - _lastNewFileMs < 200) return;
+    _lastNewFileMs = now;
+
     const newTab: Tab = {
       id: generateTabId(),
       path: NEW_FILE,

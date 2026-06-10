@@ -7,6 +7,10 @@ import { checkForUpdates } from "@/lib/updater";
 import { buildCrashReport, formatCrashReportForClipboard } from "@/lib/crash-reporter";
 import { NEW_FILE, getFileName, getFolderPath, stripExtension } from "@/lib/path-utils";
 
+// Guard against macOS native menu key-repeat: accelerators re-fire every ~50ms
+// while the key is held, just like JS keydown. Block zoom calls < 200ms apart.
+let _lastZoomMs = 0;
+
 interface MenuCommandPayload {
   id: string;
 }
@@ -395,11 +399,17 @@ async function dispatchMenuCommand(id: string): Promise<void> {
       return;
 
     case "view.zoomIn": {
+      const now = Date.now();
+      if (now - _lastZoomMs < 200) return;
+      _lastZoomMs = now;
       const current = useAppStore.getState().settings.editorZoom;
       useAppStore.getState().setEditorZoom(current + 0.1);
       return;
     }
     case "view.zoomOut": {
+      const now = Date.now();
+      if (now - _lastZoomMs < 200) return;
+      _lastZoomMs = now;
       const current = useAppStore.getState().settings.editorZoom;
       useAppStore.getState().setEditorZoom(current - 0.1);
       return;

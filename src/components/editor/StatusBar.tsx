@@ -458,7 +458,7 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
 
         <div className="flex items-center gap-0.5 rounded bg-foreground/5 p-0.5">
           <button
-            onClick={() => setEditorZoom(editorZoom - 0.1)}
+            onClick={() => setEditorZoom(useAppStore.getState().settings.editorZoom - 0.1)}
             className="p-0.5 rounded text-muted-foreground/40 hover:text-muted-foreground transition-colors"
             title={t("statusBar.zoomOut", "Zoom out")}
           >
@@ -472,7 +472,7 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
             {Math.round(editorZoom * 100)}%
           </button>
           <button
-            onClick={() => setEditorZoom(editorZoom + 0.1)}
+            onClick={() => setEditorZoom(useAppStore.getState().settings.editorZoom + 0.1)}
             className="p-0.5 rounded text-muted-foreground/40 hover:text-muted-foreground transition-colors"
             title={t("statusBar.zoomIn", "Zoom in")}
           >

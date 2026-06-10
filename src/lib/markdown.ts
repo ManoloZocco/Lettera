@@ -551,7 +551,7 @@ marked.use({
         return src.match(/\{\{/)?.index;
       },
       tokenizer(src: string) {
-        const match = src.match(/^\{\{\s*([a-zA-Z0-9_\-]+)\s*\}\}/);
+        const match = src.match(/^\{\{\s*([a-zA-Z0-9_-]+)\s*\}\}/);
         if (match) {
           return {
             type: "variable",

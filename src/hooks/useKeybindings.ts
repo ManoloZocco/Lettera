@@ -44,7 +44,7 @@ export function useKeybindings({ editor, onAction }: UseKeybindingsOptions) {
         if (combo && pressed === combo) {
           if (
             isTauriDesktop() &&
-            (actionId === "edit.undo" || actionId === "edit.redo")
+            (actionId === "edit.undo" || actionId === "edit.redo" || actionId === "file.new")
           ) {
             e.preventDefault();
             return;

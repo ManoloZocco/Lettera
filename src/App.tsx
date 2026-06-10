@@ -191,6 +191,7 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
       }
 
       if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+      if (e.repeat) return;
 
       const store = useAppStore.getState();
       const activeTab = store.tabs.find((tab) => tab.id === store.activeTabId) ?? null;
