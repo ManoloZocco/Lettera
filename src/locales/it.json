@@ -380,6 +380,8 @@
   "settings.saving.scratchOpened": "Aperto come nuovo documento",
   "settings.saving.open": "Apri",
   "settings.shortcuts.pressKey": "Premi un tasto...",
+  "shortcuts.conflict": "Conflitto: {{name}}",
+  "shortcuts.clickToRebind": "Clicca per cambiare scorciatoia",
   "settings.shortcuts.swapConflict": "Scambiare con {{action}}?",
   "settings.shortcuts.resetToDefault": "Ripristina predefinito",
   "settings.shortcuts.resetAll": "Ripristina tutti i valori predefiniti",

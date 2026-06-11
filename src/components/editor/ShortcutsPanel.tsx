@@ -1,10 +1,11 @@
-import { useEffect, useRef, useMemo } from "react";
+import { useEffect, useRef, useMemo, useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
 import { usePlatform } from "@/hooks/usePlatform";
-import { ACTIONS, ACTION_GROUPS, resolveKeybindings, formatKeyCombo } from "@/lib/keybindings";
-import { X } from "lucide-react";
+import { ACTIONS, ACTION_GROUPS, resolveKeybindings, formatKeyCombo, eventToKeyCombo } from "@/lib/keybindings";
+import type { ActionId } from "@/lib/keybindings";
+import { X, RotateCcw } from "lucide-react";
 import FocusTrap from "focus-trap-react";
 
 function Kbd({ children }: { children: string }) {
@@ -28,19 +29,59 @@ export function ShortcutsPanel() {
   const shortcutsOpen = useAppStore((s) => s.shortcutsOpen);
   const setShortcutsOpen = useAppStore((s) => s.setShortcutsOpen);
   const keybindings = useAppStore((s) => s.keybindings);
+  const updateKeybinding = useAppStore((s) => s.updateKeybinding);
+  const resetKeybinding = useAppStore((s) => s.resetKeybinding);
   const platform = usePlatform();
   const panelRef = useRef<HTMLDivElement>(null);
 
+  const [editing, setEditing] = useState<ActionId | null>(null);
+  const [conflict, setConflict] = useState<string | null>(null);
+
   const resolved = useMemo(() => resolveKeybindings(keybindings), [keybindings]);
 
+  const startEditing = useCallback((id: ActionId) => {
+    setEditing(id);
+    setConflict(null);
+  }, []);
+
+  const cancelEditing = useCallback(() => {
+    setEditing(null);
+    setConflict(null);
+  }, []);
+
+  // Capture key while editing
   useEffect(() => {
-    if (!shortcutsOpen) return;
+    if (!editing) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === "Escape") { cancelEditing(); return; }
+      const combo = eventToKeyCombo(e);
+      if (!combo) return;
+
+      // Check for conflict with another action
+      const conflicting = ACTIONS.find((a) => a.id !== editing && resolved[a.id] === combo);
+      if (conflicting) {
+        setConflict(t(conflicting.labelKey));
+        return;
+      }
+      setConflict(null);
+      updateKeybinding(editing, combo);
+      setEditing(null);
+    };
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
+  }, [editing, resolved, updateKeybinding, cancelEditing, t]);
+
+  // Close on Escape when not editing
+  useEffect(() => {
+    if (!shortcutsOpen || editing) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setShortcutsOpen(false);
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [shortcutsOpen, setShortcutsOpen]);
+  }, [shortcutsOpen, editing, setShortcutsOpen]);
 
   return (
     <AnimatePresence>
@@ -58,7 +99,7 @@ export function ShortcutsPanel() {
           {/* Backdrop */}
           <div
             className="absolute inset-0 bg-black/30 backdrop-blur-sm"
-            onClick={() => setShortcutsOpen(false)}
+            onClick={() => { cancelEditing(); setShortcutsOpen(false); }}
           />
 
           {/* Panel */}
@@ -96,41 +137,83 @@ export function ShortcutsPanel() {
                     <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
                       {t(key)}
                     </h3>
-                    <div className="space-y-1">
-                      {groupActions.map((action) => (
-                        <div
-                          key={action.id}
-                          className="flex items-center justify-between py-1"
-                        >
-                          <span className="text-xs text-muted-foreground">
-                            {t(action.labelKey)}
-                          </span>
-                          <Kbd>{formatKeyCombo(resolved[action.id], platform)}</Kbd>
-                        </div>
-                      ))}
+                    <div className="space-y-0.5">
+                      {groupActions.map((action) => {
+                        const isEditing = editing === action.id;
+                        const isCustom = keybindings[action.id] !== undefined;
+                        return (
+                          <div
+                            key={action.id}
+                            className={`flex items-center justify-between py-1.5 px-2 rounded-md group ${isEditing ? "bg-primary/8 ring-1 ring-primary/30" : "hover:bg-foreground/4"}`}
+                          >
+                            <span className="text-xs text-muted-foreground flex-1">
+                              {t(action.labelKey)}
+                            </span>
+                            {isEditing ? (
+                              <div className="flex items-center gap-2">
+                                {conflict ? (
+                                  <span className="text-[10px] text-destructive truncate max-w-[140px]">
+                                    {t("shortcuts.conflict", "Conflict: {{name}}", { name: conflict })}
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] text-primary animate-pulse">
+                                    {t("settings.shortcuts.pressKey")}
+                                  </span>
+                                )}
+                                <button
+                                  onClick={cancelEditing}
+                                  className="text-[10px] px-1.5 py-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-foreground/8 transition-colors"
+                                >
+                                  {t("common.cancel", "Cancel")}
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-1">
+                                <button
+                                  onClick={() => startEditing(action.id)}
+                                  className="flex items-center gap-1 rounded px-1 py-0.5 hover:bg-foreground/8 transition-colors"
+                                  title={t("shortcuts.clickToRebind", "Clicca per cambiare scorciatoia")}
+                                >
+                                  <Kbd>{formatKeyCombo(resolved[action.id], platform)}</Kbd>
+                                </button>
+                                {isCustom && (
+                                  <button
+                                    onClick={() => resetKeybinding(action.id)}
+                                    className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded hover:bg-foreground/8 text-muted-foreground/50 hover:text-muted-foreground"
+                                    title={t("settings.shortcuts.resetToDefault")}
+                                  >
+                                    <RotateCcw size={10} />
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 );
               })}
 
+              {/* Fixed table shortcuts (not rebindable) */}
               <div>
                 <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
                   {t("keybindings.group.table")}
                 </h3>
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between py-1">
+                <div className="space-y-0.5">
+                  <div className="flex items-center justify-between py-1.5 px-2">
                     <span className="text-xs text-muted-foreground">
                       {t("keybindings.action.table.deleteRow")}
                     </span>
                     <Kbd>{formatKeyCombo("Mod+Shift+Backspace", platform)}</Kbd>
                   </div>
-                  <div className="flex items-center justify-between py-1">
+                  <div className="flex items-center justify-between py-1.5 px-2">
                     <span className="text-xs text-muted-foreground">
                       {t("keybindings.action.table.deleteColumn")}
                     </span>
                     <Kbd>{formatKeyCombo("Mod+Alt+Backspace", platform)}</Kbd>
                   </div>
-                  <div className="flex items-center justify-between py-1">
+                  <div className="flex items-center justify-between py-1.5 px-2">
                     <span className="text-xs text-muted-foreground">
                       {t("keybindings.action.table.deleteTable")}
                     </span>

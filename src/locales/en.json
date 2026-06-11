@@ -380,6 +380,8 @@
   "settings.saving.scratchOpened": "Opened as new document",
   "settings.saving.open": "Open",
   "settings.shortcuts.pressKey": "Press a key...",
+  "shortcuts.conflict": "Conflict: {{name}}",
+  "shortcuts.clickToRebind": "Click to rebind",
   "settings.shortcuts.swapConflict": "Swap with {{action}}?",
   "settings.shortcuts.resetToDefault": "Reset to Default",
   "settings.shortcuts.resetAll": "Reset all defaults",
