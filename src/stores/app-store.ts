@@ -409,6 +409,10 @@ interface AppState {
   whatsNewOpen: boolean;
   setWhatsNewOpen: (open: boolean) => void;
 
+  // Pending update banner (transient; not persisted)
+  pendingUpdate: { version: string } | null;
+  setPendingUpdate: (update: { version: string } | null) => void;
+
   // Window info
   windowLabel: string;
 
@@ -1747,6 +1751,10 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   // What's New dialog
   whatsNewOpen: false,
   setWhatsNewOpen: (open) => set({ whatsNewOpen: open }),
+
+  // Pending update banner
+  pendingUpdate: null,
+  setPendingUpdate: (update) => set({ pendingUpdate: update }),
 
   windowLabel: "main", // Default, will be updated in main.tsx
 

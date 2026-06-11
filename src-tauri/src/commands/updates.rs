@@ -164,6 +164,31 @@ pub async fn check_and_install_channel_update<R: Runtime>(
     check_and_install_update_from_endpoint(webview, endpoint, None).await
 }
 
+/// Only checks if an update is available; returns the version string if so, without installing.
+#[tauri::command]
+pub async fn check_channel_update_available<R: Runtime>(
+    webview: Webview<R>,
+    channel: String,
+) -> Result<Option<String>, String> {
+    let endpoint = resolve_channel_endpoint(&channel).await?;
+    let parsed_url = Url::parse(&endpoint).map_err(|e| format!("Invalid endpoint URL: {e}"))?;
+
+    let updater = webview
+        .updater_builder()
+        .endpoints(vec![parsed_url])
+        .map_err(|e| format!("Invalid updater endpoints: {e}"))?
+        .timeout(Duration::from_secs(30))
+        .build()
+        .map_err(|e| format!("Failed to build updater: {e}"))?;
+
+    let update = updater
+        .check()
+        .await
+        .map_err(|e| format!("Update check failed: {e}"))?;
+
+    Ok(update.map(|u| u.version))
+}
+
 pub async fn run_cli_update(
     app_handle: &tauri::AppHandle,
     cli_channel: Option<String>,

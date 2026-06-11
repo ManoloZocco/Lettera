@@ -727,6 +727,8 @@
   "about.whatsNew": "What's New",
   "about.links.github": "GitHub repository",
   "about.links.docs": "Documentation",
+  "updateBanner.available": "Lettera {{version}} is available",
+  "updateBanner.updateAndRelaunch": "Update and relaunch",
   "whatsNew.title": "What's New in Lettera {{version}}",
   "whatsNew.gotIt": "Got it",
   "whatsNew.seeAll": "See all releases",

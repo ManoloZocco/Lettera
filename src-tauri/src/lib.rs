@@ -260,6 +260,7 @@ pub fn run() {
             search::workspace_search,
             updates::check_and_install_update_from_endpoint,
             updates::check_and_install_channel_update,
+            updates::check_channel_update_available,
             compile::compile_project_to_pdf,
             files::get_pending_open_files,
             files::open_external_url,

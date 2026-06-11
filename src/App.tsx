@@ -8,6 +8,7 @@ import { useSession } from "@/hooks/useSession";
 import { useExternalChanges } from "@/hooks/useExternalChanges";
 import { useAudio } from "@/hooks/useAudio";
 import { useAppConfiguration } from "@/hooks/useAppConfiguration";
+import { useUpdateCheck } from "@/hooks/useUpdateCheck";
 import { useAppStore } from "@/stores/app-store";
 import { isSettingsWindow, openSettingsWindow, prewarmSettingsWindow } from "@/lib/settings-window";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,9 @@ const CommandPalette = lazy(() =>
 );
 const WhatsNewDialog = lazy(() =>
   import("@/components/dialogs/WhatsNewDialog").then((m) => ({ default: m.WhatsNewDialog }))
+);
+const UpdateBanner = lazy(() =>
+  import("@/components/dialogs/UpdateBanner").then((m) => ({ default: m.UpdateBanner }))
 );
 const OnboardingTour = lazy(() =>
   import("@/components/onboarding/OnboardingTour").then((m) => ({ default: m.OnboardingTour }))
@@ -369,6 +373,7 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
           <SettingsDialog />
           <CompileDialog />
           <WhatsNewDialog />
+          <UpdateBanner />
           <CommandPalette
             editor={activeEditor}
             visible={commandPaletteVisible}
@@ -411,6 +416,9 @@ function DeferredServices({ configLoaded }: { configLoaded: boolean }) {
 
   // Periodic backup to user-configured folder
   useBackup();
+
+  // Silent update check on launch; result surfaced via UpdateBanner
+  useUpdateCheck();
 
   // Sync config to/from cloud folder (depends on configLoaded state to re-trigger after local load)
   useSync(configLoaded);

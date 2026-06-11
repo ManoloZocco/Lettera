@@ -727,6 +727,8 @@
   "about.whatsNew": "Novità",
   "about.links.github": "Repository GitHub",
   "about.links.docs": "Documentazione",
+  "updateBanner.available": "Lettera {{version}} è disponibile",
+  "updateBanner.updateAndRelaunch": "Aggiorna e rilancia",
   "whatsNew.title": "Novità di Lettera {{version}}",
   "whatsNew.gotIt": "Ho capito",
   "whatsNew.seeAll": "Vedi tutte le release",

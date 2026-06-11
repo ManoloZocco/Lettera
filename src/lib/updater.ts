@@ -45,6 +45,22 @@ export async function checkForUpdates(
   }
 }
 
+/**
+ * Silently checks if an update is available. Returns the version string if
+ * found, null otherwise. Never throws — errors are swallowed silently.
+ */
+export async function silentCheckForUpdates(
+  channel: UpdateChannel = "stable",
+): Promise<string | null> {
+  try {
+    if (!isUpdaterAvailable()) return null;
+    const version = await invoke<string | null>("check_channel_update_available", { channel });
+    return version ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** True when the updater plugin is reachable (i.e., we're in Tauri). */
 export function isUpdaterAvailable(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
