@@ -288,7 +288,7 @@ export function CompileDialog() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: "spring", stiffness: 400, damping: 30 }}
-            className="relative w-[95vw] max-w-[1200px] h-[85vh] max-h-[800px] bg-background/95 backdrop-blur-xl rounded-xl overflow-hidden flex flex-col"
+            className="relative w-[95vw] max-w-[1200px] h-[85vh] max-h-[min(800px,90vh)] bg-background/95 backdrop-blur-xl rounded-xl overflow-hidden flex flex-col"
             style={{
               boxShadow: "var(--shadow-deep, 0 25px 50px rgba(0,0,0,0.3))",
               border: "1px solid var(--border)",

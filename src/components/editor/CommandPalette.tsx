@@ -464,7 +464,19 @@ export function CommandPalette({
     (!!selectedCommand && selectedCommand.id === "insert-table" && query.trim().length > 0);
 
   const panelStyle = isSlashMode && slashAnchor
-    ? { top: `${slashAnchor.top}px`, left: `${slashAnchor.left}px`, transform: "translateX(-10%)" }
+    ? (() => {
+        const PALETTE_H = 320;
+        const PALETTE_W = 380;
+        const MARGIN = 16;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const fitsBelow = slashAnchor.top + PALETTE_H + MARGIN <= vh;
+        const top = fitsBelow
+          ? slashAnchor.top
+          : Math.max(MARGIN, slashAnchor.top - PALETTE_H - 24);
+        const left = Math.min(Math.max(slashAnchor.left, MARGIN), vw - PALETTE_W - MARGIN);
+        return { top: `${top}px`, left: `${left}px` };
+      })()
     : undefined;
 
   return (
