@@ -11,7 +11,7 @@ import { RecentSection } from "./RecentSection";
 import { FileTreeContext, sortEntries, type SortMode } from "./FileTreeContext";
 import { createDirectory, readDirectory, fileExists } from "@/lib/tauri";
 import { joinPath } from "@/lib/path-utils";
-import { FolderOpen, Files, ListTree, BarChart3, LayoutTemplate, Pin, BookOpen, List, LayoutList, Search as SearchIcon } from "lucide-react";
+import { FolderOpen, Files, ListTree, BarChart3, LayoutTemplate, Pin, BookOpen, List, LayoutList, Search as SearchIcon, Loader2, FilePlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FileEntry } from "@/stores/app-store";
 import type { LucideIcon } from "lucide-react";
@@ -75,6 +75,7 @@ export function Sidebar() {
   const activeCardSettings = useAppStore((s) => s.activeCardSettings);
   const setActiveCardSettings = useAppStore((s) => s.setActiveCardSettings);
   const activeProjectDir = useAppStore((s) => s.activeProjectDir);
+  const importState = useAppStore((s) => s.importState);
 
   // Global sidebar tab state
   const activeTab = useAppStore((s) => s.sidebarActiveTab);
@@ -394,7 +395,13 @@ export function Sidebar() {
               onNewFolder={toolbarNewFolder}
               onCollapseAll={fileView === "tree" ? toolbarCollapseAll : undefined}
             />
-            <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2">
+            <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2 relative">
+              {importState === "importing" && (
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-background/70 backdrop-blur-sm">
+                  <Loader2 size={20} className="animate-spin text-muted-foreground" />
+                  <span className="text-xs text-muted-foreground">{t("import.importing", "Importazione…")}</span>
+                </div>
+              )}
               <PinnedSection />
               <RecentSection />
               {fileView === "card" ? (
@@ -403,6 +410,24 @@ export function Sidebar() {
                 <FileTreeContext.Provider value={fileTreeCtxValue}>
                   <FileTree entries={filteredTree} depth={0} />
                 </FileTreeContext.Provider>
+              )}
+              {filteredTree.length === 0 && fileTree.length === 0 && (
+                <div className="flex flex-col items-center justify-center py-8 px-4 gap-3 text-muted-foreground/60">
+                  <FolderOpen size={32} strokeWidth={1.2} className="opacity-40" />
+                  <p className="text-xs text-center">{t("sidebar.emptyFolder", "Cartella vuota")}</p>
+                  <button
+                    onClick={toolbarNewFile}
+                    className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg hover:bg-foreground/5 hover:text-foreground transition-colors"
+                  >
+                    <FilePlus size={13} />
+                    {t("sidebar.newFile", "Nuovo file")}
+                  </button>
+                </div>
+              )}
+              {filteredTree.length === 0 && fileTree.length > 0 && debouncedSearchQuery && (
+                <p className="text-xs text-center text-muted-foreground/50 py-6 px-4">
+                  {t("sidebar.noResults", "Nessun risultato")}
+                </p>
               )}
             </div>
           </div>
