@@ -75,6 +75,26 @@ export function BackupRestorePanel() {
     if (next) await loadSnapshots();
   };
 
+  const handleOpenScratch = async (snapshot: SnapshotInfo, fileName: string) => {
+    const key = `${snapshot.name}/${fileName}`;
+    setRestoring(key);
+    try {
+      const { markdownToHtml } = await import("@/lib/markdown");
+      const raw = await readFile(joinPath(snapshot.path, fileName));
+      const html = markdownToHtml(raw);
+      const store = useAppStore.getState();
+      store.newFile();
+      store.setFileContent(html);
+      store.setDocumentTitle(fileName.replace(/^scratch_/, "").replace(/\.md$/, ""));
+      toast.success(t("settings.saving.scratchOpened", "Opened as new document"));
+    } catch (err) {
+      console.error("Failed to open scratch backup:", err);
+      toast.error(t("settings.saving.restoreFailed", "Could not restore the file"));
+    } finally {
+      setRestoring(null);
+    }
+  };
+
   const handleRestoreFile = async (snapshot: SnapshotInfo, fileName: string) => {
     const originalPath = snapshot.manifest?.files.find((f) => f.name === fileName)?.originalPath;
     if (!originalPath) return;
@@ -174,17 +194,28 @@ export function BackupRestorePanel() {
                     {expanded === snapshot.name && (
                       <div className="px-3 pb-2 space-y-1">
                         {snapshot.fileNames.map((fileName) => {
-                          const canRestore = !!snapshot.manifest?.files.find(
-                            (f) => f.name === fileName,
-                          );
+                          const manifestEntry = snapshot.manifest?.files.find((f) => f.name === fileName);
+                          const isScratch = manifestEntry?.isScratch === true;
+                          const canRestore = !!manifestEntry && !isScratch;
                           const key = `${snapshot.name}/${fileName}`;
                           return (
                             <div
                               key={fileName}
                               className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground"
                             >
-                              <span className="truncate">{fileName}</span>
-                              {canRestore ? (
+                              <span className="truncate" title={isScratch ? t("settings.saving.scratchLabel", "Unsaved document") : fileName}>
+                                {isScratch ? `✎ ${fileName.replace(/^scratch_/, "").replace(/\.md$/, "")}` : fileName}
+                              </span>
+                              {isScratch ? (
+                                <button
+                                  onClick={() => void handleOpenScratch(snapshot, fileName)}
+                                  disabled={restoring === key}
+                                  className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] text-primary hover:bg-primary/10 transition-colors disabled:opacity-50 shrink-0"
+                                >
+                                  {restoring === key ? <Loader2 size={10} className="animate-spin" /> : null}
+                                  {t("settings.saving.open", "Open")}
+                                </button>
+                              ) : canRestore ? (
                                 <button
                                   onClick={() => void handleRestoreFile(snapshot, fileName)}
                                   disabled={restoring === key}

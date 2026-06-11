@@ -8,8 +8,10 @@ export const SNAPSHOT_MANIFEST_NAME = "lettera-manifest.json";
 export interface SnapshotManifestFile {
   /** File name inside the snapshot directory (possibly disambiguated). */
   name: string;
-  /** Absolute path the file was backed up from. */
+  /** Absolute path the file was backed up from. Empty string for unsaved scratch files. */
   originalPath: string;
+  /** True for NEW_FILE (unsaved) tabs; restore UI opens them as new files. */
+  isScratch?: boolean;
 }
 
 export interface SnapshotManifest {

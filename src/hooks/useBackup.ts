@@ -2,7 +2,8 @@ import { useEffect, useRef } from "react";
 import { useAppStore } from "@/stores/app-store";
 import { readFile, atomicWriteFile, createDirectory, readDirectory, deletePathPermanently, saveJsonFile } from "@/lib/tauri";
 import { joinPath, NEW_FILE } from "@/lib/path-utils";
-import { formatBackupTimestamp, getSnapshotsToPurge, disambiguateFileNames, SNAPSHOT_MANIFEST_NAME, type SnapshotManifest } from "@/lib/backup";
+import { formatBackupTimestamp, getSnapshotsToPurge, disambiguateFileNames, SNAPSHOT_MANIFEST_NAME, type SnapshotManifest, type SnapshotManifestFile } from "@/lib/backup";
+import { htmlToMarkdown } from "@/lib/markdown";
 
 /**
  * Periodically backs up open files to the configured backup folder.
@@ -27,12 +28,18 @@ export function useBackup() {
         const folder = settings.backupFolder;
         if (!folder) return;
 
-        // Only back up tabs that have a real file path (not NEW_FILE)
-        const filePaths = tabs
-          .map((t) => t.path)
-          .filter((p) => p !== NEW_FILE);
+        // Tabs with a real file path
+        const savedTabs = tabs.filter((t) => t.path !== NEW_FILE && !t.isCardMode && !t.content.startsWith("__IMAGE__"));
+        const filePaths = savedTabs.map((t) => t.path);
 
-        if (filePaths.length === 0) return;
+        // Unsaved scratch tabs with meaningful content (>100 chars of markdown)
+        const scratchTabs = tabs.filter((t) => {
+          if (t.path !== NEW_FILE || t.isCardMode || t.content.startsWith("__IMAGE__")) return false;
+          const md = htmlToMarkdown(t.content);
+          return md.trim().length > 100;
+        });
+
+        if (filePaths.length === 0 && scratchTabs.length === 0) return;
 
         const backupDir = joinPath(folder, "backup");
         const timestamp = formatBackupTimestamp();
@@ -44,14 +51,28 @@ export function useBackup() {
         // Disambiguate files with repeated base names (e.g. a/readme.md + b/readme.md)
         const destNames = disambiguateFileNames(filePaths);
 
-        // Copy all files to the snapshot directory in parallel
+        // Copy all saved files to the snapshot directory in parallel
         const results = await Promise.allSettled(
           filePaths.map(async (filePath, i) => {
             const content = await readFile(filePath);
             await atomicWriteFile(joinPath(snapshotDir, destNames[i]!), content);
           })
         );
-        const backedUp = results.filter((r) => r.status === "fulfilled").length;
+
+        // Write scratch tabs as scratch_<title>.md
+        const scratchResults = await Promise.allSettled(
+          scratchTabs.map(async (tab, i) => {
+            const safeTitle = (tab.title || `untitled_${i + 1}`).replace(/[/\\:*?"<>|]/g, "_");
+            const scratchName = `scratch_${safeTitle}.md`;
+            const md = htmlToMarkdown(tab.content);
+            await atomicWriteFile(joinPath(snapshotDir, scratchName), md);
+            return scratchName;
+          })
+        );
+
+        const backedUp =
+          results.filter((r) => r.status === "fulfilled").length +
+          scratchResults.filter((r) => r.status === "fulfilled").length;
 
         // If no files were backed up, remove the empty snapshot dir
         if (backedUp === 0) {
@@ -61,12 +82,24 @@ export function useBackup() {
 
         // Write a manifest mapping snapshot copies back to their original
         // paths — the restore UI in Settings needs it to put files back.
-        const manifest: SnapshotManifest = {
-          createdAt: new Date().toISOString(),
-          files: filePaths
+        const manifestFiles: SnapshotManifestFile[] = [
+          ...filePaths
             .map((originalPath, i) => ({ name: destNames[i]!, originalPath, ok: results[i]!.status === "fulfilled" }))
             .filter((f) => f.ok)
             .map(({ name, originalPath }) => ({ name, originalPath })),
+          ...scratchTabs
+            .map((_tab, i) => {
+              const r = scratchResults[i];
+              if (r?.status !== "fulfilled") return null;
+              const entry: SnapshotManifestFile = { name: r.value, originalPath: "", isScratch: true };
+              return entry;
+            })
+            .filter((f): f is SnapshotManifestFile => f !== null),
+        ];
+
+        const manifest: SnapshotManifest = {
+          createdAt: new Date().toISOString(),
+          files: manifestFiles,
         };
         try {
           await saveJsonFile(joinPath(snapshotDir, SNAPSHOT_MANIFEST_NAME), manifest);
