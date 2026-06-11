@@ -57,6 +57,9 @@ export function getCardExtensions(placeholderText: string): Extensions {
       horizontalRule: false,
       // Disabled because CodeBlockLowlight is excluded from card editors.
       codeBlock: false,
+      // Disabled here because we add our own custom-configured versions below.
+      link: false,
+      underline: false,
     }),
     Underline,
     Typography,

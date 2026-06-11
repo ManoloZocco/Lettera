@@ -47,7 +47,13 @@ export function EditorPane({ paneIndex }: EditorPaneProps) {
 
   const content = activeTab.content ?? "";
   const isImage = content.startsWith("__IMAGE__:") || content === "__IMAGE_ERROR__";
-  const editorKey = `${activeTab.id}-pane-${paneIndex}`;
+
+  // ImageViewer and CardModeView need a key per-tab so they remount on file change.
+  // TipTapEditor must NOT remount on tab switch — it manages tabs internally via
+  // paneIndex and the tabCacheRef. A stable pane-scoped key keeps the editor
+  // mounted continuously so its ProseMirror state cache survives tab switches.
+  const mediaKey = `${activeTab.id}-pane-${paneIndex}`;
+  const tiptapKey = `tiptap-pane-${paneIndex}`;
 
   return (
     <div
@@ -56,13 +62,13 @@ export function EditorPane({ paneIndex }: EditorPaneProps) {
     >
       {isSplit && <PaneTabBar paneIndex={paneIndex} />}
       {isImage ? (
-        <ImageViewer key={editorKey} content={content} filePath={activeTab.path} />
+        <ImageViewer key={mediaKey} content={content} filePath={activeTab.path} />
       ) : activeTab.isCardMode ? (
         <Suspense fallback={<div className="flex-1 flex items-center justify-center text-muted-foreground/60 text-sm">Caricamento...</div>}>
-          <CardModeView key={editorKey} content={content} filePath={activeTab.path} />
+          <CardModeView key={mediaKey} content={content} filePath={activeTab.path} />
         </Suspense>
       ) : (
-        <TipTapEditor key={editorKey} content={content} paneIndex={paneIndex} />
+        <TipTapEditor key={tiptapKey} content={content} paneIndex={paneIndex} />
       )}
     </div>
   );
