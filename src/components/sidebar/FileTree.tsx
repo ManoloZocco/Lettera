@@ -32,13 +32,14 @@ async function moveIntoFolder(sourcePath: string, targetDirPath: string) {
   const newPath = joinPath(targetDirPath, fileName);
   try {
     await renamePath(sourcePath, newPath);
+    useAppStore.getState().renameTabPath(sourcePath, newPath);
     await refreshTree();
     const [{ toast }, { default: i18n }] = await Promise.all([
       import("sonner"),
       import("@/i18n"),
     ]);
     toast.success(
-      i18n.t("fileMenu.moved", { defaultValue: "Moved “{{name}}”", name: fileName }),
+      i18n.t("fileMenu.moved", { defaultValue: "Moved \u201c{{name}}\u201d", name: fileName }),
       {
         description: getFileName(targetDirPath),
         action: {
@@ -46,6 +47,7 @@ async function moveIntoFolder(sourcePath: string, targetDirPath: string) {
           onClick: async () => {
             try {
               await renamePath(newPath, sourcePath);
+              useAppStore.getState().renameTabPath(newPath, sourcePath);
               await refreshTree();
             } catch (err) {
               console.error("Undo move failed:", err);
@@ -346,6 +348,7 @@ function FileTreeItem({
       const dir = getFolderPath(entry.path);
       const newPath = joinPath(dir, trimmed);
       await renamePath(entry.path, newPath);
+      useAppStore.getState().renameTabPath(entry.path, newPath);
       await refreshTree();
     } catch (err) {
       console.error("Rename failed:", err);

@@ -112,14 +112,7 @@ export function Titlebar() {
       const newPath = joinPath(dir, `${cleanName}.${ext}`);
       
       await renamePath(tab.path, newPath);
-      // Update store
-      useAppStore.setState((s) => ({
-        tabs: s.tabs.map((t) => 
-          t.id === tab.id ? { ...t, path: newPath, title: newName } : t
-        ),
-        currentFile: s.activeTabId === tab.id ? newPath : s.currentFile,
-        documentTitle: s.activeTabId === tab.id ? newName : s.documentTitle,
-      }));
+      useAppStore.getState().renameTabPath(tab.path, newPath);
     } catch (err) {
       console.error("Rename from titlebar failed:", err);
     }

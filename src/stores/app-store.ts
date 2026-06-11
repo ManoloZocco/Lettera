@@ -358,6 +358,7 @@ interface AppState {
   switchTabInPane: (tabId: string, paneIndex: 0 | 1) => void;
   closeTabInPane: (tabId: string, paneIndex: 0 | 1) => void;
   reorderTabsInPane: (fromIndex: number, toIndex: number, paneIndex: 0 | 1) => void;
+  renameTabPath: (oldPath: string, newPath: string) => void;
 
   // Derived from active tab (backward-compatible)
   currentFile: string | null;
@@ -1382,6 +1383,31 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       return {
         panes: newPanes,
         ...(paneIndex === state.activePaneIndex ? { tabs: newTabs } : {}),
+      };
+    });
+  },
+
+  renameTabPath: (oldPath, newPath) => {
+    set((state) => {
+      const newPanes = state.panes.map((pane) => ({
+        ...pane,
+        tabs: pane.tabs.map((t) =>
+          t.path === oldPath
+            ? { ...t, path: newPath, title: newPath.split("/").pop() ?? t.title }
+            : t,
+        ),
+      })) as [PaneState, PaneState];
+      const activePane = newPanes[state.activePaneIndex];
+      const activeTab = activePane.tabs.find((t) => t.id === activePane.activeTabId);
+      return {
+        panes: newPanes,
+        tabs: activePane.tabs,
+        ...(activeTab?.path === newPath
+          ? {
+              currentFile: newPath,
+              documentTitle: activeTab.title,
+            }
+          : {}),
       };
     });
   },

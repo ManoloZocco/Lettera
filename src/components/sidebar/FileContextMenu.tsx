@@ -218,6 +218,7 @@ export function FileContextMenu({
       const newPath = joinPath(dir, newName);
       await renamePath(targetPath, newPath);
       await refreshTree();
+      useAppStore.getState().renameTabPath(targetPath, newPath);
     } catch (err) {
       console.error("Rename failed:", err);
     }
