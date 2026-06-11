@@ -36,6 +36,48 @@ export const CURRENT_VERSION: string = ENV_VERSION ?? "0.1.0";
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.0",
+    date: "2026-06-11",
+    highlights: [
+      {
+        tag: "improved",
+        title: "Apertura file istantanea",
+        description:
+          "L'editor non si rimonta più al cambio scheda: il cambio tra file è ora immediato, senza la girandola macOS.",
+      },
+      {
+        tag: "fixed",
+        title: "Frontmatter YAML preservato",
+        description:
+          "I blocchi --- ... --- nei file Markdown vengono estratti prima del parsing e riscritti intatti al salvataggio.",
+      },
+      {
+        tag: "improved",
+        title: "Rinomina sincronizzata nelle schede",
+        description:
+          "Rinominare un file dalla sidebar o da Finder aggiorna immediatamente il percorso e il titolo nelle schede aperte.",
+      },
+      {
+        tag: "improved",
+        title: "Backup dei file non salvati",
+        description:
+          "I file 'senza titolo' con contenuto vengono inclusi nei backup automatici come scratch_<titolo>.md.",
+      },
+      {
+        tag: "improved",
+        title: "Scorciatoie personalizzabili",
+        description:
+          "Clicca qualsiasi scorciatoia nel pannello Impostazioni per riassegnarla; rilevamento conflitti incluso.",
+      },
+      {
+        tag: "fixed",
+        title: "Palette comandi e dialogo compilazione",
+        description:
+          "La palette non esce più dallo schermo su viewport piccoli; il dialogo di compilazione non viene tagliato.",
+      },
+    ],
+  },
+  {
     version: "0.1.0",
     date: "2026-04-16",
     highlights: [
