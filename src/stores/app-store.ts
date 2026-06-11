@@ -4,7 +4,7 @@ import type { ThemeMode } from "@/hooks/useTheme";
 import type { Editor } from "@tiptap/react";
 import { readFile, registerTrustedScope } from "@/lib/tauri";
 import { toLocalFileUrl } from "@/lib/local-file-url";
-import { markdownToHtml, isMarkdownContent, resolveImagePaths } from "@/lib/markdown";
+import { markdownToHtml, isMarkdownContent, resolveImagePaths, extractFrontmatter } from "@/lib/markdown";
 import type { KeybindingsMap, ActionId } from "@/lib/keybindings";
 import type { SnippetsList } from "@/lib/snippets";
 import type { WritingStats } from "@/lib/writing-stats";
@@ -168,6 +168,7 @@ export interface Tab {
   title: string;       // display title (filename without extension)
   isUnsaved: boolean;
   isCardMode?: boolean; // true if file has cardMode: true in frontmatter
+  frontmatter?: string; // raw YAML frontmatter block (--- ... ---), stripped before parsing and re-prepended on save
   pmDocJson?: Record<string, unknown>; // cached ProseMirror doc JSON — set after first parse, enables fast re-open
   /**
    * Last-modified time (ms epoch) of the file as last seen by Lettera —
@@ -1269,6 +1270,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       await registerTrustedScope(folderPath);
 
       let content: string;
+      let tabFrontmatter: string | undefined;
       if (isImageFile(name)) {
         content = `__IMAGE__:${toLocalFileUrl(path)}`;
       } else {
@@ -1284,11 +1286,19 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
           }
           return;
         }
-        const html = isMarkdownContent(raw) ? markdownToHtml(raw) : raw;
+        let body = raw;
+        if (isMarkdownContent(raw)) {
+          const extracted = extractFrontmatter(raw);
+          if (extracted.frontmatter) {
+            tabFrontmatter = extracted.frontmatter;
+            body = extracted.body;
+          }
+        }
+        const html = isMarkdownContent(raw) ? markdownToHtml(body) : raw;
         content = resolveImagePaths(html, folderPath);
       }
 
-      const newTab: Tab = { id: generateTabId(), path, content, title, isUnsaved: false };
+      const newTab: Tab = { id: generateTabId(), path, content, title, isUnsaved: false, ...(tabFrontmatter ? { frontmatter: tabFrontmatter } : {}) };
       const newPanes = [...get().panes] as [PaneState, PaneState];
       newPanes[paneIndex] = { tabs: [...newPanes[paneIndex].tabs, newTab], activeTabId: newTab.id };
       const update: Partial<AppState> = { panes: newPanes };
@@ -1475,6 +1485,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       await registerTrustedScope(folderPath);
 
       let content: string;
+      let tabFrontmatter: string | undefined;
 
       if (isImageFile(name)) {
         // Image files: use localfile:// protocol directly to bypass slow Base64 IPC
@@ -1544,8 +1555,16 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
           });
         }
 
-        // Normal markdown/text: convert to HTML
-        const html = isMarkdownContent(raw) ? markdownToHtml(raw) : raw;
+        // Normal markdown/text: strip frontmatter before converting to HTML
+        let body = raw;
+        if (isMarkdownContent(raw)) {
+          const extracted = extractFrontmatter(raw);
+          if (extracted.frontmatter) {
+            tabFrontmatter = extracted.frontmatter;
+            body = extracted.body;
+          }
+        }
+        const html = isMarkdownContent(raw) ? markdownToHtml(body) : raw;
         content = resolveImagePaths(html, folderPath);
       }
 
@@ -1555,6 +1574,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
         content,
         title,
         isUnsaved: false,
+        ...(tabFrontmatter ? { frontmatter: tabFrontmatter } : {}),
       };
 
       set((state) => {
@@ -1613,7 +1633,16 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     try {
       const raw = await readFile(path);
       const folderPath = getFolderPath(path);
-      const html = isMarkdownContent(raw) ? markdownToHtml(raw) : raw;
+      let body = raw;
+      let reloadFrontmatter: string | undefined;
+      if (isMarkdownContent(raw)) {
+        const extracted = extractFrontmatter(raw);
+        if (extracted.frontmatter) {
+          reloadFrontmatter = extracted.frontmatter;
+          body = extracted.body;
+        }
+      }
+      const html = isMarkdownContent(raw) ? markdownToHtml(body) : raw;
       const content = resolveImagePaths(html, folderPath);
       const mtime = await import("@/lib/tauri").then((m) => m.getFileMtime(path));
 
@@ -1622,7 +1651,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
           ...pane,
           tabs: pane.tabs.map((t) =>
             t.path === path && !t.isCardMode
-              ? { ...t, content, isUnsaved: false, pmDocJson: undefined, lastKnownMtime: mtime ?? t.lastKnownMtime }
+              ? { ...t, content, isUnsaved: false, pmDocJson: undefined, lastKnownMtime: mtime ?? t.lastKnownMtime, ...(reloadFrontmatter !== undefined ? { frontmatter: reloadFrontmatter } : {}) }
               : t,
           ),
         })) as [PaneState, PaneState];

@@ -674,6 +674,14 @@ marked.use({
   ],
 });
 
+export function extractFrontmatter(md: string): { frontmatter: string; body: string } {
+  const match = md.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+  if (match) {
+    return { frontmatter: `---\n${match[1]!}\n---`, body: match[2]! };
+  }
+  return { frontmatter: "", body: md };
+}
+
 export function markdownToHtml(md: string): string {
   if (!md.trim()) return "";
   const rawHtml = marked.parse(md, { async: false }) as string;

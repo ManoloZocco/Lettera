@@ -65,7 +65,9 @@ export function useAutoSave(getContent: () => string, paneIndex?: 0 | 1) {
       state.setSaveState("saving");
       const html = getContent();
       const markdown = htmlToMarkdown(html);
-      await atomicWriteFile(currentFile, markdown);
+      const frontmatter = tab?.frontmatter;
+      const toWrite = frontmatter ? `${frontmatter}\n\n${markdown}` : markdown;
+      await atomicWriteFile(currentFile, toWrite);
       state.updateActiveTabInPane(activePaneIndex, { content: html, isUnsaved: false }, { syncMatchingPath: true });
       await state.refreshTabMtime(currentFile);
       state.setSaveState("saved");
