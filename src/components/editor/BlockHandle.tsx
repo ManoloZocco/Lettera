@@ -386,9 +386,11 @@ export function BlockHandle({ editor }: BlockHandleProps) {
       // the user's cursor is hovering.
       const lineHeight = parseFloat(getComputedStyle(block.dom).lineHeight) || rect.height;
       const topPos = rect.top + lineHeight / 2 - 11;
-      // Horizontal: 54px to the left of the editable column. In split view with
-      // a wide editor the gutter can be narrower, so clamp it inside the pane.
-      let leftPos = editorRect.left - 54;
+      // Horizontal: position the handle in the left gutter so the whole widget
+      // (type icon + grip, ~64px wide incl. padding) sits clear of the editable
+      // column instead of overlapping the first character. In split view with a
+      // wide editor the gutter can be narrower, so clamp it inside the pane.
+      let leftPos = editorRect.left - 72;
       if (paneContainer) {
         const paneRect = paneContainer.getBoundingClientRect();
         if (leftPos < paneRect.left + 6) leftPos = paneRect.left + 6;

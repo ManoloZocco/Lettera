@@ -574,43 +574,64 @@
   opacity: 0.1;
 }
 
-/* --- Table appearance presets (per-table, set via the table menu) --- */
+/* --- Table appearance presets (per-table, set via the table menu) ---
+   In the editor the preset attributes live on the .tableWrapper element
+   (applied via node decorations, since the table node view ignores custom
+   attributes). On serialized/exported HTML they live on the table itself
+   (.lettera-table), so every rule targets both placements. */
 
 /* Density: compact */
+.tiptap .tableWrapper[data-density="compact"] td,
+.tiptap .tableWrapper[data-density="compact"] th,
 .tiptap .lettera-table[data-density="compact"] td,
 .tiptap .lettera-table[data-density="compact"] th {
   padding: 0.15rem 0.45rem;
 }
+.tiptap .tableWrapper[data-density="compact"] td > *,
+.tiptap .tableWrapper[data-density="compact"] th > *,
 .tiptap .lettera-table[data-density="compact"] td > *,
 .tiptap .lettera-table[data-density="compact"] th > * {
   line-height: 1.3;
 }
 
 /* Density: prose (roomy, matches body text rhythm) */
+.tiptap .tableWrapper[data-density="prose"] td,
+.tiptap .tableWrapper[data-density="prose"] th,
 .tiptap .lettera-table[data-density="prose"] td,
 .tiptap .lettera-table[data-density="prose"] th {
   padding: 0.625rem 0.75rem;
 }
+.tiptap .tableWrapper[data-density="prose"] td > *,
+.tiptap .tableWrapper[data-density="prose"] th > *,
 .tiptap .lettera-table[data-density="prose"] td > *,
 .tiptap .lettera-table[data-density="prose"] th > * {
   line-height: 1.7;
 }
 
 /* Borders: horizontal lines only */
+.tiptap .tableWrapper[data-borders="horizontal"] table,
 .tiptap .lettera-table[data-borders="horizontal"] {
   border-left-color: transparent;
   border-right-color: transparent;
   border-radius: 0;
 }
+.tiptap .tableWrapper[data-borders="horizontal"] td,
+.tiptap .tableWrapper[data-borders="horizontal"] th,
 .tiptap .lettera-table[data-borders="horizontal"] td,
 .tiptap .lettera-table[data-borders="horizontal"] th {
   border-right-color: transparent;
 }
+.tiptap .tableWrapper[data-borders="horizontal"] tr > :first-child,
 .tiptap .lettera-table[data-borders="horizontal"] tr > :first-child {
   border-left-color: transparent;
 }
 
 /* Borders: none */
+.tiptap .tableWrapper[data-borders="none"] table,
+.tiptap .tableWrapper[data-borders="none"] td,
+.tiptap .tableWrapper[data-borders="none"] th,
+.tiptap .tableWrapper[data-borders="none"] tr > :first-child,
+.tiptap .tableWrapper[data-borders="none"] tr:first-child > *,
 .tiptap .lettera-table[data-borders="none"],
 .tiptap .lettera-table[data-borders="none"] td,
 .tiptap .lettera-table[data-borders="none"] th,
