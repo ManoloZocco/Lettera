@@ -29,6 +29,8 @@ const config = {
     'type', 'checked', 'data-checked',
     // Table cells
     'colspan', 'rowspan', 'colwidth',
+    // Table appearance presets
+    'data-density', 'data-borders',
     // TextAlign extension
     'data-text-align',
     // Color extension
