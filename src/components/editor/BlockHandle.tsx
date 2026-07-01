@@ -15,6 +15,19 @@ interface BlockHandleProps {
   editor: Editor;
 }
 
+// Handle widget dimensions (type icon button + drag grip), used both to size
+// the widget and to compute how far into the left gutter it must sit so it
+// doesn't overlap the editable column.
+const HANDLE_ICON_SIZE = 28;
+const HANDLE_GRIP_SIZE = 26;
+const HANDLE_GAP = 2;
+const HANDLE_PADDING = 6;
+const HANDLE_WIDTH = HANDLE_ICON_SIZE + HANDLE_GRIP_SIZE + HANDLE_GAP + HANDLE_PADDING * 2;
+// The widget is additionally shifted left by 4px (see `left: handlePos.left - 4`
+// below) to keep the grip aligned with its previous position.
+const HANDLE_LEFT_SHIFT = 4;
+const HANDLE_GUTTER_OFFSET = HANDLE_WIDTH + HANDLE_LEFT_SHIFT;
+
 /** Maps a ProseMirror node type name (+ attrs) to a label/icon. */
 function getBlockMeta(nodeType: string, attrs: Record<string, unknown>): {
   label: string;
@@ -387,10 +400,10 @@ export function BlockHandle({ editor }: BlockHandleProps) {
       const lineHeight = parseFloat(getComputedStyle(block.dom).lineHeight) || rect.height;
       const topPos = rect.top + lineHeight / 2 - 11;
       // Horizontal: position the handle in the left gutter so the whole widget
-      // (type icon + grip, ~64px wide incl. padding) sits clear of the editable
-      // column instead of overlapping the first character. In split view with a
-      // wide editor the gutter can be narrower, so clamp it inside the pane.
-      let leftPos = editorRect.left - 72;
+      // sits clear of the editable column instead of overlapping the first
+      // character. In split view with a wide editor the gutter can be
+      // narrower, so clamp it inside the pane.
+      let leftPos = editorRect.left - HANDLE_GUTTER_OFFSET;
       if (paneContainer) {
         const paneRect = paneContainer.getBoundingClientRect();
         if (leftPos < paneRect.left + 6) leftPos = paneRect.left + 6;
@@ -468,11 +481,11 @@ export function BlockHandle({ editor }: BlockHandleProps) {
           style={{
             position: "fixed",
             top: handlePos.top - 8, // adjust for padding (label is taller now)
-            left: handlePos.left - 4, // shift left to keep grip aligned with previous position
+            left: handlePos.left - HANDLE_LEFT_SHIFT,
             display: "flex",
             alignItems: "center",
-            padding: 6, // expand the reactive area to prevent flickering
-            gap: 2,
+            padding: HANDLE_PADDING, // expand the reactive area to prevent flickering
+            gap: HANDLE_GAP,
             zIndex: 40,
             pointerEvents: "auto",
           }}
@@ -522,7 +535,7 @@ export function BlockHandle({ editor }: BlockHandleProps) {
                   "text-muted-foreground/35 hover:text-foreground hover:bg-foreground/5",
                   "data-[state=open]:text-foreground data-[state=open]:bg-foreground/8",
                 )}
-                style={{ width: 28, height: 28, fontSize: 13, fontWeight: 600 }}
+                style={{ width: HANDLE_ICON_SIZE, height: HANDLE_ICON_SIZE, fontSize: 13, fontWeight: 600 }}
               >
                 {Icon ? <Icon size={16} /> : <span style={{ fontSize: 13 }}>{label}</span>}
               </button>
@@ -532,7 +545,7 @@ export function BlockHandle({ editor }: BlockHandleProps) {
           {/* Drag grip */}
           <div
             className="flex items-center justify-center rounded cursor-grab active:cursor-grabbing text-muted-foreground/20 hover:text-muted-foreground/50 hover:bg-foreground/4 transition-colors select-none"
-            style={{ width: 26, height: 26 }} // larger hit area
+            style={{ width: HANDLE_GRIP_SIZE, height: HANDLE_GRIP_SIZE }} // larger hit area
             title="Trascina per riordinare"
             onMouseDown={handleGripMouseDown}
           >
