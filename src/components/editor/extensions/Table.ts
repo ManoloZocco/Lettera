@@ -3,8 +3,19 @@ import type { Node } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
-export type TableDensity = "compact" | "comfortable" | "prose";
-export type TableBorders = "all" | "horizontal" | "none";
+export type TableBorderStyle = "all" | "horizontal" | "none";
+export type TableAlign = "left" | "center" | "right";
+export type TableValign = "top" | "middle" | "bottom";
+
+export const TABLE_DEFAULTS = {
+  padding: 8,
+  lineHeight: 1.4,
+  borderStyle: "all" as TableBorderStyle,
+  borderColor: "#d0d0d0",
+  borderWidth: 1,
+  align: "left" as TableAlign,
+  valign: "top" as TableValign,
+};
 
 const tableAppearanceKey = new PluginKey("tableAppearance");
 
@@ -13,10 +24,31 @@ function buildTableAppearanceDecorations(doc: Node, tableType: string) {
   doc.descendants((node, pos) => {
     if (node.type.name !== tableType) return true;
     const attrs: Record<string, string> = {};
-    const density = node.attrs.density as TableDensity | undefined;
-    const borders = node.attrs.borders as TableBorders | undefined;
-    if (density && density !== "comfortable") attrs["data-density"] = density;
-    if (borders && borders !== "all") attrs["data-borders"] = borders;
+    const styleParts: string[] = [];
+
+    const padding = node.attrs.padding as number;
+    if (padding !== TABLE_DEFAULTS.padding) styleParts.push(`--table-padding: ${padding}px`);
+
+    const lineHeight = node.attrs.lineHeight as number;
+    if (lineHeight !== TABLE_DEFAULTS.lineHeight) styleParts.push(`--table-line-height: ${lineHeight}`);
+
+    const borderColor = node.attrs.borderColor as string;
+    if (borderColor !== TABLE_DEFAULTS.borderColor) styleParts.push(`--table-border-color: ${borderColor}`);
+
+    const borderWidth = node.attrs.borderWidth as number;
+    if (borderWidth !== TABLE_DEFAULTS.borderWidth) styleParts.push(`--table-border-width: ${borderWidth}px`);
+
+    const align = node.attrs.align as TableAlign;
+    if (align !== TABLE_DEFAULTS.align) styleParts.push(`--table-align: ${align}`);
+
+    const valign = node.attrs.valign as TableValign;
+    if (valign !== TABLE_DEFAULTS.valign) styleParts.push(`--table-valign: ${valign}`);
+
+    if (styleParts.length > 0) attrs.style = styleParts.join("; ");
+
+    const borderStyle = node.attrs.borderStyle as TableBorderStyle;
+    if (borderStyle && borderStyle !== "all") attrs["data-border-style"] = borderStyle;
+
     if (Object.keys(attrs).length > 0) {
       decorations.push(Decoration.node(pos, pos + node.nodeSize, attrs));
     }
@@ -27,39 +59,88 @@ function buildTableAppearanceDecorations(doc: Node, tableType: string) {
 }
 
 /**
- * Table extension extended with per-table appearance attributes.
+ * Table extension extended with per-table appearance attributes (padding,
+ * line-height, border style/color/width, cell alignment).
  *
- * `density` controls vertical spacing of rows, `borders` controls which grid
- * lines are drawn. Both are serialized as `data-*` attributes on the <table>
- * element (only when they differ from the default, to keep the HTML clean) so
- * they survive save/export; the styling lives in globals.css / the export
- * stylesheet.
+ * Continuous values (padding, lineHeight, borderColor, borderWidth, align,
+ * valign) are serialized as CSS custom properties in a `style` attribute so
+ * globals.css / the export stylesheet can consume them with `var(...)`
+ * fallbacks. `borderStyle` stays a discrete `data-border-style` attribute
+ * because it changes *which* border sides are drawn, not a single CSS value.
  *
- * In the editor the table is rendered by prosemirror-tables' TableView (a node
- * view enabled by `resizable`), which ignores custom node attributes. To make
- * the presets visible while editing we mirror them onto the `.tableWrapper`
- * element via node decorations.
+ * In the editor the table is rendered by prosemirror-tables' TableView (a
+ * node view enabled by `resizable`), which ignores custom node attributes.
+ * To make the appearance visible while editing we mirror it onto the
+ * `.tableWrapper` element via node decorations.
  */
 export const Table = BaseTable.extend({
   addAttributes() {
     return {
       ...this.parent?.(),
-      density: {
-        default: "comfortable" as TableDensity,
-        parseHTML: (element) =>
-          (element.getAttribute("data-density") as TableDensity) || "comfortable",
+      padding: {
+        default: TABLE_DEFAULTS.padding,
+        parseHTML: (element) => {
+          const raw = element.getAttribute("data-padding");
+          return raw ? parseInt(raw, 10) : TABLE_DEFAULTS.padding;
+        },
         renderHTML: (attributes) => {
-          const density = attributes.density as TableDensity;
-          return density && density !== "comfortable" ? { "data-density": density } : {};
+          const padding = attributes.padding as number;
+          return padding !== TABLE_DEFAULTS.padding ? { "data-padding": String(padding) } : {};
         },
       },
-      borders: {
-        default: "all" as TableBorders,
-        parseHTML: (element) =>
-          (element.getAttribute("data-borders") as TableBorders) || "all",
+      lineHeight: {
+        default: TABLE_DEFAULTS.lineHeight,
+        parseHTML: (element) => {
+          const raw = element.getAttribute("data-line-height");
+          return raw ? parseFloat(raw) : TABLE_DEFAULTS.lineHeight;
+        },
         renderHTML: (attributes) => {
-          const borders = attributes.borders as TableBorders;
-          return borders && borders !== "all" ? { "data-borders": borders } : {};
+          const lineHeight = attributes.lineHeight as number;
+          return lineHeight !== TABLE_DEFAULTS.lineHeight ? { "data-line-height": String(lineHeight) } : {};
+        },
+      },
+      borderStyle: {
+        default: TABLE_DEFAULTS.borderStyle,
+        parseHTML: (element) =>
+          (element.getAttribute("data-border-style") as TableBorderStyle) || TABLE_DEFAULTS.borderStyle,
+        renderHTML: (attributes) => {
+          const borderStyle = attributes.borderStyle as TableBorderStyle;
+          return borderStyle !== TABLE_DEFAULTS.borderStyle ? { "data-border-style": borderStyle } : {};
+        },
+      },
+      borderColor: {
+        default: TABLE_DEFAULTS.borderColor,
+        parseHTML: (element) => element.getAttribute("data-border-color") || TABLE_DEFAULTS.borderColor,
+        renderHTML: (attributes) => {
+          const borderColor = attributes.borderColor as string;
+          return borderColor !== TABLE_DEFAULTS.borderColor ? { "data-border-color": borderColor } : {};
+        },
+      },
+      borderWidth: {
+        default: TABLE_DEFAULTS.borderWidth,
+        parseHTML: (element) => {
+          const raw = element.getAttribute("data-border-width");
+          return raw ? parseInt(raw, 10) : TABLE_DEFAULTS.borderWidth;
+        },
+        renderHTML: (attributes) => {
+          const borderWidth = attributes.borderWidth as number;
+          return borderWidth !== TABLE_DEFAULTS.borderWidth ? { "data-border-width": String(borderWidth) } : {};
+        },
+      },
+      align: {
+        default: TABLE_DEFAULTS.align,
+        parseHTML: (element) => (element.getAttribute("data-table-align") as TableAlign) || TABLE_DEFAULTS.align,
+        renderHTML: (attributes) => {
+          const align = attributes.align as TableAlign;
+          return align !== TABLE_DEFAULTS.align ? { "data-table-align": align } : {};
+        },
+      },
+      valign: {
+        default: TABLE_DEFAULTS.valign,
+        parseHTML: (element) => (element.getAttribute("data-table-valign") as TableValign) || TABLE_DEFAULTS.valign,
+        renderHTML: (attributes) => {
+          const valign = attributes.valign as TableValign;
+          return valign !== TABLE_DEFAULTS.valign ? { "data-table-valign": valign } : {};
         },
       },
     };
