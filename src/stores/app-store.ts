@@ -289,10 +289,15 @@ interface AppState {
   setSidebarOpen: (open: boolean) => void;
   setSidebarWidth: (width: number) => void;
   setSidebarFileView: (view: "tree" | "card") => void;
-  sidebarActiveTab: "files" | "outline" | "stats" | "card" | "search";
+  sidebarActiveTab: "files" | "outline" | "stats" | "card" | "search" | "tableSettings";
   setSidebarActiveTab: (
-    tab: "files" | "outline" | "stats" | "card" | "search",
+    tab: "files" | "outline" | "stats" | "card" | "search" | "tableSettings",
   ) => void;
+
+  // True while the editor selection is inside a table; drives the
+  // conditional "tableSettings" sidebar tab (Sidebar.tsx).
+  isCursorInTable: boolean;
+  setIsCursorInTable: (value: boolean) => void;
 
   // Workspace full-text search (transient; not persisted)
   workspaceSearchQuery: string;
@@ -1456,6 +1461,11 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   // Editor reference
   editor: null,
   setEditor: (editor) => set({ editor }),
+
+  isCursorInTable: false,
+  setIsCursorInTable: (value) =>
+    set((state) => (state.isCursorInTable === value ? state : { isCursorInTable: value })),
+
   paneEditors: [null, null] as [Editor | null, Editor | null],
   setPaneEditor: (paneIndex, editor) =>
     set((state) => {
