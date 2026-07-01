@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
@@ -67,14 +67,30 @@ export function StatsPanel() {
   const maxDayWords30 = useMemo(() => Math.max(...last30Days.map((d) => d.words), 1), [last30Days]);
   const allTimeWords = useMemo(() => getAllTimeWords(writingStats), [writingStats]);
 
-  // Word frequency analysis
+  // Word frequency analysis. The editor instance is reused across tab
+  // switches (and stays alive for the whole session while typing), so its
+  // identity never changes — recompute on its "update" event instead, the
+  // same signal the document outline listens for.
   const editor = useAppStore((s) => s.editor);
   const language = useAppStore((s) => s.settings.language);
+  const [docVersion, setDocVersion] = useState(0);
+
+  useEffect(() => {
+    if (!editor) return;
+    const handleUpdate = () => setDocVersion((v) => v + 1);
+    editor.on("update", handleUpdate);
+    return () => {
+      editor.off("update", handleUpdate);
+    };
+  }, [editor]);
+
   const wordFrequency = useMemo(() => {
     if (viewMode !== "frequency" || !editor) return null;
     const text = extractPlainText(editor);
     return analyzeWordFrequency(text, language);
-  }, [viewMode, editor, language]);
+    // `docVersion` is part of the identity even though it's unused inside the callback
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewMode, editor, language, docVersion]);
 
   return (
     <div className="flex flex-col h-full">

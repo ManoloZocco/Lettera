@@ -1,4 +1,5 @@
 import { useEditor, EditorContent } from "@tiptap/react";
+import type { Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import Typography from "@tiptap/extension-typography";
@@ -81,6 +82,20 @@ function isEditorViewReady(editor: any): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * The tab-switch cache/restore paths replace the document via
+ * `editor.view.updateState(...)`, a raw ProseMirror API that bypasses
+ * TipTap's `dispatchTransaction` — so no `"update"` event fires and anything
+ * listening for it (document outline, word-frequency stats, heading DOM-id
+ * sync) goes stale after a tab switch. Emit the event manually so those
+ * listeners see the swap the same way they see a real edit.
+ */
+function notifyEditorContentSwapped(editor: Editor) {
+  const transaction = editor.state.tr;
+  editor.view.dispatch(transaction);
+  editor.emit("update", { editor, transaction, appendedTransactions: [] });
 }
 
 export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditorProps) {
@@ -496,7 +511,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
         try {
           editor.view.updateState(state);
           if (scrollRef.current) scrollRef.current.scrollTop = scrollTop;
-          editor.view.dispatch(editor.state.tr);
+          notifyEditorContentSwapped(editor);
         } finally {
           isSwitchingRef.current = false;
         }
@@ -514,7 +529,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
           const newState = EditorState.create({ doc, plugins: editor.state.plugins });
           editor.view.updateState(newState);
           if (scrollRef.current) scrollRef.current.scrollTop = 0;
-          editor.view.dispatch(editor.state.tr);
+          notifyEditorContentSwapped(editor);
         } finally {
           isSwitchingRef.current = false;
         }
@@ -549,7 +564,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       try {
         editor.view.updateState(newState);
         if (scrollRef.current) scrollRef.current.scrollTop = 0;
-        editor.view.dispatch(editor.state.tr);
+        notifyEditorContentSwapped(editor);
       } finally {
         isSwitchingRef.current = false;
       }
