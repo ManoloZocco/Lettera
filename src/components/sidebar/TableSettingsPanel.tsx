@@ -81,7 +81,7 @@ export function TableSettingsPanel() {
   if (!editor) return null;
 
   const patch = (next: Partial<TableAppearance>) => {
-    editor.chain().focus().updateAttributes("table", next).run();
+    editor.chain().updateAttributes("table", next).run();
     setAppearance((prev) => ({ ...prev, ...next }));
   };
 

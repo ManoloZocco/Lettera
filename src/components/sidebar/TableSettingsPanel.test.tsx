@@ -77,4 +77,19 @@ describe("TableSettingsPanel", () => {
     const colorInput = container?.querySelector('input[type="color"]') as HTMLInputElement;
     expect(colorInput.disabled).toBe(true);
   });
+
+  it("does not steal DOM focus from the input when a value changes", () => {
+    setup();
+    const input = container?.querySelector('input[type="number"]') as HTMLInputElement;
+    act(() => {
+      input.focus();
+    });
+    expect(document.activeElement).toBe(input);
+    act(() => {
+      Object.defineProperty(input, "value", { value: "20", configurable: true });
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(document.activeElement).toBe(input);
+    expect(editor?.view.dom.contains(document.activeElement)).toBe(false);
+  });
 });

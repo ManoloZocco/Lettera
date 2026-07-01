@@ -43,7 +43,7 @@ describe("Sidebar tableSettings tab", () => {
     expect(container?.textContent).not.toContain("sidebar.tableSettings");
   });
 
-  it("shows and switches to the table settings tab when isCursorInTable becomes true", () => {
+  it("shows the table settings tab when isCursorInTable is true, and switches to it when manually selected", () => {
     useAppStore.setState({
       tabs: [{ id: "t1", path: "a.md", content: "", title: "a", isUnsaved: false }],
       activeTabId: "t1",
@@ -57,5 +57,22 @@ describe("Sidebar tableSettings tab", () => {
     });
     // Panel renders (empty until an editor is set on the store, but the tab body mounts).
     expect(useAppStore.getState().sidebarActiveTab).toBe("tableSettings");
+  });
+
+  it("does not auto-switch the active tab when isCursorInTable becomes true", () => {
+    useAppStore.setState({
+      tabs: [{ id: "t1", path: "a.md", content: "", title: "a", isUnsaved: false }],
+      activeTabId: "t1",
+      isCursorInTable: false,
+      sidebarActiveTab: "outline",
+    });
+    render();
+    expect(useAppStore.getState().sidebarActiveTab).toBe("outline");
+
+    act(() => {
+      useAppStore.setState({ isCursorInTable: true });
+    });
+    // Entering a table is incidental to editing and must not force a tab switch.
+    expect(useAppStore.getState().sidebarActiveTab).toBe("outline");
   });
 });

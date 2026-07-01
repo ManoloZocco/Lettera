@@ -283,13 +283,6 @@ export function Sidebar() {
     }
   }, [isCardMode, activeTab, setActiveTab]);
 
-  // Auto-switch to the table settings tab when the cursor enters a table
-  useEffect(() => {
-    if (isCursorInTable) {
-      setActiveTab("tableSettings");
-    }
-  }, [isCursorInTable, setActiveTab]);
-
   // Reset to files tab when the cursor leaves the table
   useEffect(() => {
     if (!isCursorInTable && activeTab === "tableSettings") {
