@@ -29,8 +29,10 @@ const config = {
     'type', 'checked', 'data-checked',
     // Table cells
     'colspan', 'rowspan', 'colwidth',
-    // Table appearance presets
-    'data-density', 'data-borders',
+    // Table appearance: borderStyle is the only remaining discrete data
+    // attribute (padding/lineHeight/borderColor/borderWidth/align/valign
+    // travel as CSS custom properties inside the already-allowed `style` attr)
+    'data-border-style',
     // TextAlign extension
     'data-text-align',
     // Color extension

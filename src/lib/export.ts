@@ -77,13 +77,16 @@ export function exportHtml(editor: Editor, title: string, pdfDefaults?: PdfExpor
     pre { background: #f5f5f5; padding: 1rem; border-radius: 8px; overflow-x: auto; }
     pre code { background: none; padding: 0; }
     table { border-collapse: collapse; width: 100%; margin: 1.5rem 0; }
-    td, th { border: 1px solid #e5e7eb; padding: 0.5rem 0.75rem; }
+    td, th {
+      border: var(--table-border-width, 1px) solid var(--table-border-color, #e5e7eb);
+      padding: var(--table-padding, 0.5rem);
+      text-align: var(--table-align, left);
+      vertical-align: var(--table-valign, top);
+    }
     th { background: #f5f5f5; font-weight: 600; }
-    td > *, th > * { margin: 0; }
-    table[data-density="compact"] td, table[data-density="compact"] th { padding: 0.2rem 0.45rem; }
-    table[data-density="prose"] td, table[data-density="prose"] th { padding: 0.625rem 0.75rem; }
-    table[data-borders="horizontal"] td, table[data-borders="horizontal"] th { border-left: none; border-right: none; }
-    table[data-borders="none"] td, table[data-borders="none"] th { border: none; }
+    td > *, th > * { margin: 0; line-height: var(--table-line-height, 1.4); }
+    table[data-border-style="horizontal"] td, table[data-border-style="horizontal"] th { border-left: none; border-right: none; }
+    table[data-border-style="none"] td, table[data-border-style="none"] th { border: none; }
     img { max-width: 100%; height: auto; border-radius: 6px; }
     mark { background-color: rgba(255, 213, 79, 0.4); border-radius: 2px; padding: 0.05em 0.1em; }
     hr { border: none; border-top: 1px solid #e5e7eb; margin: 2rem 0; }

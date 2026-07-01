@@ -33,4 +33,11 @@ describe('sanitizeHtml', () => {
     const output = sanitizeHtml(input);
     expect(output).not.toContain('javascript:');
   });
+
+  it("preserves table appearance CSS custom properties in style attributes", () => {
+    const input = '<table style="--table-padding: 16px; --table-border-color: #ff0000" data-border-style="none"><tbody><tr><td>Cell</td></tr></tbody></table>';
+    const output = sanitizeHtml(input);
+    expect(output).toContain('--table-padding: 16px');
+    expect(output).toContain('data-border-style="none"');
+  });
 });
