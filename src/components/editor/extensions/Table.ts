@@ -80,23 +80,23 @@ export const Table = BaseTable.extend({
       padding: {
         default: TABLE_DEFAULTS.padding,
         parseHTML: (element) => {
-          const raw = element.getAttribute("data-padding");
+          const raw = element.style.getPropertyValue("--table-padding");
           return raw ? parseInt(raw, 10) : TABLE_DEFAULTS.padding;
         },
         renderHTML: (attributes) => {
           const padding = attributes.padding as number;
-          return padding !== TABLE_DEFAULTS.padding ? { "data-padding": String(padding) } : {};
+          return padding !== TABLE_DEFAULTS.padding ? { style: `--table-padding: ${padding}px` } : {};
         },
       },
       lineHeight: {
         default: TABLE_DEFAULTS.lineHeight,
         parseHTML: (element) => {
-          const raw = element.getAttribute("data-line-height");
+          const raw = element.style.getPropertyValue("--table-line-height");
           return raw ? parseFloat(raw) : TABLE_DEFAULTS.lineHeight;
         },
         renderHTML: (attributes) => {
           const lineHeight = attributes.lineHeight as number;
-          return lineHeight !== TABLE_DEFAULTS.lineHeight ? { "data-line-height": String(lineHeight) } : {};
+          return lineHeight !== TABLE_DEFAULTS.lineHeight ? { style: `--table-line-height: ${lineHeight}` } : {};
         },
       },
       borderStyle: {
@@ -110,37 +110,38 @@ export const Table = BaseTable.extend({
       },
       borderColor: {
         default: TABLE_DEFAULTS.borderColor,
-        parseHTML: (element) => element.getAttribute("data-border-color") || TABLE_DEFAULTS.borderColor,
+        parseHTML: (element) => element.style.getPropertyValue("--table-border-color") || TABLE_DEFAULTS.borderColor,
         renderHTML: (attributes) => {
           const borderColor = attributes.borderColor as string;
-          return borderColor !== TABLE_DEFAULTS.borderColor ? { "data-border-color": borderColor } : {};
+          return borderColor !== TABLE_DEFAULTS.borderColor ? { style: `--table-border-color: ${borderColor}` } : {};
         },
       },
       borderWidth: {
         default: TABLE_DEFAULTS.borderWidth,
         parseHTML: (element) => {
-          const raw = element.getAttribute("data-border-width");
+          const raw = element.style.getPropertyValue("--table-border-width");
           return raw ? parseInt(raw, 10) : TABLE_DEFAULTS.borderWidth;
         },
         renderHTML: (attributes) => {
           const borderWidth = attributes.borderWidth as number;
-          return borderWidth !== TABLE_DEFAULTS.borderWidth ? { "data-border-width": String(borderWidth) } : {};
+          return borderWidth !== TABLE_DEFAULTS.borderWidth ? { style: `--table-border-width: ${borderWidth}px` } : {};
         },
       },
       align: {
         default: TABLE_DEFAULTS.align,
-        parseHTML: (element) => (element.getAttribute("data-table-align") as TableAlign) || TABLE_DEFAULTS.align,
+        parseHTML: (element) => (element.style.getPropertyValue("--table-align") as TableAlign) || TABLE_DEFAULTS.align,
         renderHTML: (attributes) => {
           const align = attributes.align as TableAlign;
-          return align !== TABLE_DEFAULTS.align ? { "data-table-align": align } : {};
+          return align !== TABLE_DEFAULTS.align ? { style: `--table-align: ${align}` } : {};
         },
       },
       valign: {
         default: TABLE_DEFAULTS.valign,
-        parseHTML: (element) => (element.getAttribute("data-table-valign") as TableValign) || TABLE_DEFAULTS.valign,
+        parseHTML: (element) =>
+          (element.style.getPropertyValue("--table-valign") as TableValign) || TABLE_DEFAULTS.valign,
         renderHTML: (attributes) => {
           const valign = attributes.valign as TableValign;
-          return valign !== TABLE_DEFAULTS.valign ? { "data-table-valign": valign } : {};
+          return valign !== TABLE_DEFAULTS.valign ? { style: `--table-valign: ${valign}` } : {};
         },
       },
     };

@@ -28,17 +28,17 @@ describe("Table extension appearance attrs", () => {
     expect(attrs.valign).toBe(TABLE_DEFAULTS.valign);
 
     const html = editor.getHTML();
-    expect(html).not.toContain("data-padding");
-    expect(html).not.toContain("data-line-height");
+    expect(html).not.toContain("--table-padding");
+    expect(html).not.toContain("--table-line-height");
     expect(html).not.toContain("data-border-style");
-    expect(html).not.toContain("data-border-color");
-    expect(html).not.toContain("data-border-width");
-    expect(html).not.toContain("data-table-align");
-    expect(html).not.toContain("data-table-valign");
+    expect(html).not.toContain("--table-border-color");
+    expect(html).not.toContain("--table-border-width");
+    expect(html).not.toContain("--table-align");
+    expect(html).not.toContain("--table-valign");
     editor.destroy();
   });
 
-  it("round-trips non-default values through data-* attributes", () => {
+  it("round-trips non-default values through data-*/style attributes", () => {
     const editor = makeEditor();
     editor.commands.insertTable({ rows: 2, cols: 2 });
     editor.chain().updateAttributes("table", {
@@ -52,13 +52,13 @@ describe("Table extension appearance attrs", () => {
     }).run();
 
     const html = editor.getHTML();
-    expect(html).toContain('data-padding="16"');
-    expect(html).toContain('data-line-height="1.8"');
+    expect(html).toContain("--table-padding: 16px");
+    expect(html).toContain("--table-line-height: 1.8");
     expect(html).toContain('data-border-style="horizontal"');
-    expect(html).toContain('data-border-color="#ff0000"');
-    expect(html).toContain('data-border-width="3"');
-    expect(html).toContain('data-table-align="center"');
-    expect(html).toContain('data-table-valign="bottom"');
+    expect(html).toContain("--table-border-color: #ff0000");
+    expect(html).toContain("--table-border-width: 3px");
+    expect(html).toContain("--table-align: center");
+    expect(html).toContain("--table-valign: bottom");
 
     const reparsed = makeEditor(html);
     const attrs = reparsed.getAttributes("table");

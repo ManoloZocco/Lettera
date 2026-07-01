@@ -30,23 +30,10 @@ describe("exportHtml table stylesheet", () => {
     editor.destroy();
   });
 
-  // NOTE: deviates from the task-5 brief, which asserted
-  // `html.toContain("--table-padding: 20px")`. In the current Table.ts
-  // (Task 1, committed & tested), continuous appearance values
-  // (padding/lineHeight/borderColor/borderWidth/align/valign) are mirrored
-  // as `--table-*` CSS custom properties only via a ProseMirror decoration
-  // plugin that targets the *live editing DOM* (editor.view.dom). ProseMirror
-  // decorations never participate in node serialization, so they cannot
-  // appear in editor.getHTML() — Table.ts's own renderHTML for `padding`
-  // instead emits a discrete `data-padding` attribute (see
-  // Table.test.ts "round-trips non-default values through data-* attributes").
-  // `borderStyle` is the one appearance attribute that *is* a real schema
-  // attribute serialized by renderHTML, so it round-trips into exported/print
-  // HTML and can drive the CSS in export.ts/globals.css; the continuous
-  // values currently cannot, until Table.ts's serialization is revisited.
-  it("round-trips the table's discrete data-border-style attribute from getHTML()", () => {
+  it("embeds the table's own inline custom properties from getHTML()", () => {
     const editor = makeEditorWithTable();
     const html = exportHtml(editor, "Test");
+    expect(html).toContain("--table-padding: 20px");
     expect(html).toContain('data-border-style="none"');
     editor.destroy();
   });
