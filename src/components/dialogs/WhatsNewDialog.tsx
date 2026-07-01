@@ -7,6 +7,7 @@ import { useAppStore } from "@/stores/app-store";
 import {
   RELEASE_NOTES,
   CURRENT_VERSION,
+  BUILD_DATE,
   type ReleaseTag,
 } from "@/content/release-notes";
 
@@ -50,6 +51,10 @@ export function WhatsNewDialog() {
 
   const latest = RELEASE_NOTES[0];
   const displayVersion = resolvedVersion;
+  // The header shows when THIS build was produced, not the date of the
+  // newest hand-written changelog entry below — those two can drift apart
+  // once a version ships without a matching RELEASE_NOTES entry.
+  const headerDate = BUILD_DATE ?? latest?.date;
 
   const handleDismiss = () => {
     setLastSeenVersion(resolvedVersion);
@@ -108,9 +113,9 @@ export function WhatsNewDialog() {
                         version: displayVersion,
                       })}
                     </Dialog.Title>
-                    {latest?.date && (
+                    {headerDate && (
                       <p className="mt-0.5 text-[11px] text-muted-foreground/70">
-                        {new Date(latest.date).toLocaleDateString(undefined, {
+                        {new Date(headerDate).toLocaleDateString(undefined, {
                           year: "numeric",
                           month: "long",
                           day: "numeric",

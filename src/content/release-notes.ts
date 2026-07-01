@@ -34,6 +34,16 @@ const ENV_VERSION = (
 
 export const CURRENT_VERSION: string = ENV_VERSION ?? "0.1.0";
 
+/**
+ * ISO timestamp of the commit this build was produced from. Populated at
+ * build-time via `VITE_BUILD_DATE` (see release-build.yml); `undefined` for
+ * unreleased dev builds, where callers should fall back to the newest
+ * hand-written `RELEASE_NOTES` entry's date instead.
+ */
+export const BUILD_DATE: string | undefined = (
+  import.meta.env as unknown as { VITE_BUILD_DATE?: string }
+).VITE_BUILD_DATE;
+
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
     version: "0.2.0",

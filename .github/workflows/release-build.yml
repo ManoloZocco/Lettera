@@ -66,6 +66,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           VITE_UPDATE_PAT: ${{ secrets.LETTERA_UPDATE_PAT }}
           VITE_COMMIT_SHA: ${{ github.sha }}
+          VITE_BUILD_DATE: ${{ github.event.head_commit.timestamp }}
         with:
           owner: ManoloZocco
           repo: lettera-releases
