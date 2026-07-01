@@ -46,6 +46,54 @@ export const BUILD_DATE: string | undefined = (
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.4",
+    date: "2026-07-01",
+    highlights: [
+      {
+        tag: "new",
+        title: "Stili tabella personalizzabili",
+        description:
+          "Ogni tabella ha ora una densità (compatta / normale / prosa) e uno stile di bordi (tutti / solo orizzontali / nessuno) impostabili dal menu della tabella.",
+      },
+      {
+        tag: "fixed",
+        title: "Preset tabella visibili in editor",
+        description:
+          "Densità e bordi scelti per una tabella ora si vedono subito mentre scrivi, non solo dopo il salvataggio o l'esportazione.",
+      },
+      {
+        tag: "fixed",
+        title: "Struttura e Statistiche aggiornate al cambio scheda",
+        description:
+          "I pannelli Struttura e Statistiche nella sidebar restavano fermi sul documento della scheda precedente; ora si aggiornano subito quando cambi scheda.",
+      },
+      {
+        tag: "fixed",
+        title: "Data corretta in \"Novità\"",
+        description:
+          "Il dialogo Novità mostrava sempre la data dell'ultima voce di changelog scritta a mano; ora mostra la data reale della build in uso.",
+      },
+      {
+        tag: "improved",
+        title: "Handle di blocco più leggibile",
+        description:
+          "L'handle di trascinamento nel margine sinistro non si sovrappone più al testo del blocco.",
+      },
+    ],
+  },
+  {
+    version: "0.2.2",
+    date: "2026-06-11",
+    highlights: [
+      {
+        tag: "new",
+        title: "Notifica aggiornamenti in-app",
+        description:
+          "Lettera controlla in background la presenza di nuove versioni all'avvio e mostra un banner discreto con un pulsante per aggiornare e riavviare.",
+      },
+    ],
+  },
+  {
     version: "0.2.0",
     date: "2026-06-11",
     highlights: [
