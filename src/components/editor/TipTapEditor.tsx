@@ -898,6 +898,24 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     };
   }, [editor, paneIndex, setPaneCursorPosition]);
 
+  // Track whether the selection is inside a table, driving the conditional
+  // "tableSettings" sidebar tab. Only the pane matching activePaneIndex
+  // should own the global flag (same guard used for cursor line/col above).
+  useEffect(() => {
+    if (!editor) return;
+    const update = () => {
+      if (paneIndex !== undefined && useAppStore.getState().activePaneIndex !== paneIndex) return;
+      useAppStore.getState().setIsCursorInTable(editor.isActive("table"));
+    };
+    update();
+    editor.on("selectionUpdate", update);
+    editor.on("update", update);
+    return () => {
+      editor.off("selectionUpdate", update);
+      editor.off("update", update);
+    };
+  }, [editor, paneIndex]);
+
   // Apply dynamic spellcheck language directly to the ProseMirror DOM.
   // The useEditor `attributes` option is evaluated on creation; setting it on
   // the live DOM ensures the browser spellchecker picks up the current value,
