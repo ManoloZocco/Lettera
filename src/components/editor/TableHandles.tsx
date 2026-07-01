@@ -3,8 +3,9 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouse
 import { useTranslation } from "react-i18next";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { Check, Ellipsis, Plus } from "lucide-react";
+import { Ellipsis, Plus } from "lucide-react";
 import { getCellIndex, getTableCells, isCellEmpty } from "./table/useTableDom";
+import { useAppStore } from "@/stores/app-store";
 
 interface TableHandlesProps {
   editor: Editor;
@@ -36,10 +37,6 @@ export function TableHandles({ editor, tableController }: TableHandlesProps) {
   const [visible, setVisible] = useState(false);
   const [rect, setRect] = useState<TableRect | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [tableStyle, setTableStyle] = useState<{ density: string; borders: string }>({
-    density: "comfortable",
-    borders: "all",
-  });
   const hoveredTableRef = useRef<HTMLTableElement | null>(null);
   const hoveredCellRef = useRef<HTMLTableCellElement | null>(null);
   const handlesRootRef = useRef<HTMLDivElement | null>(null);
@@ -323,26 +320,13 @@ export function TableHandles({ editor, tableController }: TableHandlesProps) {
     });
   };
 
-  const runSetDensity = (density: "compact" | "comfortable" | "prose") => {
+  const runOpenTableSettings = () => {
     focusHoveredTable();
-    editor.chain().focus().updateAttributes("table", { density }).run();
+    useAppStore.getState().setSidebarOpen(true);
+    useAppStore.getState().setSidebarActiveTab("tableSettings");
   };
 
-  const runSetBorders = (borders: "all" | "horizontal" | "none") => {
-    focusHoveredTable();
-    editor.chain().focus().updateAttributes("table", { borders }).run();
-  };
-
-  // Capture the active table's appearance when the menu opens (reading refs
-  // during render is not allowed) so the submenu can show the current choice.
   const handleMenuOpenChange = (open: boolean) => {
-    if (open) {
-      const tbl = hoveredTableRef.current ?? focusedTableRef.current;
-      setTableStyle({
-        density: tbl?.getAttribute("data-density") ?? "comfortable",
-        borders: tbl?.getAttribute("data-borders") ?? "all",
-      });
-    }
     setMenuOpen(open);
   };
 
@@ -485,50 +469,9 @@ export function TableHandles({ editor, tableController }: TableHandlesProps) {
               {t("table.clearStyle")}
             </DropdownMenu.Item>
             <DropdownMenu.Separator className="my-1 h-px bg-border" />
-            <DropdownMenu.Sub>
-              <DropdownMenu.SubTrigger className={`${menuItemCls} justify-between data-[state=open]:bg-accent`}>
-                {t("table.appearance")}
-                <span className="ml-2 text-muted-foreground">›</span>
-              </DropdownMenu.SubTrigger>
-              <DropdownMenu.Portal>
-                <DropdownMenu.SubContent
-                  sideOffset={2}
-                  className="z-[70] min-w-[170px] rounded-md border border-border bg-popover p-1 shadow-lg"
-                >
-                  <DropdownMenu.Label className="px-2 py-1 text-[0.65rem] font-medium uppercase tracking-wide text-muted-foreground">
-                    {t("table.density")}
-                  </DropdownMenu.Label>
-                  {(["compact", "comfortable", "prose"] as const).map((value) => (
-                    <DropdownMenu.Item
-                      key={value}
-                      className={menuItemCls}
-                      onSelect={() => runSetDensity(value)}
-                    >
-                      <Check
-                        className={`mr-1.5 h-3.5 w-3.5 ${tableStyle.density === value ? "opacity-100" : "opacity-0"}`}
-                      />
-                      {t(`table.density${value[0]!.toUpperCase()}${value.slice(1)}`)}
-                    </DropdownMenu.Item>
-                  ))}
-                  <DropdownMenu.Separator className="my-1 h-px bg-border" />
-                  <DropdownMenu.Label className="px-2 py-1 text-[0.65rem] font-medium uppercase tracking-wide text-muted-foreground">
-                    {t("table.borders")}
-                  </DropdownMenu.Label>
-                  {(["all", "horizontal", "none"] as const).map((value) => (
-                    <DropdownMenu.Item
-                      key={value}
-                      className={menuItemCls}
-                      onSelect={() => runSetBorders(value)}
-                    >
-                      <Check
-                        className={`mr-1.5 h-3.5 w-3.5 ${tableStyle.borders === value ? "opacity-100" : "opacity-0"}`}
-                      />
-                      {t(`table.borders${value[0]!.toUpperCase()}${value.slice(1)}`)}
-                    </DropdownMenu.Item>
-                  ))}
-                </DropdownMenu.SubContent>
-              </DropdownMenu.Portal>
-            </DropdownMenu.Sub>
+            <DropdownMenu.Item className={menuItemCls} onSelect={runOpenTableSettings}>
+              {t("table.tableSettings")}
+            </DropdownMenu.Item>
             <DropdownMenu.Separator className="my-1 h-px bg-border" />
             <DropdownMenu.Item className={menuItemCls} disabled={!canDeleteRow} onSelect={runDeleteRow}>
               {t("table.deleteRow")}
