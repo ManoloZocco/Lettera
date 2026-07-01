@@ -1,0 +1,48 @@
+name: Release (auto on main)
+
+on:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: release-auto
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  next-version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute next patch version
+        id: version
+        run: |
+          latest=$(git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          latest=${latest:-v0.0.0}
+          IFS='.' read -r major minor patch <<< "${latest#v}"
+          next="v${major}.${minor}.$((patch + 1))"
+          echo "Latest release tag: $latest -> next: $next"
+          echo "tag=$next" >> "$GITHUB_OUTPUT"
+
+      - name: Create and push tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -a "${{ steps.version.outputs.tag }}" -m "Release ${{ steps.version.outputs.tag }}"
+          git push origin "${{ steps.version.outputs.tag }}"
+
+  release:
+    needs: next-version
+    uses: ./.github/workflows/release-build.yml
+    with:
+      tag_name: ${{ needs.next-version.outputs.tag }}
+      prerelease: false
+    secrets: inherit

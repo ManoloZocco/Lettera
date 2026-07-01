@@ -1,0 +1,14 @@
+name: Release (manual tag)
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  release:
+    uses: ./.github/workflows/release-build.yml
+    with:
+      tag_name: ${{ github.ref_name }}
+      prerelease: ${{ contains(github.ref_name, 'test') || contains(github.ref_name, 'beta') || contains(github.ref_name, 'dev') }}
+    secrets: inherit
