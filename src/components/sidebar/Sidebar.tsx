@@ -11,11 +11,12 @@ import { RecentSection } from "./RecentSection";
 import { FileTreeContext, sortEntries, type SortMode } from "./FileTreeContext";
 import { createDirectory, readDirectory, fileExists } from "@/lib/tauri";
 import { joinPath } from "@/lib/path-utils";
-import { FolderOpen, Files, ListTree, BarChart3, LayoutTemplate, Pin, BookOpen, List, LayoutList, Search as SearchIcon, Loader2, FilePlus } from "lucide-react";
+import { FolderOpen, Files, ListTree, BarChart3, LayoutTemplate, Pin, BookOpen, List, LayoutList, Search as SearchIcon, Loader2, FilePlus, Table2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FileEntry } from "@/stores/app-store";
 import type { LucideIcon } from "lucide-react";
 import { CardSettingsPanel } from "@/components/card-mode/CardSettingsPanel";
+import { TableSettingsPanel } from "./TableSettingsPanel";
 import { WorkspaceSearch } from "./WorkspaceSearch";
 import { getFileName } from "@/lib/path-utils";
 
@@ -54,7 +55,7 @@ function PinnedSection() {
   );
 }
 
-const SIDEBAR_TABS: { key: "files" | "outline" | "stats" | "card" | "search"; labelKey: string; icon: LucideIcon }[] = [
+const SIDEBAR_TABS: { key: "files" | "outline" | "stats" | "card" | "search" | "tableSettings"; labelKey: string; icon: LucideIcon }[] = [
   { key: "files", labelKey: "sidebar.files", icon: Files },
   { key: "search", labelKey: "sidebar.tab.search", icon: SearchIcon },
   { key: "outline", labelKey: "sidebar.outline", icon: ListTree },
@@ -76,6 +77,7 @@ export function Sidebar() {
   const setActiveCardSettings = useAppStore((s) => s.setActiveCardSettings);
   const activeProjectDir = useAppStore((s) => s.activeProjectDir);
   const importState = useAppStore((s) => s.importState);
+  const isCursorInTable = useAppStore((s) => s.isCursorInTable);
 
   // Global sidebar tab state
   const activeTab = useAppStore((s) => s.sidebarActiveTab);
@@ -281,6 +283,20 @@ export function Sidebar() {
     }
   }, [isCardMode, activeTab, setActiveTab]);
 
+  // Auto-switch to the table settings tab when the cursor enters a table
+  useEffect(() => {
+    if (isCursorInTable) {
+      setActiveTab("tableSettings");
+    }
+  }, [isCursorInTable, setActiveTab]);
+
+  // Reset to files tab when the cursor leaves the table
+  useEffect(() => {
+    if (!isCursorInTable && activeTab === "tableSettings") {
+      setActiveTab("files");
+    }
+  }, [isCursorInTable, activeTab, setActiveTab]);
+
   const showOutline = activeTab === "outline" && editor && hasOpenTabs;
 
   const tabsToRender = useMemo(() => {
@@ -288,8 +304,11 @@ export function Sidebar() {
     if (isCardMode) {
       tabs.splice(1, 0, { key: "card", labelKey: "sidebar.cardSettings", icon: LayoutTemplate });
     }
+    if (isCursorInTable) {
+      tabs.splice(1, 0, { key: "tableSettings", labelKey: "sidebar.tableSettings", icon: Table2 });
+    }
     return tabs;
-  }, [isCardMode]);
+  }, [isCardMode, isCursorInTable]);
 
   return (
     <motion.div
@@ -359,6 +378,8 @@ export function Sidebar() {
           <WorkspaceSearch />
         ) : activeTab === "stats" ? (
           <StatsPanel />
+        ) : activeTab === "tableSettings" && isCursorInTable ? (
+          <TableSettingsPanel />
         ) : activeTab === "card" && isCardMode ? (
           <div className="flex-1 overflow-y-auto scrollbar-auto-hide">
             {activeCardSettings ? (
