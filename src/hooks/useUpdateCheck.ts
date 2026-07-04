@@ -9,6 +9,7 @@ export function useUpdateCheck() {
   const setPendingUpdate = useAppStore((s) => s.setPendingUpdate);
 
   useEffect(() => {
+    if (import.meta.env.DEV) return;
     const timer = setTimeout(async () => {
       const version = await silentCheckForUpdates(updateChannel);
       if (version) {
