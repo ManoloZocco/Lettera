@@ -1,4 +1,6 @@
-import { Node, mergeAttributes } from "@tiptap/core";
+import { Node, mergeAttributes, nodePasteRule } from "@tiptap/core";
+import { isDisplayEquation } from "@/lib/bare-latex";
+import { bareLatexPasteRule } from "./bare-latex-paste-rule";
 
 let katexInstance: any = null;
 async function getKatex() {
@@ -203,5 +205,23 @@ export const MathInline = Node.create<MathInlineOptions>({
 
   addInputRules() {
     return [];
+  },
+
+  addPasteRules() {
+    return [
+      nodePasteRule({
+        find: /(?<!\$)\$([^$\n]+?)\$(?!\$)/g,
+        type: this.type,
+        getAttributes: (match) => ({ latex: match[1] }),
+        getContent: (attrs) =>
+          attrs?.latex ? [{ type: "text", text: attrs.latex as string }] : [],
+      }),
+      // Bare LaTeX with no $ delimiters at all — happens when pasting text
+      // copied via "copy all" from tools that strip the original $...$
+      // wrapping but leave the raw TeX commands (\times, subscripts, ...).
+      // Full equations (containing "=") are excluded here — MathBlock's own
+      // paste rule promotes those to a centered display line instead.
+      bareLatexPasteRule(this.type, (latex) => !isDisplayEquation(latex)),
+    ];
   },
 });

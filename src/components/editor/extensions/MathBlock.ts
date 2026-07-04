@@ -1,4 +1,6 @@
-import { Node, mergeAttributes } from "@tiptap/core";
+import { Node, mergeAttributes, nodePasteRule } from "@tiptap/core";
+import { isDisplayEquation } from "@/lib/bare-latex";
+import { bareLatexPasteRule } from "./bare-latex-paste-rule";
 
 let katexInstance: any = null;
 async function getKatex() {
@@ -184,6 +186,24 @@ export const MathBlock = Node.create<MathBlockOptions>({
 
   addInputRules() {
     return [];
+  },
+
+  addPasteRules() {
+    return [
+      nodePasteRule({
+        find: /\$\$\s*\n?([\s\S]*?)\n?\s*\$\$/g,
+        type: this.type,
+        getAttributes: (match) => ({ latex: match[1]!.trim() }),
+        getContent: (attrs) =>
+          attrs?.latex ? [{ type: "text", text: attrs.latex as string }] : [],
+      }),
+      // Bare (undelimited) full equations — e.g. pasted "E = AD \times FE"
+      // with no $$...$$ wrapping. Promoted to a centered display block,
+      // matching how these read in the original source and in scientific
+      // writing generally; inserting a block node mid-paragraph makes
+      // ProseMirror split the surrounding text into its own paragraphs.
+      bareLatexPasteRule(this.type, (latex) => isDisplayEquation(latex)),
+    ];
   },
 
   addKeyboardShortcuts() {
