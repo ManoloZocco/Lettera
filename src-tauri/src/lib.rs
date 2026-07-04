@@ -107,6 +107,16 @@ pub fn handle_localfile_request(request: &tauri::http::Request<Vec<u8>>) -> Resp
                 .status(200)
                 .header("Content-Type", mime)
                 .header("Access-Control-Allow-Origin", "tauri://localhost")
+                // Defense in depth: these files are meant to be rendered as
+                // static resources (<img>, PDF viewer). If one is ever loaded
+                // as a top-level/framed document (e.g. an SVG, which may embed
+                // scripts), this policy prevents any active content or network
+                // access from running in the localfile origin.
+                .header(
+                    "Content-Security-Policy",
+                    "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'",
+                )
+                .header("X-Content-Type-Options", "nosniff")
                 .body(data)
                 .unwrap()
         }
@@ -258,7 +268,11 @@ pub fn run() {
             diagnostics::get_system_info,
             fonts::list_system_font_families,
             search::workspace_search,
-            updates::check_and_install_update_from_endpoint,
+            // `check_and_install_update_from_endpoint` is intentionally NOT exposed
+            // to the webview: it accepts an arbitrary endpoint URL and arbitrary
+            // request headers. The channel-based commands below reach the same
+            // code path but constrain the destination to the trusted release repo,
+            // so the frontend never needs the unconstrained variant.
             updates::check_and_install_channel_update,
             updates::check_channel_update_available,
             compile::compile_project_to_pdf,

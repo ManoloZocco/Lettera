@@ -30,7 +30,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' localfile: asset: https: data:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' tauri://localhost"
+      "csp": "default-src 'self'; img-src 'self' localfile: asset: https: data:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' tauri://localhost; frame-src 'self' localfile:; object-src 'none'; base-uri 'self'; form-action 'self'; media-src 'self'; worker-src 'self'"
     }
   },
   "bundle": {
