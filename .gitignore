@@ -31,3 +31,9 @@ cli-exports/
 # CLI environment
 .antigravitycli/
 
+# Serena MCP tool cache/config
+.serena/
+
+# Local test documents
+documenti_test/
+
