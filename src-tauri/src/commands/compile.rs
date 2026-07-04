@@ -81,11 +81,18 @@ fn find_chrome_executable() -> Option<PathBuf> {
         let mac_paths = [
             "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
             "/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary",
-            "~/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
         ];
         for path in mac_paths {
             if Path::new(path).exists() {
                 return Some(PathBuf::from(path));
+            }
+        }
+        // Per-user install location (~/Applications)
+        if let Some(home) = dirs::home_dir() {
+            let user_chrome =
+                home.join("Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+            if user_chrome.exists() {
+                return Some(user_chrome);
             }
         }
     }
@@ -142,6 +149,22 @@ fn escape_html(s: &str) -> String {
         .replace('"', "&quot;")
 }
 
+/// Font family names are interpolated into a CSS string context; restrict them
+/// to characters that cannot terminate the string or open a new HTML/CSS
+/// context. Anything else falls back to a safe default.
+fn sanitize_font_family(name: &str) -> String {
+    let clean: String = name
+        .chars()
+        .filter(|c| c.is_alphanumeric() || matches!(c, ' ' | '-' | '_' | ',' | '.'))
+        .collect();
+    let clean = clean.trim();
+    if clean.is_empty() {
+        "Georgia".to_string()
+    } else {
+        clean.to_string()
+    }
+}
+
 fn substitute_variables(text: &str, variables: &HashMap<String, String>) -> String {
     let mut result = text.to_string();
     for (key, val) in variables {
@@ -194,6 +217,21 @@ pub async fn compile_project_to_pdf(
     let empty_map = HashMap::new();
     let variables = config.variables.as_ref().unwrap_or(&empty_map);
 
+    // Variable values are plain text supplied by the user; escape them so they
+    // can never introduce markup when substituted into the document HTML.
+    let escaped_variables: HashMap<String, String> = variables
+        .iter()
+        .map(|(k, v)| (k.clone(), escape_html(v)))
+        .collect();
+
+    let font_family = sanitize_font_family(&config.font_family);
+    let heading_level = config.heading_level.clamp(1, 6);
+    let font_size_pt = if config.font_size_pt.is_finite() {
+        config.font_size_pt.clamp(6.0, 72.0)
+    } else {
+        11.0
+    };
+
     let mut combined_html = String::new();
     for (i, doc) in documents.iter().enumerate() {
         if i > 0 {
@@ -212,14 +250,14 @@ pub async fn compile_project_to_pdf(
         }
 
         let substituted_title = substitute_variables(&doc.title, variables);
-        let substituted_html = substitute_variables(&doc.html, variables);
+        let substituted_html = substitute_variables(&doc.html, &escaped_variables);
 
         if config.auto_heading {
             combined_html.push_str(&format!(
                 "<h{}>{}</h{}>",
-                config.heading_level,
+                heading_level,
                 escape_html(&substituted_title),
-                config.heading_level
+                heading_level
             ));
         }
 
@@ -245,7 +283,7 @@ pub async fn compile_project_to_pdf(
         };
         format!(
             "@bottom-{} {{ content: counter(page); font-size: 9pt; color: #999; font-family: '{}', Georgia, serif; }}",
-            align, config.font_family
+            align, font_family
         )
     } else {
         "".to_string()
@@ -256,6 +294,7 @@ pub async fn compile_project_to_pdf(
 <html>
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'none'; connect-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
 <style>
   @page {{
     size: A4;
@@ -291,7 +330,7 @@ pub async fn compile_project_to_pdf(
   {}
 </body>
 </html>"#,
-        margin_css, page_numbers_css, config.font_family, config.font_size_pt, line_height_css, combined_html
+        margin_css, page_numbers_css, font_family, font_size_pt, line_height_css, combined_html
     );
 
     compile_html_to_pdf(&full_html)
@@ -300,6 +339,18 @@ pub async fn compile_project_to_pdf(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_sanitize_font_family_filters_unsafe_chars() {
+        assert_eq!(sanitize_font_family("Literata"), "Literata");
+        assert_eq!(sanitize_font_family("Times New Roman"), "Times New Roman");
+        assert_eq!(
+            sanitize_font_family("Georgia', serif; } </style><script>x</script>"),
+            "Georgia, serif  stylescriptxscript"
+        );
+        assert_eq!(sanitize_font_family("'\";{}<>"), "Georgia");
+        assert_eq!(sanitize_font_family("   "), "Georgia");
+    }
 
     #[test]
     fn test_pdf_compilation_creates_file() {
