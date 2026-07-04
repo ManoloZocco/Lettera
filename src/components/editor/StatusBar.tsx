@@ -182,10 +182,10 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
       initial={{ opacity: 0, y: 5 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.2, type: "spring", stiffness: 300, damping: 30 }}
-      className="statusbar-container flex items-center justify-between px-4 py-1.5 text-[11px] text-muted-foreground/60 select-none shrink-0"
+      className="statusbar-container flex items-center justify-between px-4 py-1.5 text-[11px] text-muted-foreground/60 select-none shrink-0 overflow-x-auto"
       style={{ backgroundColor: "rgba(0, 0, 0, 0.02)" }}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 shrink-0">
         <div className="flex items-center gap-1">
           <span>{words.toLocaleString()} {t("common.words")}</span>
           {!empty && selectedWords > 0 && (
@@ -389,7 +389,7 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
         </AnimatePresence>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 shrink-0">
         {/* Writing mode: single selector — the 4 modes are mutually exclusive,
             so one labelled control replaces a row of cryptic icon toggles.
             Typewriter is orthogonal and lives in the same menu as a switch. */}

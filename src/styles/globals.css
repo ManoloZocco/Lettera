@@ -1418,6 +1418,14 @@ body.lettera-dragging-block * {
   background: rgba(255, 255, 255, 0.06);
 }
 
+.statusbar-container {
+  scrollbar-width: none;
+}
+
+.statusbar-container::-webkit-scrollbar {
+  display: none;
+}
+
 /* ── Distraction-free mode ── */
 .distraction-free .titlebar-container,
 .distraction-free .sidebar-container,
