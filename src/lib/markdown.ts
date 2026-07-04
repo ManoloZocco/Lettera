@@ -688,6 +688,17 @@ export function markdownToHtml(md: string): string {
   return sanitizeHtml(rawHtml);
 }
 
+/**
+ * Sanitize HTML that is loaded verbatim into the editor/preview (i.e. a document
+ * whose on-disk content is already HTML rather than Markdown). Passing it through
+ * the same DOMPurify allow-list as generated Markdown ensures externally-authored
+ * or tampered files cannot inject active content when rendered in the webview.
+ */
+export function sanitizeStoredHtml(html: string): string {
+  if (!html.trim()) return "";
+  return sanitizeHtml(html);
+}
+
 // --- File format detection ---
 
 export function isMarkdownContent(content: string): boolean {

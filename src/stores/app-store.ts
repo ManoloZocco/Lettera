@@ -4,7 +4,7 @@ import type { ThemeMode } from "@/hooks/useTheme";
 import type { Editor } from "@tiptap/react";
 import { readFile, registerTrustedScope } from "@/lib/tauri";
 import { toLocalFileUrl } from "@/lib/local-file-url";
-import { markdownToHtml, isMarkdownContent, resolveImagePaths, extractFrontmatter } from "@/lib/markdown";
+import { markdownToHtml, isMarkdownContent, resolveImagePaths, extractFrontmatter, sanitizeStoredHtml } from "@/lib/markdown";
 import type { KeybindingsMap, ActionId } from "@/lib/keybindings";
 import type { SnippetsList } from "@/lib/snippets";
 import type { WritingStats } from "@/lib/writing-stats";
@@ -1303,7 +1303,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
             body = extracted.body;
           }
         }
-        const html = isMarkdownContent(raw) ? markdownToHtml(body) : raw;
+        const html = isMarkdownContent(raw) ? markdownToHtml(body) : sanitizeStoredHtml(raw);
         content = resolveImagePaths(html, folderPath);
       }
 
@@ -1578,7 +1578,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
             body = extracted.body;
           }
         }
-        const html = isMarkdownContent(raw) ? markdownToHtml(body) : raw;
+        const html = isMarkdownContent(raw) ? markdownToHtml(body) : sanitizeStoredHtml(raw);
         content = resolveImagePaths(html, folderPath);
       }
 
@@ -1656,7 +1656,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
           body = extracted.body;
         }
       }
-      const html = isMarkdownContent(raw) ? markdownToHtml(body) : raw;
+      const html = isMarkdownContent(raw) ? markdownToHtml(body) : sanitizeStoredHtml(raw);
       const content = resolveImagePaths(html, folderPath);
       const mtime = await import("@/lib/tauri").then((m) => m.getFileMtime(path));
 

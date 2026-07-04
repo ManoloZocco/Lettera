@@ -1,5 +1,28 @@
 import { describe, it, expect } from 'vitest';
-import { markdownToHtml, htmlToMarkdown } from './markdown';
+import { markdownToHtml, htmlToMarkdown, sanitizeStoredHtml } from './markdown';
+
+describe('sanitizeStoredHtml', () => {
+  it('strips script elements from stored HTML documents', () => {
+    const out = sanitizeStoredHtml('<p>ok</p><script>window.x=1</script>');
+    expect(out).toContain('<p>ok</p>');
+    expect(out.toLowerCase()).not.toContain('<script');
+  });
+
+  it('strips inline event-handler attributes', () => {
+    const out = sanitizeStoredHtml('<img src="a.png" onerror="window.x=1">');
+    expect(out.toLowerCase()).not.toContain('onerror');
+  });
+
+  it('preserves legitimate formatting and editor data attributes', () => {
+    const out = sanitizeStoredHtml('<p data-text-align="center"><strong>hi</strong></p>');
+    expect(out).toContain('<strong>hi</strong>');
+    expect(out).toContain('data-text-align="center"');
+  });
+
+  it('returns empty string for blank input', () => {
+    expect(sanitizeStoredHtml('   ')).toBe('');
+  });
+});
 
 describe('markdownToHtml', () => {
   it('should correctly render legitimate Markdown', () => {
