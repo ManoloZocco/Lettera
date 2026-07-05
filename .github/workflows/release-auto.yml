@@ -45,4 +45,5 @@ jobs:
     with:
       tag_name: ${{ needs.next-version.outputs.tag }}
       prerelease: false
+      push_version_bump: true
     secrets: inherit

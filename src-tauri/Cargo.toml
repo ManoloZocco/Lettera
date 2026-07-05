@@ -1,6 +1,6 @@
 [package]
 name = "lettera"
-version = "0.1.1"
+version = "0.2.8"
 description = "A premium markdown editor for those who love to write"
 authors = ["Lettera"]
 license = ""

@@ -10,6 +10,11 @@ on:
         required: false
         type: boolean
         default: false
+      push_version_bump:
+        description: "Commit the version bump back to main after a successful build. Only safe when tag_name points at the current main tip (i.e. the auto-release flow) — manual/hotfix tags may target older commits and must not rewrite main."
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -41,6 +46,10 @@ jobs:
             conf.version = '$VERSION';
             fs.writeFileSync('src-tauri/tauri.conf.json', JSON.stringify(conf, null, 2) + '\n');
           "
+
+          # Update Cargo.toml version
+          sed -i.bak "0,/^version = /s/^version = .*/version = \"$VERSION\"/" src-tauri/Cargo.toml
+          rm -f src-tauri/Cargo.toml.bak
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -87,3 +96,24 @@ jobs:
             "scripts/install-macos-aarch64.sh#install-macos-aarch64.sh" \
             --repo "ManoloZocco/lettera-releases" \
             --clobber
+
+      # Without this, package.json/tauri.conf.json/Cargo.toml stay frozen at
+      # whatever version they last had a manual bump, forever diverging from
+      # what's actually published — the app reports itself as stale even
+      # right after a release. [skip ci] avoids re-triggering release-auto.yml
+      # on this bump commit.
+      - name: Commit version bump back to main
+        if: inputs.push_version_bump
+        continue-on-error: true
+        run: |
+          VERSION="${{ inputs.tag_name }}"
+          VERSION="${VERSION#v}"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add package.json src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock
+          if git diff --cached --quiet; then
+            echo "No version changes to commit"
+          else
+            git commit -m "chore(release): bump version to $VERSION [skip ci]"
+            git push origin HEAD:main
+          fi
