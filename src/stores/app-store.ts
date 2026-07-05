@@ -186,17 +186,6 @@ export interface PaneState {
 export type SplitMode = "none" | "horizontal" | "vertical";
 export type PaneCursorPosition = { line: number; col: number };
 
-function safeGetLocalStorage(key: string): string | null {
-  try {
-    if (typeof window !== "undefined" && typeof localStorage !== "undefined" && typeof localStorage.getItem === "function") {
-      return localStorage.getItem(key);
-    }
-  } catch (e) {
-    // Ignore error
-  }
-  return null;
-}
-
 function safeSetLocalStorage(key: string, value: string): void {
   try {
     if (typeof window !== "undefined" && typeof localStorage !== "undefined" && typeof localStorage.setItem === "function") {
@@ -207,17 +196,7 @@ function safeSetLocalStorage(key: string, value: string): void {
   }
 }
 
-const initialSkipStartScreen = safeGetLocalStorage("lettera_skip_start_screen") === "true";
-const initialTabId = "tab-1";
-const initialTab: Tab = {
-  id: initialTabId,
-  path: NEW_FILE,
-  content: "",
-  title: "Untitled",
-  isUnsaved: false,
-};
-
-let nextTabId = initialSkipStartScreen ? 2 : 1;
+let nextTabId = 1;
 function generateTabId(): string {
   return `tab-${nextTabId++}`;
 }
@@ -958,8 +937,8 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   },
 
   // ── Tabs (backward-compat: operate on active pane) ──────
-  tabs: initialSkipStartScreen ? [initialTab] : [],
-  activeTabId: initialSkipStartScreen ? initialTabId : null,
+  tabs: [],
+  activeTabId: null,
 
   switchTab: (tabId) => {
     const state = get();
@@ -1129,15 +1108,10 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
 
   // ── Split View ────────────────────────────────────────
   splitMode: "none" as SplitMode,
-  panes: (initialSkipStartScreen
-    ? [
-        { tabs: [initialTab], activeTabId: initialTabId },
-        { tabs: [], activeTabId: null },
-      ]
-    : [
-        { tabs: [], activeTabId: null },
-        { tabs: [], activeTabId: null },
-      ]) as [PaneState, PaneState],
+  panes: [
+    { tabs: [], activeTabId: null },
+    { tabs: [], activeTabId: null },
+  ] as [PaneState, PaneState],
   activePaneIndex: 0 as 0 | 1,
   splitRatio: 0.5,
   editorsByPane: [null, null] as [Editor | null, Editor | null],
@@ -1432,7 +1406,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   },
 
   // ── Derived from active tab (backward-compatible) ─────
-  currentFile: initialSkipStartScreen ? NEW_FILE : null,
+  currentFile: null,
   setCurrentFile: (path) => {
     if (path === null) {
       set({ currentFile: null });
@@ -1444,7 +1418,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     }));
   },
 
-  fileContent: initialSkipStartScreen ? "" : null,
+  fileContent: null,
   setFileContent: (content) =>
     set((state) => ({
       fileContent: content,
@@ -1745,7 +1719,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   },
 
   // Document title (derived from active tab)
-  documentTitle: initialSkipStartScreen ? "Untitled" : "Lettera",
+  documentTitle: "Lettera",
   setDocumentTitle: (title) =>
     set((state) => ({
       documentTitle: title,

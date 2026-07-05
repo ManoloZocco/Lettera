@@ -9,71 +9,38 @@ vi.mock("../src/lib/tauri", () => ({
   getFileMtime: vi.fn().mockResolvedValue(12345),
 }));
 
-describe("File Open on Startup", () => {
+describe("File Open on Startup (Optimized)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useAppStore.setState(useAppStore.getInitialState());
   });
 
-  it("should close the default empty tab when a pending file is opened on startup", async () => {
-    // 1. Simulate skipStartScreen being true, which initializes the store with one blank tab.
-    const initialTabId = "tab-1";
-    useAppStore.setState({
-      panes: [
-        {
-          tabs: [
-            {
-              id: initialTabId,
-              path: NEW_FILE,
-              content: "",
-              title: "Untitled",
-              isUnsaved: false,
-            },
-          ],
-          activeTabId: initialTabId,
-        },
-        { tabs: [], activeTabId: null },
-      ],
-      activePaneIndex: 0,
-      tabs: [
-        {
-          id: initialTabId,
-          path: NEW_FILE,
-          content: "",
-          title: "Untitled",
-          isUnsaved: false,
-        },
-      ],
-      activeTabId: initialTabId,
-    });
-
-    // Verify initial state: exactly one empty tab is open.
+  it("should initialize empty by default", () => {
     const store = useAppStore.getState();
-    expect(store.panes[0].tabs.length).toBe(1);
-    expect(store.panes[0].tabs[0].path).toBe(NEW_FILE);
+    expect(store.panes[0].tabs.length).toBe(0);
+    expect(store.tabs.length).toBe(0);
+    expect(store.activeTabId).toBeNull();
+    expect(store.currentFile).toBeNull();
+  });
 
-    // Mock file read content
+  it("should load only the pending files when opened via file association on startup", async () => {
+    const store = useAppStore.getState();
     vi.mocked(readFile).mockResolvedValue("Hello world");
 
-    // Simulate startup check: we have a pending file
+    // Simulate flow: check for pending files and open them
     const pendingFiles = ["/users/dev/novel.md"];
-
     if (pendingFiles.length > 0) {
-      const activePane = store.panes[store.activePaneIndex];
-      if (activePane.tabs.length === 1) {
-        const onlyTab = activePane.tabs[0];
-        if (onlyTab.path === NEW_FILE && !onlyTab.isUnsaved) {
-          store.closeTab(onlyTab.id);
-        }
+      for (const file of pendingFiles) {
+        await store.openFile(file);
+      }
+    } else {
+      const { skipStartScreen } = store.settings;
+      if (skipStartScreen) {
+        store.newFile();
       }
     }
 
-    // Now open the pending file
-    for (const file of pendingFiles) {
-      await store.openFile(file);
-    }
-
-    // Verify that the empty tab was closed, and only the opened file remains.
+    // Verify only the opened file exists, no empty/untitled tab was ever created
     const finalStore = useAppStore.getState();
     expect(finalStore.panes[0].tabs.length).toBe(1);
     expect(finalStore.panes[0].tabs[0].path).toBe("/users/dev/novel.md");
@@ -81,59 +48,57 @@ describe("File Open on Startup", () => {
     expect(finalStore.activeTabId).toBe(finalStore.panes[0].tabs[0].id);
   });
 
-  it("should NOT close the tab if the single tab is dirty/unsaved", async () => {
-    const initialTabId = "tab-1";
+  it("should load a new empty file if no pending files and skipStartScreen is true", () => {
+    const store = useAppStore.getState();
+    
+    // Simulate setting skipStartScreen to true
     useAppStore.setState({
-      panes: [
-        {
-          tabs: [
-            {
-              id: initialTabId,
-              path: NEW_FILE,
-              content: "draft content",
-              title: "Untitled",
-              isUnsaved: true,
-            },
-          ],
-          activeTabId: initialTabId,
-        },
-        { tabs: [], activeTabId: null },
-      ],
-      activePaneIndex: 0,
-      tabs: [
-        {
-          id: initialTabId,
-          path: NEW_FILE,
-          content: "draft content",
-          title: "Untitled",
-          isUnsaved: true,
-        },
-      ],
-      activeTabId: initialTabId,
+      settings: {
+        ...store.settings,
+        skipStartScreen: true,
+      }
     });
 
-    const store = useAppStore.getState();
-    vi.mocked(readFile).mockResolvedValue("Hello world");
-    const pendingFiles = ["/users/dev/novel.md"];
+    const currentStore = useAppStore.getState();
+    const pendingFiles: string[] = [];
 
     if (pendingFiles.length > 0) {
-      const activePane = store.panes[store.activePaneIndex];
-      if (activePane.tabs.length === 1) {
-        const onlyTab = activePane.tabs[0];
-        if (onlyTab.path === NEW_FILE && !onlyTab.isUnsaved) {
-          store.closeTab(onlyTab.id);
-        }
+      // not run
+    } else {
+      const { skipStartScreen } = currentStore.settings;
+      if (skipStartScreen) {
+        currentStore.newFile();
       }
     }
 
-    for (const file of pendingFiles) {
-      await store.openFile(file);
+    const finalStore = useAppStore.getState();
+    expect(finalStore.panes[0].tabs.length).toBe(1);
+    expect(finalStore.panes[0].tabs[0].path).toBe(NEW_FILE);
+  });
+
+  it("should remain empty if no pending files and skipStartScreen is false", () => {
+    const store = useAppStore.getState();
+    
+    useAppStore.setState({
+      settings: {
+        ...store.settings,
+        skipStartScreen: false,
+      }
+    });
+
+    const currentStore = useAppStore.getState();
+    const pendingFiles: string[] = [];
+
+    if (pendingFiles.length > 0) {
+      // not run
+    } else {
+      const { skipStartScreen } = currentStore.settings;
+      if (skipStartScreen) {
+        currentStore.newFile();
+      }
     }
 
-    // Verify that both tabs exist since the original one was dirty/unsaved.
     const finalStore = useAppStore.getState();
-    expect(finalStore.panes[0].tabs.length).toBe(2);
-    expect(finalStore.panes[0].tabs[0].path).toBe(NEW_FILE);
-    expect(finalStore.panes[0].tabs[1].path).toBe("/users/dev/novel.md");
+    expect(finalStore.panes[0].tabs.length).toBe(0);
   });
 });

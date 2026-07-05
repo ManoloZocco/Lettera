@@ -85,64 +85,73 @@ export function useAppConfiguration(): boolean {
     );
   }, []);
 
-  // Load persisted settings on startup.
+  // Load all configurations, check for pending files, and handle skipStartScreen before app load.
   useEffect(() => {
-    async function hydrateSettings() {
+    async function initApp() {
       const store = useAppStore.getState();
       try {
-        const saved = await loadSettings();
-        store.loadSettings(saved);
-      } catch (err) {
-        console.error("Failed to load settings:", err);
-      }
-      // The Rust-side struct only persists a subset of fields; the complete
-      // settings live in settings.json (written by subscribeAutoSaveJson).
-      // Merge it on top so fields like pomodoro/audio/typewriter survive
-      // restarts even without a sync folder.
-      try {
-        const dir = await getConfigDirCached();
-        const full = await loadJsonFile<Partial<AppSettings>>(joinPath(dir, "settings.json"));
-        if (full) store.loadSettings(full);
-      } catch (err) {
-        console.error("Failed to load full settings.json:", err);
-      }
-      const { language } = useAppStore.getState().settings;
-      if (language) store.setLanguage(language);
-    }
-    void hydrateSettings();
-  }, []);
-
-  // Load keybindings, snippets, and writing stats from config dir on startup.
-  useEffect(() => {
-    async function loadConfigFiles() {
-      try {
         const dir = await getConfigDirCached();
 
-        const [keybindings, snippets, writingStats] = await Promise.all([
-          loadJsonFile<KeybindingsMap>(joinPath(dir, "keybindings.json")),
-          loadJsonFile<SnippetsList>(joinPath(dir, "snippets.json")),
-          loadJsonFile<WritingStats>(joinPath(dir, "writing-stats.json")),
+        // 1. Load settings, keybindings, snippets, and stats in parallel
+        const [savedSettings, fullSettings, keybindings, snippets, writingStats] = await Promise.all([
+          loadSettings().catch(() => null),
+          loadJsonFile<Partial<AppSettings>>(joinPath(dir, "settings.json")).catch(() => null),
+          loadJsonFile<KeybindingsMap>(joinPath(dir, "keybindings.json")).catch(() => null),
+          loadJsonFile<SnippetsList>(joinPath(dir, "snippets.json")).catch(() => null),
+          loadJsonFile<WritingStats>(joinPath(dir, "writing-stats.json")).catch(() => null),
         ]);
 
+        // 2. Apply them to the store
+        if (savedSettings) {
+          store.loadSettings(savedSettings);
+        }
+        if (fullSettings) {
+          store.loadSettings(fullSettings);
+        }
         if (keybindings) {
-          useAppStore.getState().setKeybindings(keybindings);
+          store.setKeybindings(keybindings);
         }
         if (snippets) {
-          useAppStore.getState().setSnippets(snippets);
+          store.setSnippets(snippets);
         }
         if (writingStats) {
-          // Apply retention on load to aggregate old daily records into monthly.
-          useAppStore.getState().setWritingStats(applyRetention(writingStats));
+          store.setWritingStats(applyRetention(writingStats));
         }
-      } catch (err) {
-        console.error("Failed to load config files:", err);
-      }
 
-      // Mark loaded AFTER all config is set, so auto-save subscribers don't fire on initial hydration.
-      configLoadedRef.current = true;
-      setConfigLoaded(true);
+        const { language } = store.settings;
+        if (language) {
+          store.setLanguage(language);
+        }
+
+        // 3. Check for pending files and handle skipStartScreen before marking loaded
+        let pendingFiles: string[] = [];
+        try {
+          const { invoke } = await import("@tauri-apps/api/core");
+          pendingFiles = await invoke<string[]>("get_pending_open_files");
+        } catch {
+          // Tauri or invoke not available (e.g. web/unit test environment)
+        }
+
+        if (pendingFiles.length > 0) {
+          for (const file of pendingFiles) {
+            await store.openFile(file);
+          }
+        } else {
+          const { skipStartScreen } = store.settings;
+          if (skipStartScreen) {
+            store.newFile();
+          }
+        }
+
+      } catch (err) {
+        console.error("Failed to initialize app configuration:", err);
+      } finally {
+        // Mark loaded AFTER all config is set, so auto-save subscribers don't fire on initial hydration.
+        configLoadedRef.current = true;
+        setConfigLoaded(true);
+      }
     }
-    loadConfigFiles();
+    initApp();
   }, []);
 
   // Auto-save settings, keybindings, snippets, and stats on change.

@@ -43,7 +43,6 @@ const OnboardingTour = lazy(() =>
 import { CURRENT_VERSION } from "@/content/release-notes";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Toaster } from "sonner";
-import { NEW_FILE } from "@/lib/path-utils";
 import { perfMonitor } from "@/lib/debug/perf-monitor";
 
 function isTauriDesktop(): boolean {
@@ -85,30 +84,9 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
     let cancelled = false;
 
     async function setupFileOpenListener() {
-      // 1. Process files that were opened before the frontend loaded
-      try {
-        const { invoke } = await import("@tauri-apps/api/core");
-        const pendingFiles = await invoke<string[]>("get_pending_open_files");
-        const store = useAppStore.getState();
-        if (pendingFiles.length > 0) {
-          const activePane = store.panes[store.activePaneIndex];
-          if (activePane.tabs.length === 1) {
-            const onlyTab = activePane.tabs[0];
-            if (onlyTab && onlyTab.path === NEW_FILE && !onlyTab.isUnsaved) {
-              store.closeTab(onlyTab.id);
-            }
-          }
-        }
-        for (const file of pendingFiles) {
-          await store.openFile(file);
-        }
-      } catch (err) {
-        console.error("Failed to load pending open files:", err);
-      }
-
       if (cancelled) return;
 
-      // 2. Listen for runtime file open events
+      // Listen for runtime file open events (macOS double-click / Open With when app is running)
       try {
         const { listen } = await import("@tauri-apps/api/event");
         const cleanup = await listen<string>("open-file", async (event) => {
