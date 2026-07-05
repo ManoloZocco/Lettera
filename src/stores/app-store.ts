@@ -1141,10 +1141,17 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
 
   closeSplit: () => {
     const state = get();
-    // Merge pane 1 tabs into pane 0, avoiding duplicates by path
+    // Merge pane 1 tabs into pane 0, avoiding duplicates by path. Reuse the
+    // existing pane 0 tabs array when there's nothing new to merge (the
+    // common case — pane 1 usually just duplicates pane 0's active tab) so
+    // every component subscribed to `tabs`/`panes[0].tabs` (sidebar, tab bar,
+    // the other pane's same-file sync, autosave) doesn't re-render on a
+    // reference change that carries no actual data change.
     const pane0Paths = new Set(state.panes[0].tabs.map((t) => t.path));
     const uniquePane1Tabs = state.panes[1].tabs.filter((t) => !pane0Paths.has(t.path));
-    const mergedTabs = [...state.panes[0].tabs, ...uniquePane1Tabs];
+    const mergedTabs = uniquePane1Tabs.length > 0
+      ? [...state.panes[0].tabs, ...uniquePane1Tabs]
+      : state.panes[0].tabs;
     const activeId = state.panes[0].activeTabId ?? mergedTabs[0]?.id ?? null;
     const activeTab = mergedTabs.find((t) => t.id === activeId);
     set({
