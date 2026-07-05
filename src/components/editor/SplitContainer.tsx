@@ -60,29 +60,23 @@ export function SplitContainer() {
   const activePaneIndex = useAppStore((s) => s.activePaneIndex);
   const activeEditor = useAppStore((s) => s.editorsByPane[s.activePaneIndex]);
 
-  if (splitMode === "none") {
-    return (
-      <div className="split-shell">
-        <EditorPane paneIndex={0} />
-        {activeEditor && (
-          <StatusBar editor={activeEditor} paneIndex={activePaneIndex} />
-        )}
-      </div>
-    );
-  }
-
+  const isSplit = splitMode !== "none";
   const isHorizontal = splitMode === "horizontal";
 
   return (
     <div className="split-shell">
-      <div className={`split-container ${isHorizontal ? "split-h" : "split-v"}`}>
-        <div className="split-pane" style={{ flex: splitRatio }}>
+      <div className={`split-container ${isSplit ? (isHorizontal ? "split-h" : "split-v") : ""}`}>
+        <div className="split-pane" style={{ flex: isSplit ? splitRatio : 1 }}>
           <EditorPane paneIndex={0} />
         </div>
-        <PaneDivider orientation={isHorizontal ? "vertical" : "horizontal"} />
-        <div className="split-pane" style={{ flex: 1 - splitRatio }}>
-          <EditorPane paneIndex={1} />
-        </div>
+        {isSplit && (
+          <>
+            <PaneDivider orientation={isHorizontal ? "vertical" : "horizontal"} />
+            <div className="split-pane" style={{ flex: 1 - splitRatio }}>
+              <EditorPane paneIndex={1} />
+            </div>
+          </>
+        )}
       </div>
       {activeEditor && (
         <StatusBar editor={activeEditor} paneIndex={activePaneIndex} />
