@@ -46,6 +46,96 @@ export const BUILD_DATE: string | undefined = (
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.10",
+    date: "2026-07-05",
+    highlights: [
+      {
+        tag: "improved",
+        title: "Chiusura split più leggera",
+        description:
+          "Chiudere una vista divisa non copia più inutilmente l'elenco delle schede, rendendo l'operazione più rapida.",
+      },
+    ],
+  },
+  {
+    version: "0.2.9",
+    date: "2026-07-05",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Avvio pulito aprendo un file da Finder",
+        description:
+          "Il doppio clic su un file .md non mostra più per un istante una scheda vuota prima di caricare il documento.",
+      },
+      {
+        tag: "improved",
+        title: "Meno lavoro superfluo in vista singola",
+        description:
+          "L'editor non calcola né renderizza più il pannello secondario quando la vista divisa è disattivata.",
+      },
+    ],
+  },
+  {
+    version: "0.2.7",
+    date: "2026-07-04",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Contenuti HTML salvati più sicuri",
+        description:
+          "I documenti HTML vengono sanificati anche al caricamento, non solo durante l'importazione.",
+      },
+      {
+        tag: "fixed",
+        title: "CSP e schema localfile rafforzati",
+        description:
+          "La Content Security Policy della webview è più restrittiva; lo schema localfile:// e il controllo aggiornamenti espongono una superficie ridotta.",
+      },
+      {
+        tag: "fixed",
+        title: "Esportazione PDF più sicura",
+        description:
+          "L'HTML generato per l'esportazione PDF è ora blindato e non contiene più percorsi locali hardcoded.",
+      },
+    ],
+  },
+  {
+    version: "0.2.5",
+    date: "2026-07-04",
+    highlights: [
+      {
+        tag: "new",
+        title: "Pannello impostazioni tabella",
+        description:
+          "Il sottomenu aspetto tabella è stato sostituito da un pannello dedicato nella sidebar con controlli granulari su densità, bordi e colori.",
+      },
+      {
+        tag: "fixed",
+        title: "Colore celle preservato con annulla",
+        description:
+          "Il colore di sfondo di celle e intestazioni resta corretto anche dopo undo/redo.",
+      },
+      {
+        tag: "fixed",
+        title: "Tabella non ruba più il focus",
+        description:
+          "Interagire con una tabella non forza più il cambio di scheda nella sidebar né sottrae il focus alla digitazione.",
+      },
+      {
+        tag: "new",
+        title: "Incolla LaTeX come formula",
+        description:
+          "Incollare del LaTeX puro nell'editor lo converte automaticamente in un nodo matematico.",
+      },
+      {
+        tag: "fixed",
+        title: "Ridimensionamento finestra più stretto",
+        description:
+          "La finestra può ora essere ristretta ulteriormente per un uso comodo in split-screen.",
+      },
+    ],
+  },
+  {
     version: "0.2.4",
     date: "2026-07-01",
     highlights: [
