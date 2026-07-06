@@ -661,12 +661,14 @@
   margin: 1rem 0;
 }
 
-/* Heading spacing */
+/* Heading spacing. margin-bottom scales with the headingSpacing setting
+   (--sp-heading, written by TipTapEditor.tsx); margin-top stays fixed so
+   the "space before a heading" rhythm is untouched by this control. */
 .tiptap h1 {
   font-size: 2rem;
   font-weight: 700;
   margin-top: 2.5rem;
-  margin-bottom: 1rem;
+  margin-bottom: calc(1rem * var(--sp-heading, 1));
   line-height: 1.3;
 }
 
@@ -674,7 +676,7 @@
   font-size: 1.5rem;
   font-weight: 600;
   margin-top: 2rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: calc(0.75rem * var(--sp-heading, 1));
   line-height: 1.35;
 }
 
@@ -682,18 +684,21 @@
   font-size: 1.25rem;
   font-weight: 600;
   margin-top: 1.5rem;
-  margin-bottom: 0.5rem;
+  margin-bottom: calc(0.5rem * var(--sp-heading, 1));
   line-height: 1.4;
 }
 
 /* Paragraph spacing.
-   margin-top must be zeroed explicitly: the typography plugin's prose-lg
-   rules (layered, but they win on any property we don't set here) give <p>
-   a ~24px margin-top that would collapse over heading/list margins and
-   flatten the intended rhythm. Same reasoning for ul/ol below. */
+   margin-top must stay zeroed explicitly: the typography plugin's prose-lg
+   rules (unlayered @plugin output, so it beats these rules on any property
+   they don't also set) give <p> a ~24px margin-top that would collapse over
+   heading/list margins and flatten the intended rhythm. margin-bottom scales
+   with the paragraphSpacing setting (--sp-paragraph); margin-top is not
+   user-configurable — the setting only controls the space AFTER a
+   paragraph, matching the original single-margin-bottom design. */
 .tiptap p {
   margin-top: 0;
-  margin-bottom: 0.75rem;
+  margin-bottom: calc(0.75rem * var(--sp-paragraph, 1));
 }
 
 /* Justified alignment needs normal whitespace flow to visibly distribute
@@ -708,12 +713,14 @@
   -webkit-hyphens: auto;
 }
 
-/* Lists */
+/* Lists. Both margin-top and margin-bottom scale with the listSpacing
+   setting (--sp-list) — unlike paragraphs, "space around a list" is a
+   single symmetric dial covering both sides of the block. */
 .tiptap ul,
 .tiptap ol {
   padding-left: 1.5rem;
-  margin-top: 0;
-  margin-bottom: 0.75rem;
+  margin-top: calc(0.75rem * var(--sp-list, 1));
+  margin-bottom: calc(0.75rem * var(--sp-list, 1));
 }
 
 /* A list nested inside a list item shouldn't carry the block-level list
@@ -725,7 +732,7 @@
 
 .tiptap li {
   margin-top: 0;
-  margin-bottom: 0.25rem;
+  margin-bottom: calc(0.25rem * var(--sp-list-item, 1));
 }
 
 /* Typography's `prose-lg` plugin (unlayered @plugin output, so it beats these
