@@ -61,7 +61,7 @@ const CommandPalette = lazy(() =>
 import { DistractionFreeControls } from "./DistractionFreeControls";
 import { TableSelectionLayer } from "./table/TableSelectionLayer";
 import { useTableSelectionController } from "./table/useTableSelectionController";
-import { resolveEditorFontCss, LINE_HEIGHT_VALUES, EDITOR_WIDTH_VALUES } from "@/lib/themes";
+import { resolveEditorFontCss, LINE_HEIGHT_VALUES, EDITOR_WIDTH_VALUES, SPACING_MULTIPLIERS } from "@/lib/themes";
 import { perfMonitor } from "@/lib/debug/perf-monitor";
 
 const lowlight = createLowlight(common);
@@ -115,6 +115,10 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   const fontFamily = useAppStore((s) => s.settings.fontFamily);
   const lineHeight = useAppStore((s) => s.settings.lineHeight);
   const editorWidth = useAppStore((s) => s.settings.editorWidth);
+  const headingSpacing = useAppStore((s) => s.settings.headingSpacing);
+  const paragraphSpacing = useAppStore((s) => s.settings.paragraphSpacing);
+  const listSpacing = useAppStore((s) => s.settings.listSpacing);
+  const listItemSpacing = useAppStore((s) => s.settings.listItemSpacing);
   const paragraphIndent = useAppStore((s) => s.settings.paragraphIndent);
   const distractionFree = useAppStore((s) => s.distractionFree);
   const dfFontSize = useAppStore((s) => s.settings.distractionFreeFontSize);
@@ -165,10 +169,27 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     return {
       fontFamily: resolveEditorFontCss(fontFamily),
       fontSize: `${Math.round(activeFontSize * editorZoom * 10) / 10}px`,
-      lineHeight: LINE_HEIGHT_VALUES[lineHeight] ?? 1.6,
+      lineHeight: LINE_HEIGHT_VALUES[lineHeight] ?? 1.65,
       maxWidth: activeWidth,
-    };
-  }, [fontFamily, fontSize, lineHeight, editorWidth, distractionFree, dfFontSize, dfWidth, editorZoom]);
+      "--sp-heading": SPACING_MULTIPLIERS[headingSpacing] ?? 1,
+      "--sp-paragraph": SPACING_MULTIPLIERS[paragraphSpacing] ?? 1,
+      "--sp-list": SPACING_MULTIPLIERS[listSpacing] ?? 1,
+      "--sp-list-item": SPACING_MULTIPLIERS[listItemSpacing] ?? 1,
+    } as React.CSSProperties;
+  }, [
+    fontFamily,
+    fontSize,
+    lineHeight,
+    editorWidth,
+    distractionFree,
+    dfFontSize,
+    dfWidth,
+    editorZoom,
+    headingSpacing,
+    paragraphSpacing,
+    listSpacing,
+    listItemSpacing,
+  ]);
 
   // DF local sizing remains available, but global Cmd+=/- is reserved for editor zoom.
   useEffect(() => {
