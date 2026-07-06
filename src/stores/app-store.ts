@@ -41,6 +41,7 @@ export type FontFamily =
   | "system"
   | `os:${string}`;
 export type LineHeight = "compact" | "normal" | "airy";
+export type SpacingScale = "compact" | "normal" | "airy";
 export type EditorWidth = "narrow" | "normal" | "wide" | "full";
 export type ParagraphIndent = "none" | "first-line";
 export type AccentColor = "blue" | "purple" | "green" | "teal";
@@ -67,6 +68,10 @@ export interface AppSettings {
   spellcheck: boolean;
   fontFamily: FontFamily;
   lineHeight: LineHeight;
+  headingSpacing: SpacingScale;
+  paragraphSpacing: SpacingScale;
+  listSpacing: SpacingScale;
+  listItemSpacing: SpacingScale;
   editorWidth: EditorWidth;
   paragraphIndent: ParagraphIndent;
   accentColor: AccentColor;
@@ -213,6 +218,10 @@ interface AppState {
   setSpellcheck: (enabled: boolean) => void;
   setFontFamily: (family: FontFamily) => void;
   setLineHeight: (height: LineHeight) => void;
+  setHeadingSpacing: (scale: SpacingScale) => void;
+  setParagraphSpacing: (scale: SpacingScale) => void;
+  setListSpacing: (scale: SpacingScale) => void;
+  setListItemSpacing: (scale: SpacingScale) => void;
   setEditorWidth: (width: EditorWidth) => void;
   setParagraphIndent: (indent: ParagraphIndent) => void;
   setAccentColor: (color: AccentColor) => void;
@@ -492,6 +501,10 @@ const DEFAULT_SETTINGS: AppSettings = {
   spellcheck: true,
   fontFamily: "Literata",
   lineHeight: "normal",
+  headingSpacing: "normal",
+  paragraphSpacing: "normal",
+  listSpacing: "normal",
+  listItemSpacing: "normal",
   editorWidth: "normal",
   paragraphIndent: "none",
   accentColor: "blue",
@@ -602,6 +615,22 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   setLineHeight: (height) =>
     set((state) => ({
       settings: { ...state.settings, lineHeight: height },
+    })),
+  setHeadingSpacing: (scale) =>
+    set((state) => ({
+      settings: { ...state.settings, headingSpacing: scale },
+    })),
+  setParagraphSpacing: (scale) =>
+    set((state) => ({
+      settings: { ...state.settings, paragraphSpacing: scale },
+    })),
+  setListSpacing: (scale) =>
+    set((state) => ({
+      settings: { ...state.settings, listSpacing: scale },
+    })),
+  setListItemSpacing: (scale) =>
+    set((state) => ({
+      settings: { ...state.settings, listItemSpacing: scale },
     })),
   setEditorWidth: (width) =>
     set((state) => ({
