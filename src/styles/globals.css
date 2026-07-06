@@ -723,6 +723,15 @@
   margin-bottom: calc(0.75rem * var(--sp-list, 1));
 }
 
+/* A list that opens the document (no heading/paragraph above it) has no
+   sibling margin to collapse against, so give it back the flush top edge
+   it had before listSpacing existed — independent of the listSpacing
+   setting. */
+.tiptap > ul:first-child,
+.tiptap > ol:first-child {
+  margin-top: 0;
+}
+
 /* A list nested inside a list item shouldn't carry the block-level list
    margin — the parent li's own margin provides the rhythm. */
 .tiptap li > ul,
