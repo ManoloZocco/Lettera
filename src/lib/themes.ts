@@ -25,9 +25,9 @@ export const PRIMARY_COLORS: { id: AccentColor; labelKey: string; value: string;
 
 /** Line height numeric values */
 export const LINE_HEIGHT_VALUES: Record<LineHeight, number> = {
-  compact: 1.4,
-  normal: 1.6,
-  airy: 1.8,
+  compact: 1.3,
+  normal: 1.65,
+  airy: 2,
 };
 
 /** Editor width CSS values */

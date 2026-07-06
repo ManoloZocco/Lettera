@@ -289,7 +289,7 @@
   max-width: inherit;
   font-family: Literata, Georgia, serif;
   font-size: inherit;
-  line-height: 1.8;
+  line-height: inherit;
 }
 
 /* Font faces */
@@ -686,8 +686,13 @@
   line-height: 1.4;
 }
 
-/* Paragraph spacing */
+/* Paragraph spacing.
+   margin-top must be zeroed explicitly: the typography plugin's prose-lg
+   rules (layered, but they win on any property we don't set here) give <p>
+   a ~24px margin-top that would collapse over heading/list margins and
+   flatten the intended rhythm. Same reasoning for ul/ol below. */
 .tiptap p {
+  margin-top: 0;
   margin-bottom: 0.75rem;
 }
 
@@ -707,11 +712,31 @@
 .tiptap ul,
 .tiptap ol {
   padding-left: 1.5rem;
+  margin-top: 0;
   margin-bottom: 0.75rem;
 }
 
+/* A list nested inside a list item shouldn't carry the block-level list
+   margin — the parent li's own margin provides the rhythm. */
+.tiptap li > ul,
+.tiptap li > ol {
+  margin-bottom: 0;
+}
+
 .tiptap li {
+  margin-top: 0;
   margin-bottom: 0.25rem;
+}
+
+/* Typography's `prose-lg` plugin (unlayered @plugin output, so it beats these
+   rules on any property they don't also set) puts ~24px margin-top/bottom on
+   a list item's first/last paragraph. ListItem always wraps its text in a
+   single <p>, which is both first and last child, so it caught the full
+   amount both ways. Zero out all four sides on the nested <p> and rely
+   entirely on `.tiptap li`'s own margin for list rhythm. */
+.tiptap li > p {
+  margin-top: 0;
+  margin-bottom: 0;
 }
 
 /* Syntax highlighting - Lowlight (light themes) */
