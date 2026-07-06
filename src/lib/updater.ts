@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 import { invoke } from "@tauri-apps/api/core";
+import { relaunch } from "@tauri-apps/plugin-process";
 import type { UpdateChannel } from "@/stores/app-store";
 
 const STABLE_CHANNEL = "stable" as const;
@@ -33,7 +34,6 @@ export async function checkForUpdates(
     if (!opts?.silent) {
       toast.success(`Update ${installedVersion} installed. Restarting…`, { id: toastId });
     }
-    const { relaunch } = await import("@tauri-apps/plugin-process");
     await relaunch();
     return true;
   } catch (e) {

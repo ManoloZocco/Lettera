@@ -46,6 +46,18 @@ export const BUILD_DATE: string | undefined = (
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.12",
+    date: "2026-07-06",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Riavvio post-aggiornamento corretto",
+        description:
+          "Risolto un errore nel caricamento del modulo di riavvio che poteva bloccare l'applicazione subito dopo l'installazione di un aggiornamento.",
+      },
+    ],
+  },
+  {
     version: "0.2.10",
     date: "2026-07-05",
     highlights: [
