@@ -473,7 +473,12 @@
 }
 
 /* Code blocks */
-.tiptap .lettera-code-block {
+.tiptap .lettera-code-block-container {
+  position: relative;
+  margin: 1.5rem 0;
+}
+
+.tiptap .lettera-code-block-container .lettera-code-block {
   background: var(--secondary);
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -482,7 +487,7 @@
   font-size: 0.875rem;
   line-height: 1.6;
   overflow-x: auto;
-  margin: 1.5rem 0;
+  margin: 0;
 }
 
 .tiptap .lettera-code-block code {
@@ -491,6 +496,35 @@
   font-size: inherit;
   color: inherit;
   border: none;
+}
+
+.tiptap .copy-code-button {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--background);
+  border: 1px solid var(--border);
+  color: var(--muted-foreground);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 150ms, background-color 150ms, color 150ms;
+}
+
+.tiptap .copy-code-button:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+
+.tiptap .lettera-code-block-container:hover .copy-code-button,
+.tiptap .copy-code-button:focus-visible {
+  opacity: 1;
 }
 
 /* Inline code */

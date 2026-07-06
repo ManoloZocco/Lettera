@@ -50,6 +50,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     date: "2026-07-06",
     highlights: [
       {
+        tag: "new",
+        title: "Copia rapida dei blocchi di codice",
+        description:
+          "I blocchi di codice presentano ora un pulsante di copia visibile al passaggio del mouse per copiare rapidamente l'intero codice negli appunti.",
+      },
+      {
         tag: "fixed",
         title: "Riavvio post-aggiornamento corretto",
         description:

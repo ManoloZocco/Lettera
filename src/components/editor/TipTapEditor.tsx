@@ -23,7 +23,7 @@ import { CellSelection, selectedRect } from "@tiptap/pm/tables";
 import { EditorState, Plugin } from "@tiptap/pm/state";
 import { DOMParser, Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Extension } from "@tiptap/core";
-import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
+import { CodeBlockWithCopy } from "./extensions/CodeBlockWithCopy";
 import { common, createLowlight } from "lowlight";
 import { MathBlock } from "./extensions/MathBlock";
 import { MathInline } from "./extensions/MathInline";
@@ -302,7 +302,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       TableRow,
       TableCell,
       TableHeader,
-      CodeBlockLowlight.configure({
+      CodeBlockWithCopy.configure({
         lowlight,
         HTMLAttributes: {
           class: "lettera-code-block",
