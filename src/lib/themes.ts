@@ -1,4 +1,4 @@
-import type { AccentColor, FontFamily, LineHeight, EditorWidth } from "@/stores/app-store";
+import type { AccentColor, FontFamily, LineHeight, EditorWidth, SpacingScale } from "@/stores/app-store";
 import type { ThemeMode, ResolvedTheme } from "@/hooks/useTheme";
 
 /** Theme metadata — color values now live in src/styles/themes/*.css */
@@ -28,6 +28,13 @@ export const LINE_HEIGHT_VALUES: Record<LineHeight, number> = {
   compact: 1.3,
   normal: 1.65,
   airy: 2,
+};
+
+/** Multipliers applied to the base rem spacing values in globals.css via calc(). */
+export const SPACING_MULTIPLIERS: Record<SpacingScale, number> = {
+  compact: 0.65,
+  normal: 1,
+  airy: 1.5,
 };
 
 /** Editor width CSS values */
