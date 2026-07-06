@@ -20,6 +20,10 @@ export function EditorSection() {
   const fontSize = useAppStore((s) => s.settings.fontSize);
   const editorZoom = useAppStore((s) => s.settings.editorZoom);
   const lineHeight = useAppStore((s) => s.settings.lineHeight);
+  const headingSpacing = useAppStore((s) => s.settings.headingSpacing);
+  const paragraphSpacing = useAppStore((s) => s.settings.paragraphSpacing);
+  const listSpacing = useAppStore((s) => s.settings.listSpacing);
+  const listItemSpacing = useAppStore((s) => s.settings.listItemSpacing);
   const editorWidth = useAppStore((s) => s.settings.editorWidth);
   const paragraphIndent = useAppStore((s) => s.settings.paragraphIndent);
   const spellcheck = useAppStore((s) => s.settings.spellcheck);
@@ -30,6 +34,10 @@ export function EditorSection() {
   const resetEditorZoom = useAppStore((s) => s.resetEditorZoom);
   const setFontFamily = useAppStore((s) => s.setFontFamily);
   const setLineHeight = useAppStore((s) => s.setLineHeight);
+  const setHeadingSpacing = useAppStore((s) => s.setHeadingSpacing);
+  const setParagraphSpacing = useAppStore((s) => s.setParagraphSpacing);
+  const setListSpacing = useAppStore((s) => s.setListSpacing);
+  const setListItemSpacing = useAppStore((s) => s.setListItemSpacing);
   const setEditorWidth = useAppStore((s) => s.setEditorWidth);
   const setParagraphIndent = useAppStore((s) => s.setParagraphIndent);
   const setSpellcheck = useAppStore((s) => s.setSpellcheck);
@@ -221,6 +229,22 @@ export function EditorSection() {
 
       <SettingRow label={t("settings.editor.lineHeight")}>
         <SegmentedControl options={lineHeightOptions} value={lineHeight} onChange={setLineHeight} />
+      </SettingRow>
+
+      <SettingRow label={t("settings.editor.headingSpacing")}>
+        <SegmentedControl options={lineHeightOptions} value={headingSpacing} onChange={setHeadingSpacing} />
+      </SettingRow>
+
+      <SettingRow label={t("settings.editor.paragraphSpacing")}>
+        <SegmentedControl options={lineHeightOptions} value={paragraphSpacing} onChange={setParagraphSpacing} />
+      </SettingRow>
+
+      <SettingRow label={t("settings.editor.listSpacing")}>
+        <SegmentedControl options={lineHeightOptions} value={listSpacing} onChange={setListSpacing} />
+      </SettingRow>
+
+      <SettingRow label={t("settings.editor.listItemSpacing")}>
+        <SegmentedControl options={lineHeightOptions} value={listItemSpacing} onChange={setListItemSpacing} />
       </SettingRow>
 
       <SettingRow label={t("settings.editor.editorWidth")}>
