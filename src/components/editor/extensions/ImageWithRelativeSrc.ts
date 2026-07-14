@@ -62,6 +62,36 @@ export const ImageWithRelativeSrc = Image.extend({
           return { "data-caption": attributes.caption };
         },
       },
+      placeholder: {
+        default: false,
+        parseHTML: (element) => element.getAttribute("data-placeholder") === "true",
+        renderHTML: (attributes) => {
+          if (!attributes.placeholder) return {};
+          return { "data-placeholder": "true" };
+        },
+      },
+      phWidth: {
+        default: null,
+        parseHTML: (element) => {
+          const val = element.getAttribute("data-ph-width");
+          return val ? Number(val) : null;
+        },
+        renderHTML: (attributes) => {
+          if (attributes.phWidth == null) return {};
+          return { "data-ph-width": String(attributes.phWidth) };
+        },
+      },
+      phHeight: {
+        default: null,
+        parseHTML: (element) => {
+          const val = element.getAttribute("data-ph-height");
+          return val ? Number(val) : null;
+        },
+        renderHTML: (attributes) => {
+          if (attributes.phHeight == null) return {};
+          return { "data-ph-height": String(attributes.phHeight) };
+        },
+      },
     };
   },
 

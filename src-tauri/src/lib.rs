@@ -6,6 +6,7 @@ use commands::compile;
 use commands::diagnostics;
 use commands::files;
 use commands::fonts;
+use commands::images;
 use commands::menu as menu_commands;
 use commands::search;
 use commands::settings;
@@ -278,6 +279,8 @@ pub fn run() {
             compile::compile_project_to_pdf,
             files::get_pending_open_files,
             files::open_external_url,
+            images::download_image,
+            images::copy_image_file,
         ]);
 
     let app = builder

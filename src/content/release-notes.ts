@@ -46,6 +46,18 @@ export const BUILD_DATE: string | undefined = (
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.14",
+    date: "2026-07-14",
+    highlights: [
+      {
+        tag: "new",
+        title: "Inserimento immagini da file, URL o segnaposto",
+        description:
+          "Dal menu comandi (\"/\") è ora possibile inserire un'immagine da file locale, da un URL (scaricandone una copia locale o collegandola online) oppure aggiungere un segnaposto ridimensionabile per continuare a scrivere sapendo già dove apparirà l'immagine.",
+      },
+    ],
+  },
+  {
     version: "0.2.12",
     date: "2026-07-06",
     highlights: [

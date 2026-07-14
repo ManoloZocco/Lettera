@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { markdownToHtml, htmlToMarkdown, sanitizeStoredHtml } from './markdown';
+import { markdownToHtml, htmlToMarkdown, sanitizeStoredHtml, resolveImagePaths } from './markdown';
 
 describe('sanitizeStoredHtml', () => {
   it('strips script elements from stored HTML documents', () => {
@@ -234,5 +234,50 @@ describe('markdownToHtml', () => {
     const backToMd = htmlToMarkdown(html);
     expect(backToMd).toContain('::: layout-row');
     expect(backToMd).toContain('::: layout-column {width="50%"}');
+  });
+});
+
+describe('image placeholder round-trip', () => {
+  it('serializes a placeholder image node to markdown with metadata comment', () => {
+    const html = '<img src="" alt="" data-placeholder="true" data-ph-width="800" data-ph-height="450">';
+    const md = htmlToMarkdown(html);
+    expect(md).toContain('![]()');
+    expect(md).toContain('"placeholder":true');
+    expect(md).toContain('"phWidth":800');
+    expect(md).toContain('"phHeight":450');
+  });
+
+  it('round-trips placeholder metadata through markdownToHtml + resolveImagePaths', () => {
+    const md = '![]()<!-- img:{"placeholder":true,"phWidth":800,"phHeight":450} -->';
+    const html = markdownToHtml(md);
+    const resolved = resolveImagePaths(html, '/docs/mydoc');
+    expect(resolved).toContain('data-placeholder="true"');
+    expect(resolved).toContain('data-ph-width="800"');
+    expect(resolved).toContain('data-ph-height="450"');
+  });
+
+  it('leaves remote https image srcs untouched by resolveImagePaths', () => {
+    const md = '![alt](https://example.com/photo.png)';
+    const html = markdownToHtml(md);
+    const resolved = resolveImagePaths(html, '/docs/mydoc');
+    expect(resolved).toContain('src="https://example.com/photo.png"');
+    expect(resolved).not.toContain('data-relative-src');
+  });
+
+  it('still resolves relative asset paths to localfile:// URLs', () => {
+    const md = '![alt](assets/photo.png)';
+    const html = markdownToHtml(md);
+    const resolved = resolveImagePaths(html, '/docs/mydoc');
+    expect(resolved).toContain('localfile://');
+    expect(resolved).toContain('data-relative-src="assets/photo.png"');
+  });
+
+  it('regression: width/widthPreset/caption metadata survives markdownToHtml + resolveImagePaths (DOMPurify strips HTML comments, so the comment must be parsed before sanitizing, not after)', () => {
+    const md = '![alt](assets/photo.png)<!-- img:{"width":80,"widthPreset":"wide","caption":"hello"} -->';
+    const html = markdownToHtml(md);
+    const resolved = resolveImagePaths(html, '/docs/mydoc');
+    expect(resolved).toContain('data-width="80"');
+    expect(resolved).toContain('data-width-preset="wide"');
+    expect(resolved).toContain('data-caption="hello"');
   });
 });

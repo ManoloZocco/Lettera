@@ -474,6 +474,10 @@ interface AppState {
   compileDialogOpen: boolean;
   setCompileDialogOpen: (open: boolean) => void;
 
+  // Image Insert Dialog (slash-command driven: insert from URL / placeholder)
+  imageInsertDialogMode: "url" | "placeholder" | null;
+  setImageInsertDialogMode: (mode: "url" | "placeholder" | null) => void;
+
   // Transient UI requests (nonce-based) — consumed by TipTapEditor
   findRequest: { nonce: number; showReplace: boolean } | null;
   goToLineRequest: { nonce: number } | null;
@@ -1942,6 +1946,10 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   // Compile Dialog
   compileDialogOpen: false,
   setCompileDialogOpen: (open) => set({ compileDialogOpen: open }),
+
+  // Image Insert Dialog
+  imageInsertDialogMode: null,
+  setImageInsertDialogMode: (mode) => set({ imageInsertDialogMode: mode }),
 
   // Transient UI requests
   findRequest: null,

@@ -105,6 +105,16 @@ export async function createDirectory(path: string): Promise<void> {
   return invoke<void>("create_directory", { path });
 }
 
+/** Downloads a remote image (http/https only) into destDir. Returns the generated file name. */
+export async function downloadImage(url: string, destDir: string): Promise<{ fileName: string; mime: string }> {
+  return invoke<{ fileName: string; mime: string }>("download_image", { url, destDir });
+}
+
+/** Copies a local image file into destDir under fileName. */
+export async function copyImageFile(srcPath: string, destDir: string, fileName: string): Promise<void> {
+  return invoke<void>("copy_image_file", { srcPath, destDir, fileName });
+}
+
 export async function renamePath(oldPath: string, newPath: string): Promise<void> {
   return invoke<void>("rename_path", { oldPath, newPath });
 }

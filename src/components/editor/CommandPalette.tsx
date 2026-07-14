@@ -8,7 +8,7 @@ import {
   Settings, AlignCenter, Eye, Maximize, PanelLeft,
   FileText, Search, Replace, Minus, Download, Keyboard, LayoutTemplate, Layers,
   Bug, Table2, Pilcrow, MessageSquareQuote, FolderOpen, Hash, Clipboard, BookOpen,
-  PlayCircle, Sparkles, Compass, CheckSquare,
+  PlayCircle, Sparkles, Compass, CheckSquare, ImageIcon, Link, Square,
 } from "lucide-react";
 import { turnInto as turnIntoBlock } from "@/lib/turn-into";
 import { toast } from "sonner";
@@ -92,6 +92,19 @@ const COMMANDS_DEF = [
       const pos = e.view.posAtCoords({ left: r.left + 8, top: r.top + r.height / 2 })?.pos;
       if (pos) e.chain().focus().setTextSelection(pos).run();
     });
+  } },
+  { id: "insert-image-file", labelKey: "command.insertImageFile", icon: <ImageIcon size={14} />, categoryKey: "command.category.block", keywords: ["immagine", "image", "foto", "picture", "photo", "file"], requiresEditor: true, action: (e: Editor) => {
+    import("./image-insert-actions").then(({ pickImageFromFilePicker }) => {
+      pickImageFromFilePicker().then((result) => {
+        if (result) e.chain().focus().insertContent({ type: "image", attrs: result }).run();
+      });
+    });
+  } },
+  { id: "insert-image-url", labelKey: "command.insertImageUrl", icon: <Link size={14} />, categoryKey: "command.category.block", keywords: ["immagine", "image", "url", "link", "web"], requiresEditor: true, action: () => {
+    import("./image-insert-actions").then(({ openImageInsertDialog }) => openImageInsertDialog("url"));
+  } },
+  { id: "insert-image-placeholder", labelKey: "command.insertImagePlaceholder", icon: <Square size={14} />, categoryKey: "command.category.block", keywords: ["immagine", "image", "segnaposto", "placeholder"], requiresEditor: true, action: () => {
+    import("./image-insert-actions").then(({ openImageInsertDialog }) => openImageInsertDialog("placeholder"));
   } },
 
   // Writing modes

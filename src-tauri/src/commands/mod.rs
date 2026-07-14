@@ -3,6 +3,7 @@ pub mod compile;
 pub mod diagnostics;
 pub mod files;
 pub mod fonts;
+pub mod images;
 pub mod menu;
 pub mod search;
 pub mod settings;
