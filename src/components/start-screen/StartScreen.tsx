@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
+import { isDarkThemeId } from "@/lib/themes";
 import {
   FilePlus,
   FolderOpen,
@@ -55,8 +56,7 @@ const DARK_HIGHLIGHT_COLORS = [
 ];
 
 function isDarkMode(): boolean {
-  const theme = document.documentElement.getAttribute("data-theme") ?? "";
-  return theme.includes("dark");
+  return isDarkThemeId(document.documentElement.getAttribute("data-theme"));
 }
 
 function getTextColor(): string {

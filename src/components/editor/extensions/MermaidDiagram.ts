@@ -1,5 +1,6 @@
 import { Node, mergeAttributes } from "@tiptap/core";
 import { Fragment } from "@tiptap/pm/model";
+import { isDarkThemeId } from "@/lib/themes";
 
 export interface MermaidDiagramOptions {
   HTMLAttributes: Record<string, unknown>;
@@ -20,7 +21,7 @@ let mermaidReady: Promise<typeof import("mermaid")["default"]> | null = null;
 function isDarkTheme(): boolean {
   const theme = document.documentElement.getAttribute("data-theme") ?? "";
   // Match actual dark theme modes set by useTheme.ts
-  if (theme.includes("dark")) return true;
+  if (isDarkThemeId(theme)) return true;
   // Fallback: check computed background luminance
   const bg = getComputedStyle(document.documentElement).getPropertyValue("--background").trim();
   if (bg) {

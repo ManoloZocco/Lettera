@@ -46,6 +46,48 @@ export const BUILD_DATE: string | undefined = (
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.15",
+    date: "2026-07-15",
+    highlights: [
+      {
+        tag: "new",
+        title: "Suoni di digitazione e ambientali funzionanti",
+        description:
+          "I suoni in Impostazioni → Esperienza ora funzionano davvero: feedback di digitazione (Typewriter, Mechanical, Click) e audio ambientale (Pioggia, Foresta, Rumore bianco) sono sintetizzati in tempo reale, senza file da scaricare.",
+      },
+      {
+        tag: "new",
+        title: "Creazione progetti Binder dalla sidebar",
+        description:
+          "Con una cartella di lavoro aperta, il nuovo pulsante \"Crea progetto\" (o il comando in palette) genera il manifest del progetto e apre subito la Compilazione. I file aggiunti in seguito alla cartella vengono rilevati automaticamente.",
+      },
+      {
+        tag: "new",
+        title: "Quattro nuovi temi",
+        description:
+          "Nord, Dracula, Carta e Solarized scuro si aggiungono ai temi esistenti, insieme ai nuovi colori accent Arancione e Rosa.",
+      },
+      {
+        tag: "new",
+        title: "Lingue della comunità",
+        description:
+          "Le traduzioni aggiuntive salvate nella cartella sync sotto locales/ (es. de.json) vengono ora caricate e proposte in Impostazioni → Lingua.",
+      },
+      {
+        tag: "improved",
+        title: "Export Word più fedele",
+        description:
+          "L'esportazione DOCX applica lo stile scelto (Classico/Moderno) e ora include tabelle, elenchi annidati e numerati, elenchi attività, note a piè di pagina, callout e titoli fino a H6.",
+      },
+      {
+        tag: "fixed",
+        title: "Colore accent Turchese corretto",
+        description:
+          "Il colore accent Turchese mostrava una tonalità arancione: ora è davvero turchese (l'arancione resta disponibile come nuovo accent dedicato).",
+      },
+    ],
+  },
+  {
     version: "0.2.14",
     date: "2026-07-14",
     highlights: [

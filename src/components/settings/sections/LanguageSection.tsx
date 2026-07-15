@@ -11,6 +11,7 @@ export function LanguageSection() {
   const language = useAppStore((s) => s.settings.language);
   const setLanguage = useAppStore((s) => s.setLanguage);
   const syncFolder = useAppStore((s) => s.settings.syncFolder);
+  const communityLanguages = useAppStore((s) => s.communityLanguages);
 
   const handleChange = (lang: string) => {
     setLanguage(lang);
@@ -43,16 +44,39 @@ export function LanguageSection() {
         </div>
       </div>
 
-      {/* Community translations info */}
+      {/* Community translations */}
       <div>
         <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
           {t("settings.language.community")}
         </h3>
         <p className="text-[11px] text-muted-foreground/60">
           {syncFolder
-            ? t("settings.language.communityDesc")
+            ? communityLanguages.length > 0
+              ? t("settings.language.communityDesc")
+              : t("settings.language.communityEmpty")
             : t("settings.language.noSyncFolder")}
         </p>
+
+        {communityLanguages.length > 0 && (
+          <div className="space-y-1 mt-3">
+            {communityLanguages.map((lang) => (
+              <button
+                key={lang.code}
+                onClick={() => handleChange(lang.code)}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                  language === lang.code
+                    ? "bg-primary/10 text-primary font-medium"
+                    : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
+                }`}
+              >
+                {lang.name}
+                <span className="ml-auto text-[10px] uppercase text-muted-foreground/50">
+                  {lang.code}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -44,7 +44,7 @@ export type LineHeight = "compact" | "normal" | "airy";
 export type SpacingScale = "compact" | "normal" | "airy";
 export type EditorWidth = "narrow" | "normal" | "wide" | "full";
 export type ParagraphIndent = "none" | "first-line";
-export type AccentColor = "blue" | "purple" | "green" | "teal";
+export type AccentColor = "blue" | "purple" | "green" | "teal" | "orange" | "rose";
 export type PdfMargins = "narrow" | "normal" | "wide";
 export type ExportPdfLineSpacing = "single" | "onePointFive" | "double";
 export type DocxStyle = "classic" | "modern";
@@ -309,6 +309,10 @@ interface AppState {
   fileTree: FileEntry[];
   setFileTree: (tree: FileEntry[]) => void;
   reorderFileTree: (parentPath: string | null, fromIndex: number, toIndex: number) => void;
+
+  // Community languages (loaded from the sync folder's locales/ dir)
+  communityLanguages: import("../lib/community-locales").CommunityLanguage[];
+  setCommunityLanguages: (langs: import("../lib/community-locales").CommunityLanguage[]) => void;
 
   // Binder Project
   activeProjectDir: string | null;
@@ -884,6 +888,10 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   setCurrentFolder: (path) => set({ currentFolder: path }),
   fileTree: [],
   setFileTree: (tree) => set({ fileTree: tree }),
+
+  // Community languages
+  communityLanguages: [],
+  setCommunityLanguages: (langs) => set({ communityLanguages: langs }),
 
   // Binder Project
   activeProjectDir: null,

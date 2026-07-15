@@ -98,9 +98,7 @@ export function SettingsSurface({
               <ActiveSection />
             ) : (
               <p className="text-sm text-muted-foreground italic">
-                {query
-                  ? t("settings.search.noResults", "No settings match your search")
-                  : t("settings.comingSoon")}
+                {t("settings.search.noResults", "No settings match your search")}
               </p>
             )}
           </div>

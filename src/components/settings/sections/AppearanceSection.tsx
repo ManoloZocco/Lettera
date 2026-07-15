@@ -1,7 +1,7 @@
 import { useTheme, type ThemeMode } from "@/hooks/useTheme";
 import { useAppStore } from "@/stores/app-store";
 import { ALL_THEME_OPTIONS, PRIMARY_COLORS } from "@/lib/themes";
-import { Monitor, Sun, Moon, BookOpen, Eye, Check } from "lucide-react";
+import { Monitor, Sun, Moon, BookOpen, Eye, Check, Snowflake, Ghost, FileText, Palmtree } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { SearchableBlock, Toggle } from "../shared";
@@ -11,6 +11,10 @@ const THEME_ICONS: Record<ThemeMode, ReactNode> = {
   light: <Sun size={16} />,
   dark: <Moon size={16} />,
   sepia: <BookOpen size={16} />,
+  paper: <FileText size={16} />,
+  nord: <Snowflake size={16} />,
+  dracula: <Ghost size={16} />,
+  "solarized-dark": <Palmtree size={16} />,
   "high-contrast-light": <Eye size={16} />,
   "high-contrast-dark": <Eye size={16} />,
 };

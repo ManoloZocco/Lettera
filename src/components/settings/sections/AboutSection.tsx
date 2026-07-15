@@ -16,7 +16,6 @@ const COMMIT_SHA: string =
   (import.meta.env as unknown as { VITE_COMMIT_SHA?: string }).VITE_COMMIT_SHA
     ?? "local";
 
-/** Placeholder GitHub URL; overridden once the repo is public. */
 const GITHUB_URL = "https://github.com/ManoloZocco/Lettera";
 const DOCS_URL = "https://github.com/ManoloZocco/Lettera#readme";
 

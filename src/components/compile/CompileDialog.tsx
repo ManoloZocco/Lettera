@@ -44,6 +44,16 @@ export function CompileDialog() {
     setConfig(projectManifest.compileConfig ?? DEFAULT_COMPILE_CONFIG);
 
     setLoading(true);
+
+    // Pick up text files created after the project was set up. When new
+    // files are found the store manifest is refreshed, which re-runs this
+    // effect once with the updated tree (and then stabilizes).
+    import("@/lib/binder").then(({ syncManifestWithFolder }) =>
+      syncManifestWithFolder(activeProjectDir, projectManifest).then(({ manifest, changed }) => {
+        if (changed) void useAppStore.getState().openProject(activeProjectDir, manifest);
+      }),
+    ).catch(() => {});
+
     const items = flattenBinderTree(projectManifest.tree);
 
     loadCompileDocuments(activeProjectDir, items).then((docs) => {

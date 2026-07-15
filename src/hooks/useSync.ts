@@ -71,6 +71,15 @@ export function useSync(configLoaded: boolean) {
           const merged = mergeWritingStats(localStats, syncStats);
           store.setWritingStats(applyRetention(merged));
         }
+
+        // Community translations from <syncFolder>/locales/*.json
+        try {
+          const { loadCommunityLocales } = await import("@/lib/community-locales");
+          const languages = await loadCommunityLocales(syncFolder);
+          store.setCommunityLanguages(languages);
+        } catch (err) {
+          console.error("Failed to load community locales:", err);
+        }
       } catch (err) {
         console.error("Failed to load from sync folder:", err);
       }

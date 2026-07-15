@@ -1,7 +1,11 @@
-import { readFile, fileExists, saveJsonFile, registerTrustedScope } from "@/lib/tauri";
+import { readFile, fileExists, readDirectory, saveJsonFile, registerTrustedScope } from "@/lib/tauri";
 import { joinPath } from "@/lib/path-utils";
 
 const MANIFEST_FILENAME = "lettera.json";
+const BINDER_VERSION = "1";
+
+/** Text formats included when building a project tree from a folder. */
+const PROJECT_TEXT_EXTENSIONS = new Set(["md", "mdx", "markdown", "txt"]);
 
 export interface BinderItem {
   id: string;
@@ -77,6 +81,129 @@ export async function loadProjectManifest(projectDir: string): Promise<BinderMan
 export async function saveProjectManifest(projectDir: string, manifest: BinderManifest): Promise<void> {
   const manifestPath = joinPath(projectDir, MANIFEST_FILENAME);
   await saveJsonFile(manifestPath, manifest);
+}
+
+function generateItemId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `item-${Date.now()}-${Math.floor(Math.random() * 1e9)}`;
+}
+
+function stripTextExtension(name: string): string {
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? name.slice(0, dot) : name;
+}
+
+/** Minimal structural shape of the entries returned by readDirectory. */
+interface DirEntry {
+  name: string;
+  isDirectory: boolean;
+  children?: DirEntry[];
+}
+
+/**
+ * Convert a directory listing into a BinderItem tree, keeping only text
+ * documents (and the folders that contain them). Paths are relative to the
+ * project root, as expected by `loadCompileDocuments`.
+ */
+export function buildBinderTree(entries: DirEntry[], parentPath = ""): BinderItem[] {
+  const items: BinderItem[] = [];
+  for (const entry of entries) {
+    const relPath = parentPath ? `${parentPath}/${entry.name}` : entry.name;
+    if (entry.isDirectory) {
+      const children = buildBinderTree(entry.children ?? [], relPath);
+      if (children.length > 0) {
+        items.push({
+          id: generateItemId(),
+          type: "folder",
+          title: entry.name,
+          children,
+        });
+      }
+    } else {
+      const ext = entry.name.slice(entry.name.lastIndexOf(".") + 1).toLowerCase();
+      if (!PROJECT_TEXT_EXTENSIONS.has(ext)) continue;
+      items.push({
+        id: generateItemId(),
+        type: "file",
+        path: relPath,
+        title: stripTextExtension(entry.name),
+      });
+    }
+  }
+  return items;
+}
+
+function collectFilePaths(tree: BinderItem[], into = new Set<string>()): Set<string> {
+  for (const item of tree) {
+    if (item.type === "file" && item.path) into.add(item.path);
+    if (item.children) collectFilePaths(item.children, into);
+  }
+  return into;
+}
+
+/**
+ * Re-scan the project folder and append any text documents that are not yet
+ * in the manifest tree (new files created after the project was set up).
+ * Existing items, ids and ordering are left untouched. Returns the original
+ * manifest instance when nothing changed.
+ */
+export async function syncManifestWithFolder(
+  projectDir: string,
+  manifest: BinderManifest,
+): Promise<{ manifest: BinderManifest; changed: boolean }> {
+  let entries;
+  try {
+    entries = await readDirectory(projectDir);
+  } catch {
+    return { manifest, changed: false };
+  }
+
+  const known = collectFilePaths(manifest.tree);
+  const fresh = buildBinderTree(entries);
+  const newFiles: BinderItem[] = [];
+  const walk = (items: BinderItem[]) => {
+    for (const item of items) {
+      if (item.type === "file" && item.path && !known.has(item.path)) newFiles.push(item);
+      if (item.children) walk(item.children);
+    }
+  };
+  walk(fresh);
+
+  if (newFiles.length === 0) return { manifest, changed: false };
+  return {
+    manifest: { ...manifest, tree: [...manifest.tree, ...newFiles] },
+    changed: true,
+  };
+}
+
+/**
+ * Turn `projectDir` into a Binder project: scan its text documents, build the
+ * manifest tree and write `lettera.json` at the folder root.
+ *
+ * Fails if the folder already contains a manifest — callers should load the
+ * existing project instead of overwriting it.
+ */
+export async function createProjectFromFolder(
+  projectDir: string,
+  title: string,
+): Promise<BinderManifest> {
+  await registerTrustedScope(projectDir);
+  const existing = await loadProjectManifest(projectDir);
+  if (existing) {
+    throw new Error(`A Lettera project already exists in ${projectDir}`);
+  }
+
+  const entries = await readDirectory(projectDir);
+  const manifest: BinderManifest = {
+    binderVersion: BINDER_VERSION,
+    title,
+    tree: buildBinderTree(entries),
+    compileConfig: { ...DEFAULT_COMPILE_CONFIG },
+  };
+  await saveProjectManifest(projectDir, manifest);
+  return manifest;
 }
 
 /**

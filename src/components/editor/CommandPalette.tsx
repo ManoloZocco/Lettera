@@ -196,6 +196,11 @@ const COMMANDS_DEF = [
       store.setCompileDialogOpen(true);
     }
   }},
+  { id: "create-project", labelKey: "command.createProject", icon: <BookOpen size={14} />, categoryKey: "command.category.file", keywords: ["project", "binder", "progetto", "crea", "create", "manifest", "manoscritto"], action: () => {
+    import("@/lib/project-actions").then(({ createProjectInCurrentFolder }) =>
+      createProjectInCurrentFolder()
+    ).catch(() => {});
+  }},
   { id: "shortcuts", labelKey: "command.keyboardShortcuts", shortcut: "Ctrl+/", icon: <Keyboard size={14} />, categoryKey: "command.category.app", action: () => useAppStore.getState().setShortcutsOpen(true) },
   { id: "help.whats-new", labelKey: "help.whatsNew", icon: <Sparkles size={14} />, categoryKey: "command.category.app", keywords: ["release", "notes", "update", "novità", "changelog"], action: () => useAppStore.getState().setWhatsNewOpen(true) },
   { id: "help.onboarding", labelKey: "help.onboarding", icon: <Compass size={14} />, categoryKey: "command.category.app", keywords: ["tour", "welcome", "intro", "benvenuto", "guida", "replay"], action: () => useAppStore.getState().setOnboardingSeen(false) },
@@ -243,7 +248,7 @@ const COMMANDS_DEF = [
   }},
   { id: "export-docx", labelKey: "command.exportWord", icon: <Download size={14} />, categoryKey: "command.category.export", requiresEditor: true, action: (editor: Editor) => {
     const title = useAppStore.getState().documentTitle;
-    exportDocx(editor, title).then((buffer) => {
+    exportDocx(editor, title, useAppStore.getState().settings.exportDocxStyle).then((buffer) => {
       saveDialog({ filters: [{ name: "Word Document", extensions: ["docx"] }], defaultPath: `${title}.docx` })
         .then((path) => { if (path) writeBinaryFile(path, buffer); });
     });

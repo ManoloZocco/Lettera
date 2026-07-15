@@ -226,9 +226,7 @@ export function Sidebar() {
       console.error("Create folder failed:", err);
       try {
         const { toast } = await import("sonner");
-        toast.message("Coming soon", {
-          description: t("sidebar.toolbar.newFolder", "New folder"),
-        });
+        toast.error(t("sidebar.toolbar.newFolderError", "Impossibile creare la cartella"));
       } catch {
         // sonner unavailable — no-op
       }
@@ -465,8 +463,8 @@ export function Sidebar() {
           </div>
         ) : null}
 
-        {/* Compile button — only when a Binder project is open */}
-        {activeProjectDir && (
+        {/* Compile button — or project creation when a workspace is open without one */}
+        {activeProjectDir ? (
           <div className="px-2 py-2 shrink-0" style={{ borderTop: "1px solid var(--border)" }}>
             <button
               onClick={() => useAppStore.getState().setCompileDialogOpen(true)}
@@ -476,7 +474,22 @@ export function Sidebar() {
               {t("compile.title", "Compila Progetto")}
             </button>
           </div>
-        )}
+        ) : currentFolder ? (
+          <div className="px-2 py-2 shrink-0" style={{ borderTop: "1px solid var(--border)" }}>
+            <button
+              onClick={() => {
+                void import("@/lib/project-actions").then(({ createProjectInCurrentFolder }) =>
+                  createProjectInCurrentFolder(),
+                );
+              }}
+              title={t("project.create.hint", "Raggruppa i documenti della cartella per compilarli in un unico manoscritto")}
+              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors"
+            >
+              <BookOpen size={14} className="opacity-60" />
+              {t("project.create.action", "Crea progetto")}
+            </button>
+          </div>
+        ) : null}
       </div>
 
       {/* Resize handle */}
