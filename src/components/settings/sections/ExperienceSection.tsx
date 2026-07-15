@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useAppStore } from "@/stores/app-store";
+import { useAppStore, type AppSettings, type DistractionFreeBackground } from "@/stores/app-store";
 
 export function ExperienceSection() {
   const { t } = useTranslation();
@@ -13,14 +13,14 @@ export function ExperienceSection() {
     setOnboardingSeen,
   } = useAppStore();
 
-  const typingSounds = [
+  const typingSounds: { id: AppSettings["typingSound"]; label: string }[] = [
     { id: "none", label: t("common.disable") },
     { id: "typewriter", label: "Typewriter" },
     { id: "mechanical", label: "Mechanical" },
     { id: "click", label: "Click" },
   ];
 
-  const ambientSounds = [
+  const ambientSounds: { id: AppSettings["ambientSound"]; label: string }[] = [
     { id: "none", label: t("common.disable") },
     { id: "rain", label: "Rain" },
     { id: "forest", label: "Forest" },
@@ -44,7 +44,7 @@ export function ExperienceSection() {
           {typingSounds.map((s) => (
             <button
               key={s.id}
-              onClick={() => setTypingSound(s.id as any)}
+              onClick={() => setTypingSound(s.id)}
               className={`px-3 py-1.5 rounded-md text-[11px] border transition-all ${
                 settings.typingSound === s.id
                   ? "bg-primary/10 border-primary/30 text-primary font-medium"
@@ -90,7 +90,7 @@ export function ExperienceSection() {
           {ambientSounds.map((s) => (
             <button
               key={s.id}
-              onClick={() => setAmbientSound(s.id as any)}
+              onClick={() => setAmbientSound(s.id)}
               className={`px-3 py-1.5 rounded-md text-[11px] border transition-all ${
                 settings.ambientSound === s.id
                   ? "bg-primary/10 border-primary/30 text-primary font-medium"
@@ -144,7 +144,7 @@ export function ExperienceSection() {
           ] as const).map((preset) => (
             <button
               key={preset.id}
-              onClick={() => setDistractionFreeBackground(preset.id as any)}
+              onClick={() => setDistractionFreeBackground(preset.id as DistractionFreeBackground)}
               className={`flex flex-col items-center gap-1.5 p-2 rounded-lg border transition-all ${
                 settings.distractionFreeBackground === preset.id
                   ? "border-primary/50 ring-1 ring-primary/20"

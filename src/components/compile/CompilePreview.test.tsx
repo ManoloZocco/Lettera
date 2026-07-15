@@ -1,6 +1,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { CompilePreview } from "./CompilePreview";
+import type { CompileConfig } from "@/lib/binder";
 import { describe, it, expect, vi, afterEach } from "vitest";
 
 // Mock i18next
@@ -41,7 +42,7 @@ describe("CompilePreview PDF Integration", () => {
       pageNumberPosition: "bottomCenter",
       selectedDocIds: ["1"],
       docOrder: ["1"]
-    } as any;
+    } as CompileConfig;
 
     container = document.createElement("div");
     document.body.appendChild(container);

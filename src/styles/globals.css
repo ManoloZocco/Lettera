@@ -209,6 +209,154 @@
   --shadow-deep: 0 2px 4px rgba(255,255,255,0.05), 0 4px 10px rgba(255,255,255,0.04), 0 8px 20px rgba(255,255,255,0.03);
 }
 
+/* Nord — arctic, bluish dark palette (nordtheme.com) */
+[data-theme="nord"] {
+  --background: #2e3440;
+  --foreground: #eceff4;
+  --card: #2e3440;
+  --card-foreground: #eceff4;
+  --popover: #2e3440;
+  --popover-foreground: #eceff4;
+  --primary: #88c0d0;
+  --primary-foreground: #2e3440;
+  --secondary: #3b4252;
+  --secondary-foreground: #eceff4;
+  --muted: #3b4252;
+  --muted-foreground: #a3adc2;
+  --accent: #3b4252;
+  --accent-foreground: #eceff4;
+  --destructive: #bf616a;
+  --destructive-foreground: #eceff4;
+  --border: rgba(236, 239, 244, 0.12);
+  --input: transparent;
+  --input-background: #3b4252;
+  --switch-background: #4c566a;
+  --ring: rgba(136, 192, 208, 0.4);
+  --sidebar: #292e39;
+  --sidebar-foreground: #eceff4;
+  --sidebar-primary: #88c0d0;
+  --sidebar-primary-foreground: #2e3440;
+  --sidebar-accent: rgba(236, 239, 244, 0.04);
+  --sidebar-accent-foreground: #eceff4;
+  --sidebar-border: rgba(236, 239, 244, 0.12);
+  --sidebar-ring: rgba(136, 192, 208, 0.4);
+  --scrollbar-thumb: rgba(236, 239, 244, 0.15);
+  --scrollbar-thumb-hover: rgba(236, 239, 244, 0.30);
+  --shadow-soft: 0 0.175px 1.04px rgba(0,0,0,0.015), 0 0.8px 2.93px rgba(0,0,0,0.03), 0 2px 7.85px rgba(0,0,0,0.04), 0 4px 18px rgba(0,0,0,0.06);
+  --shadow-deep: 0 1px 3px rgba(0,0,0,0.015), 0 3px 7px rgba(0,0,0,0.03), 0 7px 15px rgba(0,0,0,0.03), 0 14px 28px rgba(0,0,0,0.06), 0 23px 52px rgba(0,0,0,0.075);
+}
+
+/* Dracula — purple-tinted dark palette (draculatheme.com) */
+[data-theme="dracula"] {
+  --background: #282a36;
+  --foreground: #f8f8f2;
+  --card: #282a36;
+  --card-foreground: #f8f8f2;
+  --popover: #282a36;
+  --popover-foreground: #f8f8f2;
+  --primary: #bd93f9;
+  --primary-foreground: #282a36;
+  --secondary: #343746;
+  --secondary-foreground: #f8f8f2;
+  --muted: #343746;
+  --muted-foreground: #9ca3c2;
+  --accent: #343746;
+  --accent-foreground: #f8f8f2;
+  --destructive: #ff5555;
+  --destructive-foreground: #282a36;
+  --border: rgba(248, 248, 242, 0.12);
+  --input: transparent;
+  --input-background: #343746;
+  --switch-background: #44475a;
+  --ring: rgba(189, 147, 249, 0.4);
+  --sidebar: #21222c;
+  --sidebar-foreground: #f8f8f2;
+  --sidebar-primary: #bd93f9;
+  --sidebar-primary-foreground: #282a36;
+  --sidebar-accent: rgba(248, 248, 242, 0.04);
+  --sidebar-accent-foreground: #f8f8f2;
+  --sidebar-border: rgba(248, 248, 242, 0.12);
+  --sidebar-ring: rgba(189, 147, 249, 0.4);
+  --scrollbar-thumb: rgba(248, 248, 242, 0.15);
+  --scrollbar-thumb-hover: rgba(248, 248, 242, 0.30);
+  --shadow-soft: 0 0.175px 1.04px rgba(0,0,0,0.015), 0 0.8px 2.93px rgba(0,0,0,0.03), 0 2px 7.85px rgba(0,0,0,0.04), 0 4px 18px rgba(0,0,0,0.06);
+  --shadow-deep: 0 1px 3px rgba(0,0,0,0.015), 0 3px 7px rgba(0,0,0,0.03), 0 7px 15px rgba(0,0,0,0.03), 0 14px 28px rgba(0,0,0,0.06), 0 23px 52px rgba(0,0,0,0.075);
+}
+
+/* Paper — soft neutral light palette */
+[data-theme="paper"] {
+  --background: #fafafa;
+  --foreground: #383a42;
+  --card: #fafafa;
+  --card-foreground: #383a42;
+  --popover: #fafafa;
+  --popover-foreground: #383a42;
+  --primary: #4078f2;
+  --primary-foreground: #ffffff;
+  --secondary: #f0f0f0;
+  --secondary-foreground: #383a42;
+  --muted: #f0f0f0;
+  --muted-foreground: #696c77;
+  --accent: #f0f0f0;
+  --accent-foreground: #383a42;
+  --destructive: #e45649;
+  --destructive-foreground: #ffffff;
+  --border: rgba(56, 58, 66, 0.12);
+  --input: transparent;
+  --input-background: #f0f0f0;
+  --switch-background: #a0a1a7;
+  --ring: rgba(64, 120, 242, 0.4);
+  --sidebar: #f0f0f0;
+  --sidebar-foreground: #383a42;
+  --sidebar-primary: #4078f2;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: rgba(56, 58, 66, 0.04);
+  --sidebar-accent-foreground: #383a42;
+  --sidebar-border: rgba(56, 58, 66, 0.12);
+  --sidebar-ring: rgba(64, 120, 242, 0.4);
+  --scrollbar-thumb: rgba(56, 58, 66, 0.15);
+  --scrollbar-thumb-hover: rgba(56, 58, 66, 0.30);
+  --shadow-soft: 0 0.175px 1.04px rgba(0,0,0,0.01), 0 0.8px 2.93px rgba(0,0,0,0.02), 0 2px 7.85px rgba(0,0,0,0.027), 0 4px 18px rgba(0,0,0,0.04);
+  --shadow-deep: 0 1px 3px rgba(0,0,0,0.01), 0 3px 7px rgba(0,0,0,0.02), 0 7px 15px rgba(0,0,0,0.02), 0 14px 28px rgba(0,0,0,0.04), 0 23px 52px rgba(0,0,0,0.05);
+}
+
+/* Solarized Dark — precision teal dark palette (ethanschoonover.com/solarized) */
+[data-theme="solarized-dark"] {
+  --background: #002b36;
+  --foreground: #a7b8b8;
+  --card: #002b36;
+  --card-foreground: #a7b8b8;
+  --popover: #002b36;
+  --popover-foreground: #a7b8b8;
+  --primary: #268bd2;
+  --primary-foreground: #fdf6e3;
+  --secondary: #073642;
+  --secondary-foreground: #a7b8b8;
+  --muted: #073642;
+  --muted-foreground: #7e9498;
+  --accent: #073642;
+  --accent-foreground: #a7b8b8;
+  --destructive: #dc322f;
+  --destructive-foreground: #fdf6e3;
+  --border: rgba(147, 161, 161, 0.16);
+  --input: transparent;
+  --input-background: #073642;
+  --switch-background: #586e75;
+  --ring: rgba(38, 139, 210, 0.4);
+  --sidebar: #00252e;
+  --sidebar-foreground: #a7b8b8;
+  --sidebar-primary: #268bd2;
+  --sidebar-primary-foreground: #fdf6e3;
+  --sidebar-accent: rgba(147, 161, 161, 0.05);
+  --sidebar-accent-foreground: #a7b8b8;
+  --sidebar-border: rgba(147, 161, 161, 0.16);
+  --sidebar-ring: rgba(38, 139, 210, 0.4);
+  --scrollbar-thumb: rgba(147, 161, 161, 0.15);
+  --scrollbar-thumb-hover: rgba(147, 161, 161, 0.30);
+  --shadow-soft: 0 0.175px 1.04px rgba(0,0,0,0.015), 0 0.8px 2.93px rgba(0,0,0,0.03), 0 2px 7.85px rgba(0,0,0,0.04), 0 4px 18px rgba(0,0,0,0.06);
+  --shadow-deep: 0 1px 3px rgba(0,0,0,0.015), 0 3px 7px rgba(0,0,0,0.03), 0 7px 15px rgba(0,0,0,0.03), 0 14px 28px rgba(0,0,0,0.06), 0 23px 52px rgba(0,0,0,0.075);
+}
+
 
 /* ── High Contrast accessibility overrides ────────────────── */
 [data-theme="high-contrast-light"],

@@ -1,6 +1,6 @@
 import { useAppStore, type AppSettings } from "@/stores/app-store";
 import type { WindowOptions } from "@tauri-apps/api/window";
-import type { SettingsTabId } from "@/components/settings/SettingsTabs";
+import type { SettingsTabId } from "@/components/settings/settings-sections";
 
 export const SETTINGS_WINDOW_LABEL = "settings";
 export const SETTINGS_WINDOW_PARAM = "window";

@@ -80,7 +80,7 @@ interface DraggingState {
   blockHeight: number;
   nodeStart: number;
   nodeEnd: number;
-  node: any; // ProseMirror Node
+  node: Node;
 }
 
 interface DropTarget {
@@ -88,7 +88,7 @@ interface DropTarget {
   insertPos: number; // ProseMirror position to insert at
 }
 
-function isEditorViewReady(editor: any): boolean {
+function isEditorViewReady(editor: Editor | null | undefined): boolean {
   try {
     return !!(editor && !editor.isDestroyed && editor.view && editor.view.dom);
   } catch {

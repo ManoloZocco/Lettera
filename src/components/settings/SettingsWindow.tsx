@@ -3,7 +3,7 @@ import { Toaster } from "sonner";
 import { usePlatform } from "@/hooks/usePlatform";
 import { SettingsSurface } from "./SettingsSurface";
 import { SETTINGS_OPEN_TAB_EVENT, getSettingsWindowInitialTab } from "@/lib/settings-window";
-import type { SettingsTabId } from "./SettingsTabs";
+import type { SettingsTabId } from "./settings-sections";
 
 export function SettingsWindow() {
   const platform = usePlatform();

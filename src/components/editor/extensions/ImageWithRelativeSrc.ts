@@ -1,12 +1,13 @@
 import Image from "@tiptap/extension-image";
 import { ReactNodeViewRenderer } from "@tiptap/react";
+import type { NodeViewProps } from "@tiptap/react";
 import React, { Suspense, lazy } from "react";
 
 const LazyImageNodeView = lazy(() =>
   import("./ImageNodeView").then((m) => ({ default: m.ImageNodeView }))
 );
 
-function ImageNodeViewWrapper(props: any) {
+function ImageNodeViewWrapper(props: NodeViewProps) {
   return React.createElement(
     Suspense,
     { fallback: null },

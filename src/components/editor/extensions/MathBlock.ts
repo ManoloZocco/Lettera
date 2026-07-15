@@ -2,12 +2,12 @@ import { Node, mergeAttributes, nodePasteRule } from "@tiptap/core";
 import { isDisplayEquation } from "@/lib/bare-latex";
 import { bareLatexPasteRule } from "./bare-latex-paste-rule";
 
-let katexInstance: any = null;
+let katexInstance: typeof import("katex")["default"] | null = null;
 async function getKatex() {
   if (!katexInstance) {
     katexInstance = await import("katex").then((m) => m.default);
   }
-  return katexInstance;
+  return katexInstance!;
 }
 
 export interface MathBlockOptions {

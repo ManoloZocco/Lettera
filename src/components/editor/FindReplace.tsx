@@ -169,14 +169,14 @@ export function FindReplace({
     search();
   };
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     clearHighlights(editor);
     setSearchTerm("");
     setReplaceTerm("");
     setResults([]);
     setCurrentIndex(-1);
     onClose();
-  };
+  }, [editor, onClose]);
 
   // Handle Escape to close
   useEffect(() => {
@@ -186,7 +186,7 @@ export function FindReplace({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [visible]);
+  }, [visible, handleClose]);
 
   return (
     <AnimatePresence>

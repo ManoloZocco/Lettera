@@ -2,16 +2,13 @@ import { useMemo, useState, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { X, GripHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
-import {
-  SettingsTabs,
-  getSettingsSections,
-  type SettingsTabId,
-} from "./SettingsTabs";
+import { SettingsTabs } from "./SettingsTabs";
+import { getSettingsSections, type SettingsTabId } from "./settings-sections";
+import { useVisibleSettingsTabs } from "./settings-search";
 import {
   SettingsFooter,
   SettingsSearchInput,
   SettingsSearchProvider,
-  useVisibleSettingsTabs,
 } from "./shared";
 
 interface SettingsSurfaceProps {
@@ -98,9 +95,7 @@ export function SettingsSurface({
               <ActiveSection />
             ) : (
               <p className="text-sm text-muted-foreground italic">
-                {query
-                  ? t("settings.search.noResults", "No settings match your search")
-                  : t("settings.comingSoon")}
+                {t("settings.search.noResults", "No settings match your search")}
               </p>
             )}
           </div>

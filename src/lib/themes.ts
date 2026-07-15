@@ -11,16 +11,36 @@ const THEMES: ThemeDefinition[] = [
   { id: "light", label: "Light" },
   { id: "dark", label: "Dark" },
   { id: "sepia", label: "Sepia" },
+  { id: "paper", label: "Paper" },
+  { id: "nord", label: "Nord" },
+  { id: "dracula", label: "Dracula" },
+  { id: "solarized-dark", label: "Solarized Dark" },
   { id: "high-contrast-light", label: "High Contrast Light" },
   { id: "high-contrast-dark", label: "High Contrast Dark" },
 ];
+
+/** Theme ids that render on a dark background (for chrome that branches on it). */
+const DARK_THEME_IDS: ReadonlySet<string> = new Set([
+  "dark",
+  "nord",
+  "dracula",
+  "solarized-dark",
+  "high-contrast-dark",
+]);
+
+/** Whether a `data-theme` id is a dark theme (works for any string source). */
+export function isDarkThemeId(id: string | null | undefined): boolean {
+  return id != null && DARK_THEME_IDS.has(id);
+}
 
 /** Primary color presets — applied as --primary override via JS */
 export const PRIMARY_COLORS: { id: AccentColor; labelKey: string; value: string; foreground: string }[] = [
   { id: "blue", labelKey: "themes.accent.blue", value: "#0075de", foreground: "#ffffff" },
   { id: "purple", labelKey: "themes.accent.purple", value: "#7c3aad", foreground: "#ffffff" },
   { id: "green", labelKey: "themes.accent.green", value: "#2a9d8f", foreground: "#ffffff" },
-  { id: "teal", labelKey: "themes.accent.teal", value: "#c77d1a", foreground: "#ffffff" },
+  { id: "teal", labelKey: "themes.accent.teal", value: "#0d9488", foreground: "#ffffff" },
+  { id: "orange", labelKey: "themes.accent.orange", value: "#c77d1a", foreground: "#ffffff" },
+  { id: "rose", labelKey: "themes.accent.rose", value: "#d6336c", foreground: "#ffffff" },
 ];
 
 /** Line height numeric values */

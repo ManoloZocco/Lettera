@@ -10,7 +10,8 @@ import type {
   ParagraphIndent,
   FocusModeScope,
 } from "@/stores/app-store";
-import { Toggle, SettingRow, SegmentedControl, SearchableBlock, useMatchesSearch } from "../shared";
+import { Toggle, SettingRow, SegmentedControl, SearchableBlock } from "../shared";
+import { useMatchesSearch } from "../settings-search";
 import { Select } from "@/components/ui/Select";
 import { listSystemFontFamilies } from "@/lib/tauri";
 

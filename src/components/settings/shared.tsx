@@ -1,23 +1,12 @@
 import { motion } from "framer-motion";
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Search, RotateCcw, Download, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore, type AppSettings } from "@/stores/app-store";
-import { getSettingsSections, type SettingsTabId } from "./SettingsTabs";
+import { SettingsSearchContext, useMatchesSearch } from "./settings-search";
 
 const SPRING = { type: "spring" as const, stiffness: 500, damping: 30 };
-
-/* ── Search context ─────────────────────────────────────
- * Provided by the Settings dialog / window. Each `SettingRow` consults it
- * to hide itself when the user's query doesn't match its label/description.
- */
-interface SettingsSearchCtx {
-  /** Lower-cased query string. Empty string means "no filter". */
-  query: string;
-}
-
-const SettingsSearchContext = createContext<SettingsSearchCtx>({ query: "" });
 
 export function SettingsSearchProvider({
   query,
@@ -31,18 +20,6 @@ export function SettingsSearchProvider({
       {children}
     </SettingsSearchContext.Provider>
   );
-}
-
-export function useSettingsSearch(): SettingsSearchCtx {
-  return useContext(SettingsSearchContext);
-}
-
-/** Returns true if the combined haystack matches the current search query. */
-export function useMatchesSearch(...parts: Array<string | undefined>): boolean {
-  const { query } = useSettingsSearch();
-  if (!query) return true;
-  const haystack = parts.filter(Boolean).join(" ").toLowerCase();
-  return haystack.includes(query);
 }
 
 export function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
@@ -103,31 +80,6 @@ export function SearchableBlock({
   const matches = useMatchesSearch(...terms);
   if (!matches) return null;
   return <>{children}</>;
-}
-
-/**
- * Compute which tabs have at least one match for the current query, using the
- * `searchKeys` metadata declared by each section in SettingsTabs.tsx.
- *
- * When `query` is empty, every tab is considered visible.
- */
-export function useVisibleSettingsTabs(
-  query: string,
-): Set<SettingsTabId> {
-  const { t } = useTranslation();
-  return useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const sections = getSettingsSections();
-    if (!q) return new Set(sections.map((s) => s.id));
-    const visible = new Set<SettingsTabId>();
-    for (const section of sections) {
-      const resolved = [t(section.labelKey), ...section.searchKeys.map((k) => t(k))]
-        .join(" ")
-        .toLowerCase();
-      if (resolved.includes(q)) visible.add(section.id);
-    }
-    return visible;
-  }, [query, t]);
 }
 
 export function SettingsSearchInput({

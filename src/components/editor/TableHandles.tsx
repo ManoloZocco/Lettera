@@ -24,7 +24,7 @@ interface TableRect {
   height: number;
 }
 
-function isEditorViewReady(editor: any): boolean {
+function isEditorViewReady(editor: Editor | null | undefined): boolean {
   try {
     return !!(editor && !editor.isDestroyed && editor.view && editor.view.dom);
   } catch {
@@ -46,7 +46,6 @@ export function TableHandles({ editor, tableController }: TableHandlesProps) {
   const [dragPreview, setDragPreview] = useState<{ axis: "row" | "column"; count: number } | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<{ top: number; left: number } | null>(null);
 
-  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- menuOpen is read via closure; forced re-memo would trigger unwanted re-positioning
   const updatePosition = useCallback(() => {
     const tableEl = hoveredTableRef.current ?? focusedTableRef.current;
     if (!tableEl) {
@@ -78,6 +77,7 @@ export function TableHandles({ editor, tableController }: TableHandlesProps) {
       });
     }
     setVisible(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- menuOpen is read via closure and intentionally excluded from deps; forced re-memo would trigger unwanted re-positioning
   }, []);
 
   const updateFocusedTable = useCallback(() => {
@@ -157,7 +157,6 @@ export function TableHandles({ editor, tableController }: TableHandlesProps) {
   }, [editor, menuOpen, updateFocusedTable, updatePosition]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs internal state with external editor selection on mount/update
     updateFocusedTable();
   }, [updateFocusedTable]);
 
