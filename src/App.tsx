@@ -31,6 +31,9 @@ const ShortcutsPanel = lazy(() =>
 const CommandPalette = lazy(() =>
   import("@/components/editor/CommandPalette").then((m) => ({ default: m.CommandPalette }))
 );
+const ImageInsertDialog = lazy(() =>
+  import("@/components/editor/ImageInsertDialog").then((m) => ({ default: m.ImageInsertDialog }))
+);
 const WhatsNewDialog = lazy(() =>
   import("@/components/dialogs/WhatsNewDialog").then((m) => ({ default: m.WhatsNewDialog }))
 );
@@ -372,6 +375,7 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
               setCommandPaletteInitialQuery("");
             }}
           />
+          <ImageInsertDialog editor={activeEditor} />
           {/* Gated on configLoaded so we only decide AFTER persisted settings
               have hydrated — avoids a one-frame flash of the tour for returning
               users whose `onboardingSeen` is true on disk. */}

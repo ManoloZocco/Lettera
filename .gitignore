@@ -37,3 +37,6 @@ cli-exports/
 # Local test documents
 documenti_test/
 
+# TypeScript incremental build cache
+tsconfig.tsbuildinfo
+

@@ -80,7 +80,7 @@ fn validate_path(path: &str) -> Result<PathBuf, String> {
 }
 
 /// Validate a path for write/delete operations (must be within a trusted scope)
-fn validate_write_path(path: &str) -> Result<PathBuf, String> {
+pub(crate) fn validate_write_path(path: &str) -> Result<PathBuf, String> {
     validate_path(path)
 }
 

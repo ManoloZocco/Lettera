@@ -2,17 +2,19 @@ import { useCallback, useRef, useState } from "react";
 import { NodeViewWrapper } from "@tiptap/react";
 import type { NodeViewProps } from "@tiptap/react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { MoreHorizontal, ImageOff } from "lucide-react";
+import { MoreHorizontal, ImageOff, ImageIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { CropOverlay } from "./CropOverlay";
 import { useAppStore } from "@/stores/app-store";
 import { NEW_FILE, getFolderPath, joinPath } from "@/lib/path-utils";
 import { createDirectory, writeBinaryFile } from "@/lib/tauri";
 import { toLocalFileUrl } from "@/lib/local-file-url";
+import { openImageInsertDialog } from "@/components/editor/image-insert-actions";
 
 export function ImageNodeView({ node, updateAttributes, deleteNode, selected }: NodeViewProps) {
   const { t } = useTranslation();
-  const { src, alt, width, widthPreset, caption, relativeSrc } = node.attrs;
+  const { src, alt, width, widthPreset, caption, relativeSrc, placeholder, phWidth, phHeight } = node.attrs;
+  const isPlaceholder = placeholder === true || placeholder === "true";
   const imgRef = useRef<HTMLImageElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [imageError, setImageError] = useState(false);
@@ -30,7 +32,7 @@ export function ImageNodeView({ node, updateAttributes, deleteNode, selected }: 
   const showControls = isSelected || menuOpen;
 
   // Compute width style
-  const widthStyle = getWidthStyle(width, widthPreset);
+  const widthStyle = getWidthStyle(width, widthPreset, phWidth);
 
   const handleDelete = useCallback(() => {
     deleteNode();
@@ -153,6 +155,23 @@ export function ImageNodeView({ node, updateAttributes, deleteNode, selected }: 
     setMenuOpen(false);
   }, []);
 
+  // --- Placeholder replacement ---
+  const handleReplaceFromFile = useCallback(() => {
+    setMenuOpen(false);
+    void import("@/components/editor/image-insert-actions").then(({ pickImageFromFilePicker }) =>
+      pickImageFromFilePicker().then((result) => {
+        if (result) updateAttributes({ ...result, placeholder: false, phWidth: null, phHeight: null });
+      })
+    );
+  }, [updateAttributes]);
+
+  const handleReplaceFromUrl = useCallback(() => {
+    setMenuOpen(false);
+    openImageInsertDialog("url", (attrs) =>
+      updateAttributes({ ...attrs, placeholder: false, phWidth: null, phHeight: null })
+    );
+  }, [updateAttributes]);
+
   const handleCropApply = useCallback(
     async (blob: Blob) => {
       try {
@@ -219,8 +238,19 @@ export function ImageNodeView({ node, updateAttributes, deleteNode, selected }: 
             } ${resizing ? "select-none" : ""}`}
             style={widthStyle}
           >
-            {/* The image or broken placeholder */}
-            {imageError ? (
+            {/* The image, an empty-size placeholder, or a broken-image fallback */}
+            {isPlaceholder ? (
+              <div
+                className="flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border bg-muted/40 text-muted-foreground w-full"
+                style={{ aspectRatio: phWidth && phHeight ? `${phWidth} / ${phHeight}` : "16 / 9" }}
+              >
+                <ImageIcon className="w-8 h-8" />
+                {phWidth && phHeight && (
+                  <span className="text-xs">{phWidth} × {phHeight}</span>
+                )}
+                {alt && <span className="text-xs opacity-70">{alt}</span>}
+              </div>
+            ) : imageError ? (
               <div className="flex items-center justify-center bg-muted rounded-lg min-h-[120px] w-full">
                 <ImageOff className="w-10 h-10 text-muted-foreground" />
               </div>
@@ -271,12 +301,30 @@ export function ImageNodeView({ node, updateAttributes, deleteNode, selected }: 
                   sideOffset={5}
                   align="end"
                 >
-                  <DropdownMenu.Item
-                    className="px-4 py-2.5 text-sm cursor-pointer hover:bg-accent outline-none"
-                    onSelect={handleStartCrop}
-                  >
-                    {t("image.editImage", "Edit image")}
-                  </DropdownMenu.Item>
+                  {isPlaceholder ? (
+                    <>
+                      <DropdownMenu.Item
+                        className="px-4 py-2.5 text-sm cursor-pointer hover:bg-accent outline-none"
+                        onSelect={handleReplaceFromFile}
+                      >
+                        {t("image.replaceFromFile", "Replace from file…")}
+                      </DropdownMenu.Item>
+                      <DropdownMenu.Item
+                        className="px-4 py-2.5 text-sm cursor-pointer hover:bg-accent outline-none"
+                        onSelect={handleReplaceFromUrl}
+                      >
+                        {t("image.replaceFromUrl", "Replace from URL…")}
+                      </DropdownMenu.Item>
+                      <DropdownMenu.Separator className="h-px bg-border my-1" />
+                    </>
+                  ) : (
+                    <DropdownMenu.Item
+                      className="px-4 py-2.5 text-sm cursor-pointer hover:bg-accent outline-none"
+                      onSelect={handleStartCrop}
+                    >
+                      {t("image.editImage", "Edit image")}
+                    </DropdownMenu.Item>
+                  )}
 
                   <DropdownMenu.Item
                     className="px-4 py-2.5 text-sm cursor-pointer hover:bg-accent outline-none"
@@ -369,7 +417,8 @@ export function ImageNodeView({ node, updateAttributes, deleteNode, selected }: 
 
 function getWidthStyle(
   width: number | null,
-  widthPreset: string | null
+  widthPreset: string | null,
+  phWidth?: number | null
 ): React.CSSProperties {
   if (widthPreset === "full") {
     return { width: "100%", maxWidth: "none" };
@@ -379,6 +428,9 @@ function getWidthStyle(
   }
   if (width != null) {
     return { width: `${width}%`, maxWidth: "none" };
+  }
+  if (phWidth != null) {
+    return { width: `min(${phWidth}px, 100%)` };
   }
   return { maxWidth: "100%" };
 }

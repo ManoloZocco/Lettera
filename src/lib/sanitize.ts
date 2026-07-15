@@ -24,7 +24,7 @@ const config = {
     // Lettera custom data attributes
     'data-type', 'data-key', 'data-callout-type', 'data-footnote-ref', 'data-footnote-id',
     'data-footnote-content', 'data-width', 'data-width-preset', 'data-caption',
-    'data-relative-src',
+    'data-relative-src', 'data-placeholder', 'data-ph-width', 'data-ph-height',
     // TaskList checkbox state
     'type', 'checked', 'data-checked',
     // Table cells

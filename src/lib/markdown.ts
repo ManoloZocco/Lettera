@@ -291,13 +291,20 @@ turndown.addRule("imageWithMetadata", {
       : `![${alt}](${src})`;
 
     // Collect metadata for JSON comment
-    const meta: Record<string, string | number> = {};
+    const meta: Record<string, string | number | boolean> = {};
     const w = el.getAttribute("data-width");
     if (w) meta.width = Number(w);
     const wp = el.getAttribute("data-width-preset");
     if (wp) meta.widthPreset = wp;
     const cap = el.getAttribute("data-caption");
     if (cap) meta.caption = cap;
+    if (el.getAttribute("data-placeholder") === "true") {
+      meta.placeholder = true;
+      const phW = el.getAttribute("data-ph-width");
+      if (phW) meta.phWidth = Number(phW);
+      const phH = el.getAttribute("data-ph-height");
+      if (phH) meta.phHeight = Number(phH);
+    }
 
     if (Object.keys(meta).length === 0) return imgMd;
     return `${imgMd}<!-- img:${JSON.stringify(meta)} -->`;
@@ -685,7 +692,10 @@ export function extractFrontmatter(md: string): { frontmatter: string; body: str
 export function markdownToHtml(md: string): string {
   if (!md.trim()) return "";
   const rawHtml = marked.parse(md, { async: false }) as string;
-  return sanitizeHtml(rawHtml);
+  // Must run before sanitizeHtml: DOMPurify strips HTML comments unconditionally,
+  // so the <!-- img:{...} --> metadata comment has to be consumed into data-*
+  // attributes (which the sanitizer's allow-list preserves) before that happens.
+  return sanitizeHtml(mergeImageMetadataComments(rawHtml));
 }
 
 /**
@@ -710,18 +720,13 @@ export function isMarkdownContent(content: string): boolean {
 // --- Image path resolution (for loading) ---
 
 /**
- * Resolves relative image paths in HTML to localfile:// URLs for webview rendering.
- * Adds data-relative-src to preserve the original relative path for round-trip.
- * Parses <!-- img:{...} --> metadata comments and applies as data attributes.
- *
- * @param html - The HTML string from markdownToHtml
- * @param docDir - The absolute directory of the current document
+ * Parses <!-- img:{...} --> metadata comments emitted by the `imageWithMetadata`
+ * turndown rule and merges them into the preceding <img> tag as data-* attributes.
+ * Must run on raw (pre-sanitize) HTML: DOMPurify strips HTML comments
+ * unconditionally, so by the time sanitizeHtml() has run the comment is gone.
  */
-export function resolveImagePaths(html: string, docDir: string): string {
-  const sep = docDir.includes("/") ? "/" : "\\";
-
-  // Step 1: Parse <!-- img:{...} --> comments and merge into preceding <img> tags
-  let result = html.replace(
+function mergeImageMetadataComments(html: string): string {
+  return html.replace(
     /(<img\s[^>]*>)\s*<!--\s*img:(.*?)-->/g,
     (_match, imgTag: string, jsonStr: string) => {
       try {
@@ -730,6 +735,11 @@ export function resolveImagePaths(html: string, docDir: string): string {
         if (meta.width != null) attrs += ` data-width="${meta.width}"`;
         if (meta.widthPreset) attrs += ` data-width-preset="${meta.widthPreset}"`;
         if (meta.caption) attrs += ` data-caption="${meta.caption.replace(/"/g, "&quot;")}"`;
+        if (meta.placeholder) {
+          attrs += ` data-placeholder="true"`;
+          if (meta.phWidth != null) attrs += ` data-ph-width="${meta.phWidth}"`;
+          if (meta.phHeight != null) attrs += ` data-ph-height="${meta.phHeight}"`;
+        }
         // Insert attrs before the closing >
         return imgTag.replace(/>$/, `${attrs}>`);
       } catch {
@@ -738,9 +748,23 @@ export function resolveImagePaths(html: string, docDir: string): string {
       }
     }
   );
+}
 
-  // Step 2: Resolve relative src paths to localfile:// URLs
-  result = result.replace(
+/**
+ * Resolves relative image paths in HTML to localfile:// URLs for webview rendering.
+ * Adds data-relative-src to preserve the original relative path for round-trip.
+ *
+ * Must run AFTER sanitizeHtml (i.e. on markdownToHtml's output, not before):
+ * DOMPurify's URI-scheme allow-list doesn't recognize the custom localfile://
+ * protocol and would strip the attribute if this ran first.
+ *
+ * @param html - The HTML string from markdownToHtml
+ * @param docDir - The absolute directory of the current document
+ */
+export function resolveImagePaths(html: string, docDir: string): string {
+  const sep = docDir.includes("/") ? "/" : "\\";
+
+  const result = html.replace(
     /<img(\s[^>]*?)src="([^"]+)"([^>]*?)>/g,
     (_match, before: string, src: string, after: string) => {
       // Skip absolute URLs / data URIs / already-resolved protocol URLs
