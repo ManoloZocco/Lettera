@@ -18,7 +18,7 @@ vi.mock("react-i18next", () => ({
 // Mock tauri functions
 const compileProjectToPdfMock = vi.fn().mockResolvedValue("/fake/path/preview.pdf");
 vi.mock("../../lib/tauri", () => ({
-  compileProjectToPdf: (...args: any[]) => compileProjectToPdfMock(...args),
+  compileProjectToPdf: (...args: unknown[]) => compileProjectToPdfMock(...args),
   registerTrustedScope: vi.fn().mockResolvedValue(undefined),
   fileExists: vi.fn().mockResolvedValue(true),
 }));

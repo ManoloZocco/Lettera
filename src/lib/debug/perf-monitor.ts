@@ -26,7 +26,7 @@ class PerfMonitor {
             duration: lastEntry.duration,
           });
         }
-      } catch (e) {
+      } catch {
         // Mark might not exist yet (e.g. during rapid dev reloads)
       }
     }

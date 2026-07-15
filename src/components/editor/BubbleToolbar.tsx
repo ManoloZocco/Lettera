@@ -251,7 +251,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("focusin", handleFocusIn);
     };
-  }, [showLinkInput]);
+  }, [showLinkInput, setShowLinkInputSync]);
 
   useEffect(() => {
     let dom: HTMLElement | null = null;

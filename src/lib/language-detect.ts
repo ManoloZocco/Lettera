@@ -1,4 +1,3 @@
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { francAll } from "franc-min";
 import type { SpellcheckLanguage } from "@/stores/app-store";
 

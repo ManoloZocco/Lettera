@@ -76,7 +76,7 @@ function isTauriDesktop(): boolean {
   return typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window);
 }
 
-function isEditorViewReady(editor: any): boolean {
+function isEditorViewReady(editor: Editor | null | undefined): boolean {
   try {
     return !!(editor && !editor.isDestroyed && editor.view && editor.view.dom);
   } catch {
@@ -136,7 +136,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Local cache for tab states (ProseMirror state, scroll, and content)
-  const tabCacheRef = useRef<Record<string, { state: any; scrollTop: number; content: string }>>({});
+  const tabCacheRef = useRef<Record<string, { state: EditorState; scrollTop: number; content: string }>>({});
   const prevTabIdRef = useRef<string | null>(null);
   const lastSavedContentRef = useRef<string>(content);
   const isSwitchingRef = useRef<boolean>(false);

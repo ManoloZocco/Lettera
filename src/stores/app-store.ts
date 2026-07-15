@@ -11,7 +11,7 @@ import type { WritingStats } from "@/lib/writing-stats";
 import { NEW_FILE, getFileName, getFolderPath, stripExtension } from "@/lib/path-utils";
 import { isImageFile } from "@/lib/file-icons";
 import type { CardSettings, CardPreset } from "@/components/card-mode/types";
-import type { SettingsTabId } from "@/components/settings/SettingsTabs";
+import type { SettingsTabId } from "@/components/settings/settings-sections";
 import i18n from "@/i18n";
 import { DEFAULT_COMPILE_CONFIG } from "@/lib/binder";
 
@@ -196,7 +196,7 @@ function safeSetLocalStorage(key: string, value: string): void {
     if (typeof window !== "undefined" && typeof localStorage !== "undefined" && typeof localStorage.setItem === "function") {
       localStorage.setItem(key, value);
     }
-  } catch (e) {
+  } catch {
     // Ignore error
   }
 }

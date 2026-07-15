@@ -1,5 +1,6 @@
 import TurndownService from "turndown";
 import { marked } from "marked";
+import type { TokenizerThis, RendererThis, Tokens, Token } from "marked";
 import { toLocalFileUrl } from "@/lib/local-file-url";
 import { sanitizeHtml } from "./sanitize";
 
@@ -19,7 +20,9 @@ const turndown = new TurndownService({
       const key = (node as HTMLElement).getAttribute("data-key") || "";
       return `{{${key}}}`;
     }
-    return (node as any).isBlock ? "\n\n" : "";
+    // `isBlock` is set at runtime by turndown itself while walking the DOM;
+    // it isn't part of the standard DOM (or turndown's public) types.
+    return (node as HTMLElement & { isBlock?: boolean }).isBlock ? "\n\n" : "";
   }
 });
 
@@ -349,7 +352,7 @@ marked.use({
       start(src: string) {
         return src.match(/^> \[!/)?.index;
       },
-      tokenizer(src: string) {
+      tokenizer(this: TokenizerThis, src: string) {
         const match = src.match(
           /^> \[!(info|warning|error|success|note|tip|caution|important)\]\n((?:> .*(?:\n|$))*)/
         );
@@ -360,17 +363,16 @@ marked.use({
             raw: match[0],
             calloutType: match[1],
             text: content,
-            tokens: [] as ReturnType<typeof marked.Lexer.prototype.inlineTokens>,
+            tokens: [] as Token[],
           };
           // Parse inline tokens so bold/italic/code/math render inside callouts
-          (this as any).lexer.inlineTokens(content, token.tokens);
+          this.lexer.inlineTokens(content, token.tokens);
           return token;
         }
         return undefined;
       },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      renderer(token: any) {
-        const body = (this as any).parser.parseInline(token.tokens);
+      renderer(this: RendererThis, token: Tokens.Generic) {
+        const body = this.parser.parseInline(token.tokens ?? []);
         return `<div data-type="callout" class="lettera-callout" data-callout-type="${token.calloutType}"><p>${body}</p></div>\n`;
       },
     },
@@ -392,8 +394,7 @@ marked.use({
         }
         return undefined;
       },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      renderer(token: any) {
+      renderer(token: Tokens.Generic) {
         return `<div data-type="math-block" class="lettera-math-block">${escapeHtml(token.text)}</div>\n`;
       },
     },
@@ -416,8 +417,7 @@ marked.use({
         }
         return undefined;
       },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      renderer(token: any) {
+      renderer(token: Tokens.Generic) {
         return `<span data-type="math-inline" class="lettera-math-inline">${escapeHtml(token.text)}</span>`;
       },
     },
@@ -428,25 +428,22 @@ marked.use({
       start(src: string) {
         return src.match(/==/)?.index;
       },
-      tokenizer(src: string) {
+      tokenizer(this: TokenizerThis, src: string) {
         const match = src.match(/^==([^=]+)==/);
         if (match) {
           const token = {
             type: "highlight",
             raw: match[0],
             text: match[1]!,
-            tokens: [] as ReturnType<typeof marked.Lexer.prototype.inlineTokens>,
+            tokens: [] as Token[],
           };
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          (this as any).lexer.inlineTokens(token.text, token.tokens);
+          this.lexer.inlineTokens(token.text, token.tokens);
           return token;
         }
         return undefined;
       },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      renderer(token: any) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        return `<mark>${(this as any).parser.parseInline(token.tokens)}</mark>`;
+      renderer(this: RendererThis, token: Tokens.Generic) {
+        return `<mark>${this.parser.parseInline(token.tokens ?? [])}</mark>`;
       },
     },
     // Superscript: ^text^
@@ -468,8 +465,7 @@ marked.use({
         }
         return undefined;
       },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      renderer(token: any) {
+      renderer(token: Tokens.Generic) {
         return `<sup>${escapeHtml(token.text)}</sup>`;
       },
     },
@@ -492,8 +488,7 @@ marked.use({
         }
         return undefined;
       },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      renderer(token: any) {
+      renderer(token: Tokens.Generic) {
         return `<sub>${escapeHtml(token.text)}</sub>`;
       },
     },
@@ -515,8 +510,7 @@ marked.use({
         }
         return undefined;
       },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      renderer(token: any) {
+      renderer(token: Tokens.Generic) {
         const id = `fn-loaded-${escapeHtml(token.index)}`;
         return `<sup data-footnote-ref data-footnote-id="${id}" class="lettera-footnote-ref">${escapeHtml(token.index)}</sup>`;
       },
@@ -544,8 +538,7 @@ marked.use({
         }
         return undefined;
       },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      renderer(token: any) {
+      renderer(token: Tokens.Generic) {
         const id = `fn-loaded-${escapeHtml(token.index)}`;
         return `<div data-footnote-content data-footnote-id="${id}" class="lettera-footnote-content"><span class="lettera-footnote-back">${escapeHtml(token.index)}. </span><span class="lettera-footnote-text">${escapeHtml(token.text)}</span></div>\n`;
       },
@@ -568,8 +561,7 @@ marked.use({
         }
         return undefined;
       },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      renderer(token: any) {
+      renderer(token: Tokens.Generic) {
         return `<span data-type="variable" data-key="${escapeHtml(token.key)}"></span>`;
       },
     },
@@ -580,7 +572,7 @@ marked.use({
       start(src: string) {
         return src.match(/:::/)?.index;
       },
-      tokenizer(src: string) {
+      tokenizer(this: TokenizerThis, src: string) {
         const match = src.match(/^:::\s+layout-row[^\n]*\n/);
         if (!match) return undefined;
 
@@ -612,15 +604,14 @@ marked.use({
           type: "layoutRow",
           raw: raw,
           text: content,
-          tokens: [] as any[],
+          tokens: [] as Token[],
         };
 
-        (this as any).lexer.blockTokens(content, token.tokens);
+        this.lexer.blockTokens(content, token.tokens);
         return token;
       },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      renderer(token: any) {
-        const body = (this as any).parser.parse(token.tokens);
+      renderer(this: RendererThis, token: Tokens.Generic) {
+        const body = this.parser.parse(token.tokens ?? []);
         return `<div data-type="layout-row">${body}</div>\n`;
       },
     },
@@ -631,7 +622,7 @@ marked.use({
       start(src: string) {
         return src.match(/:::/)?.index;
       },
-      tokenizer(src: string) {
+      tokenizer(this: TokenizerThis, src: string) {
         const match = src.match(/^:::\s+layout-column(?:\s+\{width="([^"]+)"\})?[^\n]*\n/);
         if (!match) return undefined;
         const width = match[1] || "";
@@ -665,15 +656,14 @@ marked.use({
           raw: raw,
           width: width,
           text: content,
-          tokens: [] as any[],
+          tokens: [] as Token[],
         };
 
-        (this as any).lexer.blockTokens(content, token.tokens);
+        this.lexer.blockTokens(content, token.tokens);
         return token;
       },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      renderer(token: any) {
-        const body = (this as any).parser.parse(token.tokens);
+      renderer(this: RendererThis, token: Tokens.Generic) {
+        const body = this.parser.parse(token.tokens ?? []);
         const widthAttr = token.width ? ` data-width="${token.width}"` : "";
         return `<div data-type="layout-column"${widthAttr}>${body}</div>\n`;
       },

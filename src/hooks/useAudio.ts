@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import type { Transaction } from "@tiptap/pm/state";
 import { useAppStore } from "@/stores/app-store";
 import { audioManager } from "@/lib/audio";
 
@@ -35,12 +36,12 @@ export function useAudio() {
   useEffect(() => {
     if (!editor || typingSound === "none") return;
 
-    const handleTransaction = ({ transaction }: { transaction: any }) => {
+    const handleTransaction = ({ transaction }: { transaction: Transaction }) => {
       // Play sound only if document content actually changed (chars added/removed)
       // and it's not just a selection change or meta change
       if (transaction.docChanged && !transaction.getMeta("preventAudio")) {
         // Simple check: if steps added content or changed structure
-        const hasContentChange = transaction.steps.some((step: any) => 
+        const hasContentChange = transaction.steps.some((step) =>
           step.constructor.name === "ReplaceStep" || step.constructor.name === "ReplaceAroundStep"
         );
         

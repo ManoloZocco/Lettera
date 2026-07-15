@@ -14,6 +14,12 @@ function isImageFile(path: string): boolean {
   return IMAGE_EXTENSIONS.has(ext);
 }
 
+/** `setImage` options extended with the custom `relativeSrc` attribute from `ImageWithRelativeSrc`. */
+interface SetImageWithRelativeSrc {
+  src: string;
+  relativeSrc?: string;
+}
+
 export const ImageDrop = Extension.create({
   name: "imageDrop",
 
@@ -89,7 +95,7 @@ export const ImageDrop = Extension.create({
                   editor
                     .chain()
                     .focus()
-                    .setImage({ src, relativeSrc } as any)
+                    .setImage({ src, relativeSrc } as SetImageWithRelativeSrc)
                     .run();
                 });
                 return true;

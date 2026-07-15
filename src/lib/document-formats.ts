@@ -10,7 +10,9 @@ export interface SaveDialogFilter {
   extensions: string[];
 }
 
-export function getSaveDialogFilters(t: (key: string, options?: any) => string): SaveDialogFilter[] {
+export function getSaveDialogFilters(
+  t: (key: string, options?: { defaultValue?: string }) => string,
+): SaveDialogFilter[] {
   return [
     { name: t("dialog.filter.md", { defaultValue: "Markdown (*.md)" }), extensions: ["md"] },
     { name: t("dialog.filter.markdown", { defaultValue: "Markdown (*.markdown)" }), extensions: ["markdown"] },

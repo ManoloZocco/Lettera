@@ -100,7 +100,9 @@ export const MermaidDiagram = Node.create<MermaidDiagramOptions>({
           return Fragment.from(schema.text(raw));
         },
       },
-    ] as any; // Type assertion needed: TipTap types reference PM Node but getContent receives DOM Node
+      // Type assertion needed: TipTap types reference PM Node but getContent receives DOM Node
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    ] as any;
   },
 
   renderHTML({ HTMLAttributes }) {
