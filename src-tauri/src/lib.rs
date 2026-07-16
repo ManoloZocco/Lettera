@@ -1,5 +1,7 @@
 mod commands;
 mod menu;
+mod network;
+mod sync;
 
 use commands::clipboard;
 use commands::compile;
@@ -11,6 +13,8 @@ use commands::menu as menu_commands;
 use commands::search;
 use commands::settings;
 use commands::updates;
+use network as network_commands;
+use sync as sync_commands;
 
 use tauri::Manager;
 use tauri::http::Response;
@@ -281,6 +285,19 @@ pub fn run() {
             files::open_external_url,
             images::download_image,
             images::copy_image_file,
+            // CRDT Sync commands
+            sync_commands::sync_create_document,
+            sync_commands::sync_get_document,
+            sync_commands::sync_update_content,
+            sync_commands::sync_update_title,
+            sync_commands::sync_list_documents,
+            sync_commands::sync_delete_document,
+            sync_commands::sync_get_data_dir,
+            // P2P Network commands
+            network_commands::sync_start,
+            network_commands::sync_join,
+            network_commands::sync_peers,
+            network_commands::sync_status,
         ]);
 
     let app = builder
