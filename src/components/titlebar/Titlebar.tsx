@@ -5,6 +5,7 @@ import { useAppStore } from "@/stores/app-store";
 import { WindowControls } from "./WindowControls";
 import { TitlebarActions } from "./TitlebarActions";
 import { DocumentTitle } from "./DocumentTitle";
+import { SyncIndicator } from "./SyncIndicator";
 import { FileText, X, Plus, Settings, Columns2, FolderOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NEW_FILE, getFolderPath, joinPath, stripExtension } from "@/lib/path-utils";
@@ -361,6 +362,7 @@ export function Titlebar() {
 
         {/* SLOT RIGHT — flex-1 only when title is centered (balances left slot) */}
         <div className={cn("flex items-center justify-end", !(hasOpenTabs && splitMode === "none") && "flex-1")}>
+          <SyncIndicator />
           <button
             onClick={() => void openSettingsWindow()}
             className="p-1.5 rounded-md hover:bg-foreground/5 transition-colors text-muted-foreground hover:text-foreground shrink-0 mr-1"

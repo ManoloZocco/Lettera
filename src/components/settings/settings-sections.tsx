@@ -12,6 +12,7 @@ import {
   Timer,
   Headphones,
   AlignCenter,
+  Wifi,
 } from "lucide-react";
 
 import { AppearanceSection } from "./sections/AppearanceSection";
@@ -26,6 +27,7 @@ import { ExportSection } from "./sections/ExportSection";
 import { PomodoroSection } from "./sections/PomodoroSection";
 import { ExperienceSection } from "./sections/ExperienceSection";
 import { TypewriterSection } from "./sections/TypewriterSection";
+import { SyncSection } from "./sections/SyncSection";
 
 export type SettingsTabId =
   | "appearance"
@@ -33,6 +35,7 @@ export type SettingsTabId =
   | "editor"
   | "typewriter"
   | "saving"
+  | "sync"
   | "shortcuts"
   | "snippets"
   | "statistics"
@@ -134,6 +137,18 @@ export function getSettingsSections(): SettingsSection[] {
         "settings.saving.backupDesc",
         "settings.saving.sync",
         "settings.saving.syncDesc",
+      ],
+    },
+    {
+      id: "sync",
+      labelKey: "settings.tabs.sync",
+      icon: <Wifi size={16} />,
+      Component: SyncSection,
+      searchKeys: [
+        "settings.sync.title",
+        "settings.sync.description",
+        "settings.sync.createSpace",
+        "settings.sync.joinSpace",
       ],
     },
     {
