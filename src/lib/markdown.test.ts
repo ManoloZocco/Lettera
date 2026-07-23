@@ -56,12 +56,51 @@ describe('markdownToHtml', () => {
     expect(html).not.toContain('href="javascript:');
   });
 
+  it('should parse GFM task list checkboxes into TipTap taskItem markup', () => {
+    const md = '- [x] Fatto\n- [ ] Da fare';
+    const html = markdownToHtml(md);
+    expect(html).toContain('data-type="taskList"');
+    expect(html).toContain('data-type="taskItem"');
+    expect(html).toContain('data-checked="true"');
+    expect(html).toContain('data-checked="false"');
+    expect(html).toContain('Fatto');
+    expect(html).toContain('Da fare');
+  });
+
+  it('should parse checkboxes nested inside another list unchanged in nesting level', () => {
+    const md = '1. Passo\n   - [x] Sotto-task fatto\n   - [ ] Sotto-task da fare';
+    const html = markdownToHtml(md);
+    const taskItemCount = (html.match(/data-type="taskItem"/g) || []).length;
+    expect(taskItemCount).toBe(2);
+    expect(html).toContain('data-checked="true"');
+    expect(html).toContain('data-checked="false"');
+  });
+
+  it('should round-trip nested task checkboxes: MD → HTML → MD preserves checked state', () => {
+    const md = '1. Passo\n   - [x] Sotto-task fatto\n   - [ ] Sotto-task da fare';
+    const html = markdownToHtml(md);
+    const backToMd = htmlToMarkdown(html);
+    expect(backToMd).toContain('[x] Sotto-task fatto');
+    expect(backToMd).toContain('[ ] Sotto-task da fare');
+  });
+
   it('should preserve custom extensions (callouts)', () => {
     const md = '> [!info]\n> This is a callout';
     const html = markdownToHtml(md);
     expect(html).toContain('data-type="callout"');
     expect(html).toContain('data-callout-type="info"');
     expect(html).toContain('This is a callout');
+  });
+
+  it('should parse callouts with a title after the type marker (Obsidian-style)', () => {
+    const md = '> [!warning] Attenzione\n> Rischio di overflow.';
+    const html = markdownToHtml(md);
+    expect(html).toContain('data-type="callout"');
+    expect(html).toContain('data-callout-type="warning"');
+    expect(html).toContain('Attenzione');
+    expect(html).toContain('Rischio di overflow.');
+    // must not fall back to literal blockquote text
+    expect(html).not.toContain('[!warning]');
   });
 
   it('should preserve custom extensions (math)', () => {
@@ -97,6 +136,39 @@ describe('markdownToHtml', () => {
     expect(html).toContain('data-footnote-content');
     expect(html).not.toMatch(/<ol>/);
     expect(html).not.toMatch(/<li>/);
+  });
+
+  it('should parse footnotes with alphanumeric labels, not just digits', () => {
+    const md = 'Testo di rischio[^rischio].\n\n[^rischio]: Nota di rischio alto.';
+    const html = markdownToHtml(md);
+    expect(html).toContain('data-footnote-ref');
+    expect(html).toContain('data-footnote-content');
+    expect(html).toContain('Nota di rischio alto.');
+    // must not fall back to literal bracket text
+    expect(html).not.toContain('[^rischio]');
+    // the visible marker/back-ref must be a real sequential number, not the
+    // raw label or NaN (TipTap's FootnoteRef parseHTML does parseInt() on it)
+    expect(html).toContain('lettera-footnote-ref">1<');
+    expect(html).toContain('lettera-footnote-back">1. <');
+    expect(html).not.toContain('NaN');
+  });
+
+  it('should render inline formatting inside footnote definitions', () => {
+    const md = 'Testo[^1].\n\n[^1]: Nota con **grassetto**, `codice` e [link](https://example.com).';
+    const html = markdownToHtml(md);
+    expect(html).toContain('<strong>grassetto</strong>');
+    expect(html).toContain('<code>codice</code>');
+    expect(html).toContain('<a href="https://example.com">link</a>');
+    // must not leak literal markdown syntax
+    expect(html).not.toContain('**grassetto**');
+  });
+
+  it('should preserve inline formatting in footnote definitions on export round-trip', () => {
+    const md = 'Testo[^1].\n\n[^1]: Nota con **grassetto** e `codice`.';
+    const html = markdownToHtml(md);
+    const backToMd = htmlToMarkdown(html);
+    expect(backToMd).toContain('**grassetto**');
+    expect(backToMd).toContain('`codice`');
   });
 
   it('should handle multiple footnotes', () => {

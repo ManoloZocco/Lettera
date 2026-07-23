@@ -1240,6 +1240,18 @@
   padding: 1rem;
 }
 
+/* Layout row / column */
+.tiptap .lettera-layout-row {
+  display: flex;
+  gap: 1.5rem;
+  align-items: flex-start;
+  margin: 1rem 0;
+}
+
+.tiptap .lettera-layout-column {
+  min-width: 0;
+}
+
 /* Callout / Admonition blocks */
 .tiptap .lettera-callout {
   border-radius: 8px;

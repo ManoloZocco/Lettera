@@ -184,9 +184,10 @@ turndown.addRule("footnoteContent", {
     const el = node as HTMLElement;
     const backRef = el.querySelector(".lettera-footnote-back");
     const index = backRef?.textContent?.replace(/\.\s*$/, "").trim() || "1";
-    // Remove the back-reference text from content
+    // Convert just the note body through turndown (not .textContent) so
+    // bold/code/links survive the round-trip instead of being flattened.
     const textEl = el.querySelector(".lettera-footnote-text");
-    const text = textEl?.textContent?.trim() || content.trim();
+    const text = textEl ? turndown.turndown(textEl.innerHTML).trim() : content.trim();
     return `\n[^${index}]: ${text}\n`;
   },
 });
@@ -332,6 +333,20 @@ function escapeHtml(str: string): string {
     .replace(/'/g, "&#x27;");
 }
 
+// Maps a footnote label (arbitrary text, e.g. "rischio") to the sequential
+// integer shown to the reader and stored in the TipTap node's `index` attr.
+// The label itself only ever travels as `data-footnote-id`; the visible
+// number must always be a real integer or downstream `parseInt` (in
+// FootnoteRef/FootnoteContent parseHTML) turns it into NaN. Cleared at the
+// start of each markdownToHtml() call.
+const footnoteLabelIndex = new Map<string, number>();
+function footnoteDisplayIndex(label: string): number {
+  if (!footnoteLabelIndex.has(label)) {
+    footnoteLabelIndex.set(label, footnoteLabelIndex.size + 1);
+  }
+  return footnoteLabelIndex.get(label)!;
+}
+
 // Configure marked for our extensions
 marked.use({
   renderer: {
@@ -342,6 +357,25 @@ marked.use({
       }
       // Default: return false to let marked handle it
       return false;
+    },
+    // GFM checkbox list items: marked's default output is a bare <li> with a
+    // plain <input type="checkbox">, which TipTap's TaskItem.parseHTML never
+    // matches (it requires `li[data-type="taskItem"]`). Without this, every
+    // "- [ ]"/"- [x]" item silently degrades to a plain bullet on import,
+    // at any nesting depth, since list() below recurses into this same method.
+    listitem(item: Tokens.ListItem) {
+      if (!item.task) return false;
+      const rawContent = this.parser.parse(item.tokens);
+      // Marked already rendered its own (disabled, unstyled) checkbox inline
+      // as part of the content; strip it once so it isn't duplicated next to
+      // the taskItem's own <label><input> below.
+      const content = rawContent.replace(/<input[^>]*type="checkbox"[^>]*>\s*/, "");
+      return `<li data-type="taskItem" data-checked="${item.checked ? "true" : "false"}"><label><input type="checkbox"${item.checked ? " checked" : ""}><span></span></label><div>${content}</div></li>\n`;
+    },
+    list(token: Tokens.List) {
+      if (!token.items.some((item) => item.task)) return false;
+      const body = token.items.map((item) => this.listitem(item)).join("");
+      return `<ul data-type="taskList">\n${body}</ul>\n`;
     },
   },
   extensions: [
@@ -354,10 +388,12 @@ marked.use({
       },
       tokenizer(this: TokenizerThis, src: string) {
         const match = src.match(
-          /^> \[!(info|warning|error|success|note|tip|caution|important)\]\n((?:> .*(?:\n|$))*)/
+          /^> \[!(info|warning|error|success|note|tip|caution|important)\](?: +([^\n]*))?\n((?:> .*(?:\n|$))*)/
         );
         if (match) {
-          const content = match[2]!.replace(/^> ?/gm, "").trim();
+          const title = match[2]?.trim();
+          const body = match[3]!.replace(/^> ?/gm, "").trim();
+          const content = title ? `**${title}:** ${body}` : body;
           const token = {
             type: "callout",
             raw: match[0],
@@ -500,19 +536,20 @@ marked.use({
         return src.match(/\[\^/)?.index;
       },
       tokenizer(src: string) {
-        const match = src.match(/^\[\^(\d+)\](?!:)/);
+        const match = src.match(/^\[\^([\w-]+)\](?!:)/);
         if (match) {
           return {
             type: "footnoteRef",
             raw: match[0],
-            index: match[1],
+            label: match[1],
           };
         }
         return undefined;
       },
       renderer(token: Tokens.Generic) {
-        const id = `fn-loaded-${escapeHtml(token.index)}`;
-        return `<sup data-footnote-ref data-footnote-id="${id}" class="lettera-footnote-ref">${escapeHtml(token.index)}</sup>`;
+        const id = `fn-loaded-${escapeHtml(token.label)}`;
+        const displayIndex = footnoteDisplayIndex(token.label);
+        return `<sup data-footnote-ref data-footnote-id="${id}" class="lettera-footnote-ref">${displayIndex}</sup>`;
       },
     },
     // Footnote definitions: [^1]: text
@@ -522,25 +559,32 @@ marked.use({
       name: "footnoteDef",
       level: "block",
       start(src: string) {
-        return src.match(/\[\^\d+\]:/)?.index;
+        return src.match(/\[\^[\w-]+\]:/)?.index;
       },
-      tokenizer(src: string) {
-        // Match [^N]: followed by text, consuming continuation lines
+      tokenizer(this: TokenizerThis, src: string) {
+        // Match [^label]: followed by text, consuming continuation lines
         // that are indented or part of the same paragraph
-        const match = src.match(/^\[\^(\d+)\]:\s+([^\n]+(?:\n(?!\[\^\d+\]:|\n)[^\n]+)*)/);
+        const match = src.match(/^\[\^([\w-]+)\]:\s+([^\n]+(?:\n(?!\[\^[\w-]+\]:|\n)[^\n]+)*)/);
         if (match) {
-          return {
+          const text = match[2]!.replace(/\n\s*/g, " ").trim();
+          const token = {
             type: "footnoteDef",
             raw: match[0],
-            index: match[1],
-            text: match[2]!.replace(/\n\s*/g, " ").trim(),
+            label: match[1],
+            text,
+            tokens: [] as Token[],
           };
+          // Parse inline tokens so bold/italic/code/links render inside the note
+          this.lexer.inlineTokens(text, token.tokens);
+          return token;
         }
         return undefined;
       },
-      renderer(token: Tokens.Generic) {
-        const id = `fn-loaded-${escapeHtml(token.index)}`;
-        return `<div data-footnote-content data-footnote-id="${id}" class="lettera-footnote-content"><span class="lettera-footnote-back">${escapeHtml(token.index)}. </span><span class="lettera-footnote-text">${escapeHtml(token.text)}</span></div>\n`;
+      renderer(this: RendererThis, token: Tokens.Generic) {
+        const id = `fn-loaded-${escapeHtml(token.label)}`;
+        const displayIndex = footnoteDisplayIndex(token.label);
+        const body = this.parser.parseInline(token.tokens ?? []);
+        return `<div data-footnote-content data-footnote-id="${id}" class="lettera-footnote-content"><span class="lettera-footnote-back">${displayIndex}. </span><span class="lettera-footnote-text">${body}</span></div>\n`;
       },
     },
     // Variables: {{key}}
@@ -681,6 +725,7 @@ export function extractFrontmatter(md: string): { frontmatter: string; body: str
 
 export function markdownToHtml(md: string): string {
   if (!md.trim()) return "";
+  footnoteLabelIndex.clear();
   const rawHtml = marked.parse(md, { async: false }) as string;
   // Must run before sanitizeHtml: DOMPurify strips HTML comments unconditionally,
   // so the <!-- img:{...} --> metadata comment has to be consumed into data-*

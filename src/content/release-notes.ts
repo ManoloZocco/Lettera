@@ -46,6 +46,36 @@ export const BUILD_DATE: string | undefined = (
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.17",
+    date: "2026-07-23",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Callout con titolo ora riconosciuti",
+        description:
+          "I callout scritti nello stile \"> [!warning] Titolo\" (con testo dopo il tipo) venivano mostrati come citazione grezza invece che come riquadro colorato. Il titolo ora viene mantenuto in grassetto dentro il callout.",
+      },
+      {
+        tag: "fixed",
+        title: "Note a piè di pagina con etichette non numeriche",
+        description:
+          "Riferimenti come \"[^nota-rischio]\" non venivano riconosciuti come note. Ora qualsiasi etichetta alfanumerica funziona, con numerazione visibile sempre corretta, e il testo della nota supporta grassetto, codice e link.",
+      },
+      {
+        tag: "fixed",
+        title: "Colonne di layout affiancate correttamente",
+        description:
+          "I blocchi \"::: layout-row\" / \"::: layout-column\" venivano impilati uno sotto l'altro invece di stare fianco a fianco.",
+      },
+      {
+        tag: "fixed",
+        title: "Checklist annidate mostrano di nuovo la casella",
+        description:
+          "Le liste \"- [ ]\" / \"- [x]\" annidate dentro altre liste o citazioni perdevano la casella di spunta e diventavano punti elenco semplici.",
+      },
+    ],
+  },
+  {
     version: "0.2.15",
     date: "2026-07-15",
     highlights: [
