@@ -857,12 +857,21 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       // Don't let imports destroy user data (recents / pinned).
       delete (safe as Record<string, unknown>).recentFiles;
       delete (safe as Record<string, unknown>).pinnedFiles;
+      // Nor resurrect the retired cloud folder: a settings file exported
+      // before the vault landed still carries `syncFolder` and no
+      // `syncFolderMigrated`, which would replay the one-off import and
+      // double-count every overlapping day of writing stats.
+      delete (safe as Record<string, unknown>).syncFolder;
+      delete (safe as Record<string, unknown>).syncFolderMigrated;
       const merged: AppSettings = {
         ...DEFAULT_SETTINGS,
         ...safe,
         // keep existing user data
         recentFiles: state.settings.recentFiles,
         pinnedFiles: state.settings.pinnedFiles,
+        // keep this machine's migration state
+        syncFolder: state.settings.syncFolder,
+        syncFolderMigrated: state.settings.syncFolderMigrated,
         // deep-merge nested objects
         themeSchedule: {
           ...DEFAULT_SETTINGS.themeSchedule,
