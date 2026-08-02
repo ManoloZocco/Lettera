@@ -5,6 +5,12 @@ on:
     tags:
       - "v*"
 
+# release-build.yml asks for contents: write, and a called workflow can never
+# hold more than its caller. Without this the run is rejected before any job
+# starts, which is what happened to every tag-triggered release so far.
+permissions:
+  contents: write
+
 jobs:
   release:
     uses: ./.github/workflows/release-build.yml
