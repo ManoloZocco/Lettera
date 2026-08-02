@@ -46,6 +46,30 @@ export const BUILD_DATE: string | undefined = (
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.19",
+    date: "2026-08-02",
+    highlights: [
+      {
+        tag: "new",
+        title: "Vault",
+        description:
+          "Puoi scegliere una cartella vault: i file al suo interno saranno sincronizzati e versionati. I file aperti fuori dal vault restano ospiti — si salvano normalmente, con un segno discreto sulla scheda.",
+      },
+      {
+        tag: "improved",
+        title: "Impostazioni riunite in «Vault e dati»",
+        description:
+          "Salvataggio, sincronizzazione e backup vivono ora in un'unica sezione, nell'ordine in cui li si incontra: prima il vault, poi il salvataggio, la sincronizzazione tra dispositivi e i backup.",
+      },
+      {
+        tag: "improved",
+        title: "Ritirata la sincronizzazione via cartella cloud",
+        description:
+          "Le impostazioni non passano più da una cartella Dropbox o iCloud: vengono importate un'ultima volta e conservate con Lettera, in attesa della sincronizzazione tra dispositivi collegati.",
+      },
+    ],
+  },
+  {
     version: "0.2.18",
     date: "2026-08-02",
     highlights: [
