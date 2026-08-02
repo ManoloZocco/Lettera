@@ -246,6 +246,7 @@ export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
               isGuestFile(vaultFolder, tab.path, caseInsensitiveFs) && (
                 <span
                   className="w-1.5 h-1.5 rounded-full shrink-0 border border-foreground-secondary/40"
+                  role="img"
                   title={t("settings.vaultData.guestFile")}
                   aria-label={t("settings.vaultData.guestFile")}
                 />

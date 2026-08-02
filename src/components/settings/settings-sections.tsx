@@ -119,6 +119,10 @@ export function getSettingsSections(): SettingsSection[] {
       searchKeys: [
         "settings.vaultData.vault",
         "settings.vaultData.vaultDesc",
+        "settings.vaultData.noVault",
+        "settings.vaultData.clearVault",
+        "settings.saving.restoreSession",
+        "settings.saving.interval",
         "settings.saving.autoSave",
         "settings.saving.autoSaveDesc",
         "settings.saving.backup",

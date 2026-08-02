@@ -65,7 +65,13 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         tag: "improved",
         title: "Ritirata la sincronizzazione via cartella cloud",
         description:
-          "Le impostazioni non passano più da una cartella Dropbox o iCloud: vengono importate un'ultima volta e conservate con Lettera, in attesa della sincronizzazione tra dispositivi collegati. Per ora la sincronizzazione delle impostazioni tra dispositivi non è disponibile: la sincronizzazione P2P riguarda solo i documenti.",
+          "Le impostazioni non passano più da una cartella Dropbox o iCloud: vengono importate un'ultima volta e conservate con Lettera, in attesa della sincronizzazione tra dispositivi collegati. Impostazioni → Vault e dati spiega dov'è finita la vecchia cartella. Per ora la sincronizzazione delle impostazioni tra dispositivi non è disponibile: la sincronizzazione P2P riguarda solo i documenti.",
+      },
+      {
+        tag: "improved",
+        title: "Le lingue della comunità hanno una nuova casa",
+        description:
+          "Non arrivano più dalla cartella cloud: se hai un vault vengono lette da .lettera/locales al suo interno, altrimenti dalla cartella locales/ nella configurazione di Lettera. Le traduzioni che avevi nella vecchia cartella cloud vengono copiate al primo avvio, così non si perde nulla.",
       },
     ],
   },

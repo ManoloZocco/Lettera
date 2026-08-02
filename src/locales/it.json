@@ -47,7 +47,7 @@
   "start.timeAgo.daysAgo": "{{count}} giorni fa",
   "start.timeAgo.weeksAgo": "{{count}} settimana fa",
   "start.timeAgo.weeksAgoPlural": "{{count}} settimane fa",
-  "start.vaultPromptDismiss": "Non chiedermelo più",
+  "start.vaultPromptDismiss": "Non chiedere più",
   "editor.placeholder": "Inizia a scrivere...",
   "editor.saving": "Salvataggio",
   "editor.saved": "Salvato",
