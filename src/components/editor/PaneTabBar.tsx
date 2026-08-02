@@ -242,13 +242,14 @@ export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
             ) : (
               <span className="truncate">{isNew ? t("editor.untitled") : tab.title}</span>
             )}
-            {isGuestFile(vaultFolder, tab.path, caseInsensitiveFs) && (
-              <span
-                className="w-1.5 h-1.5 rounded-full shrink-0 border border-foreground-secondary/40"
-                title={t("settings.vaultData.guestFile")}
-                aria-label={t("settings.vaultData.guestFile")}
-              />
-            )}
+            {caseInsensitiveFs !== null &&
+              isGuestFile(vaultFolder, tab.path, caseInsensitiveFs) && (
+                <span
+                  className="w-1.5 h-1.5 rounded-full shrink-0 border border-foreground-secondary/40"
+                  title={t("settings.vaultData.guestFile")}
+                  aria-label={t("settings.vaultData.guestFile")}
+                />
+              )}
             {tab.isUnsaved && (
               <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-foreground-secondary/30" />
             )}
