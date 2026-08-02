@@ -224,6 +224,37 @@ pub fn run() {
                 }
             }
 
+            // Double-clicking a .md file gives macOS a RunEvent::Opened, but
+            // gives Windows and Linux a plain argument. Without this, the file
+            // associations declared in tauri.conf.json open an empty editor
+            // on those two platforms.
+            #[cfg(not(any(target_os = "macos", target_os = "ios")))]
+            {
+                let mut cli_paths: Vec<String> = Vec::new();
+                let mut skip_next = false;
+                for arg in args.iter().skip(1) {
+                    if skip_next {
+                        skip_next = false;
+                        continue;
+                    }
+                    if arg.as_str() == "--channel" {
+                        skip_next = true;
+                        continue;
+                    }
+                    if arg.as_str() == "update" || arg.starts_with('-') {
+                        continue;
+                    }
+                    if std::path::Path::new(arg).is_file() {
+                        cli_paths.push(arg.clone());
+                    }
+                }
+                if !cli_paths.is_empty() {
+                    if let Ok(mut pending) = PENDING_OPEN_FILES.lock() {
+                        pending.extend(cli_paths);
+                    }
+                }
+            }
+
             if !is_update {
                 let _ = window.show();
             } else {
@@ -305,7 +336,12 @@ pub fn run() {
         .expect("error while building tauri application");
 
     app.run(|app_handle, event| {
+        // Only the macOS arm below reads it.
+        let _ = app_handle;
         match event {
+            // Cocoa's "open with" event. Windows and Linux hand the paths over
+            // as process arguments instead, handled during setup.
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
             tauri::RunEvent::Opened { urls } => {
                 let mut paths = Vec::new();
                 for url in urls {
