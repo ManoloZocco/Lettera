@@ -1,8 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useAppStore } from "@/stores/app-store";
-import { readFile, saveJsonFile, renamePath } from "@/lib/tauri";
+import { readFile, renamePath } from "@/lib/tauri";
 import { joinPath } from "@/lib/path-utils";
-import { withTimestamp } from "@/lib/sync";
 import { mergeWritingStats } from "@/lib/writing-stats";
 import type { Timestamped } from "@/lib/sync";
 import type { KeybindingsMap } from "@/lib/keybindings";
@@ -11,19 +10,32 @@ import type { WritingStats } from "@/lib/writing-stats";
 import { applyRetention } from "@/lib/writing-stats";
 
 /**
- * Load config files from sync folder on startup, then mirror changes
- * to sync folder on every store update.
+ * The cloud config folder was retired when the vault was introduced: it now
+ * only serves a one-off import, so nobody's settings are lost on upgrade.
+ */
+export function shouldRunLegacyImport(
+  syncFolder: string,
+  syncFolderMigrated: boolean,
+  configLoaded: boolean,
+): boolean {
+  return Boolean(syncFolder) && !syncFolderMigrated && configLoaded;
+}
+
+/**
+ * One-off import of config files from the legacy cloud sync folder, run once
+ * per install so upgraders keep their settings after the vault replaces it.
  *
  * Must be called AFTER local config is loaded.
  * @param configLoaded - state signal that triggers sync load after local config is ready
  */
 export function useSync(configLoaded: boolean) {
   const syncFolder = useAppStore((s) => s.settings.syncFolder);
+  const syncFolderMigrated = useAppStore((s) => s.settings.syncFolderMigrated);
   const syncLoadedRef = useRef(false);
 
   // ── Phase 1: Load from sync folder on startup ──────────
   useEffect(() => {
-    if (!syncFolder || !configLoaded) return;
+    if (!shouldRunLegacyImport(syncFolder, syncFolderMigrated, configLoaded)) return;
 
     async function loadFromSync() {
       try {
@@ -85,44 +97,15 @@ export function useSync(configLoaded: boolean) {
       }
 
       syncLoadedRef.current = true;
+
+      // The import has run: retire the cloud folder so it never runs again.
+      const store = useAppStore.getState();
+      store.setSyncFolderMigrated(true);
+      store.setSyncFolder("");
     }
 
     loadFromSync();
-  }, [syncFolder, configLoaded]);
-
-  // ── Phase 2: Mirror changes to sync folder ────────────
-  useEffect(() => {
-    if (!syncFolder) return;
-
-    const unsubs = [
-      subscribeSyncSave(
-        (s) => s.settings,
-        syncFolder,
-        "settings.json",
-        syncLoadedRef,
-      ),
-      subscribeSyncSave(
-        (s) => s.keybindings,
-        syncFolder,
-        "keybindings.json",
-        syncLoadedRef,
-      ),
-      subscribeSyncSave(
-        (s) => s.snippets,
-        syncFolder,
-        "snippets.json",
-        syncLoadedRef,
-      ),
-      subscribeSyncSave(
-        (s) => s.writingStats,
-        syncFolder,
-        "writing-stats.json",
-        syncLoadedRef,
-      ),
-    ];
-
-    return () => unsubs.forEach((fn) => fn());
-  }, [syncFolder]);
+  }, [syncFolder, syncFolderMigrated, configLoaded]);
 }
 
 // ── Helpers ──────────────────────────────────────────────
@@ -158,37 +141,4 @@ async function loadSyncFile<T>(
     }
     return null;
   }
-}
-
-/**
- * Subscribe to a store slice and save it to the sync folder on change.
- * Uses debounce (500ms) and skips until sync load is complete.
- */
-function subscribeSyncSave<T>(
-  selector: (state: ReturnType<typeof useAppStore.getState>) => T,
-  syncFolder: string,
-  filename: string,
-  guardRef: React.RefObject<boolean>,
-) {
-  let timer: ReturnType<typeof setTimeout>;
-  const unsub = useAppStore.subscribe(selector, (data) => {
-    if (!guardRef.current) return;
-    clearTimeout(timer);
-    timer = setTimeout(async () => {
-      try {
-        const path = joinPath(syncFolder, filename);
-        // For writing-stats, save as-is (merge handles conflicts)
-        // For other files, wrap with lastModified timestamp
-        const toSave =
-          filename === "writing-stats.json" ? data : withTimestamp(data);
-        await saveJsonFile(path, toSave);
-      } catch (err) {
-        console.error(`Failed to sync ${filename}:`, err);
-      }
-    }, 500);
-  });
-  return () => {
-    clearTimeout(timer);
-    unsub();
-  };
 }
