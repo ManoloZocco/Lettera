@@ -53,7 +53,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         tag: "new",
         title: "Vault",
         description:
-          "Puoi scegliere una cartella vault: i file al suo interno saranno sincronizzati e versionati. I file aperti fuori dal vault restano ospiti — si salvano normalmente, con un segno discreto sulla scheda.",
+          "Puoi scegliere una cartella vault: i file al suo interno vengono riconosciuti come tali, mentre i file aperti fuori dal vault restano ospiti — si salvano normalmente, con un segno discreto sulla scheda. Sincronizzazione tra dispositivi e versionamento dei file di vault arriveranno in un aggiornamento successivo.",
       },
       {
         tag: "improved",
@@ -65,7 +65,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         tag: "improved",
         title: "Ritirata la sincronizzazione via cartella cloud",
         description:
-          "Le impostazioni non passano più da una cartella Dropbox o iCloud: vengono importate un'ultima volta e conservate con Lettera, in attesa della sincronizzazione tra dispositivi collegati.",
+          "Le impostazioni non passano più da una cartella Dropbox o iCloud: vengono importate un'ultima volta e conservate con Lettera, in attesa della sincronizzazione tra dispositivi collegati. Per ora la sincronizzazione delle impostazioni tra dispositivi non è disponibile: la sincronizzazione P2P riguarda solo i documenti.",
       },
     ],
   },
