@@ -26,12 +26,12 @@ function displayNameFor(code: string): string {
 export const VAULT_CONFIG_DIR = ".lettera";
 
 /**
- * Where community translations live.
+ * Where new community translations are written.
  *
  * With a vault configured they travel with the vault, under
  * `<vault>/.lettera/locales`; otherwise they sit next to Lettera's own
  * configuration, in `<configDir>/locales`. The legacy cloud sync folder is
- * gone — its bundles are copied into the config-dir location on upgrade.
+ * gone — its bundles are copied into this location on upgrade.
  */
 export function resolveLocalesDir(
   vaultFolder: string,
@@ -40,6 +40,26 @@ export function resolveLocalesDir(
   const vault = vaultFolder.trim();
   if (vault) return joinPath(vault, VAULT_CONFIG_DIR, "locales");
   return joinPath(configDir, "locales");
+}
+
+/**
+ * Every folder community translations are *read* from, in load order —
+ * later folders win for the same language code.
+ *
+ * The config dir is always read, so bundles dropped there (or rescued there
+ * from the retired cloud folder) keep working after the user picks a vault;
+ * the vault folder is layered on top, so a bundle shipped inside a vault
+ * overrides the local one of the same code.
+ */
+export function resolveLocalesDirs(
+  vaultFolder: string,
+  configDir: string,
+): string[] {
+  const configLocales = joinPath(configDir, "locales");
+  const vaultLocales = resolveLocalesDir(vaultFolder, configDir);
+  return vaultLocales === configLocales
+    ? [configLocales]
+    : [configLocales, vaultLocales];
 }
 
 /**
@@ -102,43 +122,52 @@ export async function copyLegacyLocales(
  * (e.g. `de.json` → `de`); the display name comes from an optional
  * `language.name` key inside the bundle, falling back to Intl.DisplayNames.
  *
+ * Several folders can be passed (see `resolveLocalesDirs`): they are read in
+ * order and a later folder wins for a language code an earlier one already
+ * provided.
+ *
  * Returns the list of successfully registered languages (empty when the
- * folder is missing or contains no valid bundles).
+ * folders are missing or contain no valid bundles).
  */
 export async function loadCommunityLocales(
-  localesDir: string,
+  localesDir: string | string[],
 ): Promise<CommunityLanguage[]> {
-  let entries;
-  try {
-    entries = await readDirectory(localesDir);
-  } catch {
-    // No locales/ folder — nothing to load
-    return [];
-  }
+  const dirs = Array.isArray(localesDir) ? localesDir : [localesDir];
+  // Keyed by code so a later folder replaces an earlier folder's entry.
+  const byCode = new Map<string, CommunityLanguage>();
 
-  const languages: CommunityLanguage[] = [];
-
-  for (const entry of entries) {
-    if (entry.isDirectory || !entry.name.endsWith(".json")) continue;
-    const code = entry.name.slice(0, -".json".length);
-    if (!LOCALE_CODE_RE.test(code)) continue;
-
+  for (const dir of dirs) {
+    let entries;
     try {
-      const raw = await readFile(joinPath(localesDir, entry.name));
-      const bundle = JSON.parse(raw) as Record<string, unknown>;
-      // `deep: true, overwrite: true` — community bundles win over any
-      // previously registered resources for the same code.
-      i18n.addResourceBundle(code, "translation", bundle, true, true);
-      const customName = bundle["language.name"];
-      languages.push({
-        code,
-        name: typeof customName === "string" && customName ? customName : displayNameFor(code),
-      });
-    } catch (err) {
-      console.warn(`Skipping invalid community locale ${entry.name}:`, err);
+      entries = await readDirectory(dir);
+    } catch {
+      // No locales/ folder here — try the next layer
+      continue;
+    }
+
+    for (const entry of entries) {
+      if (entry.isDirectory || !entry.name.endsWith(".json")) continue;
+      const code = entry.name.slice(0, -".json".length);
+      if (!LOCALE_CODE_RE.test(code)) continue;
+
+      try {
+        const raw = await readFile(joinPath(dir, entry.name));
+        const bundle = JSON.parse(raw) as Record<string, unknown>;
+        // `deep: true, overwrite: true` — community bundles win over any
+        // previously registered resources for the same code.
+        i18n.addResourceBundle(code, "translation", bundle, true, true);
+        const customName = bundle["language.name"];
+        byCode.set(code, {
+          code,
+          name: typeof customName === "string" && customName ? customName : displayNameFor(code),
+        });
+      } catch (err) {
+        console.warn(`Skipping invalid community locale ${entry.name}:`, err);
+      }
     }
   }
 
+  const languages = [...byCode.values()];
   languages.sort((a, b) => a.name.localeCompare(b.name));
 
   // If the active language just gained its bundle, re-apply it so

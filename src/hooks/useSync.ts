@@ -111,19 +111,24 @@ export function useSync(configLoaded: boolean) {
         }
 
         // Community bundles used to live in <syncFolder>/locales. Rescue them
-        // into the config dir so they survive the folder being retired, then
-        // register whatever the new location now holds.
+        // into the folder new bundles are written to (the vault when there is
+        // one, the config dir otherwise), then register every layer.
         try {
           const { getConfigDir } = await import("@/lib/tauri");
-          const { copyLegacyLocales, loadCommunityLocales, resolveLocalesDir } =
-            await import("@/lib/community-locales");
+          const {
+            copyLegacyLocales,
+            loadCommunityLocales,
+            resolveLocalesDir,
+            resolveLocalesDirs,
+          } = await import("@/lib/community-locales");
           const configDir = await getConfigDir();
-          await copyLegacyLocales(syncFolder, resolveLocalesDir("", configDir));
+          const vaultFolder = useAppStore.getState().settings.vaultFolder;
+          await copyLegacyLocales(
+            syncFolder,
+            resolveLocalesDir(vaultFolder, configDir),
+          );
           const languages = await loadCommunityLocales(
-            resolveLocalesDir(
-              useAppStore.getState().settings.vaultFolder,
-              configDir,
-            ),
+            resolveLocalesDirs(vaultFolder, configDir),
           );
           useAppStore.getState().setCommunityLanguages(languages);
         } catch (err) {
