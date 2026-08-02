@@ -1,12 +1,19 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { useAppStore } from "./app-store";
+import { useAppStore, type RecentFile } from "./app-store";
+
+const RECENT: RecentFile = {
+  name: "recent.md",
+  path: "/local/recent.md",
+  folderPath: "/local",
+  lastOpened: "2026-08-02T00:00:00.000Z",
+};
 
 describe("importSettings", () => {
   beforeEach(() => {
     useAppStore.getState().loadSettings({
       syncFolder: "",
       syncFolderMigrated: true,
-      recentFiles: ["/local/recent.md"],
+      recentFiles: [RECENT],
       pinnedFiles: ["/local/pinned.md"],
       fontSize: 16,
     });
@@ -35,12 +42,12 @@ describe("importSettings", () => {
 
   it("still protects recent and pinned files", () => {
     useAppStore.getState().importSettings({
-      recentFiles: ["/imported/other.md"],
+      recentFiles: [{ ...RECENT, path: "/imported/other.md" }],
       pinnedFiles: [],
     });
 
     const settings = useAppStore.getState().settings;
-    expect(settings.recentFiles).toEqual(["/local/recent.md"]);
+    expect(settings.recentFiles).toEqual([RECENT]);
     expect(settings.pinnedFiles).toEqual(["/local/pinned.md"]);
   });
 });
