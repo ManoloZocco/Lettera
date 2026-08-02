@@ -4,6 +4,7 @@ import {
   getSettingsWindowInitialTab,
   getSettingsWindowUrl,
   isSettingsWindow,
+  normalizeSettingsTabId,
 } from "./settings-window";
 
 describe("settings window routing", () => {
@@ -29,5 +30,23 @@ describe("settings window routing", () => {
 
   it("parses the initial tab from the query string", () => {
     expect(getSettingsWindowInitialTab("?window=settings&tab=about")).toBe("about");
+  });
+});
+
+describe("settings tab id normalization", () => {
+  it("maps the retired saving tab onto vault & data", () => {
+    expect(normalizeSettingsTabId("saving")).toBe("vaultData");
+  });
+
+  it("maps the retired sync tab onto vault & data", () => {
+    expect(normalizeSettingsTabId("sync")).toBe("vaultData");
+  });
+
+  it("keeps a current tab id untouched", () => {
+    expect(normalizeSettingsTabId("appearance")).toBe("appearance");
+  });
+
+  it("returns null for an unknown id", () => {
+    expect(normalizeSettingsTabId("nonesiste")).toBeNull();
   });
 });

@@ -12,7 +12,6 @@ import {
   Timer,
   Headphones,
   AlignCenter,
-  Wifi,
 } from "lucide-react";
 
 import { AppearanceSection } from "./sections/AppearanceSection";
@@ -20,29 +19,16 @@ import { EditorSection } from "./sections/EditorSection";
 import { ShortcutsSection } from "./sections/ShortcutsSection";
 import { SnippetsSection } from "./sections/SnippetsSection";
 import { StatisticsSection } from "./sections/StatisticsSection";
-import { SavingSection } from "./sections/SavingSection";
+import { VaultDataSection } from "./sections/vault-data/VaultDataSection";
 import { AboutSection } from "./sections/AboutSection";
 import { LanguageSection } from "./sections/LanguageSection";
 import { ExportSection } from "./sections/ExportSection";
 import { PomodoroSection } from "./sections/PomodoroSection";
 import { ExperienceSection } from "./sections/ExperienceSection";
 import { TypewriterSection } from "./sections/TypewriterSection";
-import { SyncSection } from "./sections/SyncSection";
+import type { SettingsTabId } from "./settings-tab-ids";
 
-export type SettingsTabId =
-  | "appearance"
-  | "experience"
-  | "editor"
-  | "typewriter"
-  | "saving"
-  | "sync"
-  | "shortcuts"
-  | "snippets"
-  | "statistics"
-  | "pomodoro"
-  | "language"
-  | "export"
-  | "about";
+export type { SettingsTabId } from "./settings-tab-ids";
 
 export interface SettingsSection {
   id: SettingsTabId;
@@ -126,25 +112,17 @@ export function getSettingsSections(): SettingsSection[] {
       ],
     },
     {
-      id: "saving",
-      labelKey: "settings.tabs.saving",
+      id: "vaultData",
+      labelKey: "settings.tabs.vaultData",
       icon: <Save size={16} />,
-      Component: SavingSection,
+      Component: VaultDataSection,
       searchKeys: [
+        "settings.vaultData.vault",
+        "settings.vaultData.vaultDesc",
         "settings.saving.autoSave",
         "settings.saving.autoSaveDesc",
         "settings.saving.backup",
         "settings.saving.backupDesc",
-        "settings.saving.sync",
-        "settings.saving.syncDesc",
-      ],
-    },
-    {
-      id: "sync",
-      labelKey: "settings.tabs.sync",
-      icon: <Wifi size={16} />,
-      Component: SyncSection,
-      searchKeys: [
         "settings.sync.title",
         "settings.sync.description",
         "settings.sync.createSpace",

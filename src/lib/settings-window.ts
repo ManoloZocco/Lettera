@@ -1,6 +1,9 @@
 import { useAppStore, type AppSettings } from "@/stores/app-store";
 import type { WindowOptions } from "@tauri-apps/api/window";
-import type { SettingsTabId } from "@/components/settings/settings-sections";
+import {
+  SETTINGS_TAB_IDS,
+  type SettingsTabId,
+} from "@/components/settings/settings-tab-ids";
 
 export const SETTINGS_WINDOW_LABEL = "settings";
 export const SETTINGS_WINDOW_PARAM = "window";
@@ -26,12 +29,30 @@ export function isSettingsWindow(
   return new URLSearchParams(search).get(SETTINGS_WINDOW_PARAM) === SETTINGS_WINDOW_LABEL;
 }
 
+/** Tab ids retired when "Saving" and "Sync" merged into "Vault & data". */
+const RETIRED_TAB_IDS: Record<string, SettingsTabId> = {
+  saving: "vaultData",
+  sync: "vaultData",
+};
+
+/**
+ * Map a persisted or deep-linked tab id onto a tab that still exists.
+ * Returns null when the id belongs to no known tab.
+ */
+export function normalizeSettingsTabId(value: string): SettingsTabId | null {
+  const retired = RETIRED_TAB_IDS[value];
+  if (retired) return retired;
+  return SETTINGS_TAB_IDS.includes(value as SettingsTabId)
+    ? (value as SettingsTabId)
+    : null;
+}
+
 export function getSettingsWindowInitialTab(
   search = typeof window === "undefined" ? "" : window.location.search,
 ): SettingsTabId | null {
   const value = new URLSearchParams(search).get(SETTINGS_WINDOW_TAB_PARAM);
   if (!value) return null;
-  return value as SettingsTabId;
+  return normalizeSettingsTabId(value);
 }
 
 export function getSettingsWindowUrl(
