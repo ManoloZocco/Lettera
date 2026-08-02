@@ -4,7 +4,7 @@ import { useSyncStore } from "@/stores/sync-store";
 import { Copy, Check, Wifi, AlertTriangle, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 
-export function SyncSection() {
+export function SyncBlock() {
   const { t } = useTranslation();
   const {
     status,
