@@ -251,10 +251,10 @@ export function StartScreen() {
   const setCurrentFolder = useAppStore((s) => s.setCurrentFolder);
   const setFileTree = useAppStore((s) => s.setFileTree);
   const setSidebarOpen = useAppStore((s) => s.setSidebarOpen);
-  const syncFolder = useAppStore((s) => s.settings.syncFolder);
+  const vaultFolder = useAppStore((s) => s.settings.vaultFolder);
+  const setVaultFolder = useAppStore((s) => s.setVaultFolder);
   const syncPromptDismissed = useAppStore((s) => s.settings.syncPromptDismissed);
   const setSyncPromptDismissed = useAppStore((s) => s.setSyncPromptDismissed);
-  const setSyncFolder = useAppStore((s) => s.setSyncFolder);
   const importState = useAppStore((s) => s.importState);
   const setShortcutsOpen = useAppStore((s) => s.setShortcutsOpen);
 
@@ -378,15 +378,13 @@ export function StartScreen() {
     }
   };
 
-  const handleImportSync = async () => {
+  const handlePickVault = async () => {
     try {
       const { open } = await import("@tauri-apps/plugin-dialog");
       const selected = await open({ directory: true, multiple: false });
-      if (selected) {
-        setSyncFolder(selected as string);
-      }
+      if (selected) setVaultFolder(selected as string);
     } catch (err) {
-      console.error("Sync folder picker failed:", err);
+      console.error("Vault folder picker failed:", err);
     }
   };
 
@@ -650,19 +648,19 @@ export function StartScreen() {
         className="flex items-center justify-between gap-4 py-5 px-5 text-xs text-muted-foreground/50 border-t border-border/30"
       >
         <div className="flex-1">
-          {!syncFolder && !syncPromptDismissed && (
+          {!vaultFolder && !syncPromptDismissed && (
             <span className="inline-flex items-center gap-1 group">
               <button
-                onClick={handleImportSync}
+                onClick={handlePickVault}
                 className="inline-flex items-center gap-2 hover:text-muted-foreground transition-colors cursor-pointer"
               >
                 <FolderIcon size={14} />
-                <span>{t("start.syncPrompt")}</span>
+                <span>{t("start.vaultPrompt")}</span>
               </button>
               <button
                 onClick={() => setSyncPromptDismissed(true)}
-                aria-label={t("start.syncPromptDismiss", "Don't ask again")}
-                title={t("start.syncPromptDismiss", "Don't ask again")}
+                aria-label={t("start.vaultPromptDismiss", "Don't ask again")}
+                title={t("start.vaultPromptDismiss", "Don't ask again")}
                 className="p-0.5 rounded opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-muted-foreground hover:bg-foreground/5 transition-all cursor-pointer"
               >
                 <X size={12} />
