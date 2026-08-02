@@ -21,7 +21,39 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-14
+    strategy:
+      # One broken platform must not cancel the others: a release with two
+      # working installers beats a release with none.
+      fail-fast: false
+      matrix:
+        include:
+          # The macOS job is the primary one: it alone uploads the install
+          # script and pushes the version bump back to main, so the three
+          # jobs never race each other on the same branch.
+          - platform: macos-14
+            rust_targets: aarch64-apple-darwin
+            args: --target aarch64-apple-darwin
+            primary: true
+          - platform: windows-latest
+            rust_targets: ""
+            args: ""
+            primary: false
+          # Ubuntu 22.04 starts its deprecation brownouts in September 2026.
+          # The trade-off of 24.04 is its newer glibc: the .deb, .rpm and
+          # AppImage produced here need Ubuntu 24.04 / Debian 13 or newer.
+          - platform: ubuntu-24.04
+            rust_targets: ""
+            args: ""
+            primary: false
+
+    runs-on: ${{ matrix.platform }}
+
+    defaults:
+      run:
+        # Windows runners default to PowerShell; the version steps below are
+        # written once, in bash, for all three platforms.
+        shell: bash
+
     steps:
       - uses: actions/checkout@v4
 
@@ -30,7 +62,7 @@ jobs:
           VERSION="${{ inputs.tag_name }}"
           VERSION="${VERSION#v}"
           echo "Updating version in package.json and tauri.conf.json to $VERSION"
-          
+
           # Update package.json version
           node -e "
             const fs = require('fs');
@@ -38,7 +70,7 @@ jobs:
             pkg.version = '$VERSION';
             fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
           "
-          
+
           # Update tauri.conf.json version
           node -e "
             const fs = require('fs');
@@ -51,15 +83,32 @@ jobs:
           sed -i.bak "0,/^version = /s/^version = .*/version = \"$VERSION\"/" src-tauri/Cargo.toml
           rm -f src-tauri/Cargo.toml.bak
 
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libxdo-dev \
+            libssl-dev \
+            patchelf \
+            file \
+            build-essential
+
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-apple-darwin
+          targets: ${{ matrix.rust_targets }}
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: "src-tauri -> target"
+          # Without this the three platforms would fight over one cache entry.
+          key: ${{ matrix.platform }}
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -76,6 +125,10 @@ jobs:
           VITE_UPDATE_PAT: ${{ secrets.LETTERA_UPDATE_PAT }}
           VITE_COMMIT_SHA: ${{ github.sha }}
           VITE_BUILD_DATE: ${{ github.event.head_commit.timestamp }}
+          # The AppImage tooling mounts itself through FUSE, which the Ubuntu
+          # runner image does not provide. Extracting instead needs no kernel
+          # support. Ignored on the other two platforms.
+          APPIMAGE_EXTRACT_AND_RUN: 1
         with:
           owner: ManoloZocco
           repo: lettera-releases
@@ -84,11 +137,17 @@ jobs:
           releaseDraft: false
           prerelease: ${{ inputs.prerelease }}
           releaseCommitish: main
+          # Each job merges its own platform entry into the release's
+          # latest.json rather than replacing it, so the three builds
+          # accumulate into one updater manifest.
           includeUpdaterJson: true
-          updaterJsonPreferNsis: false
-          args: --target aarch64-apple-darwin
+          # NSIS, not WiX: it matches the "passive" installMode configured in
+          # tauri.conf.json and updates without prompting for elevation.
+          updaterJsonPreferNsis: true
+          args: ${{ matrix.args }}
 
       - name: Upload installer script asset
+        if: matrix.primary
         env:
           GH_TOKEN: ${{ secrets.LETTERA_RELEASES_PAT }}
         run: |
@@ -101,9 +160,10 @@ jobs:
       # whatever version they last had a manual bump, forever diverging from
       # what's actually published — the app reports itself as stale even
       # right after a release. [skip ci] avoids re-triggering release-auto.yml
-      # on this bump commit.
+      # on this bump commit. Only the primary job does it: three jobs pushing
+      # the same commit to main would collide.
       - name: Commit version bump back to main
-        if: inputs.push_version_bump
+        if: matrix.primary && inputs.push_version_bump
         continue-on-error: true
         run: |
           VERSION="${{ inputs.tag_name }}"
