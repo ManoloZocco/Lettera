@@ -61,6 +61,12 @@ export default function App() {
   const configLoaded = useAppConfiguration();
   const windowLabel = useAppStore((s) => s.windowLabel);
 
+  // Community translation bundles — registered here, above the settings-window
+  // branch, because the settings window is a separate JS context: it needs the
+  // bundles in its own i18n instance and the list in its own store, not just
+  // the main window's.
+  useCommunityLocales(configLoaded);
+
   if (isSettingsWindow(windowLabel)) {
     return (
       <Suspense fallback={null}>
@@ -442,10 +448,6 @@ function DeferredServices({ configLoaded }: { configLoaded: boolean }) {
 
   // Sync config to/from cloud folder (depends on configLoaded state to re-trigger after local load)
   useSync(configLoaded);
-
-  // Community translation bundles — registered at every launch, from the vault
-  // when there is one, from the config dir otherwise.
-  useCommunityLocales(configLoaded);
 
   // Pre-create settings window hidden 2s after config loads so first open is instant.
   useEffect(() => {

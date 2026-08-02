@@ -71,7 +71,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         tag: "improved",
         title: "Le lingue della comunità hanno una nuova casa",
         description:
-          "Non arrivano più dalla cartella cloud: se hai un vault vengono lette da .lettera/locales al suo interno, altrimenti dalla cartella locales/ nella configurazione di Lettera. Le traduzioni che avevi nella vecchia cartella cloud vengono copiate al primo avvio, così non si perde nulla.",
+          "Non arrivano più dalla cartella cloud: vengono lette dalla cartella locales/ nella configurazione di Lettera e, se hai un vault, anche da .lettera/locales al suo interno. Le traduzioni che avevi nella vecchia cartella cloud vengono copiate al primo avvio e restano disponibili anche se scegli un vault in un secondo momento. L'elenco compare correttamente anche nella finestra Impostazioni.",
       },
     ],
   },
