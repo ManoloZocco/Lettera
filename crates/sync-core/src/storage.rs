@@ -1,0 +1,497 @@
+use std::collections::HashMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, RwLock};
+
+use super::document::{CrdtDocument, DocumentMeta};
+
+/// Manages the on-disk storage of CRDT documents.
+///
+/// Directory structure:
+/// ```text
+/// <data_dir>/sync/
+///   ├── documents/
+///   │   ├── <doc-id>.automerge   # CRDT binary (source of truth)
+///   │   └── <doc-id>.md          # materialized markdown (for compatibility)
+///   └── index.json               # document metadata index
+/// ```
+pub struct DocumentStore {
+    /// Base directory for sync data
+    base_dir: PathBuf,
+    /// In-memory cache of loaded documents
+    documents: Arc<RwLock<HashMap<String, CrdtDocument>>>,
+}
+
+impl DocumentStore {
+    /// Create a new DocumentStore at the given base directory.
+    pub fn new(base_dir: &Path) -> Result<Self, String> {
+        let sync_dir = base_dir.join("sync").join("documents");
+        fs::create_dir_all(&sync_dir)
+            .map_err(|e| format!("Failed to create sync directory: {}", e))?;
+
+        let store = Self {
+            base_dir: base_dir.to_path_buf(),
+            documents: Arc::new(RwLock::new(HashMap::new())),
+        };
+
+        // Load existing documents from disk
+        store.load_all()?;
+
+        Ok(store)
+    }
+
+    /// Get the sync documents directory path.
+    fn docs_dir(&self) -> PathBuf {
+        self.base_dir.join("sync").join("documents")
+    }
+
+    /// Path to the .automerge file for a document.
+    fn automerge_path(&self, doc_id: &str) -> PathBuf {
+        self.docs_dir().join(format!("{}.automerge", doc_id))
+    }
+
+    /// Path to the materialized .md file for a document.
+    fn markdown_path(&self, doc_id: &str) -> PathBuf {
+        self.docs_dir().join(format!("{}.md", doc_id))
+    }
+
+    /// Path to the index file.
+    fn index_path(&self) -> PathBuf {
+        self.base_dir.join("sync").join("index.json")
+    }
+
+    /// Load all documents from disk into memory.
+    fn load_all(&self) -> Result<(), String> {
+        let docs_dir = self.docs_dir();
+        if !docs_dir.exists() {
+            return Ok(());
+        }
+
+        let mut docs = self.documents.write()
+            .map_err(|e| format!("Lock poisoned: {}", e))?;
+
+        for entry in fs::read_dir(&docs_dir)
+            .map_err(|e| format!("Failed to read sync directory: {}", e))?
+        {
+            let entry = entry.map_err(|e| format!("Failed to read entry: {}", e))?;
+            let path = entry.path();
+
+            if path.extension().and_then(|e| e.to_str()) == Some("automerge") {
+                match fs::read(&path) {
+                    Ok(bytes) => {
+                        match CrdtDocument::load(&bytes) {
+                            Ok(doc) => {
+                                docs.insert(doc.id().to_string(), doc);
+                            }
+                            Err(e) => {
+                                log::warn!("Failed to load CRDT document {}: {}", path.display(), e);
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        log::warn!("Failed to read {}: {}", path.display(), e);
+                    }
+                }
+            }
+        }
+
+        log::info!("Loaded {} CRDT documents from disk", docs.len());
+        Ok(())
+    }
+
+    /// Create a new document and persist it.
+    pub fn create_document(&self, title: &str, content: &str) -> Result<DocumentMeta, String> {
+        let mut doc = CrdtDocument::new(title, content);
+        let meta = doc.meta();
+
+        // Persist to disk
+        self.save_document_internal(&mut doc)?;
+
+        // Add to in-memory cache
+        let mut docs = self.documents.write()
+            .map_err(|e| format!("Lock poisoned: {}", e))?;
+        docs.insert(doc.id().to_string(), doc);
+        drop(docs);
+
+        // Update index
+        self.update_index()?;
+
+        Ok(meta)
+    }
+
+    /// Get a document by ID.
+    pub fn get_document(&self, doc_id: &str) -> Result<Option<DocumentData>, String> {
+        let docs = self.documents.read()
+            .map_err(|e| format!("Lock poisoned: {}", e))?;
+
+        Ok(docs.get(doc_id).map(|doc| DocumentData {
+            id: doc.id().to_string(),
+            title: doc.title(),
+            content: doc.content(),
+            meta: doc.meta(),
+        }))
+    }
+
+    /// Update a document's content.
+    pub fn update_content(&self, doc_id: &str, new_content: &str) -> Result<(), String> {
+        let mut docs = self.documents.write()
+            .map_err(|e| format!("Lock poisoned: {}", e))?;
+
+        let doc = docs.get_mut(doc_id)
+            .ok_or_else(|| format!("Document not found: {}", doc_id))?;
+
+        doc.set_content(new_content);
+        self.save_document_internal(doc)?;
+        drop(docs);
+        self.update_index()?;
+
+        Ok(())
+    }
+
+    /// Update a document's title.
+    pub fn update_title(&self, doc_id: &str, new_title: &str) -> Result<(), String> {
+        let mut docs = self.documents.write()
+            .map_err(|e| format!("Lock poisoned: {}", e))?;
+
+        let doc = docs.get_mut(doc_id)
+            .ok_or_else(|| format!("Document not found: {}", doc_id))?;
+
+        doc.set_title(new_title);
+        self.save_document_internal(doc)?;
+        drop(docs);
+        self.update_index()?;
+
+        Ok(())
+    }
+
+    /// List all document metadata.
+    pub fn list_documents(&self) -> Result<Vec<DocumentMeta>, String> {
+        let docs = self.documents.read()
+            .map_err(|e| format!("Lock poisoned: {}", e))?;
+
+        let mut metas: Vec<DocumentMeta> = docs.values().map(|d| d.meta()).collect();
+        metas.sort_by(|a, b| b.updated_at.cmp(&a.updated_at));
+
+        Ok(metas)
+    }
+
+    /// Delete a document.
+    pub fn delete_document(&self, doc_id: &str) -> Result<bool, String> {
+        // Remove from memory
+        let mut docs = self.documents.write()
+            .map_err(|e| format!("Lock poisoned: {}", e))?;
+        let existed = docs.remove(doc_id).is_some();
+        drop(docs);
+
+        // Remove files from disk
+        let automerge_path = self.automerge_path(doc_id);
+        let markdown_path = self.markdown_path(doc_id);
+
+        if automerge_path.exists() {
+            fs::remove_file(&automerge_path)
+                .map_err(|e| format!("Failed to remove .automerge file: {}", e))?;
+        }
+        if markdown_path.exists() {
+            fs::remove_file(&markdown_path)
+                .map_err(|e| format!("Failed to remove .md file: {}", e))?;
+        }
+
+        self.update_index()?;
+        Ok(existed)
+    }
+
+    // ── Replication ─────────────────────────────────────────
+
+    /// Export a single document as a full Automerge snapshot.
+    pub fn export_document(&self, doc_id: &str) -> Result<Option<Vec<u8>>, String> {
+        let mut docs = self.documents.write()
+            .map_err(|e| format!("Lock poisoned: {}", e))?;
+
+        Ok(docs.get_mut(doc_id).map(|doc| doc.save()))
+    }
+
+    /// Export every document as `(id, snapshot)` pairs.
+    pub fn export_all(&self) -> Result<Vec<(String, Vec<u8>)>, String> {
+        let mut docs = self.documents.write()
+            .map_err(|e| format!("Lock poisoned: {}", e))?;
+
+        Ok(docs
+            .iter_mut()
+            .map(|(id, doc)| (id.clone(), doc.save()))
+            .collect())
+    }
+
+    /// Merge a snapshot received from a peer.
+    ///
+    /// Returns the updated metadata when the merge actually changed something,
+    /// or `None` when we already had every change in the snapshot. Callers use
+    /// that to avoid notifying the UI (and re-broadcasting) on no-op merges.
+    pub fn merge_remote(&self, bytes: &[u8]) -> Result<Option<DocumentMeta>, String> {
+        let mut incoming = CrdtDocument::load(bytes)?;
+        let doc_id = incoming.id().to_string();
+
+        let mut docs = self.documents.write()
+            .map_err(|e| format!("Lock poisoned: {}", e))?;
+
+        let meta = match docs.get_mut(&doc_id) {
+            Some(local) => {
+                // `merge` returns the resulting heads, not the applied changes,
+                // so compare heads before and after to detect a no-op. They are
+                // sorted, which makes the comparison stable.
+                let before = local.doc.get_heads();
+                local.doc.merge(&mut incoming.doc)
+                    .map_err(|e| format!("Failed to merge document {}: {}", doc_id, e))?;
+
+                if local.doc.get_heads() == before {
+                    return Ok(None);
+                }
+
+                let meta = local.meta();
+                self.save_document_internal(local)?;
+                meta
+            }
+            None => {
+                // First time we see this document.
+                let meta = incoming.meta();
+                self.save_document_internal(&mut incoming)?;
+                docs.insert(doc_id, incoming);
+                meta
+            }
+        };
+
+        drop(docs);
+        self.update_index()?;
+
+        Ok(Some(meta))
+    }
+
+    // ── Private helpers ─────────────────────────────────────
+
+    /// Save a document to disk (both .automerge and materialized .md).
+    fn save_document_internal(&self, doc: &mut CrdtDocument) -> Result<(), String> {
+        let doc_id = doc.id().to_string();
+
+        // Save CRDT binary
+        let bytes = doc.save();
+        fs::write(self.automerge_path(&doc_id), &bytes)
+            .map_err(|e| format!("Failed to write .automerge file: {}", e))?;
+
+        // Materialize as markdown
+        let md_content = self.materialize_markdown(doc);
+        fs::write(self.markdown_path(&doc_id), &md_content)
+            .map_err(|e| format!("Failed to write .md file: {}", e))?;
+
+        Ok(())
+    }
+
+    /// Convert a CRDT document to markdown format.
+    fn materialize_markdown(&self, doc: &mut CrdtDocument) -> String {
+        let title = doc.title();
+        let content = doc.content();
+
+        if title.is_empty() {
+            content
+        } else {
+            format!("# {}\n\n{}", title, content)
+        }
+    }
+
+    /// Update the index.json file with current document metadata.
+    fn update_index(&self) -> Result<(), String> {
+        let docs = self.documents.read()
+            .map_err(|e| format!("Lock poisoned: {}", e))?;
+
+        let metas: Vec<DocumentMeta> = docs.values().map(|d| d.meta()).collect();
+        let json = serde_json::to_string_pretty(&metas)
+            .map_err(|e| format!("Failed to serialize index: {}", e))?;
+
+        // Ensure sync directory exists
+        let sync_dir = self.base_dir.join("sync");
+        fs::create_dir_all(&sync_dir)
+            .map_err(|e| format!("Failed to create sync directory: {}", e))?;
+
+        fs::write(self.index_path(), json)
+            .map_err(|e| format!("Failed to write index: {}", e))?;
+
+        Ok(())
+    }
+}
+
+/// Data returned when reading a document.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct DocumentData {
+    pub id: String,
+    pub title: String,
+    pub content: String,
+    pub meta: DocumentMeta,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    #[test]
+    fn test_create_and_get_document() {
+        let dir = tempdir().unwrap();
+        let store = DocumentStore::new(dir.path()).unwrap();
+
+        let meta = store.create_document("Test Doc", "Hello world").unwrap();
+        assert_eq!(meta.title, "Test Doc");
+
+        let data = store.get_document(&meta.id).unwrap().unwrap();
+        assert_eq!(data.title, "Test Doc");
+        assert_eq!(data.content, "Hello world");
+    }
+
+    #[test]
+    fn test_list_documents() {
+        let dir = tempdir().unwrap();
+        let store = DocumentStore::new(dir.path()).unwrap();
+
+        store.create_document("Doc A", "Content A").unwrap();
+        store.create_document("Doc B", "Content B").unwrap();
+
+        let list = store.list_documents().unwrap();
+        assert_eq!(list.len(), 2);
+    }
+
+    #[test]
+    fn test_update_content() {
+        let dir = tempdir().unwrap();
+        let store = DocumentStore::new(dir.path()).unwrap();
+
+        let meta = store.create_document("Test", "Original").unwrap();
+        store.update_content(&meta.id, "Updated").unwrap();
+
+        let data = store.get_document(&meta.id).unwrap().unwrap();
+        assert_eq!(data.content, "Updated");
+    }
+
+    #[test]
+    fn test_persistence() {
+        let dir = tempdir().unwrap();
+
+        // Create a document
+        let meta = {
+            let store = DocumentStore::new(dir.path()).unwrap();
+            store.create_document("Persistent", "Will survive restart").unwrap()
+        };
+
+        // Create a new store (simulating app restart)
+        let store2 = DocumentStore::new(dir.path()).unwrap();
+        let data = store2.get_document(&meta.id).unwrap().unwrap();
+        assert_eq!(data.title, "Persistent");
+        assert_eq!(data.content, "Will survive restart");
+    }
+
+    #[test]
+    fn test_delete_document() {
+        let dir = tempdir().unwrap();
+        let store = DocumentStore::new(dir.path()).unwrap();
+
+        let meta = store.create_document("To Delete", "Goodbye").unwrap();
+        assert_eq!(store.list_documents().unwrap().len(), 1);
+
+        store.delete_document(&meta.id).unwrap();
+        assert_eq!(store.list_documents().unwrap().len(), 0);
+    }
+
+    #[test]
+    fn test_merge_remote_creates_missing_document() {
+        let dir_a = tempdir().unwrap();
+        let dir_b = tempdir().unwrap();
+        let store_a = DocumentStore::new(dir_a.path()).unwrap();
+        let store_b = DocumentStore::new(dir_b.path()).unwrap();
+
+        let meta = store_a.create_document("Remote", "From A").unwrap();
+        let snapshot = store_a.export_document(&meta.id).unwrap().unwrap();
+
+        let merged = store_b.merge_remote(&snapshot).unwrap().unwrap();
+        assert_eq!(merged.id, meta.id);
+
+        let data = store_b.get_document(&meta.id).unwrap().unwrap();
+        assert_eq!(data.title, "Remote");
+        assert_eq!(data.content, "From A");
+    }
+
+    #[test]
+    fn test_merge_remote_is_noop_when_already_current() {
+        let dir_a = tempdir().unwrap();
+        let dir_b = tempdir().unwrap();
+        let store_a = DocumentStore::new(dir_a.path()).unwrap();
+        let store_b = DocumentStore::new(dir_b.path()).unwrap();
+
+        let meta = store_a.create_document("Doc", "Content").unwrap();
+        let snapshot = store_a.export_document(&meta.id).unwrap().unwrap();
+
+        assert!(store_b.merge_remote(&snapshot).unwrap().is_some());
+        // Second time around there is nothing new to apply.
+        assert!(store_b.merge_remote(&snapshot).unwrap().is_none());
+    }
+
+    #[test]
+    fn test_merge_remote_applies_concurrent_edits() {
+        let dir_a = tempdir().unwrap();
+        let dir_b = tempdir().unwrap();
+        let store_a = DocumentStore::new(dir_a.path()).unwrap();
+        let store_b = DocumentStore::new(dir_b.path()).unwrap();
+
+        // B starts from A's document.
+        let meta = store_a.create_document("Shared", "Base").unwrap();
+        store_b
+            .merge_remote(&store_a.export_document(&meta.id).unwrap().unwrap())
+            .unwrap();
+
+        // Both sides edit independently, then exchange snapshots.
+        store_a.update_content(&meta.id, "Edited by A").unwrap();
+        store_b.update_title(&meta.id, "Titled by B").unwrap();
+
+        let from_a = store_a.export_document(&meta.id).unwrap().unwrap();
+        let from_b = store_b.export_document(&meta.id).unwrap().unwrap();
+        store_b.merge_remote(&from_a).unwrap();
+        store_a.merge_remote(&from_b).unwrap();
+
+        // Both converge on the same state.
+        let a = store_a.get_document(&meta.id).unwrap().unwrap();
+        let b = store_b.get_document(&meta.id).unwrap().unwrap();
+        assert_eq!(a.title, b.title);
+        assert_eq!(a.content, b.content);
+    }
+
+    #[test]
+    fn test_export_all_returns_every_document() {
+        let dir = tempdir().unwrap();
+        let store = DocumentStore::new(dir.path()).unwrap();
+
+        store.create_document("One", "1").unwrap();
+        store.create_document("Two", "2").unwrap();
+
+        let exported = store.export_all().unwrap();
+        assert_eq!(exported.len(), 2);
+        assert!(exported.iter().all(|(_, bytes)| !bytes.is_empty()));
+    }
+
+    #[test]
+    fn test_delete_reports_whether_document_existed() {
+        let dir = tempdir().unwrap();
+        let store = DocumentStore::new(dir.path()).unwrap();
+
+        let meta = store.create_document("Doomed", "x").unwrap();
+        assert!(store.delete_document(&meta.id).unwrap());
+        assert!(!store.delete_document(&meta.id).unwrap());
+    }
+
+    #[test]
+    fn test_markdown_materialization() {
+        let dir = tempdir().unwrap();
+        let store = DocumentStore::new(dir.path()).unwrap();
+
+        let meta = store.create_document("My Title", "# Heading\n\nSome text").unwrap();
+
+        let md_path = dir.path().join("sync").join("documents").join(format!("{}.md", meta.id));
+        let md_content = fs::read_to_string(&md_path).unwrap();
+        assert!(md_content.starts_with("# My Title"));
+        assert!(md_content.contains("# Heading"));
+    }
+}

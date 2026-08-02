@@ -30,12 +30,37 @@ fn extension_for_mime(mime: &str) -> Option<&'static str> {
 /// stripping any query string/fragment and existing extension (the
 /// content-type response header decides the real extension).
 fn sanitize_basename(url: &str) -> String {
-    let without_fragment = url.split('#').next().unwrap_or(url);
-    let without_query = without_fragment.split('?').next().unwrap_or(without_fragment);
-    let last_segment = without_query
-        .rsplit('/')
-        .find(|s| !s.is_empty())
-        .unwrap_or("image");
+    // Take the last path segment only. Splitting the raw string would happily
+    // fall back to the host for URLs with an empty path ("https://example.com/"
+    // would yield "example"), so parse the URL when we can.
+    // A parsed URL with no usable path segment yields "image" — it must not
+    // fall through to the raw-string handling, which would find the host.
+    let from_path = url::Url::parse(url).ok().map(|parsed| {
+        let segment = parsed
+            .path_segments()
+            .and_then(|segments| segments.filter(|s| !s.is_empty()).next_back())
+            .unwrap_or("");
+
+        percent_encoding::percent_decode_str(segment)
+            .decode_utf8_lossy()
+            .into_owned()
+    });
+
+    let fallback;
+    let last_segment = match from_path.as_deref() {
+        Some(segment) => segment,
+        // Not a URL (e.g. a bare file name): strip query/fragment by hand.
+        None => {
+            let without_fragment = url.split('#').next().unwrap_or(url);
+            let without_query = without_fragment.split('?').next().unwrap_or(without_fragment);
+            fallback = without_query
+                .rsplit('/')
+                .find(|s| !s.is_empty())
+                .unwrap_or("image")
+                .to_string();
+            &fallback
+        }
+    };
 
     let without_ext = match last_segment.rfind('.') {
         Some(idx) if idx > 0 => &last_segment[..idx],

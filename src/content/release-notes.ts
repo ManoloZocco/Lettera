@@ -46,6 +46,60 @@ export const BUILD_DATE: string | undefined = (
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.18",
+    date: "2026-08-02",
+    highlights: [
+      {
+        tag: "new",
+        title: "Sincronizzazione P2P tra dispositivi",
+        description:
+          "Impostazioni → Sincronizzazione permette di creare uno space e collegare altri dispositivi incollando lo Space ID. I documenti vengono replicati direttamente tra i dispositivi su una rete crittografata, senza server centrale, e le modifiche fatte contemporaneamente su più dispositivi si uniscono senza conflitti.",
+      },
+      {
+        tag: "new",
+        title: "Sincronizzazione ripresa all'avvio",
+        description:
+          "Lo space a cui sei collegato viene ricordato: alla riapertura dell'app la sincronizzazione riparte da sola. Il pulsante \"Interrompi sincronizzazione\" la disattiva e dimentica lo space.",
+      },
+      {
+        tag: "new",
+        title: "Documenti sincronizzati cifrati end-to-end",
+        description:
+          "Il contenuto dei documenti viaggia cifrato con una chiave derivata dal tuo Space ID, che non viene mai trasmesso in rete. Chi osserva il traffico non può leggere i tuoi documenti né iniettare modifiche.",
+      },
+      {
+        tag: "new",
+        title: "Rotazione della chiave dello space",
+        description:
+          "Se il tuo Space ID finisce nelle mani sbagliate, il pulsante \"Ruota la chiave dello space\" ne genera uno nuovo e revoca i precedenti: i vecchi ID smettono di funzionare e i dispositivi vanno ricollegati con il nuovo.",
+      },
+      {
+        tag: "improved",
+        title: "Sincronizzazione di documenti di qualsiasi dimensione",
+        description:
+          "I documenti vengono inviati suddivisi in parti e ricomposti a destinazione con verifica di integrità, quindi anche i testi lunghi si sincronizzano senza limiti pratici.",
+      },
+      {
+        tag: "improved",
+        title: "Indicatore di sincronizzazione più chiaro",
+        description:
+          "L'icona nella barra del titolo mostra quanti dispositivi sono collegati in tempo reale e distingue lo stato \"in attesa di altri dispositivi\" da quello connesso.",
+      },
+      {
+        tag: "fixed",
+        title: "Etichette della sezione Sincronizzazione",
+        description:
+          "La voce di menu mostrava il codice interno \"settings.tabs.sync\" invece del nome tradotto. Ora la sezione è tradotta in italiano e inglese.",
+      },
+      {
+        tag: "fixed",
+        title: "Nome dei file immagine scaricati da URL senza percorso",
+        description:
+          "Scaricando un'immagine da un indirizzo senza percorso (es. https://esempio.it/) il file prendeva il nome dal dominio. Ora ricade correttamente sul nome predefinito.",
+      },
+    ],
+  },
+  {
     version: "0.2.17",
     date: "2026-07-23",
     highlights: [
