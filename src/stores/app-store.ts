@@ -83,9 +83,16 @@ export interface AppSettings {
   restoreSession: boolean;
   backupFolder: string; // empty = disabled
   backupInterval: number; // ms: 300000 (5min) / 3600000 (1hr) / 86400000 (daily)
+  /** Home folder Lettera treats as the vault. Empty = no vault configured. */
+  vaultFolder: string;
   syncFolder: string; // empty = disabled; path to cloud folder with Lettera config
   /** `true` once the user dismissed the sync-folder suggestion on the Start Screen. */
   syncPromptDismissed: boolean;
+  /**
+   * `true` once the one-off import from the legacy cloud `syncFolder` has run.
+   * The cloud config sync was retired when the vault was introduced.
+   */
+  syncFolderMigrated: boolean;
   language: string; // "it" | "en" | any ISO 639-1 code
 
   // Export defaults (PDF/DOCX)
@@ -233,8 +240,10 @@ interface AppState {
   setRestoreSession: (enabled: boolean) => void;
   setBackupFolder: (path: string) => void;
   setBackupInterval: (ms: number) => void;
+  setVaultFolder: (path: string) => void;
   setSyncFolder: (path: string) => void;
   setSyncPromptDismissed: (dismissed: boolean) => void;
+  setSyncFolderMigrated: (migrated: boolean) => void;
   setLanguage: (lang: string) => void;
   setExportPdfMargins: (margins: PdfMargins) => void;
   setExportPdfFontSizePt: (fontSizePt: number) => void;
@@ -523,8 +532,10 @@ const DEFAULT_SETTINGS: AppSettings = {
   restoreSession: true,
   backupFolder: "",
   backupInterval: 300000,
+  vaultFolder: "",
   syncFolder: "",
   syncPromptDismissed: false,
+  syncFolderMigrated: false,
   language: "it",
 
   exportPdfMargins: "normal",
@@ -684,6 +695,10 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     set((state) => ({
       settings: { ...state.settings, backupInterval: ms },
     })),
+  setVaultFolder: (path) =>
+    set((state) => ({
+      settings: { ...state.settings, vaultFolder: path },
+    })),
   setSyncFolder: (path) =>
     set((state) => ({
       settings: { ...state.settings, syncFolder: path },
@@ -691,6 +706,10 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   setSyncPromptDismissed: (dismissed) =>
     set((state) => ({
       settings: { ...state.settings, syncPromptDismissed: dismissed },
+    })),
+  setSyncFolderMigrated: (migrated) =>
+    set((state) => ({
+      settings: { ...state.settings, syncFolderMigrated: migrated },
     })),
   setLanguage: (lang) => {
     set((state) => ({
