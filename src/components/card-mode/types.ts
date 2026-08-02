@@ -89,6 +89,7 @@ export interface SlideOverrides {
   hideHeader?: boolean;
   hideFooter?: boolean;
   bodyFont?: string;
+  fontSize?: number;
 }
 
 export interface SlideData {

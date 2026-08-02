@@ -63,13 +63,23 @@ export function CardSlide({
   const hideFooter = slide.overrides?.hideFooter ?? false;
   const titleText = slide.overrides?.title ?? "";
 
-  // Fixed font size — never auto-shrunk
-  const currentFontSize = settings.fontSize;
+  // Font size: per-slide override wins, otherwise global
+  const currentFontSize = slide.overrides?.fontSize ?? settings.fontSize;
 
   // Overflow detection — check if text zone content exceeds available height
   const checkOverflow = useCallback(() => {
     const el = textZoneRef.current;
     if (!el) return;
+    
+    // Ripristina lo scroll a 0 solo se l'editor non è focalizzato,
+    // per permettere all'utente di digitare senza scatti visivi.
+    const editorEl = el.querySelector(".tiptap");
+    const isFocused = editorEl?.classList.contains("ProseMirror-focused");
+    if (!isFocused) {
+      el.scrollTop = 0;
+      if (editorEl) editorEl.scrollTop = 0;
+    }
+
     // Allow 2px tolerance for sub-pixel rendering
     setIsOverflowing(el.scrollHeight > el.clientHeight + 2);
   }, []);
@@ -79,7 +89,7 @@ export function CardSlide({
     // Small delay for DOM to settle after settings change
     const timer = setTimeout(checkOverflow, 100);
     return () => clearTimeout(timer);
-  }, [settings.fontSize, settings.spacing, settings.safeMargins, settings.aspectRatio, checkOverflow]);
+  }, [currentFontSize, settings.spacing, settings.safeMargins, settings.aspectRatio, checkOverflow]);
 
   // TipTap editor
   const extensions = useMemo(
@@ -100,6 +110,13 @@ export function CardSlide({
     },
     onBlur: () => {
       onBlur();
+      // Ripristina lo scroll a 0 all'uscita dal focus per mostrare la card dall'inizio
+      const el = textZoneRef.current;
+      if (el) {
+        el.scrollTop = 0;
+        const editorEl = el.querySelector(".tiptap");
+        if (editorEl) editorEl.scrollTop = 0;
+      }
     },
   });
 

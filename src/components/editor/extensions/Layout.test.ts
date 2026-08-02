@@ -1,5 +1,7 @@
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
+import { readFileSync } from "fs";
+import path from "path";
 import { describe, expect, it } from "vitest";
 import { LayoutRow } from "./LayoutRow";
 import { LayoutColumn } from "./LayoutColumn";
@@ -47,5 +49,15 @@ describe("TipTap Layout Extensions", () => {
     // Columns should have width set to approximately 33%
     expect(html).toContain('data-width="33%"');
     editor.destroy();
+  });
+
+  it("should render layout-row as a flex container so columns sit side by side", () => {
+    const css = readFileSync(
+      path.resolve(__dirname, "../../../styles/globals.css"),
+      "utf-8"
+    );
+    const ruleMatch = css.match(/\.tiptap\s+\.lettera-layout-row\s*\{([^}]*)\}/);
+    expect(ruleMatch, "expected a .tiptap .lettera-layout-row CSS rule to exist").not.toBeNull();
+    expect(ruleMatch![1]).toMatch(/display:\s*flex/);
   });
 });

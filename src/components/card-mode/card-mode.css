@@ -78,6 +78,17 @@
   padding-bottom: 0 !important; /* Override global 50vh padding */
 }
 
+/* Enable scrolling when focused without showing scrollbars */
+.card-slide:focus-within .card-zone-text,
+.card-slide:focus-within .card-zone-text .tiptap {
+  overflow-y: auto;
+  scrollbar-width: none; /* Firefox */
+}
+.card-slide:focus-within .card-zone-text::-webkit-scrollbar,
+.card-slide:focus-within .card-zone-text .tiptap::-webkit-scrollbar {
+  display: none; /* Safari & Chrome */
+}
+
 .card-zone-text .tiptap p {
   margin: 0;
   text-align: inherit; /* inherit from card-zone-text default, overridden by TipTap per-paragraph */

@@ -33,7 +33,7 @@ import { writeFile } from "@/lib/tauri";
 import { save, open } from "@tauri-apps/plugin-dialog";
 import { join } from "@tauri-apps/api/path";
 import { writeBinaryFile } from "@/lib/tauri";
-import { parseCardDocument, serializeCardDocument, cardSlidesToHtml, repaginateSlides } from "./useCardDocument";
+import { parseCardDocument, serializeCardDocument, cardSlidesToHtml, repaginateSlides, findBestFontSizeForContent, adjustSlidesFontSizeForLayout } from "./useCardDocument";
 import { CardSlide } from "./CardSlide";
 import { CardPanorama } from "./CardPanorama";
 import { CardDeck } from "./CardDeck";
@@ -308,12 +308,12 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
       return;
     }
     
-    // Only re-paginate if layout-affecting settings actually changed
+    // Only adjust font sizes if layout-affecting settings actually changed
     if (prevLayoutKeyRef.current !== layoutKey) {
       prevLayoutKeyRef.current = layoutKey;
       const timer = setTimeout(() => {
         setSlides((prev) => {
-          const newSlides = repaginateSlides(prev, cardSettings);
+          const newSlides = adjustSlidesFontSizeForLayout(prev, cardSettings);
           return newSlides;
         });
         scheduleSave();
@@ -337,8 +337,19 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
 
   const handleContentChange = useCallback(
     (id: string, html: string) => {
+      // Auto-shrink: compute best fontSize for this slide's content
+      const bestFontSize = findBestFontSizeForContent(html, settingsRef.current);
       setSlides((prev) =>
-        prev.map((s) => (s.id === id ? { ...s, content: html } : s)),
+        prev.map((s) => {
+          if (s.id !== id) return s;
+          const newOverrides = bestFontSize !== null
+            ? { ...s.overrides, fontSize: bestFontSize }
+            : (() => {
+                const { fontSize: _, ...rest } = s.overrides ?? {};
+                return Object.keys(rest).length > 0 ? rest : undefined;
+              })();
+          return { ...s, content: html, overrides: newOverrides };
+        }),
       );
       scheduleSave();
     },

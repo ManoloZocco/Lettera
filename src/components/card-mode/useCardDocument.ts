@@ -212,26 +212,26 @@ export function measureContentHeight(
 ): number {
   if (typeof document === "undefined") return 0;
 
+  // Crea un wrapper con la classe .card-zone-text per abbinare le regole CSS delle card reali
+  const wrapper = document.createElement("div");
+  wrapper.className = "card-zone-text";
+  wrapper.style.position = "absolute";
+  wrapper.style.visibility = "hidden";
+  wrapper.style.width = `${width}px`;
+  wrapper.style.fontSize = `${fontSize}px`;
+  wrapper.style.lineHeight = String(lineHeight);
+  wrapper.style.fontFamily = fontFamily;
+  wrapper.style.setProperty("--paragraph-gap", `${paragraphGap}px`);
+
   const container = document.createElement("div");
-  container.style.position = "absolute";
-  container.style.visibility = "hidden";
-  container.style.width = `${width}px`;
-  container.style.fontSize = `${fontSize}px`;
-  container.style.lineHeight = String(lineHeight);
-  container.style.fontFamily = fontFamily;
-  container.style.paddingBottom = "0";
-  container.style.boxSizing = "border-box";
+  container.className = "tiptap ProseMirror";
+  container.style.setProperty("padding-bottom", "0", "important"); // Forza a 0 sovrascrivendo il 50vh globale
   container.innerHTML = html;
 
-  // Apply paragraph & heading gaps to match card rendering
-  const blocks = container.querySelectorAll("p, h1, h2, h3, h4, h5, h6, blockquote, ul, ol, pre");
-  blocks.forEach((el, i) => {
-    if (i > 0) (el as HTMLElement).style.marginTop = `${paragraphGap}px`;
-  });
-
-  document.body.appendChild(container);
-  const height = container.offsetHeight;
-  document.body.removeChild(container);
+  wrapper.appendChild(container);
+  document.body.appendChild(wrapper);
+  const height = wrapper.offsetHeight;
+  document.body.removeChild(wrapper);
   return height;
 }
 
@@ -239,26 +239,20 @@ export function measureContentHeight(
  * Get available card dimensions from settings.
  * Scales from export resolution to the rendering size (320px max-width).
  */
-function getCardDimensions(settings: CardSettings) {
+export function getCardDimensions(settings: CardSettings) {
   const exportSize = ASPECT_RATIO_SIZES[settings.aspectRatio];
   const RENDER_WIDTH = 320; // matches .card-slide { max-width: 320px }
   const scale = RENDER_WIDTH / exportSize.width;
   const renderHeight = exportSize.height * scale;
 
-  // Scale margins proportionally
-  const scaledMargins = {
-    top: settings.safeMargins.top * scale,
-    bottom: settings.safeMargins.bottom * scale,
-    left: settings.safeMargins.left * scale,
-    right: settings.safeMargins.right * scale,
-  };
+  const margins = settings.safeMargins;
 
-  const availableWidth = RENDER_WIDTH - scaledMargins.left - scaledMargins.right;
+  const availableWidth = RENDER_WIDTH - margins.left - margins.right;
   // Reserve space for header/footer (at render scale)
   const headerFooterReserve =
     (settings.header.enabled ? 24 : 0) + (settings.footer.enabled ? 24 : 0);
   const availableHeight =
-    renderHeight - scaledMargins.top - scaledMargins.bottom - headerFooterReserve;
+    renderHeight - margins.top - margins.bottom - headerFooterReserve;
   return { availableWidth, availableHeight };
 }
 
@@ -273,9 +267,48 @@ function splitIntoSentences(text: string): string[] {
 }
 
 /**
+ * Find the best (smallest) font size that fits the given HTML content in a card.
+ * Returns null if the content already fits at the full fontSize.
+ * Returns the fontSize (floored) if a smaller size is needed and it's >= fontSizeMin.
+ */
+export function findBestFontSizeForContent(
+  html: string,
+  settings: CardSettings
+): number | null {
+  const { availableWidth, availableHeight } = getCardDimensions(settings);
+  const lineHeight = LINE_HEIGHT_VALUES[settings.spacing.lineHeight];
+  const paragraphGap = PARAGRAPH_GAP_VALUES[settings.spacing.paragraphGap];
+
+  const fullHeight = measureContentHeight(
+    html, availableWidth, settings.fontSize, lineHeight, paragraphGap, settings.fonts.body
+  );
+  if (fullHeight <= availableHeight) return null; // Fits at full size
+
+  // Binary search for the smallest fontSize that fits
+  let lo = settings.fontSizeMin;
+  let hi = settings.fontSize;
+  let best: number | null = null;
+
+  while (hi - lo >= 0.5) {
+    const mid = (lo + hi) / 2;
+    const h = measureContentHeight(
+      html, availableWidth, mid, lineHeight, paragraphGap, settings.fonts.body
+    );
+    if (h <= availableHeight) {
+      best = mid;
+      lo = mid; // Try a larger font size
+    } else {
+      hi = mid; // Need a smaller font size
+    }
+  }
+
+  return best !== null ? Math.floor(best) : settings.fontSizeMin;
+}
+
+/**
  * Auto-paginate a list of markdown blocks into slides that fit the card height.
- * Font size is NEVER reduced — instead, new slides are created.
- * If a single paragraph exceeds the card height, it is split at sentence boundaries.
+ * Font size is auto-shrunk to fontSizeMin before creating new slides.
+ * If a single paragraph exceeds the card height even at fontSizeMin, it is split at sentence boundaries.
  */
 function paginateBlocks(
   blocks: string[],
@@ -292,12 +325,12 @@ function paginateBlocks(
   const slides: SlideData[] = [];
   let currentSlideBlocks: string[] = [];
 
-  const measureBlocks = (testBlocks: string[]): number => {
+  const measureBlocks = (testBlocks: string[], fontSize: number = settings.fontSize): number => {
     const testHtml = markdownToHtml(testBlocks.join("\n\n"));
     return measureContentHeight(
       testHtml,
       availableWidth,
-      settings.fontSize,
+      fontSize,
       lineHeight,
       paragraphGap,
       settings.fonts.body
@@ -384,6 +417,90 @@ function paginateBlocks(
     slides.push({ id: crypto.randomUUID(), content: "" });
   }
 
+  // Auto-shrink: per ogni slide, se overflowa a fontSize pieno, trovare il fontSize minimo
+  // ponytail: binary search inlineato invece di funzione separata
+  for (const slide of slides) {
+    const htmlHeight = measureContentHeight(
+      slide.content,
+      availableWidth,
+      settings.fontSize,
+      lineHeight,
+      paragraphGap,
+      settings.fonts.body
+    );
+
+    if (htmlHeight <= availableHeight) continue; // Fit a fontSize pieno
+
+    // Binary search per trovare il fontSize minimo che fa entrare il contenuto
+    let lo = settings.fontSizeMin;
+    let hi = settings.fontSize;
+    let bestFontSize: number | null = null;
+
+    while (hi - lo >= 0.5) {
+      const mid = (lo + hi) / 2;
+      const h = measureContentHeight(
+        slide.content,
+        availableWidth,
+        mid,
+        lineHeight,
+        paragraphGap,
+        settings.fonts.body
+      );
+
+      if (h <= availableHeight) {
+        bestFontSize = mid;
+        lo = mid; // Prova un fontSize più grande
+      } else {
+        hi = mid; // Serve un fontSize più piccolo
+      }
+    }
+
+    if (bestFontSize !== null && bestFontSize >= settings.fontSizeMin) {
+      slide.overrides = { ...slide.overrides, fontSize: Math.floor(bestFontSize) };
+    } else {
+      // Anche fontSizeMin non basta — splittare a frasi
+      const md = htmlToMarkdown(slide.content);
+      const sentences = splitIntoSentences(md);
+      if (sentences.length > 1) {
+        const newSlides: SlideData[] = [];
+        let buffer: string[] = [];
+
+        for (const sentence of sentences) {
+          const testBlock = [...buffer, sentence].join(" ");
+          const h = measureContentHeight(
+            markdownToHtml(testBlock),
+            availableWidth,
+            settings.fontSizeMin,
+            lineHeight,
+            paragraphGap,
+            settings.fonts.body
+          );
+
+          if (h > availableHeight && buffer.length > 0) {
+            newSlides.push({
+              id: crypto.randomUUID(),
+              content: markdownToHtml(buffer.join(" ")),
+            });
+            buffer = [sentence];
+          } else {
+            buffer.push(sentence);
+          }
+        }
+        if (buffer.length > 0) {
+          newSlides.push({
+            id: crypto.randomUUID(),
+            content: markdownToHtml(buffer.join(" ")),
+          });
+        }
+
+        // Sostituire la slide originale con quelle splittate
+        const idx = slides.indexOf(slide);
+        slides.splice(idx, 1, ...newSlides);
+      }
+      // Se è una sola frase e non entra, lasciamo in overflow (segnalato visivamente)
+    }
+  }
+
   return slides;
 }
 
@@ -393,7 +510,7 @@ function paginateBlocks(
  * Strategy:
  * 1. Convert HTML → markdown
  * 2. Split on `---` (hard breaks placed by the user) → sections
- * 3. Within each section, auto-paginate by overflow (never shrink font)
+ * 3. Within each section, auto-paginate by overflow (auto-shrink font before splitting)
  */
 export function buildCardDocumentFromHtmlByParagraphs(
   html: string,
@@ -457,4 +574,24 @@ export function isCardModeDocument(raw: string): boolean {
   const fmMatch = normalized.match(/^---\n([\s\S]*?)\n---/);
   if (!fmMatch) return false;
   return /cardMode:\s*true/.test(fmMatch[1]!);
+}
+
+/**
+ * Adjusts the font size override of each slide individually to fit the new layout settings,
+ * preserving slide boundaries and user-defined card structure.
+ */
+export function adjustSlidesFontSizeForLayout(
+  slides: SlideData[],
+  settings: CardSettings
+): SlideData[] {
+  return slides.map((slide) => {
+    const bestFontSize = findBestFontSizeForContent(slide.content, settings);
+    const newOverrides = bestFontSize !== null
+      ? { ...slide.overrides, fontSize: bestFontSize }
+      : (() => {
+          const { fontSize: _, ...rest } = slide.overrides ?? {};
+          return Object.keys(rest).length > 0 ? rest : undefined;
+        })();
+    return { ...slide, overrides: newOverrides };
+  });
 }
