@@ -1,6 +1,5 @@
 mod commands;
 mod menu;
-mod network;
 mod sync;
 
 use commands::clipboard;
@@ -13,7 +12,6 @@ use commands::menu as menu_commands;
 use commands::search;
 use commands::settings;
 use commands::updates;
-use network as network_commands;
 use sync as sync_commands;
 
 use tauri::Manager;
@@ -294,10 +292,12 @@ pub fn run() {
             sync_commands::sync_delete_document,
             sync_commands::sync_get_data_dir,
             // P2P Network commands
-            network_commands::sync_start,
-            network_commands::sync_join,
-            network_commands::sync_peers,
-            network_commands::sync_status,
+            sync_commands::sync_start,
+            sync_commands::sync_join,
+            sync_commands::sync_stop,
+            sync_commands::sync_rotate_key,
+            sync_commands::sync_peers,
+            sync_commands::sync_status,
         ]);
 
     let app = builder

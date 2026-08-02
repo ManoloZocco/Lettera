@@ -6,6 +6,7 @@ dist/
 
 # Rust target
 src-tauri/target/
+crates/*/target/
 
 # IDE
 .vscode/

@@ -10,6 +10,7 @@ import { useAudio } from "@/hooks/useAudio";
 import { useAppConfiguration } from "@/hooks/useAppConfiguration";
 import { useUpdateCheck } from "@/hooks/useUpdateCheck";
 import { useAppStore } from "@/stores/app-store";
+import { useSyncStore } from "@/stores/sync-store";
 import { isSettingsWindow, openSettingsWindow, prewarmSettingsWindow } from "@/lib/settings-window";
 import { cn } from "@/lib/utils";
 import { Titlebar } from "@/components/titlebar/Titlebar";
@@ -111,6 +112,32 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
     return () => {
       cancelled = true;
       if (unlisten) unlisten();
+    };
+  }, [configLoaded]);
+
+  // Wire up P2P sync: backend event listeners, status polling, and resuming a
+  // previously joined space.
+  useEffect(() => {
+    if (!configLoaded) return;
+
+    let cleanup: (() => void) | undefined;
+    let cancelled = false;
+
+    void useSyncStore
+      .getState()
+      .initSync()
+      .then((teardown) => {
+        if (cancelled) {
+          teardown();
+        } else {
+          cleanup = teardown;
+        }
+      })
+      .catch((err) => console.error("Failed to initialize sync:", err));
+
+    return () => {
+      cancelled = true;
+      if (cleanup) cleanup();
     };
   }, [configLoaded]);
 

@@ -1,0 +1,144 @@
+//! The process-wide document store, and the document operations built on it.
+//!
+//! Local edits made through this module are broadcast to peers; changes merged
+//! from the network are applied without being sent back out.
+
+use std::path::PathBuf;
+use std::sync::{Mutex, RwLock};
+
+use once_cell::sync::Lazy;
+
+use crate::document::DocumentMeta;
+use crate::storage::{DocumentData, DocumentStore};
+
+/// Overrides the default data directory. Set once, before first use.
+static DATA_DIR: Lazy<RwLock<Option<PathBuf>>> = Lazy::new(|| RwLock::new(None));
+
+/// Global document store, initialized on first use.
+static DOCUMENT_STORE: Lazy<Mutex<Option<DocumentStore>>> = Lazy::new(|| Mutex::new(None));
+
+/// Point the store at a specific directory instead of the platform default.
+///
+/// The headless peer uses this to run several independent instances; the
+/// desktop app leaves it alone. Must be called before any document operation,
+/// since the store is built once and cached.
+pub fn set_data_dir(dir: PathBuf) -> Result<(), String> {
+    let mut guard = DATA_DIR
+        .write()
+        .map_err(|e| format!("Data dir lock poisoned: {}", e))?;
+    *guard = Some(dir);
+    Ok(())
+}
+
+/// The base data directory: the configured one, else the platform config dir.
+pub fn data_dir() -> Result<PathBuf, String> {
+    if let Ok(guard) = DATA_DIR.read() {
+        if let Some(dir) = guard.as_ref() {
+            return Ok(dir.clone());
+        }
+    }
+
+    Ok(dirs::config_dir()
+        .ok_or_else(|| "Could not determine config directory".to_string())?
+        .join("lettera"))
+}
+
+/// The directory holding sync state (documents, index, endpoint key).
+pub fn sync_dir() -> Result<PathBuf, String> {
+    Ok(data_dir()?.join("sync"))
+}
+
+/// Get or initialize the document store.
+fn get_store() -> Result<std::sync::MutexGuard<'static, Option<DocumentStore>>, String> {
+    let mut guard = DOCUMENT_STORE
+        .lock()
+        .map_err(|e| format!("Store lock poisoned: {}", e))?;
+
+    if guard.is_none() {
+        let store = DocumentStore::new(&data_dir()?)?;
+        *guard = Some(store);
+    }
+
+    Ok(guard)
+}
+
+/// Run a closure against the document store.
+fn with_store<F, R>(f: F) -> Result<R, String>
+where
+    F: FnOnce(&DocumentStore) -> Result<R, String>,
+{
+    let guard = get_store()?;
+    let store = guard.as_ref().ok_or("Document store not initialized")?;
+    f(store)
+}
+
+// ── Replication helpers ───────────────────────────────────
+
+/// Push a document to peers after a *local* change.
+///
+/// Documents merged from the network never go through here — rebroadcasting
+/// them would make every change echo around the swarm indefinitely.
+fn broadcast_local(doc_id: &str) {
+    match with_store(|store| store.export_document(doc_id)) {
+        Ok(Some(bytes)) => crate::network::broadcast_document(doc_id.to_string(), bytes),
+        Ok(None) => log::warn!("[Sync] Cannot broadcast unknown document {}", doc_id),
+        Err(e) => log::warn!("[Sync] Failed to export document {}: {}", doc_id, e),
+    }
+}
+
+/// Merge a snapshot received from a peer. Returns `None` if it was a no-op.
+pub fn merge_remote_document(bytes: &[u8]) -> Result<Option<DocumentMeta>, String> {
+    with_store(|store| store.merge_remote(bytes))
+}
+
+/// Export every document as `(id, snapshot)` pairs, for pushing to peers.
+pub fn export_all_documents() -> Result<Vec<(String, Vec<u8>)>, String> {
+    with_store(|store| store.export_all())
+}
+
+/// Delete a document locally, without broadcasting the deletion back out.
+pub fn delete_document_local(doc_id: &str) -> Result<bool, String> {
+    with_store(|store| store.delete_document(doc_id))
+}
+
+// ── Document operations ───────────────────────────────────
+
+/// Create a new CRDT-synced document.
+pub fn create_document(title: &str, content: &str) -> Result<DocumentMeta, String> {
+    let meta = with_store(|store| store.create_document(title, content))?;
+    broadcast_local(&meta.id);
+    Ok(meta)
+}
+
+/// Get a document's content by ID.
+pub fn get_document(doc_id: &str) -> Result<Option<DocumentData>, String> {
+    with_store(|store| store.get_document(doc_id))
+}
+
+/// Update a document's content.
+pub fn update_content(doc_id: &str, content: &str) -> Result<(), String> {
+    with_store(|store| store.update_content(doc_id, content))?;
+    broadcast_local(doc_id);
+    Ok(())
+}
+
+/// Update a document's title.
+pub fn update_title(doc_id: &str, title: &str) -> Result<(), String> {
+    with_store(|store| store.update_title(doc_id, title))?;
+    broadcast_local(doc_id);
+    Ok(())
+}
+
+/// List all synced document metadata.
+pub fn list_documents() -> Result<Vec<DocumentMeta>, String> {
+    with_store(|store| store.list_documents())
+}
+
+/// Delete a synced document and tell peers about it.
+pub fn delete_document(doc_id: &str) -> Result<(), String> {
+    let existed = with_store(|store| store.delete_document(doc_id))?;
+    if existed {
+        crate::network::broadcast_delete(doc_id.to_string());
+    }
+    Ok(())
+}

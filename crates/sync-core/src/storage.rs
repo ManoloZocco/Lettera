@@ -176,11 +176,11 @@ impl DocumentStore {
     }
 
     /// Delete a document.
-    pub fn delete_document(&self, doc_id: &str) -> Result<(), String> {
+    pub fn delete_document(&self, doc_id: &str) -> Result<bool, String> {
         // Remove from memory
         let mut docs = self.documents.write()
             .map_err(|e| format!("Lock poisoned: {}", e))?;
-        docs.remove(doc_id);
+        let existed = docs.remove(doc_id).is_some();
         drop(docs);
 
         // Remove files from disk
@@ -197,7 +197,72 @@ impl DocumentStore {
         }
 
         self.update_index()?;
-        Ok(())
+        Ok(existed)
+    }
+
+    // ── Replication ─────────────────────────────────────────
+
+    /// Export a single document as a full Automerge snapshot.
+    pub fn export_document(&self, doc_id: &str) -> Result<Option<Vec<u8>>, String> {
+        let mut docs = self.documents.write()
+            .map_err(|e| format!("Lock poisoned: {}", e))?;
+
+        Ok(docs.get_mut(doc_id).map(|doc| doc.save()))
+    }
+
+    /// Export every document as `(id, snapshot)` pairs.
+    pub fn export_all(&self) -> Result<Vec<(String, Vec<u8>)>, String> {
+        let mut docs = self.documents.write()
+            .map_err(|e| format!("Lock poisoned: {}", e))?;
+
+        Ok(docs
+            .iter_mut()
+            .map(|(id, doc)| (id.clone(), doc.save()))
+            .collect())
+    }
+
+    /// Merge a snapshot received from a peer.
+    ///
+    /// Returns the updated metadata when the merge actually changed something,
+    /// or `None` when we already had every change in the snapshot. Callers use
+    /// that to avoid notifying the UI (and re-broadcasting) on no-op merges.
+    pub fn merge_remote(&self, bytes: &[u8]) -> Result<Option<DocumentMeta>, String> {
+        let mut incoming = CrdtDocument::load(bytes)?;
+        let doc_id = incoming.id().to_string();
+
+        let mut docs = self.documents.write()
+            .map_err(|e| format!("Lock poisoned: {}", e))?;
+
+        let meta = match docs.get_mut(&doc_id) {
+            Some(local) => {
+                // `merge` returns the resulting heads, not the applied changes,
+                // so compare heads before and after to detect a no-op. They are
+                // sorted, which makes the comparison stable.
+                let before = local.doc.get_heads();
+                local.doc.merge(&mut incoming.doc)
+                    .map_err(|e| format!("Failed to merge document {}: {}", doc_id, e))?;
+
+                if local.doc.get_heads() == before {
+                    return Ok(None);
+                }
+
+                let meta = local.meta();
+                self.save_document_internal(local)?;
+                meta
+            }
+            None => {
+                // First time we see this document.
+                let meta = incoming.meta();
+                self.save_document_internal(&mut incoming)?;
+                docs.insert(doc_id, incoming);
+                meta
+            }
+        };
+
+        drop(docs);
+        self.update_index()?;
+
+        Ok(Some(meta))
     }
 
     // ── Private helpers ─────────────────────────────────────
@@ -330,6 +395,91 @@ mod tests {
 
         store.delete_document(&meta.id).unwrap();
         assert_eq!(store.list_documents().unwrap().len(), 0);
+    }
+
+    #[test]
+    fn test_merge_remote_creates_missing_document() {
+        let dir_a = tempdir().unwrap();
+        let dir_b = tempdir().unwrap();
+        let store_a = DocumentStore::new(dir_a.path()).unwrap();
+        let store_b = DocumentStore::new(dir_b.path()).unwrap();
+
+        let meta = store_a.create_document("Remote", "From A").unwrap();
+        let snapshot = store_a.export_document(&meta.id).unwrap().unwrap();
+
+        let merged = store_b.merge_remote(&snapshot).unwrap().unwrap();
+        assert_eq!(merged.id, meta.id);
+
+        let data = store_b.get_document(&meta.id).unwrap().unwrap();
+        assert_eq!(data.title, "Remote");
+        assert_eq!(data.content, "From A");
+    }
+
+    #[test]
+    fn test_merge_remote_is_noop_when_already_current() {
+        let dir_a = tempdir().unwrap();
+        let dir_b = tempdir().unwrap();
+        let store_a = DocumentStore::new(dir_a.path()).unwrap();
+        let store_b = DocumentStore::new(dir_b.path()).unwrap();
+
+        let meta = store_a.create_document("Doc", "Content").unwrap();
+        let snapshot = store_a.export_document(&meta.id).unwrap().unwrap();
+
+        assert!(store_b.merge_remote(&snapshot).unwrap().is_some());
+        // Second time around there is nothing new to apply.
+        assert!(store_b.merge_remote(&snapshot).unwrap().is_none());
+    }
+
+    #[test]
+    fn test_merge_remote_applies_concurrent_edits() {
+        let dir_a = tempdir().unwrap();
+        let dir_b = tempdir().unwrap();
+        let store_a = DocumentStore::new(dir_a.path()).unwrap();
+        let store_b = DocumentStore::new(dir_b.path()).unwrap();
+
+        // B starts from A's document.
+        let meta = store_a.create_document("Shared", "Base").unwrap();
+        store_b
+            .merge_remote(&store_a.export_document(&meta.id).unwrap().unwrap())
+            .unwrap();
+
+        // Both sides edit independently, then exchange snapshots.
+        store_a.update_content(&meta.id, "Edited by A").unwrap();
+        store_b.update_title(&meta.id, "Titled by B").unwrap();
+
+        let from_a = store_a.export_document(&meta.id).unwrap().unwrap();
+        let from_b = store_b.export_document(&meta.id).unwrap().unwrap();
+        store_b.merge_remote(&from_a).unwrap();
+        store_a.merge_remote(&from_b).unwrap();
+
+        // Both converge on the same state.
+        let a = store_a.get_document(&meta.id).unwrap().unwrap();
+        let b = store_b.get_document(&meta.id).unwrap().unwrap();
+        assert_eq!(a.title, b.title);
+        assert_eq!(a.content, b.content);
+    }
+
+    #[test]
+    fn test_export_all_returns_every_document() {
+        let dir = tempdir().unwrap();
+        let store = DocumentStore::new(dir.path()).unwrap();
+
+        store.create_document("One", "1").unwrap();
+        store.create_document("Two", "2").unwrap();
+
+        let exported = store.export_all().unwrap();
+        assert_eq!(exported.len(), 2);
+        assert!(exported.iter().all(|(_, bytes)| !bytes.is_empty()));
+    }
+
+    #[test]
+    fn test_delete_reports_whether_document_existed() {
+        let dir = tempdir().unwrap();
+        let store = DocumentStore::new(dir.path()).unwrap();
+
+        let meta = store.create_document("Doomed", "x").unwrap();
+        assert!(store.delete_document(&meta.id).unwrap());
+        assert!(!store.delete_document(&meta.id).unwrap());
     }
 
     #[test]
