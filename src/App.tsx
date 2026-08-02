@@ -4,6 +4,7 @@ import { installGlobalErrorHandlers } from "@/lib/crash-reporter";
 import { useCloseGuard } from "@/hooks/useCloseGuard";
 import { useBackup } from "@/hooks/useBackup";
 import { useSync } from "@/hooks/useSync";
+import { useCommunityLocales } from "@/hooks/useCommunityLocales";
 import { useSession } from "@/hooks/useSession";
 import { useExternalChanges } from "@/hooks/useExternalChanges";
 import { useAudio } from "@/hooks/useAudio";
@@ -441,6 +442,10 @@ function DeferredServices({ configLoaded }: { configLoaded: boolean }) {
 
   // Sync config to/from cloud folder (depends on configLoaded state to re-trigger after local load)
   useSync(configLoaded);
+
+  // Community translation bundles — registered at every launch, from the vault
+  // when there is one, from the config dir otherwise.
+  useCommunityLocales(configLoaded);
 
   // Pre-create settings window hidden 2s after config loads so first open is instant.
   useEffect(() => {

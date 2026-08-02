@@ -10,7 +10,7 @@ export function LanguageSection() {
   const { t } = useTranslation();
   const language = useAppStore((s) => s.settings.language);
   const setLanguage = useAppStore((s) => s.setLanguage);
-  const syncFolder = useAppStore((s) => s.settings.syncFolder);
+  const vaultFolder = useAppStore((s) => s.settings.vaultFolder);
   const communityLanguages = useAppStore((s) => s.communityLanguages);
 
   const handleChange = (lang: string) => {
@@ -50,12 +50,15 @@ export function LanguageSection() {
           {t("settings.language.community")}
         </h3>
         <p className="text-[11px] text-muted-foreground/60">
-          {syncFolder
-            ? communityLanguages.length > 0
-              ? t("settings.language.communityDesc")
-              : t("settings.language.communityEmpty")
-            : t("settings.language.noSyncFolder")}
+          {vaultFolder
+            ? t("settings.language.communityLocationVault")
+            : t("settings.language.communityLocationConfig")}
         </p>
+        {communityLanguages.length === 0 && (
+          <p className="text-[11px] text-muted-foreground/60 mt-1">
+            {t("settings.language.communityEmpty")}
+          </p>
+        )}
 
         {communityLanguages.length > 0 && (
           <div className="space-y-1 mt-3">

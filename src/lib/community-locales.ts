@@ -1,5 +1,5 @@
 import i18n from "@/i18n";
-import { readDirectory, readFile } from "@/lib/tauri";
+import { createDirectory, readDirectory, readFile, writeFile } from "@/lib/tauri";
 import { joinPath } from "@/lib/path-utils";
 
 export interface CommunityLanguage {
@@ -22,8 +22,82 @@ function displayNameFor(code: string): string {
   return code.toUpperCase();
 }
 
+/** Name of the Lettera-owned directory inside a vault folder. */
+export const VAULT_CONFIG_DIR = ".lettera";
+
 /**
- * Load community translations from `<syncFolder>/locales/*.json` and register
+ * Where community translations live.
+ *
+ * With a vault configured they travel with the vault, under
+ * `<vault>/.lettera/locales`; otherwise they sit next to Lettera's own
+ * configuration, in `<configDir>/locales`. The legacy cloud sync folder is
+ * gone — its bundles are copied into the config-dir location on upgrade.
+ */
+export function resolveLocalesDir(
+  vaultFolder: string,
+  configDir: string,
+): string {
+  const vault = vaultFolder.trim();
+  if (vault) return joinPath(vault, VAULT_CONFIG_DIR, "locales");
+  return joinPath(configDir, "locales");
+}
+
+/**
+ * One-off rescue of community bundles that lived in the retired cloud sync
+ * folder: copy `<syncFolder>/locales/*.json` into `targetDir`, without
+ * overwriting anything already there.
+ *
+ * Best-effort — a missing source folder or an unreadable file is not an error.
+ * Returns the number of files copied.
+ */
+export async function copyLegacyLocales(
+  syncFolder: string,
+  targetDir: string,
+): Promise<number> {
+  const sourceDir = joinPath(syncFolder, "locales");
+
+  let entries;
+  try {
+    entries = await readDirectory(sourceDir);
+  } catch {
+    return 0;
+  }
+
+  const jsonFiles = entries.filter(
+    (e) => !e.isDirectory && e.name.endsWith(".json"),
+  );
+  if (jsonFiles.length === 0) return 0;
+
+  try {
+    await createDirectory(targetDir);
+  } catch {
+    // Already there, or not creatable — the per-file writes will tell us.
+  }
+
+  let copied = 0;
+  for (const entry of jsonFiles) {
+    const destination = joinPath(targetDir, entry.name);
+    try {
+      // Never clobber a bundle that already exists at the destination.
+      await readFile(destination);
+      continue;
+    } catch {
+      // Not there yet — go ahead and copy.
+    }
+    try {
+      const raw = await readFile(joinPath(sourceDir, entry.name));
+      await writeFile(destination, raw);
+      copied++;
+    } catch (err) {
+      console.warn(`Could not copy legacy locale ${entry.name}:`, err);
+    }
+  }
+
+  return copied;
+}
+
+/**
+ * Load community translations from `<localesDir>/*.json` and register
  * them as i18next resource bundles. The language code is the filename
  * (e.g. `de.json` → `de`); the display name comes from an optional
  * `language.name` key inside the bundle, falling back to Intl.DisplayNames.
@@ -32,15 +106,13 @@ function displayNameFor(code: string): string {
  * folder is missing or contains no valid bundles).
  */
 export async function loadCommunityLocales(
-  syncFolder: string,
+  localesDir: string,
 ): Promise<CommunityLanguage[]> {
-  const localesDir = joinPath(syncFolder, "locales");
-
   let entries;
   try {
     entries = await readDirectory(localesDir);
   } catch {
-    // No locales/ folder in the sync dir — nothing to load
+    // No locales/ folder — nothing to load
     return [];
   }
 

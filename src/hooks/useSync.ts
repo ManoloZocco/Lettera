@@ -22,6 +22,27 @@ export function shouldRunLegacyImport(
 }
 
 /**
+ * Settings keys that must never travel in from the cloud file: they describe
+ * *this* machine's relationship to the legacy folder, so importing a remote
+ * copy would either re-point the import at another device's path or replay
+ * (and double-count) an import that has already run here.
+ */
+const MACHINE_LOCAL_SETTINGS_KEYS = [
+  "syncFolder",
+  "syncFolderMigrated",
+  "syncPromptDismissed",
+] as const;
+
+/** Strips the machine-local keys from an incoming legacy settings payload. */
+export function stripMachineLocalSettings<T extends Record<string, unknown>>(
+  settings: T,
+): Partial<T> {
+  const safe: Record<string, unknown> = { ...settings };
+  for (const key of MACHINE_LOCAL_SETTINGS_KEYS) delete safe[key];
+  return safe as Partial<T>;
+}
+
+/**
  * One-off import of config files from the legacy cloud sync folder, run once
  * per install so upgraders keep their settings after the vault replaces it.
  *
@@ -36,6 +57,11 @@ export function useSync(configLoaded: boolean) {
   // ── Phase 1: Load from sync folder on startup ──────────
   useEffect(() => {
     if (!shouldRunLegacyImport(syncFolder, syncFolderMigrated, configLoaded)) return;
+    // The import is additive (writing stats merge); loading the cloud settings
+    // mutates `syncFolder` mid-flight and would re-fire this effect. Latch it
+    // so a session can only ever run one import.
+    if (syncLoadedRef.current) return;
+    syncLoadedRef.current = true;
 
     async function loadFromSync() {
       try {
@@ -62,7 +88,7 @@ export function useSync(configLoaded: boolean) {
         // Settings: last-write-wins (cloud wins on startup)
         if (syncSettings) {
           const { lastModified: _, ...settingsData } = syncSettings;
-          store.loadSettings(settingsData);
+          store.loadSettings(stripMachineLocalSettings(settingsData));
         }
 
         // Keybindings: last-write-wins
@@ -84,19 +110,28 @@ export function useSync(configLoaded: boolean) {
           store.setWritingStats(applyRetention(merged));
         }
 
-        // Community translations from <syncFolder>/locales/*.json
+        // Community bundles used to live in <syncFolder>/locales. Rescue them
+        // into the config dir so they survive the folder being retired, then
+        // register whatever the new location now holds.
         try {
-          const { loadCommunityLocales } = await import("@/lib/community-locales");
-          const languages = await loadCommunityLocales(syncFolder);
-          store.setCommunityLanguages(languages);
+          const { getConfigDir } = await import("@/lib/tauri");
+          const { copyLegacyLocales, loadCommunityLocales, resolveLocalesDir } =
+            await import("@/lib/community-locales");
+          const configDir = await getConfigDir();
+          await copyLegacyLocales(syncFolder, resolveLocalesDir("", configDir));
+          const languages = await loadCommunityLocales(
+            resolveLocalesDir(
+              useAppStore.getState().settings.vaultFolder,
+              configDir,
+            ),
+          );
+          useAppStore.getState().setCommunityLanguages(languages);
         } catch (err) {
-          console.error("Failed to load community locales:", err);
+          console.error("Failed to migrate community locales:", err);
         }
       } catch (err) {
         console.error("Failed to load from sync folder:", err);
       }
-
-      syncLoadedRef.current = true;
 
       // The import has run: retire the cloud folder so it never runs again.
       const store = useAppStore.getState();
