@@ -59,6 +59,16 @@ pub fn handle_localfile_request(request: &tauri::http::Request<Vec<u8>>) -> Resp
         format!("/{decoded}")
     };
 
+    // Block path traversal before anything else looks at the path: the trust
+    // check canonicalizes, and a `..` that resolves inside a trusted folder
+    // would pass it while still naming a file the user never opened.
+    if file_path.contains("..") {
+        return Response::builder()
+            .status(403)
+            .body(b"Path traversal not allowed".to_vec())
+            .unwrap();
+    }
+
     // Security Hardening: Ensure path is within a trusted scope
     let path_buf = std::path::PathBuf::from(&file_path);
     if !files::is_path_trusted(&path_buf) {
@@ -79,14 +89,6 @@ pub fn handle_localfile_request(request: &tauri::http::Request<Vec<u8>>) -> Resp
         return Response::builder()
             .status(403)
             .body(b"Only image and PDF files are allowed via localfile://".to_vec())
-            .unwrap();
-    }
-
-    // Block path traversal
-    if file_path.contains("..") {
-        return Response::builder()
-            .status(403)
-            .body(b"Path traversal not allowed".to_vec())
             .unwrap();
     }
 
@@ -166,7 +168,7 @@ pub fn run() {
         .register_uri_scheme_protocol("localfile", |_app, request| {
             handle_localfile_request(&request)
         })
-        .menu(|app| menu::build_menu(app))
+        .menu(menu::build_menu)
         .on_menu_event(menu::on_menu_event)
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::Destroyed = event {
@@ -446,5 +448,36 @@ mod tests {
         let response = handle_localfile_request(&request);
         assert_eq!(response.status(), 200);
         assert_eq!(response.headers().get("Content-Type").unwrap(), "application/pdf");
+    }
+
+    /// A `..` is refused even when it resolves back inside a trusted folder,
+    /// so the rule holds whatever the canonicalized path turns out to be.
+    #[test]
+    fn test_handle_localfile_request_rejects_traversal_within_a_trusted_scope() {
+        let dir = tempdir().unwrap();
+        let nested = dir.path().join("nested");
+        fs::create_dir_all(&nested).unwrap();
+        let file_path = dir.path().join("test.png");
+        fs::write(&file_path, "fake png data").unwrap();
+        commands::files::add_trusted_scope(dir.path().to_path_buf());
+
+        let traversing = nested.join("..").join("test.png");
+        let uri = if cfg!(windows) {
+            format!(
+                "http://localfile.localhost/{}",
+                traversing.to_str().unwrap().replace("\\", "/")
+            )
+        } else {
+            format!("localfile://localhost{}", traversing.to_str().unwrap())
+        };
+
+        let request = Request::builder().uri(&uri).body(Vec::new()).unwrap();
+        let response = handle_localfile_request(&request);
+
+        assert_eq!(response.status(), 403);
+        assert_eq!(
+            String::from_utf8_lossy(response.body()),
+            "Path traversal not allowed"
+        );
     }
 }

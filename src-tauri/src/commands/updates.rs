@@ -51,13 +51,6 @@ pub async fn check_and_install_update_from_endpoint<R: Runtime>(
     Ok(Some(version))
 }
 
-#[derive(serde::Deserialize, Debug)]
-struct GithubRelease {
-    tag_name: String,
-    prerelease: bool,
-    draft: bool,
-}
-
 fn is_tag_for_channel(tag: &str, channel: &str) -> bool {
     if channel == "dev" {
         tag.contains("-dev") || tag.contains("-test")

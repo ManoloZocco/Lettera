@@ -211,7 +211,7 @@ impl<'a> Sink for CollectSink<'a> {
         let line_bytes = mat.bytes();
         let line_str = std::str::from_utf8(line_bytes)
             .unwrap_or("")
-            .trim_end_matches(|c| c == '\n' || c == '\r');
+            .trim_end_matches(['\n', '\r']);
         let line_number = mat.line_number().unwrap_or(0);
 
         let mut it_start = 0usize;

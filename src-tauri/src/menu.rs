@@ -396,7 +396,7 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     // ── Assemble ────────────────────────────────────────────────────────
     #[cfg(target_os = "macos")]
     {
-        return MenuBuilder::new(app)
+        MenuBuilder::new(app)
             .item(&app_menu)
             .item(&file)
             .item(&edit)
@@ -406,7 +406,7 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             .item(&tools)
             .item(&window)
             .item(&help)
-            .build();
+            .build()
     }
 
     #[cfg(not(target_os = "macos"))]

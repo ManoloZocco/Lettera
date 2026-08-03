@@ -84,6 +84,14 @@ pub(crate) fn validate_write_path(path: &str) -> Result<PathBuf, String> {
     validate_path(path)
 }
 
+/// Mark a folder as one the user has opened, unlocking file access inside it.
+///
+/// The frontend chooses the path, so this is not a boundary against a hostile
+/// webview — anything able to run script in the window could trust `/` and read
+/// what it liked. What stops that is the CSP (`script-src 'self'`), which keeps
+/// injected markup from executing. This scope list is the layer below: it keeps
+/// the app itself from touching files outside the folders the user opened, so a
+/// path bug cannot quietly reach the rest of the disk.
 #[tauri::command]
 pub fn register_trusted_scope(path: String) -> Result<(), String> {
     add_trusted_scope(PathBuf::from(path));
@@ -452,11 +460,12 @@ fn get_file_previews_sync(paths: Vec<String>) -> Result<std::collections::HashMa
         let text = String::from_utf8_lossy(&buf);
 
         // Skip YAML frontmatter
-        let content = if text.starts_with("---") {
-            if let Some(end) = text[3..].find("---") {
-                &text[end + 6..]
-            } else {
-                &text[..]
+        // `end` is relative to the text after the opening fence, so the body
+        // starts three bytes further on — past the closing fence itself.
+        let content = if let Some(after_open) = text.strip_prefix("---") {
+            match after_open.find("---") {
+                Some(end) => &after_open[end + 3..],
+                None => &text[..],
             }
         } else {
             &text[..]
