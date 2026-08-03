@@ -24,7 +24,7 @@
 use std::collections::HashMap;
 use std::collections::HashSet;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -32,7 +32,8 @@ use std::time::{Duration, Instant};
 use base64::engine::general_purpose::STANDARD as BASE64;
 use base64::Engine;
 use bytes::Bytes;
-use chacha20poly1305::aead::Aead;
+use chacha20poly1305::aead::rand_core::RngCore;
+use chacha20poly1305::aead::{Aead, AeadCore, OsRng};
 use chacha20poly1305::{KeyInit, XChaCha20Poly1305, XNonce};
 use futures_lite::StreamExt;
 use iroh::address_lookup::MemoryLookup;
@@ -175,20 +176,12 @@ impl SpaceTicket {
         <SpaceKey>::try_from(bytes.as_slice())
             .map_err(|_| "Invalid space ID: key has the wrong length".to_string())
     }
-
-    fn peer_ids(&self) -> Vec<EndpointId> {
-        self.peers.iter().map(|addr| addr.id).collect()
-    }
 }
 
-/// Generate a random 32-byte space key.
-///
-/// v4 UUIDs are generated from the OS CSPRNG; two of them give the 32 bytes we
-/// need with 122 bits of entropy each.
+/// Generate a random 32-byte space key, straight from the OS CSPRNG.
 fn random_space_key() -> SpaceKey {
     let mut bytes = [0u8; 32];
-    bytes[..16].copy_from_slice(uuid::Uuid::new_v4().as_bytes());
-    bytes[16..].copy_from_slice(uuid::Uuid::new_v4().as_bytes());
+    OsRng.fill_bytes(&mut bytes);
     bytes
 }
 
@@ -211,17 +204,14 @@ fn encrypt_payload(key: &SpaceKey, plaintext: &[u8]) -> Result<Vec<u8>, String> 
 
     // XChaCha20's 192-bit nonce is large enough that random generation is safe:
     // collisions are negligible without any counter state to keep across runs.
-    let mut nonce_bytes = [0u8; 24];
-    nonce_bytes[..16].copy_from_slice(uuid::Uuid::new_v4().as_bytes());
-    nonce_bytes[16..].copy_from_slice(&uuid::Uuid::new_v4().as_bytes()[..8]);
-    let nonce = XNonce::from_slice(&nonce_bytes);
+    let nonce = XChaCha20Poly1305::generate_nonce(&mut OsRng);
 
     let ciphertext = cipher
-        .encrypt(nonce, plaintext)
+        .encrypt(&nonce, plaintext)
         .map_err(|_| "Failed to encrypt payload".to_string())?;
 
-    let mut out = Vec::with_capacity(nonce_bytes.len() + ciphertext.len());
-    out.extend_from_slice(&nonce_bytes);
+    let mut out = Vec::with_capacity(nonce.len() + ciphertext.len());
+    out.extend_from_slice(&nonce);
     out.extend_from_slice(&ciphertext);
     Ok(out)
 }
@@ -296,6 +286,32 @@ fn secret_key_path() -> Result<PathBuf, String> {
     Ok(store::sync_dir()?.join("endpoint.key"))
 }
 
+/// Write the endpoint key, owner-readable from the moment it exists.
+///
+/// Creating the file and then relaxing to `0600` leaves a window in which any
+/// local user can read the key, so the mode is set at creation instead.
+/// Windows has no equivalent here: the file inherits the directory's ACL.
+fn write_secret_key(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    use std::io::Write;
+
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+
+    let mut file = options
+        .open(path)
+        .map_err(|e| format!("Failed to persist endpoint key: {}", e))?;
+    file.write_all(bytes)
+        .map_err(|e| format!("Failed to persist endpoint key: {}", e))?;
+
+    Ok(())
+}
+
 /// Load the endpoint secret key, generating and persisting one on first run.
 ///
 /// The key must be stable across restarts: it *is* our endpoint id, and tickets
@@ -320,17 +336,7 @@ fn load_or_create_secret_key() -> Result<SecretKey, String> {
         fs::create_dir_all(parent)
             .map_err(|e| format!("Failed to create sync directory: {}", e))?;
     }
-    fs::write(&path, key.to_bytes())
-        .map_err(|e| format!("Failed to persist endpoint key: {}", e))?;
-
-    // The key is a credential — keep it readable by the owner only.
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        if let Err(e) = fs::set_permissions(&path, fs::Permissions::from_mode(0o600)) {
-            log::warn!("[P2P] Could not restrict permissions on endpoint key: {}", e);
-        }
-    }
+    write_secret_key(&path, &key.to_bytes())?;
 
     log::info!("[P2P] Generated new endpoint key at {}", path.display());
     Ok(key)
@@ -1063,7 +1069,8 @@ mod tests {
         let decoded = SpaceTicket::decode(&encoded).unwrap();
 
         assert_eq!(decoded.space_key().unwrap(), key);
-        assert_eq!(decoded.peer_ids(), vec![peer.id]);
+        let decoded_ids: Vec<EndpointId> = decoded.peers.iter().map(|p| p.id).collect();
+        assert_eq!(decoded_ids, vec![peer.id]);
         // The relay URL must survive: without it a peer behind NAT is unreachable.
         assert_eq!(decoded.peers[0].addrs, peer.addrs);
     }
