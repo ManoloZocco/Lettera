@@ -46,6 +46,18 @@ export const BUILD_DATE: string | undefined = (
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.20",
+    date: "2026-08-03",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Sincronizzazione: chiuso un difetto di sicurezza",
+        description:
+          "Un dispositivo collegato al tuo spazio poteva far scrivere a Lettera un file fuori dalla cartella di sincronizzazione, scegliendo un identificativo di documento costruito ad arte. Ora un documento con un identificativo non valido viene rifiutato. La chiave privata del dispositivo, inoltre, nasce leggibile solo dal tuo utente: prima lo diventava un istante dopo essere stata scritta.",
+      },
+    ],
+  },
+  {
     version: "0.2.19",
     date: "2026-08-03",
     highlights: [
