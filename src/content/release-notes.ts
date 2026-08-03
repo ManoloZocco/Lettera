@@ -47,8 +47,20 @@ export const BUILD_DATE: string | undefined = (
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
     version: "0.2.19",
-    date: "2026-08-02",
+    date: "2026-08-03",
     highlights: [
+      {
+        tag: "new",
+        title: "Lettera arriva su Windows e Linux",
+        description:
+          "Oltre al Mac, ogni versione porta ora un installer per Windows e i pacchetti .deb, .rpm e AppImage per Linux a 64 bit, con lo stesso aggiornamento automatico. L'installer Windows non è firmato con un certificato commerciale: al primo avvio SmartScreen mostra un avviso, da cui si prosegue con «Ulteriori informazioni» e «Esegui comunque». I pacchetti Linux richiedono Ubuntu 24.04, Debian 13 o distribuzioni di pari età; su Linux l'aggiornamento automatico funziona con l'AppImage.",
+      },
+      {
+        tag: "fixed",
+        title: "Doppio clic su un file fuori dal Mac",
+        description:
+          "Su Windows e Linux aprire un .md dal gestore file lasciava l'editor vuoto: quelle due piattaforme passano il percorso come argomento del processo anziché come evento di sistema, e Lettera non lo leggeva.",
+      },
       {
         tag: "new",
         title: "Vault",
