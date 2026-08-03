@@ -3,7 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
 
-use super::document::{CrdtDocument, DocumentMeta};
+use super::document::{is_valid_document_id, CrdtDocument, DocumentMeta};
 
 /// Manages the on-disk storage of CRDT documents.
 ///
@@ -46,13 +46,24 @@ impl DocumentStore {
     }
 
     /// Path to the .automerge file for a document.
-    fn automerge_path(&self, doc_id: &str) -> PathBuf {
-        self.docs_dir().join(format!("{}.automerge", doc_id))
+    ///
+    /// Refuses ids that are not UUIDs. `CrdtDocument::load` already rejects
+    /// them, but this is the place where an id turns into a file name, so it
+    /// checks too: a traversal here writes outside the sync directory.
+    fn automerge_path(&self, doc_id: &str) -> Result<PathBuf, String> {
+        Self::checked_path(self.docs_dir(), doc_id, "automerge")
     }
 
     /// Path to the materialized .md file for a document.
-    fn markdown_path(&self, doc_id: &str) -> PathBuf {
-        self.docs_dir().join(format!("{}.md", doc_id))
+    fn markdown_path(&self, doc_id: &str) -> Result<PathBuf, String> {
+        Self::checked_path(self.docs_dir(), doc_id, "md")
+    }
+
+    fn checked_path(dir: PathBuf, doc_id: &str, extension: &str) -> Result<PathBuf, String> {
+        if !is_valid_document_id(doc_id) {
+            return Err(format!("Refusing to build a path for malformed ID: {doc_id}"));
+        }
+        Ok(dir.join(format!("{doc_id}.{extension}")))
     }
 
     /// Path to the index file.
@@ -184,8 +195,8 @@ impl DocumentStore {
         drop(docs);
 
         // Remove files from disk
-        let automerge_path = self.automerge_path(doc_id);
-        let markdown_path = self.markdown_path(doc_id);
+        let automerge_path = self.automerge_path(doc_id)?;
+        let markdown_path = self.markdown_path(doc_id)?;
 
         if automerge_path.exists() {
             fs::remove_file(&automerge_path)
@@ -273,12 +284,12 @@ impl DocumentStore {
 
         // Save CRDT binary
         let bytes = doc.save();
-        fs::write(self.automerge_path(&doc_id), &bytes)
+        fs::write(self.automerge_path(&doc_id)?, &bytes)
             .map_err(|e| format!("Failed to write .automerge file: {}", e))?;
 
         // Materialize as markdown
         let md_content = self.materialize_markdown(doc);
-        fs::write(self.markdown_path(&doc_id), &md_content)
+        fs::write(self.markdown_path(&doc_id)?, &md_content)
             .map_err(|e| format!("Failed to write .md file: {}", e))?;
 
         Ok(())
@@ -329,7 +340,76 @@ pub struct DocumentData {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use automerge::{transaction::Transactable, ROOT};
     use tempfile::tempdir;
+
+    /// A peer controls the id inside the snapshot it sends, and that id used to
+    /// land straight in a file name — `../../escaped` wrote outside the sync
+    /// directory. The whole snapshot is rejected now.
+    #[test]
+    fn merge_remote_rejects_a_document_id_that_escapes_the_documents_dir() {
+        let dir = tempdir().unwrap();
+        let store = DocumentStore::new(dir.path()).unwrap();
+
+        let mut doc = CrdtDocument::new("hostile", "payload");
+        let _ = doc.doc.put(ROOT, "id", "../../escaped");
+        let bytes = doc.save();
+
+        let result = store.merge_remote(&bytes);
+
+        assert!(result.is_err(), "a traversing id must not be merged");
+        assert!(
+            !dir.path().join("escaped.md").exists(),
+            "nothing may be written outside sync/documents"
+        );
+        assert!(
+            !dir.path().join("escaped.automerge").exists(),
+            "nothing may be written outside sync/documents"
+        );
+    }
+
+    /// Separators alone are enough to leave the directory, without any `..`.
+    ///
+    /// The error must name the malformed id: a missing subdirectory would make
+    /// the write fail on its own, and that accident would hide a regression.
+    #[test]
+    fn merge_remote_rejects_a_document_id_holding_a_separator() {
+        let dir = tempdir().unwrap();
+        let store = DocumentStore::new(dir.path()).unwrap();
+
+        let mut doc = CrdtDocument::new("hostile", "payload");
+        let _ = doc.doc.put(ROOT, "id", "nested/evil");
+        let bytes = doc.save();
+
+        let err = store.merge_remote(&bytes).unwrap_err();
+        assert!(
+            err.contains("malformed ID"),
+            "rejected for the wrong reason: {err}"
+        );
+    }
+
+    /// The honest path must keep working: a snapshot with a real UUID merges.
+    #[test]
+    fn merge_remote_accepts_a_well_formed_document() {
+        let source = tempdir().unwrap();
+        let target = tempdir().unwrap();
+        let source_store = DocumentStore::new(source.path()).unwrap();
+        let target_store = DocumentStore::new(target.path()).unwrap();
+
+        let meta = source_store.create_document("Shared", "from a peer").unwrap();
+        let bytes = source_store.export_document(&meta.id).unwrap().unwrap();
+
+        let merged = target_store.merge_remote(&bytes).unwrap();
+
+        assert!(merged.is_some(), "a fresh document must merge");
+        assert_eq!(merged.unwrap().id, meta.id);
+        assert!(target
+            .path()
+            .join("sync")
+            .join("documents")
+            .join(format!("{}.md", meta.id))
+            .exists());
+    }
 
     #[test]
     fn test_create_and_get_document() {

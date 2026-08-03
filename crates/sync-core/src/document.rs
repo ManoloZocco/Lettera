@@ -2,6 +2,15 @@ use automerge::{AutoCommit, ObjType, ReadDoc, transaction::Transactable, ROOT};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+/// True when `id` is one of the UUIDs this app generates for its documents.
+///
+/// Every id becomes part of a file name, so anything else — a path separator, a
+/// `..`, a Windows drive letter — is rejected at the door rather than sanitized:
+/// the app only ever produces UUIDs, so nothing legitimate is turned away.
+pub fn is_valid_document_id(id: &str) -> bool {
+    Uuid::parse_str(id).is_ok()
+}
+
 /// Metadata for a synced document (stored alongside the CRDT binary).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DocumentMeta {
@@ -58,6 +67,10 @@ impl CrdtDocument {
     }
 
     /// Load a document from saved bytes.
+    ///
+    /// The bytes may come straight off the network, so the id is validated
+    /// before anything else touches it: it ends up in a file name, and a peer
+    /// that could put `../` in there would be writing wherever it liked.
     pub fn load(bytes: &[u8]) -> Result<Self, String> {
         let doc = AutoCommit::load(bytes).map_err(|e| format!("Failed to load CRDT document: {}", e))?;
 
@@ -68,6 +81,10 @@ impl CrdtDocument {
                 _ => None,
             })
             .ok_or_else(|| "Document missing ID field".to_string())?;
+
+        if !is_valid_document_id(&id) {
+            return Err(format!("Document has a malformed ID: {id}"));
+        }
 
         Ok(Self { doc, id })
     }
