@@ -31,6 +31,7 @@ import type {
   WatermarkPosition,
 } from "./types";
 import { ASPECT_RATIO_SIZES, DEFAULT_MARGINS, BACKGROUND_PRESETS } from "./types";
+import { CARD_REF_WIDTH, cardRefHeight } from "./card-layout";
 import { ColorPicker } from "@/components/ui/ColorPicker";
 
 // ── Helpers ──────────────────────────────────────────────
@@ -75,12 +76,27 @@ const PAGE_NUMBER_POSITIONS: { value: PageNumberPosition; label: string; tooltip
   { value: "bottom-right", label: "\u2198", tooltip: "Bottom right" },
 ];
 
-// Margin presets (Fix #4)
-const MARGIN_PRESETS: { value: SpacingLevel; margins: CardSafeMargins }[] = [
-  { value: "compact", margins: { top: 20, bottom: 20, left: 15, right: 15 } },
-  { value: "normal", margins: { top: 40, bottom: 40, left: 30, right: 30 } },
-  { value: "wide", margins: { top: 80, bottom: 80, left: 60, right: 60 } },
-];
+// Margin presets (Fix #4) — expressed as a factor of the safe area of the
+// current aspect ratio, so "normal" on 9:16 is exactly the Instagram story
+// safe zone and the other levels stay proportional to it.
+const MARGIN_PRESET_FACTORS: Record<SpacingLevel, number> = {
+  compact: 0.6,
+  normal: 1,
+  wide: 1.5,
+};
+
+const MARGIN_PRESET_LEVELS: SpacingLevel[] = ["compact", "normal", "wide"];
+
+function marginsForPreset(level: SpacingLevel, aspectRatio: AspectRatio): CardSafeMargins {
+  const base = DEFAULT_MARGINS[aspectRatio];
+  const factor = MARGIN_PRESET_FACTORS[level];
+  return {
+    top: Math.round(base.top * factor),
+    bottom: Math.round(base.bottom * factor),
+    left: Math.round(base.left * factor),
+    right: Math.round(base.right * factor),
+  };
+}
 
 function scaleMarginsForAspectRatio(
   margins: CardSafeMargins,
@@ -132,15 +148,19 @@ function scaleMarginsForAspectRatio(
   return scaled;
 }
 
-function closestMarginPreset(margins: CardSafeMargins): SpacingLevel | null {
-  for (const p of MARGIN_PRESETS) {
+function closestMarginPreset(
+  margins: CardSafeMargins,
+  aspectRatio: AspectRatio,
+): SpacingLevel | null {
+  for (const level of MARGIN_PRESET_LEVELS) {
+    const preset = marginsForPreset(level, aspectRatio);
     if (
-      p.margins.top === margins.top &&
-      p.margins.bottom === margins.bottom &&
-      p.margins.left === margins.left &&
-      p.margins.right === margins.right
+      preset.top === margins.top &&
+      preset.bottom === margins.bottom &&
+      preset.left === margins.left &&
+      preset.right === margins.right
     ) {
-      return p.value;
+      return level;
     }
   }
   return null;
@@ -397,7 +417,20 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
     wide: t("cardSettings.wide", "Wide"),
   };
 
-  const currentMarginPreset = closestMarginPreset(settings.safeMargins);
+  const currentMarginPreset = closestMarginPreset(
+    settings.safeMargins,
+    settings.aspectRatio,
+  );
+
+  // A margin can never eat more than 40% of the card on its axis, otherwise
+  // there would be no usable text area left inside the safe zone.
+  const marginMax = (key: keyof CardSafeMargins) =>
+    Math.round(
+      0.4 *
+        (key === "left" || key === "right"
+          ? CARD_REF_WIDTH
+          : cardRefHeight(settings.aspectRatio)),
+    );
 
   const marginFields: { key: keyof CardSafeMargins; label: string }[] = [
     { key: "top", label: t("cardSettings.top", "Top") },
@@ -416,13 +449,18 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
               key={ratio}
               onClick={() => {
                 if (ratio === settings.aspectRatio) return;
+                // Margins sitting on a preset (e.g. the story safe area) move
+                // to the same preset of the new format; custom ones are scaled.
+                const preset = currentMarginPreset;
                 patch({
                   aspectRatio: ratio,
-                  safeMargins: scaleMarginsForAspectRatio(
-                    settings.safeMargins,
-                    settings.aspectRatio,
-                    ratio,
-                  ),
+                  safeMargins: preset
+                    ? marginsForPreset(preset, ratio)
+                    : scaleMarginsForAspectRatio(
+                        settings.safeMargins,
+                        settings.aspectRatio,
+                        ratio,
+                      ),
                 });
               }}
               className={cn(
@@ -578,15 +616,14 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
       {/* Padding / Margins — Fix #4: simple 3-level picker + advanced toggle */}
       <Label text={t("cardSettings.padding", "Padding")} />
       <SegmentedPicker
-        options={MARGIN_PRESETS.map((p) => ({
-          value: p.value,
-          label: spacingLabels[p.value],
+        options={MARGIN_PRESET_LEVELS.map((level) => ({
+          value: level,
+          label: spacingLabels[level],
         }))}
         value={currentMarginPreset ?? "normal"}
-        onChange={(v) => {
-          const preset = MARGIN_PRESETS.find((p) => p.value === v);
-          if (preset) patch({ safeMargins: { ...preset.margins } });
-        }}
+        onChange={(v) =>
+          patch({ safeMargins: marginsForPreset(v, settings.aspectRatio) })
+        }
       />
       <button
         onClick={() => setShowAdvancedMargins((v) => !v)}
@@ -607,14 +644,14 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
                   type="number"
                   value={settings.safeMargins[key]}
                   min={0}
-                  max={500}
+                  max={marginMax(key)}
                   onChange={(e) => {
                     const n = parseInt(e.target.value);
                     if (!isNaN(n))
                       patch({
                         safeMargins: {
                           ...settings.safeMargins,
-                          [key]: Math.max(0, Math.min(500, n)),
+                          [key]: Math.max(0, Math.min(marginMax(key), n)),
                         },
                       });
                   }}
@@ -625,7 +662,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
           </div>
           <button
             onClick={() =>
-              patch({ safeMargins: DEFAULT_MARGINS[settings.aspectRatio] })
+              patch({ safeMargins: { ...DEFAULT_MARGINS[settings.aspectRatio] } })
             }
             className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors"
           >

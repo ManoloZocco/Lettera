@@ -118,13 +118,19 @@ export const ASPECT_RATIO_SIZES: Record<AspectRatio, { width: number; height: nu
   "16:9": { width: 1920, height: 1080 },
 };
 
-// Default safe margins per aspect ratio
+// Default safe margins per aspect ratio, in reference px (a card 320 px wide —
+// see card-layout.ts). Multiply by 3.375 to read them in 1080 px export pixels.
+//
+// 9:16 mirrors the Instagram story safe area: ~250 px of the 1920 px height are
+// covered at the top (profile row) and at the bottom (reply bar / CTA), and
+// ~80 px on each side — i.e. 74 / 74 / 24 / 24 reference px. Nothing important
+// should ever sit outside that box.
 export const DEFAULT_MARGINS: Record<AspectRatio, CardSafeMargins> = {
-  "1:1": { top: 42, bottom: 30, left: 24, right: 24 },
-  "3:4": { top: 56, bottom: 40, left: 24, right: 24 },
-  "4:5": { top: 52, bottom: 36, left: 24, right: 24 },
-  "9:16": { top: 74, bottom: 52, left: 24, right: 24 },
-  "16:9": { top: 28, bottom: 22, left: 72, right: 72 },
+  "1:1": { top: 42, bottom: 42, left: 24, right: 24 },
+  "3:4": { top: 56, bottom: 56, left: 24, right: 24 },
+  "4:5": { top: 52, bottom: 52, left: 24, right: 24 },
+  "9:16": { top: 74, bottom: 74, left: 24, right: 24 },
+  "16:9": { top: 28, bottom: 28, left: 72, right: 72 },
 };
 
 // Spacing value maps

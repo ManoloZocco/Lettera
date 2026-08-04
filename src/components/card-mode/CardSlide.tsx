@@ -1,4 +1,4 @@
-import { useRef, useMemo, useState, useEffect, useCallback } from "react";
+import { useRef, useMemo, useEffect } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import type { Editor } from "@tiptap/core";
 import { GripVertical, Trash2 } from "lucide-react";
@@ -12,7 +12,9 @@ import type {
   SlideData,
   TextAlignment,
 } from "./types";
-import { LINE_HEIGHT_VALUES, PARAGRAPH_GAP_VALUES } from "./types";
+import { LINE_HEIGHT_VALUES } from "./types";
+import { cardLayoutVars, cardMetaZones } from "./card-layout";
+import { useAutoFitFontSize } from "./useCardAutoFit";
 
 import "./card-mode.css";
 
@@ -32,6 +34,8 @@ interface CardSlideProps {
   onBlur: () => void;
   onDelete?: (id: string) => void;
   onRequestRepaginate?: () => void;
+  /** Reports the auto-fitted font size (null = renders at the global size). */
+  onFontSizeFit?: (id: string, fontSize: number | null) => void;
   dragHandleProps?: Record<string, unknown>;
 }
 
@@ -49,11 +53,11 @@ export function CardSlide({
   onBlur,
   onDelete,
   onRequestRepaginate,
+  onFontSizeFit,
   dragHandleProps,
 }: CardSlideProps) {
   const { t } = useTranslation();
   const textZoneRef = useRef<HTMLDivElement>(null);
-  const [isOverflowing, setIsOverflowing] = useState(false);
 
   // Effective values (per-slide overrides win)
   const alignment: TextAlignment =
@@ -63,33 +67,52 @@ export function CardSlide({
   const hideFooter = slide.overrides?.hideFooter ?? false;
   const titleText = slide.overrides?.title ?? "";
 
-  // Font size: per-slide override wins, otherwise global
-  const currentFontSize = slide.overrides?.fontSize ?? settings.fontSize;
+  // ---- Auto-fit ----
+  // The text always starts from the global size and is shrunk (never below
+  // fontSizeMin) only as much as needed to stay inside the safe area.
+  const zones = cardMetaZones(settings, { hideHeader, hideFooter, title: titleText });
 
-  // Overflow detection — check if text zone content exceeds available height
-  const checkOverflow = useCallback(() => {
+  const fitSignature = [
+    slide.content,
+    settings.fontSize,
+    settings.fontSizeMin,
+    settings.aspectRatio,
+    settings.spacing.lineHeight,
+    settings.spacing.paragraphGap,
+    settings.safeMargins.top,
+    settings.safeMargins.bottom,
+    settings.safeMargins.left,
+    settings.safeMargins.right,
+    bodyFont,
+    zones.showHeader,
+    zones.showFooter,
+  ].join("|");
+
+  const { fontSize: currentFontSize, isOverflowing } = useAutoFitFontSize(
+    textZoneRef,
+    settings.fontSize,
+    settings.fontSizeMin,
+    fitSignature,
+    slide.overrides?.fontSize,
+  );
+
+  // Persist the fitted size so export, panorama and the saved file agree.
+  useEffect(() => {
+    if (!onFontSizeFit) return;
+    const fitted = currentFontSize === settings.fontSize ? null : currentFontSize;
+    if ((slide.overrides?.fontSize ?? null) === fitted) return;
+    onFontSizeFit(slide.id, fitted);
+  }, [currentFontSize, settings.fontSize, slide.id, slide.overrides?.fontSize, onFontSizeFit]);
+
+  // Keep the card scrolled to the top while it is not being edited.
+  useEffect(() => {
     const el = textZoneRef.current;
     if (!el) return;
-    
-    // Ripristina lo scroll a 0 solo se l'editor non è focalizzato,
-    // per permettere all'utente di digitare senza scatti visivi.
     const editorEl = el.querySelector(".tiptap");
-    const isFocused = editorEl?.classList.contains("ProseMirror-focused");
-    if (!isFocused) {
-      el.scrollTop = 0;
-      if (editorEl) editorEl.scrollTop = 0;
-    }
-
-    // Allow 2px tolerance for sub-pixel rendering
-    setIsOverflowing(el.scrollHeight > el.clientHeight + 2);
-  }, []);
-
-  // Recheck overflow when settings that affect layout change
-  useEffect(() => {
-    // Small delay for DOM to settle after settings change
-    const timer = setTimeout(checkOverflow, 100);
-    return () => clearTimeout(timer);
-  }, [currentFontSize, settings.spacing, settings.safeMargins, settings.aspectRatio, checkOverflow]);
+    if (editorEl?.classList.contains("ProseMirror-focused")) return;
+    el.scrollTop = 0;
+    if (editorEl) editorEl.scrollTop = 0;
+  }, [currentFontSize, fitSignature]);
 
   // TipTap editor
   const extensions = useMemo(
@@ -102,8 +125,6 @@ export function CardSlide({
     content: slide.content,
     onUpdate: ({ editor: ed }) => {
       onContentChange(slide.id, ed.getHTML());
-      // Check overflow after a brief delay for render
-      setTimeout(checkOverflow, 50);
     },
     onFocus: ({ editor: ed }) => {
       onFocus(slide.id, ed);
@@ -127,27 +148,23 @@ export function CardSlide({
   const textColor = contrastText(dominantColor(settings.background));
   const selColor = selectionColor(settings.background);
   const lineHeight = LINE_HEIGHT_VALUES[settings.spacing.lineHeight];
-  const paragraphGap = PARAGRAPH_GAP_VALUES[settings.spacing.paragraphGap];
-  const margins = settings.safeMargins;
 
   // ---- Page number helpers ----
 
-  const pageNumberEnabled = settings.pageNumber.enabled;
   const pageNumberStr =
     settings.pageNumber.format === "current/total"
       ? `${index + 1}/${totalSlides}`
       : `${index + 1}`;
-  const pnPos = settings.pageNumber.position;
-  const pnInHeader = pnPos.startsWith("top");
-  const pnInFooter = pnPos.startsWith("bottom");
-  const pnOnLeft = pnPos.endsWith("left");
-
-  const showHeader =
-    (settings.header.enabled && !hideHeader) ||
-    (pageNumberEnabled && pnInHeader);
-  const showFooter =
-    (settings.footer.enabled && !hideFooter) ||
-    (pageNumberEnabled && pnInFooter);
+  const {
+    showHeader,
+    showFooter,
+    headerText,
+    footerText,
+    pnInHeader,
+    pnInFooter,
+    pnOnLeft,
+    pageNumberEnabled,
+  } = zones;
 
   // ---- Render helpers ----
 
@@ -159,23 +176,19 @@ export function CardSlide({
   };
 
   const renderHeaderContent = () => {
-    if (!settings.header.enabled || hideHeader) return null;
-    const text = titleText || settings.header.text;
-    if (!text) return null;
+    if (!settings.header.enabled || hideHeader || !headerText) return null;
     return (
       <span className="card-meta-text" style={{ fontFamily: settings.header.font }}>
-        {text}
+        {headerText}
       </span>
     );
   };
 
   const renderFooterContent = () => {
-    if (!settings.footer.enabled || hideFooter) return null;
-    const text = settings.footer.text;
-    if (!text) return null;
+    if (!settings.footer.enabled || hideFooter || !footerText) return null;
     return (
       <span className="card-meta-text" style={{ fontFamily: settings.footer.font }}>
-        {text}
+        {footerText}
       </span>
     );
   };
@@ -260,29 +273,12 @@ export function CardSlide({
           background,
           color: textColor,
           ["--card-selection-bg" as string]: selColor,
+          ...cardLayoutVars(settings, currentFontSize),
         }}
       >
-        {isOverflowing && (
-          <div className="absolute -bottom-7 left-0 right-0 flex justify-center z-10">
-            <button
-              type="button"
-              onClick={onRequestRepaginate}
-              className="bg-red-500/90 hover:bg-red-600 text-white text-[10px] uppercase font-medium px-3 py-0.5 rounded shadow-sm cursor-pointer transition-colors"
-            >
-              {t("cardMode.redistribute", "Redistribuisci")}
-            </button>
-          </div>
-        )}
-        {/* Inner container with safe margins */}
-        <div
-          className="card-slide-inner"
-          style={{
-            ["--card-meta-inset-x" as string]: "12px",
-            ["--card-meta-inset-y" as string]: "4px",
-            ["--card-meta-inset-top" as string]: "6px",
-            ["--card-meta-inset-bottom" as string]: "6px",
-          }}
-        >
+        {/* Inner container: its padding is the safe area (Instagram-style),
+            so header, text and footer are never glued to the card border. */}
+        <div className="card-slide-inner">
           {/* Header zone */}
           {showHeader && (
             <div className="card-zone-header">
@@ -306,11 +302,9 @@ export function CardSlide({
             className="card-zone-text"
             data-alignment={alignment}
             style={{
-              fontSize: `${currentFontSize}px`,
               fontFamily: bodyFont,
               lineHeight,
-              ["--paragraph-gap" as string]: `${paragraphGap}px`,
-              padding: `${margins.top}px ${margins.right}px ${margins.bottom}px ${margins.left}px`,
+              ["--card-font-size" as string]: currentFontSize,
             }}
           >
             {editor && (
@@ -339,6 +333,20 @@ export function CardSlide({
           )}
         </div>
       </div>
+
+      {/* Overflow: the text is already at the minimum size and still does not
+          fit — offer to redistribute. Rendered outside the (clipped) card. */}
+      {isOverflowing && (
+        <div className="absolute -bottom-7 left-0 right-0 flex justify-center z-10">
+          <button
+            type="button"
+            onClick={onRequestRepaginate}
+            className="bg-red-500/90 hover:bg-red-600 text-white text-[10px] uppercase font-medium px-3 py-0.5 rounded shadow-sm cursor-pointer transition-colors"
+          >
+            {t("cardMode.redistribute", "Redistribuisci")}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

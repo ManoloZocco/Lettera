@@ -13,17 +13,38 @@
   overflow: hidden;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   transition: box-shadow 0.2s;
+
+  /* 1 reference px — see card-layout.ts. Fallback for engines without
+   * container queries: the card is then assumed to be at reference width. */
+  --card-unit: 1px;
+}
+
+@supports (container-type: inline-size) {
+  .card-slide {
+    container-type: inline-size;
+    /* Every length inside the card scales with its actual width, so the
+     * editor preview, the panorama, the presenter deck and the exported
+     * image keep identical proportions. */
+    --card-unit: calc(100cqw / 320);
+  }
 }
 
 .card-slide:focus-within {
   box-shadow: 0 2px 16px rgba(0, 0, 0, 0.15), 0 0 0 2px rgba(59, 130, 246, 0.4);
 }
 
+/* The safe area: header, body text and footer all live inside this padding,
+ * so no element is ever glued to the card border. */
 .card-slide-inner {
   display: flex;
   flex-direction: column;
   height: 100%;
   box-sizing: border-box;
+  padding:
+    calc(var(--card-margin-top, 0) * var(--card-unit, 1px))
+    calc(var(--card-margin-right, 0) * var(--card-unit, 1px))
+    calc(var(--card-margin-bottom, 0) * var(--card-unit, 1px))
+    calc(var(--card-margin-left, 0) * var(--card-unit, 1px));
 }
 
 .card-zone-header,
@@ -31,20 +52,19 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: calc(10 * var(--card-unit, 1px));
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: calc(12 * var(--card-unit, 1px));
+  line-height: 1.3;
   opacity: 0.82;
-  min-height: 24px;
-  padding: var(--card-meta-inset-y, 4px) var(--card-meta-inset-x, 12px);
+  min-height: calc(16 * var(--card-unit, 1px));
+  padding: 0;
 }
 
-.card-zone-header {
-  padding-top: var(--card-meta-inset-top, var(--card-meta-inset-y, 4px));
-}
-
+/* Gap between the meta strips and the body text (CARD_META_GAP). */
+.card-zone-header + .card-zone-text,
 .card-zone-footer {
-  padding-bottom: var(--card-meta-inset-bottom, var(--card-meta-inset-y, 4px));
+  margin-top: calc(10 * var(--card-unit, 1px));
 }
 
 .card-meta-text {
@@ -67,6 +87,9 @@
   display: flex;
   flex-direction: column;
   min-height: 0; /* Important for flex-shrink/grow behavior */
+  /* Body size in reference px; the auto-fit shrinks --card-font-size, never
+   * the box, so the text reflows inside the safe area instead of spilling. */
+  font-size: calc(var(--card-font-size, 18) * var(--card-unit, 1px));
 }
 
 .card-zone-text .tiptap {
@@ -115,7 +138,7 @@
 .card-zone-text[data-alignment="justify"] .tiptap h3:not([style*="text-align"]) { text-align: justify; }
 
 .card-zone-text .tiptap p + p {
-  margin-top: var(--paragraph-gap, 0px);
+  margin-top: calc(var(--card-paragraph-gap, 0) * var(--card-unit, 1px));
 }
 
 /* Chrome elements: hidden by default, shown on hover */

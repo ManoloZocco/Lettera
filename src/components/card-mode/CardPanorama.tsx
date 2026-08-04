@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CardSettings, SlideData, TextAlignment } from "./types";
-import { LINE_HEIGHT_VALUES, PARAGRAPH_GAP_VALUES } from "./types";
+import { LINE_HEIGHT_VALUES } from "./types";
+import { CARD_REF_WIDTH, cardLayoutVars, cardMetaZones } from "./card-layout";
 
 import "./card-mode.css";
 
@@ -22,7 +23,7 @@ interface CardPanoramaProps {
 // ---------------------------------------------------------------------------
 
 /** Must match .card-slide max-width in card-mode.css */
-const CARD_RENDER_WIDTH = 320;
+const CARD_RENDER_WIDTH = CARD_REF_WIDTH;
 
 /** Displayed width of each thumbnail in the grid. */
 const THUMB_DISPLAY_WIDTH = 200;
@@ -132,13 +133,20 @@ function ThumbnailCell({
     const check = () => {
       const el = textZoneRef.current;
       if (!el) return;
-      setHasOverflow(el.scrollHeight > el.clientHeight + 2);
+      // The `.tiptap` child is the flex item that gets stretched here, so the
+      // clipping happens inside it rather than on the zone itself.
+      const inner = el.querySelector<HTMLElement>(".tiptap");
+      setHasOverflow(
+        el.scrollHeight > el.clientHeight + 2 ||
+          (!!inner && inner.scrollHeight > inner.clientHeight + 2),
+      );
     };
     const timer = setTimeout(check, 80);
     return () => clearTimeout(timer);
   }, [
     slide.content,
     settings.fontSize,
+    slide.overrides?.fontSize,
     settings.spacing.lineHeight,
     settings.spacing.paragraphGap,
     settings.safeMargins,
@@ -157,29 +165,24 @@ function ThumbnailCell({
 
   const background = cardBackground(settings.background);
   const textColor = contrastText(dominantColor(settings.background));
-  const margins = settings.safeMargins;
   const lineHeight = LINE_HEIGHT_VALUES[settings.spacing.lineHeight];
-  const paragraphGap = PARAGRAPH_GAP_VALUES[settings.spacing.paragraphGap];
+  const fontSize = slide.overrides?.fontSize ?? settings.fontSize;
 
   // Page number
-  const pageNumberEnabled = settings.pageNumber.enabled;
   const pageNumberStr =
     settings.pageNumber.format === "current/total"
       ? `${index + 1}/${totalSlides}`
       : `${index + 1}`;
-  const pnPos = settings.pageNumber.position;
-  const pnInHeader = pnPos.startsWith("top");
-  const pnInFooter = pnPos.startsWith("bottom");
-  const pnOnLeft = pnPos.endsWith("left");
-
-  const showHeader =
-    (settings.header.enabled && !hideHeader) ||
-    (pageNumberEnabled && pnInHeader);
-  const showFooter =
-    (settings.footer.enabled && !hideFooter) ||
-    (pageNumberEnabled && pnInFooter);
-
-  const headerText = titleText || settings.header.text;
+  const {
+    showHeader,
+    showFooter,
+    headerText,
+    footerText,
+    pnInHeader,
+    pnInFooter,
+    pnOnLeft,
+    pageNumberEnabled,
+  } = cardMetaZones(settings, { hideHeader, hideFooter, title: titleText });
 
   // Render helpers (mirror CardSlide)
   const renderPageNumber = (zone: "header" | "footer") => {
@@ -200,11 +203,10 @@ function ThumbnailCell({
   };
 
   const renderFooterContent = () => {
-    if (!settings.footer.enabled || hideFooter) return null;
-    if (!settings.footer.text) return null;
+    if (!settings.footer.enabled || hideFooter || !footerText) return null;
     return (
       <span className="card-meta-text" style={{ fontFamily: settings.footer.font }}>
-        {settings.footer.text}
+        {footerText}
       </span>
     );
   };
@@ -260,17 +262,10 @@ function ThumbnailCell({
             aspectRatio: aspectRatioCss,
             background,
             color: textColor,
+            ...cardLayoutVars(settings, fontSize),
           }}
         >
-          <div
-            className="card-slide-inner"
-            style={{
-              ["--card-meta-inset-x" as string]: "12px",
-              ["--card-meta-inset-y" as string]: "4px",
-              ["--card-meta-inset-top" as string]: "6px",
-              ["--card-meta-inset-bottom" as string]: "6px",
-            }}
-          >
+          <div className="card-slide-inner">
             {/* Header zone */}
             {showHeader && (
               <div className="card-zone-header">
@@ -294,11 +289,8 @@ function ThumbnailCell({
               className="card-zone-text"
               data-alignment={alignment}
               style={{
-                fontSize: `${settings.fontSize}px`,
                 fontFamily: bodyFont,
                 lineHeight,
-                ["--paragraph-gap" as string]: `${paragraphGap}px`,
-                padding: `${margins.top}px ${margins.right}px ${margins.bottom}px ${margins.left}px`,
               }}
             >
               {/* .tiptap wrapper so card-mode.css paragraph rules apply */}

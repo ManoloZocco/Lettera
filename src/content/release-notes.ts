@@ -46,6 +46,30 @@ export const BUILD_DATE: string | undefined = (
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.21",
+    date: "2026-08-04",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Card Mode: il testo si rimpicciolisce davvero invece di sforare",
+        description:
+          "Il ridimensionamento automatico ora misura la card come viene disegnata sullo schermo, non una copia approssimata: se il testo rischia di uscire dai margini viene ridotto del minimo necessario, fino al font minimo impostato (7 punti di default). Solo quando nemmeno il minimo basta la card resta segnalata in rosso con il pulsante per ridistribuire il testo, che ora è di nuovo visibile sotto la card.",
+      },
+      {
+        tag: "improved",
+        title: "Card Mode: titolo, numero di pagina e piè di pagina nella zona di sicurezza",
+        description:
+          "Titolo, numero di pagina e piè di pagina non sono più incollati ai bordi: stanno dentro i margini di sicurezza della card, allineati al testo, e il corpo del testo si accorcia di conseguenza. I margini predefiniti del formato 9:16 seguono ora l'area sicura delle storie di Instagram, simmetrica sopra e sotto, e i livelli Compatto/Normale/Ampio sono proporzionati al formato scelto.",
+      },
+      {
+        tag: "improved",
+        title: "Card Mode: stesse proporzioni ovunque",
+        description:
+          "Margini, corpo del testo e spaziature scalano con la dimensione della card: anteprima nell'editor, panorama, modalità presentazione ed esportazione mostrano ora esattamente la stessa impaginazione.",
+      },
+    ],
+  },
+  {
     version: "0.2.20",
     date: "2026-08-03",
     highlights: [

@@ -16,7 +16,8 @@ import {
 } from "lucide-react";
 
 import type { CardSettings, SlideData, TextAlignment } from "./types";
-import { LINE_HEIGHT_VALUES, PARAGRAPH_GAP_VALUES } from "./types";
+import { LINE_HEIGHT_VALUES } from "./types";
+import { cardLayoutVars, cardMetaZones } from "./card-layout";
 import {
   cardBackground,
   contrastText,
@@ -83,25 +84,22 @@ function PresenterSlide({
   const textColor = contrastText(dominantColor(settings.background));
   const selColor = selectionColor(settings.background);
   const lineHeight = LINE_HEIGHT_VALUES[settings.spacing.lineHeight];
-  const paragraphGap = PARAGRAPH_GAP_VALUES[settings.spacing.paragraphGap];
-  const margins = settings.safeMargins;
+  const fontSize = slide.overrides?.fontSize ?? settings.fontSize;
 
-  const pageNumberEnabled = settings.pageNumber.enabled;
   const pageNumberStr =
     settings.pageNumber.format === "current/total"
       ? `${index + 1}/${totalSlides}`
       : `${index + 1}`;
-  const pnPos = settings.pageNumber.position;
-  const pnInHeader = pnPos.startsWith("top");
-  const pnInFooter = pnPos.startsWith("bottom");
-  const pnOnLeft = pnPos.endsWith("left");
-
-  const showHeader =
-    (settings.header.enabled && !hideHeader) ||
-    (pageNumberEnabled && pnInHeader);
-  const showFooter =
-    (settings.footer.enabled && !hideFooter) ||
-    (pageNumberEnabled && pnInFooter);
+  const {
+    showHeader,
+    showFooter,
+    headerText,
+    footerText,
+    pnInHeader,
+    pnInFooter,
+    pnOnLeft,
+    pageNumberEnabled,
+  } = cardMetaZones(settings, { hideHeader, hideFooter, title: titleText });
 
   const renderPageNumber = (zone: "header" | "footer") => {
     if (!pageNumberEnabled) return null;
@@ -111,23 +109,19 @@ function PresenterSlide({
   };
 
   const renderHeaderContent = () => {
-    if (!settings.header.enabled || hideHeader) return null;
-    const text = titleText || settings.header.text;
-    if (!text) return null;
+    if (!settings.header.enabled || hideHeader || !headerText) return null;
     return (
       <span className="card-meta-text" style={{ fontFamily: settings.header.font }}>
-        {text}
+        {headerText}
       </span>
     );
   };
 
   const renderFooterContent = () => {
-    if (!settings.footer.enabled || hideFooter) return null;
-    const text = settings.footer.text;
-    if (!text) return null;
+    if (!settings.footer.enabled || hideFooter || !footerText) return null;
     return (
       <span className="card-meta-text" style={{ fontFamily: settings.footer.font }}>
-        {text}
+        {footerText}
       </span>
     );
   };
@@ -140,17 +134,10 @@ function PresenterSlide({
         background,
         color: textColor,
         ["--card-selection-bg" as string]: selColor,
+        ...cardLayoutVars(settings, fontSize),
       }}
     >
-      <div
-        className="card-slide-inner"
-        style={{
-          ["--card-meta-inset-x" as string]: "12px",
-          ["--card-meta-inset-y" as string]: "4px",
-          ["--card-meta-inset-top" as string]: "6px",
-          ["--card-meta-inset-bottom" as string]: "6px",
-        }}
-      >
+      <div className="card-slide-inner">
         {showHeader && (
           <div className="card-zone-header">
             {pnOnLeft && pageNumberEnabled && pnInHeader ? (
@@ -171,11 +158,8 @@ function PresenterSlide({
           className="card-zone-text"
           data-alignment={alignment}
           style={{
-            fontSize: `${settings.fontSize}px`,
             fontFamily: bodyFont,
             lineHeight,
-            ["--paragraph-gap" as string]: `${paragraphGap}px`,
-            padding: `${margins.top}px ${margins.right}px ${margins.bottom}px ${margins.left}px`,
           }}
           dangerouslySetInnerHTML={{ __html: cleanedHtml }}
         />

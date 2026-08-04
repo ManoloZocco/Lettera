@@ -186,7 +186,11 @@ export function cardSlidesToHtml(slides: SlideData[]): string {
 
 // --- Smart transition (auto-pagination by overflow) ---
 
-import { ASPECT_RATIO_SIZES, LINE_HEIGHT_VALUES, PARAGRAPH_GAP_VALUES } from "./types";
+import { LINE_HEIGHT_VALUES, PARAGRAPH_GAP_VALUES } from "./types";
+import { getCardDimensions } from "./card-layout";
+import type { CardZoneOptions } from "./card-layout";
+
+export { getCardDimensions } from "./card-layout";
 
 /** Split markdown on blank lines. Fenced code blocks are not treated specially (known limitation). */
 export function splitMarkdownIntoParagraphBlocks(md: string): string[] {
@@ -212,7 +216,9 @@ export function measureContentHeight(
 ): number {
   if (typeof document === "undefined") return 0;
 
-  // Crea un wrapper con la classe .card-zone-text per abbinare le regole CSS delle card reali
+  // Crea un wrapper con la classe .card-zone-text per abbinare le regole CSS delle card reali.
+  // Misuriamo alla scala di riferimento (--card-unit: 1px), la stessa a cui sono
+  // espressi i margini di sicurezza e le dimensioni restituite da getCardDimensions.
   const wrapper = document.createElement("div");
   wrapper.className = "card-zone-text";
   wrapper.style.position = "absolute";
@@ -221,7 +227,9 @@ export function measureContentHeight(
   wrapper.style.fontSize = `${fontSize}px`;
   wrapper.style.lineHeight = String(lineHeight);
   wrapper.style.fontFamily = fontFamily;
-  wrapper.style.setProperty("--paragraph-gap", `${paragraphGap}px`);
+  wrapper.style.setProperty("--card-unit", "1px");
+  wrapper.style.setProperty("--card-font-size", String(fontSize));
+  wrapper.style.setProperty("--card-paragraph-gap", String(paragraphGap));
 
   const container = document.createElement("div");
   container.className = "tiptap ProseMirror";
@@ -235,27 +243,6 @@ export function measureContentHeight(
   return height;
 }
 
-/** 
- * Get available card dimensions from settings.
- * Scales from export resolution to the rendering size (320px max-width).
- */
-export function getCardDimensions(settings: CardSettings) {
-  const exportSize = ASPECT_RATIO_SIZES[settings.aspectRatio];
-  const RENDER_WIDTH = 320; // matches .card-slide { max-width: 320px }
-  const scale = RENDER_WIDTH / exportSize.width;
-  const renderHeight = exportSize.height * scale;
-
-  const margins = settings.safeMargins;
-
-  const availableWidth = RENDER_WIDTH - margins.left - margins.right;
-  // Reserve space for header/footer (at render scale)
-  const headerFooterReserve =
-    (settings.header.enabled ? 24 : 0) + (settings.footer.enabled ? 24 : 0);
-  const availableHeight =
-    renderHeight - margins.top - margins.bottom - headerFooterReserve;
-  return { availableWidth, availableHeight };
-}
-
 /**
  * Split a markdown paragraph into sentences for sub-paragraph pagination.
  * Splits on sentence-ending punctuation followed by a space.
@@ -267,42 +254,81 @@ function splitIntoSentences(text: string): string[] {
 }
 
 /**
- * Find the best (smallest) font size that fits the given HTML content in a card.
- * Returns null if the content already fits at the full fontSize.
- * Returns the fontSize (floored) if a smaller size is needed and it's >= fontSizeMin.
+ * Effective lower bound for the auto-shrink: never above the base font size,
+ * never below 1px (a zero or negative minimum would make the search meaningless).
+ */
+function effectiveMinFontSize(settings: CardSettings): number {
+  const min = Number.isFinite(settings.fontSizeMin) ? settings.fontSizeMin : 7;
+  return Math.max(1, Math.min(min, settings.fontSize));
+}
+
+/** True when `html` fits the card's text area at the given font size. */
+export function contentFitsAtFontSize(
+  html: string,
+  settings: CardSettings,
+  fontSize: number,
+  opts: CardZoneOptions = {},
+): boolean {
+  const { availableWidth, availableHeight } = getCardDimensions(settings, opts);
+  const height = measureContentHeight(
+    html,
+    availableWidth,
+    fontSize,
+    LINE_HEIGHT_VALUES[settings.spacing.lineHeight],
+    PARAGRAPH_GAP_VALUES[settings.spacing.paragraphGap],
+    settings.fonts.body,
+  );
+  return height <= availableHeight;
+}
+
+/**
+ * Largest font size, between `fontSizeMin` and `fontSize`, at which the content
+ * still fits inside the card's safe area.
+ *
+ * - `null` — the content already fits at the full `settings.fontSize`, so no
+ *   per-slide override is needed.
+ * - otherwise the size to apply, always within `[fontSizeMin, fontSize]`.
+ *   When even `fontSizeMin` overflows, `fontSizeMin` is returned (the caller
+ *   can detect that case with `contentFitsAtFontSize`).
  */
 export function findBestFontSizeForContent(
   html: string,
-  settings: CardSettings
+  settings: CardSettings,
+  opts: CardZoneOptions = {},
 ): number | null {
-  const { availableWidth, availableHeight } = getCardDimensions(settings);
+  const { availableWidth, availableHeight } = getCardDimensions(settings, opts);
   const lineHeight = LINE_HEIGHT_VALUES[settings.spacing.lineHeight];
   const paragraphGap = PARAGRAPH_GAP_VALUES[settings.spacing.paragraphGap];
 
-  const fullHeight = measureContentHeight(
-    html, availableWidth, settings.fontSize, lineHeight, paragraphGap, settings.fonts.body
-  );
-  if (fullHeight <= availableHeight) return null; // Fits at full size
-
-  // Binary search for the smallest fontSize that fits
-  let lo = settings.fontSizeMin;
-  let hi = settings.fontSize;
-  let best: number | null = null;
-
-  while (hi - lo >= 0.5) {
-    const mid = (lo + hi) / 2;
-    const h = measureContentHeight(
-      html, availableWidth, mid, lineHeight, paragraphGap, settings.fonts.body
+  const measure = (fontSize: number) =>
+    measureContentHeight(
+      html, availableWidth, fontSize, lineHeight, paragraphGap, settings.fonts.body
     );
-    if (h <= availableHeight) {
-      best = mid;
+
+  if (measure(settings.fontSize) <= availableHeight) return null; // Fits at full size
+
+  const min = effectiveMinFontSize(settings);
+  // The minimum is the last resort: if not even that fits there is nothing to
+  // search for, and returning it keeps the text as small as we are allowed to
+  // make it rather than letting it spill out of the card.
+  if (measure(min) > availableHeight) return min;
+
+  // Binary search for the largest fontSize that still fits, i.e. shrink the
+  // text by the smallest amount that avoids the overflow.
+  let lo = min;         // always fits
+  let hi = settings.fontSize; // never fits
+
+  while (hi - lo > 0.25) {
+    const mid = (lo + hi) / 2;
+    if (measure(mid) <= availableHeight) {
       lo = mid; // Try a larger font size
     } else {
       hi = mid; // Need a smaller font size
     }
   }
 
-  return best !== null ? Math.floor(best) : settings.fontSizeMin;
+  // Round down to a whole px, but never below the allowed minimum.
+  return Math.max(min, Math.floor(lo));
 }
 
 /**
@@ -417,91 +443,69 @@ function paginateBlocks(
     slides.push({ id: crypto.randomUUID(), content: "" });
   }
 
-  // Auto-shrink: per ogni slide, se overflowa a fontSize pieno, trovare il fontSize minimo
-  // ponytail: binary search inlineato invece di funzione separata
-  for (const slide of slides) {
-    const htmlHeight = measureContentHeight(
-      slide.content,
-      availableWidth,
-      settings.fontSize,
-      lineHeight,
-      paragraphGap,
-      settings.fonts.body
-    );
+  // Auto-shrink: per ogni slide che sfora, riduciamo il font (fino a fontSizeMin)
+  // invece di lasciare il testo uscire dai margini. Solo se nemmeno il minimo
+  // basta si splitta a frasi.
+  const minFontSize = effectiveMinFontSize(settings);
 
-    if (htmlHeight <= availableHeight) continue; // Fit a fontSize pieno
+  /** Divide il contenuto in blocchi di frasi che entrano al font minimo. */
+  const splitContentAtMinFontSize = (html: string): string[] => {
+    const sentences = splitIntoSentences(htmlToMarkdown(html));
+    if (sentences.length <= 1) return [];
 
-    // Binary search per trovare il fontSize minimo che fa entrare il contenuto
-    let lo = settings.fontSizeMin;
-    let hi = settings.fontSize;
-    let bestFontSize: number | null = null;
+    const parts: string[] = [];
+    let buffer: string[] = [];
 
-    while (hi - lo >= 0.5) {
-      const mid = (lo + hi) / 2;
+    for (const sentence of sentences) {
+      const testHtml = markdownToHtml([...buffer, sentence].join(" "));
       const h = measureContentHeight(
-        slide.content,
-        availableWidth,
-        mid,
-        lineHeight,
-        paragraphGap,
-        settings.fonts.body
+        testHtml, availableWidth, minFontSize, lineHeight, paragraphGap, settings.fonts.body
       );
-
-      if (h <= availableHeight) {
-        bestFontSize = mid;
-        lo = mid; // Prova un fontSize più grande
+      if (h > availableHeight && buffer.length > 0) {
+        parts.push(markdownToHtml(buffer.join(" ")));
+        buffer = [sentence];
       } else {
-        hi = mid; // Serve un fontSize più piccolo
+        buffer.push(sentence);
       }
     }
+    if (buffer.length > 0) parts.push(markdownToHtml(buffer.join(" ")));
+    return parts;
+  };
 
-    if (bestFontSize !== null && bestFontSize >= settings.fontSizeMin) {
-      slide.overrides = { ...slide.overrides, fontSize: Math.floor(bestFontSize) };
-    } else {
-      // Anche fontSizeMin non basta — splittare a frasi
-      const md = htmlToMarkdown(slide.content);
-      const sentences = splitIntoSentences(md);
-      if (sentences.length > 1) {
-        const newSlides: SlideData[] = [];
-        let buffer: string[] = [];
+  const withFontSize = (slide: SlideData, fontSize: number | null): SlideData =>
+    fontSize === null ? slide : { ...slide, overrides: { ...slide.overrides, fontSize } };
 
-        for (const sentence of sentences) {
-          const testBlock = [...buffer, sentence].join(" ");
-          const h = measureContentHeight(
-            markdownToHtml(testBlock),
-            availableWidth,
-            settings.fontSizeMin,
-            lineHeight,
-            paragraphGap,
-            settings.fonts.body
-          );
+  const fitted: SlideData[] = [];
 
-          if (h > availableHeight && buffer.length > 0) {
-            newSlides.push({
-              id: crypto.randomUUID(),
-              content: markdownToHtml(buffer.join(" ")),
-            });
-            buffer = [sentence];
-          } else {
-            buffer.push(sentence);
-          }
-        }
-        if (buffer.length > 0) {
-          newSlides.push({
-            id: crypto.randomUUID(),
-            content: markdownToHtml(buffer.join(" ")),
-          });
-        }
+  for (const slide of slides) {
+    const bestFontSize = findBestFontSizeForContent(slide.content, settings);
 
-        // Sostituire la slide originale con quelle splittate
-        const idx = slides.indexOf(slide);
-        slides.splice(idx, 1, ...newSlides);
-      }
-      // Se è una sola frase e non entra, lasciamo in overflow (segnalato visivamente)
+    if (bestFontSize === null || contentFitsAtFontSize(slide.content, settings, bestFontSize)) {
+      // Entra così com'è, oppure entra rimpicciolendo il testo
+      fitted.push(withFontSize(slide, bestFontSize));
+      continue;
+    }
+
+    // Nemmeno a fontSizeMin il contenuto entra: proviamo a splittare a frasi
+    const parts = splitContentAtMinFontSize(slide.content);
+    if (parts.length <= 1) {
+      // Frase singola troppo lunga: resta al minimo (overflow segnalato visivamente)
+      fitted.push(withFontSize(slide, minFontSize));
+      continue;
+    }
+
+    const { fontSize: _dropped, ...restOverrides } = slide.overrides ?? {};
+    for (const part of parts) {
+      const partFontSize = findBestFontSizeForContent(part, settings) ?? settings.fontSize;
+      fitted.push({
+        id: crypto.randomUUID(),
+        content: part,
+        overrides: { ...restOverrides, fontSize: partFontSize },
+      });
     }
   }
 
-  return slides;
+  return fitted;
 }
 
 /**
@@ -585,7 +589,11 @@ export function adjustSlidesFontSizeForLayout(
   settings: CardSettings
 ): SlideData[] {
   return slides.map((slide) => {
-    const bestFontSize = findBestFontSizeForContent(slide.content, settings);
+    const bestFontSize = findBestFontSizeForContent(slide.content, settings, {
+      hideHeader: slide.overrides?.hideHeader ?? false,
+      hideFooter: slide.overrides?.hideFooter ?? false,
+      title: slide.overrides?.title ?? "",
+    });
     const newOverrides = bestFontSize !== null
       ? { ...slide.overrides, fontSize: bestFontSize }
       : (() => {

@@ -33,7 +33,7 @@ import { writeFile } from "@/lib/tauri";
 import { save, open } from "@tauri-apps/plugin-dialog";
 import { join } from "@tauri-apps/api/path";
 import { writeBinaryFile } from "@/lib/tauri";
-import { parseCardDocument, serializeCardDocument, cardSlidesToHtml, repaginateSlides, findBestFontSizeForContent, adjustSlidesFontSizeForLayout } from "./useCardDocument";
+import { parseCardDocument, serializeCardDocument, cardSlidesToHtml, repaginateSlides } from "./useCardDocument";
 import { CardSlide } from "./CardSlide";
 import { CardPanorama } from "./CardPanorama";
 import { CardDeck } from "./CardDeck";
@@ -296,31 +296,10 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
     }
   }, [activeCardSettings, cardSettings, scheduleSave]);
 
-  // Track previous layout-affecting settings for reactive re-pagination
-  const prevLayoutKeyRef = useRef("");
-
-  useEffect(() => {
-    const layoutKey = `${cardSettings.fontSize}-${cardSettings.spacing.lineHeight}-${cardSettings.spacing.paragraphGap}-${cardSettings.aspectRatio}-${cardSettings.safeMargins.top}-${cardSettings.safeMargins.bottom}-${cardSettings.safeMargins.left}-${cardSettings.safeMargins.right}${cardSettings.header.enabled ? "-h" : ""}${cardSettings.footer.enabled ? "-f" : ""}`;
-    
-    // Skip the first render (initial mount)
-    if (prevLayoutKeyRef.current === "") {
-      prevLayoutKeyRef.current = layoutKey;
-      return;
-    }
-    
-    // Only adjust font sizes if layout-affecting settings actually changed
-    if (prevLayoutKeyRef.current !== layoutKey) {
-      prevLayoutKeyRef.current = layoutKey;
-      const timer = setTimeout(() => {
-        setSlides((prev) => {
-          const newSlides = adjustSlidesFontSizeForLayout(prev, cardSettings);
-          return newSlides;
-        });
-        scheduleSave();
-      }, 300); // Debounce to avoid rapid re-pagination during slider drags
-      return () => clearTimeout(timer);
-    }
-  }, [cardSettings, scheduleSave]);
+  // Layout-affecting settings (font size, margins, aspect ratio, header/footer)
+  // are handled by the per-card auto-fit in CardSlide, which measures the card
+  // as actually rendered and reports the resulting size back through
+  // handleFontSizeFit — no separate re-pagination pass is needed here.
 
   // ── Settings change handler ────────────────────────────
 
@@ -337,21 +316,34 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
 
   const handleContentChange = useCallback(
     (id: string, html: string) => {
-      // Auto-shrink: compute best fontSize for this slide's content
-      const bestFontSize = findBestFontSizeForContent(html, settingsRef.current);
+      // The auto-shrink runs inside CardSlide, measuring the real card, and
+      // reports its result through handleFontSizeFit.
+      setSlides((prev) =>
+        prev.map((s) => (s.id === id ? { ...s, content: html } : s)),
+      );
+      scheduleSave();
+    },
+    [scheduleSave],
+  );
+
+  // ── Auto-fitted font size (measured on the rendered card) ──
+
+  const handleFontSizeFit = useCallback(
+    (id: string, fontSize: number | null) => {
+      let changed = false;
       setSlides((prev) =>
         prev.map((s) => {
           if (s.id !== id) return s;
-          const newOverrides = bestFontSize !== null
-            ? { ...s.overrides, fontSize: bestFontSize }
-            : (() => {
-                const { fontSize: _, ...rest } = s.overrides ?? {};
-                return Object.keys(rest).length > 0 ? rest : undefined;
-              })();
-          return { ...s, content: html, overrides: newOverrides };
+          if ((s.overrides?.fontSize ?? null) === fontSize) return s;
+          changed = true;
+          if (fontSize === null) {
+            const { fontSize: _dropped, ...rest } = s.overrides ?? {};
+            return { ...s, overrides: Object.keys(rest).length > 0 ? rest : undefined };
+          }
+          return { ...s, overrides: { ...s.overrides, fontSize } };
         }),
       );
-      scheduleSave();
+      if (changed) scheduleSave();
     },
     [scheduleSave],
   );
@@ -920,6 +912,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
                               onBlur={handleBlur}
                               onDelete={deleteCard}
                               onRequestRepaginate={handleRepaginate}
+                              onFontSizeFit={handleFontSizeFit}
                               dragHandleProps={dragHandleProps}
                             />
                           )}
