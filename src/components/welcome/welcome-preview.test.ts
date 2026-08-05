@@ -6,6 +6,8 @@ const COPY: PreviewCopy = {
   lead: "Questo foglio è vivo:",
   leadEmphasis: "prova a scriverci dentro.",
   body: "Ogni impostazione cambia questo testo.",
+  dialogueQuote: "«Da dove comincio?»",
+  dialogueTail: "chiese, guardando il foglio.",
   quote: "Scrivere è riscrivere.",
   quoteAuthor: "Una citazione",
   listIntro: "Markdown mentre digiti:",
@@ -62,6 +64,15 @@ describe("buildPreviewHtml", () => {
     expect(html).toContain("<cite>Una citazione</cite>");
     expect(html.match(/<li>/g)).toHaveLength(3);
     expect(html).toContain("<em>Il resto è la tua voce.</em>");
+  });
+
+  it("marks the hooks the writing-mode demos rely on", () => {
+    const html = buildPreviewHtml(COPY);
+    // Focus and Typewriter light up a single block; Dialogue Focus lights up
+    // the quoted speech and dims the narrative tail around it.
+    expect(html).toContain(`<p class="wc-block--active">Ogni impostazione cambia questo testo.</p>`);
+    expect(html).toContain(`<span class="wc-dialogue">«Da dove comincio?»</span>`);
+    expect(html).toContain("</span> chiese, guardando il foglio.</p>");
   });
 
   it("escapes the Markdown samples instead of rendering them", () => {

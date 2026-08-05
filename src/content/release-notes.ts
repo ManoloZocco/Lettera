@@ -53,7 +53,13 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         tag: "new",
         title: "Una finestra di benvenuto al primo avvio",
         description:
-          "Al primo avvio Lettera si presenta con una finestra divisa in due: a sinistra cinque passi guidati (lingua, tema e colore d'accento, carattere e dimensione, interlinea, spazio tra i paragrafi, larghezza della colonna, cartella dei testi e obiettivo di parole al giorno), a destra un foglio d'esempio che cambia in tempo reale mentre scegli. Il foglio è modificabile: puoi scriverci dentro e vedere subito come si legge il tuo testo, con parole, caratteri e minuti di lettura in fondo. L'ultimo passo riepiloga cosa sa fare Lettera, dalla tavolozza dei comandi alle modalità di scrittura. Puoi riaprirla quando vuoi da Impostazioni, dalla tavolozza dei comandi o dal menu Strumenti.",
+          "Al primo avvio Lettera si presenta con una finestra divisa in due: a sinistra sei passi guidati (lingua, tema e colore d'accento, carattere e dimensione, interlinea, spazio tra i paragrafi, larghezza della colonna, cartella dei testi e obiettivo di parole al giorno), a destra un foglio d'esempio che cambia in tempo reale mentre scegli. Il foglio è modificabile: puoi scriverci dentro e vedere subito come si legge il tuo testo, con parole, caratteri e minuti di lettura in fondo. L'ultimo passo riepiloga cosa sa fare Lettera, dalla tavolozza dei comandi alla vista affiancata. Puoi riaprirla quando vuoi da Impostazioni, dalla tavolozza dei comandi o dal menu Strumenti.",
+      },
+      {
+        tag: "new",
+        title: "Le modalità di scrittura si provano invece di leggerle",
+        description:
+          "Un passo della finestra di benvenuto è dedicato alle modalità: Focus, Focus sui dialoghi, Senza distrazioni, Macchina da scrivere e Modalità Schede. Accendendole nell'elenco a sinistra il foglio accanto reagisce davvero: il testo si sbiadisce attorno al punto in cui scrivi, restano accese solo le battute fra virgolette, la pagina si spoglia dei comandi, compare la riga di scrittura fissa a mezza pagina, il testo diventa una scheda impaginata. Si vede anche come si combinano: le prime tre sono alternative fra loro, la macchina da scrivere si somma a qualsiasi di esse, e in Modalità Schede le modalità di scrittura restano in pausa.",
       },
       {
         tag: "improved",

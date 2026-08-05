@@ -50,6 +50,10 @@ export interface PreviewCopy {
   lead: string;
   leadEmphasis: string;
   body: string;
+  /** Quoted speech — the part Dialogue Focus keeps lit. */
+  dialogueQuote: string;
+  /** Narrative tail after the quote — the part Dialogue Focus dims. */
+  dialogueTail: string;
   quote: string;
   quoteAuthor: string;
   listIntro: string;
@@ -63,6 +67,11 @@ export interface PreviewCopy {
  * Class names are styled by `welcome.css` rather than the editor's `.tiptap`
  * rules: the sheet is a mock of the editor, not an instance of it, so it
  * stays readable even if the real editor styles move.
+ *
+ * Two hooks exist for the writing-mode demos on the "modes" step:
+ * `wc-block--active` marks the block that stands in for the one holding the
+ * caret (Focus, Typewriter), and `wc-dialogue` marks quoted speech the way
+ * the DialogueFocus extension decorates it in the real editor.
  */
 export function buildPreviewHtml(copy: PreviewCopy): string {
   const items = copy.listItems
@@ -72,7 +81,8 @@ export function buildPreviewHtml(copy: PreviewCopy): string {
   return [
     `<h1>${escapeHtml(copy.title)}</h1>`,
     `<p>${escapeHtml(copy.lead)} <strong>${escapeHtml(copy.leadEmphasis)}</strong></p>`,
-    `<p>${escapeHtml(copy.body)}</p>`,
+    `<p class="wc-block--active">${escapeHtml(copy.body)}</p>`,
+    `<p><span class="wc-dialogue">${escapeHtml(copy.dialogueQuote)}</span> ${escapeHtml(copy.dialogueTail)}</p>`,
     `<blockquote><p>${escapeHtml(copy.quote)}</p><cite>${escapeHtml(copy.quoteAuthor)}</cite></blockquote>`,
     `<p>${escapeHtml(copy.listIntro)}</p>`,
     `<ul>${items}</ul>`,

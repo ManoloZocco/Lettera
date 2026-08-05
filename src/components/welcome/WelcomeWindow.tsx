@@ -3,9 +3,11 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import {
+  AlignCenter,
   ArrowLeft,
   ArrowRight,
   Check,
+  Columns2,
   Command,
   Eye,
   FileDown,
@@ -13,9 +15,13 @@ import {
   FolderOpen,
   Keyboard,
   LayoutTemplate,
+  Maximize,
+  MessageSquareQuote,
   Monitor,
+  Pen,
   PenLine,
   Search,
+  Timer,
   Wand2,
 } from "lucide-react";
 import { useAppStore } from "@/stores/app-store";
@@ -35,9 +41,13 @@ import "./welcome.css";
 
 /* ── Step definitions ─────────────────────────────────────────────── */
 
-type StepId = "hello" | "look" | "type" | "study" | "ready";
+type StepId = "hello" | "look" | "type" | "study" | "modes" | "ready";
 
-const STEP_IDS: readonly StepId[] = ["hello", "look", "type", "study", "ready"];
+const STEP_IDS: readonly StepId[] = ["hello", "look", "type", "study", "modes", "ready"];
+
+/** The writing modes, exactly as the status bar models them: one of these at
+ *  a time (picking one drops the previous), with Typewriter layered on top. */
+type DemoWritingMode = "normal" | "focus" | "dialogue" | "distraction";
 
 const SPRING = { type: "spring" as const, stiffness: 460, damping: 38 };
 
@@ -57,16 +67,22 @@ function Segmented<T extends string | number>({
   value,
   onChange,
   label,
+  disabled,
 }: {
   /** Unique per control — drives the sliding pill's shared layout animation. */
   id: string;
-  options: { value: T; label: string }[];
+  options: { value: T; label: string; icon?: React.ReactNode }[];
   value: T;
   onChange: (value: T) => void;
   label?: string;
+  disabled?: boolean;
 }) {
   return (
-    <div className="wc-segment" role="radiogroup" aria-label={label}>
+    <div
+      className={`wc-segment${disabled ? " wc-segment--disabled" : ""}`}
+      role="radiogroup"
+      aria-label={label}
+    >
       {options.map((option) => {
         const active = option.value === value;
         return (
@@ -75,6 +91,7 @@ function Segmented<T extends string | number>({
             type="button"
             role="radio"
             aria-checked={active}
+            disabled={disabled}
             onClick={() => onChange(option.value)}
             className={`wc-segment__btn${active ? " wc-segment__btn--active" : ""}`}
           >
@@ -85,7 +102,10 @@ function Segmented<T extends string | number>({
                 transition={SPRING}
               />
             )}
-            <span className="wc-segment__label">{option.label}</span>
+            <span className="wc-segment__label">
+              {option.icon}
+              {option.label}
+            </span>
           </button>
         );
       })}
@@ -140,6 +160,50 @@ function Feature({
         <p className="wc-feature__body">{body}</p>
       </div>
     </div>
+  );
+}
+
+/** A switchable row: an explained mode the reader can turn on and watch. */
+function ModeSwitch({
+  icon,
+  title,
+  body,
+  shortcut,
+  checked,
+  onChange,
+  disabled,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  body: string;
+  shortcut?: string;
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={`wc-mode${checked ? " wc-mode--on" : ""}`}
+    >
+      <span className="wc-feature__icon" aria-hidden="true">
+        {icon}
+      </span>
+      <span className="wc-mode__text">
+        <span className="wc-feature__title">
+          {title}
+          {shortcut && <kbd className="wc-kbd">{shortcut}</kbd>}
+        </span>
+        <span className="wc-feature__body">{body}</span>
+      </span>
+      <span className="wc-switch" aria-hidden="true">
+        <motion.span className="wc-switch__knob" animate={{ x: checked ? 12 : 0 }} transition={SPRING} />
+      </span>
+    </button>
   );
 }
 
@@ -207,6 +271,7 @@ export function WelcomeWindow() {
   const editorWidth = useAppStore((s) => s.settings.editorWidth);
   const vaultFolder = useAppStore((s) => s.settings.vaultFolder);
   const dailyWordGoal = useAppStore((s) => s.settings.dailyWordGoal);
+  const focusModeOpacity = useAppStore((s) => s.settings.focusModeOpacity);
   const communityLanguages = useAppStore((s) => s.communityLanguages);
 
   const setLanguage = useAppStore((s) => s.setLanguage);
@@ -223,6 +288,12 @@ export function WelcomeWindow() {
   const [index, setIndex] = useState(0);
   const [counts, setCounts] = useState<PreviewCounts>({ words: 0, characters: 0, minutes: 0 });
   const [sheetFocused, setSheetFocused] = useState(false);
+  // Writing-mode demo (the "modes" step only). Mirrors the real model: one
+  // exclusive writing mode, Typewriter layered on top, Card Mode as a
+  // separate view that suspends both.
+  const [demoMode, setDemoMode] = useState<DemoWritingMode>("normal");
+  const [demoTypewriter, setDemoTypewriter] = useState(false);
+  const [demoCard, setDemoCard] = useState(false);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const primaryRef = useRef<HTMLButtonElement | null>(null);
 
@@ -288,6 +359,8 @@ export function WelcomeWindow() {
         lead: t("welcome.preview.lead"),
         leadEmphasis: t("welcome.preview.leadEmphasis"),
         body: t("welcome.preview.body"),
+        dialogueQuote: t("welcome.preview.dialogueQuote"),
+        dialogueTail: t("welcome.preview.dialogueTail"),
         quote: t("welcome.preview.quote"),
         quoteAuthor: t("welcome.preview.quoteAuthor"),
         listIntro: t("welcome.preview.listIntro"),
@@ -323,9 +396,40 @@ export function WelcomeWindow() {
         "--wc-paragraph-gap": SPACING_MULTIPLIERS[paragraphSpacing] ?? 1,
         "--wc-heading-gap": SPACING_MULTIPLIERS[headingSpacing] ?? 1,
         "--wc-sheet-width": EDITOR_WIDTH_VALUES[editorWidth] ?? "65ch",
+        // Focus and Dialogue Focus dim by the user's own setting, not a
+        // hardcoded value, so the demo shows the contrast they'll get.
+        "--wc-focus-dim": focusModeOpacity,
       }) as React.CSSProperties,
-    [fontFamily, fontSize, lineHeight, paragraphSpacing, headingSpacing, editorWidth],
+    [
+      fontFamily,
+      fontSize,
+      lineHeight,
+      paragraphSpacing,
+      headingSpacing,
+      editorWidth,
+      focusModeOpacity,
+    ],
   );
+
+  /* ── Writing-mode demo ──────────────────────────────────────────── */
+
+  // Only the "modes" step demos anything; every other step shows a plain sheet.
+  const demoActive = stepId === "modes";
+  const showCardDemo = demoActive && demoCard;
+  // Card Mode replaces the editor, so the writing modes are suspended while
+  // it is on — the same rule the status bar and the menu enforce.
+  const activeWritingDemo = demoActive && !demoCard ? demoMode : "normal";
+  const showTypewriter = demoActive && !demoCard && demoTypewriter;
+
+  // Typewriter keeps the line you're on at a fixed height; bring the stand-in
+  // active block to the guide instead of describing it.
+  useEffect(() => {
+    if (!showTypewriter) return;
+    const block = sheetRef.current?.querySelector(".wc-block--active");
+    if (!block) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    block.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+  }, [showTypewriter]);
 
   /* ── Option lists ───────────────────────────────────────────────── */
 
@@ -365,6 +469,26 @@ export function WelcomeWindow() {
             ? t("welcome.study.goalNone", "Nessuno")
             : t("welcome.study.goalWords", "{{count}} parole", { count: goal }),
       })),
+    [t],
+  );
+
+  const writingModeOptions = useMemo<
+    { value: DemoWritingMode; label: string; icon: React.ReactNode }[]
+  >(
+    () => [
+      { value: "normal", label: t("welcome.modes.normalShort", "Normale"), icon: <Pen size={11} /> },
+      { value: "focus", label: t("welcome.modes.focusShort", "Focus"), icon: <Eye size={11} /> },
+      {
+        value: "dialogue",
+        label: t("welcome.modes.dialogueShort", "Dialoghi"),
+        icon: <MessageSquareQuote size={11} />,
+      },
+      {
+        value: "distraction",
+        label: t("welcome.modes.distractionShort", "Nuda"),
+        icon: <Maximize size={11} />,
+      },
+    ],
     [t],
   );
 
@@ -588,6 +712,57 @@ export function WelcomeWindow() {
           </>
         );
 
+      case "modes":
+        return (
+          <>
+            <Field
+              label={t("welcome.modes.writingMode")}
+              hint={
+                demoCard
+                  ? t("welcome.modes.suspended")
+                  : t(`welcome.modes.explain.${demoMode}`)
+              }
+            >
+              <Segmented
+                id="demo-writing-mode"
+                label={t("welcome.modes.writingMode")}
+                options={writingModeOptions}
+                value={demoMode}
+                onChange={setDemoMode}
+                disabled={demoCard}
+              />
+              <div className="wc-shortcuts">
+                <kbd className="wc-kbd">{keys(modKey, altKey, "F")}</kbd>
+                <kbd className="wc-kbd">{keys(modKey, altKey, "D")}</kbd>
+                <kbd className="wc-kbd">{keys(modKey, altKey, "↵")}</kbd>
+              </div>
+            </Field>
+
+            <div className="wc-modes">
+              <ModeSwitch
+                icon={<AlignCenter size={14} />}
+                title={t("welcome.modes.typewriter.title")}
+                body={t("welcome.modes.typewriter.body")}
+                shortcut={keys(modKey, altKey, "T")}
+                checked={demoTypewriter}
+                onChange={setDemoTypewriter}
+                disabled={demoCard}
+              />
+              <ModeSwitch
+                icon={<LayoutTemplate size={14} />}
+                title={t("welcome.modes.cards.title")}
+                body={t("welcome.modes.cards.body")}
+                checked={demoCard}
+                onChange={setDemoCard}
+              />
+            </div>
+
+            <p className="welcome-field__hint">
+              {t("welcome.modes.howTo", { shortcut: keys(modKey, "K") })}
+            </p>
+          </>
+        );
+
       case "ready":
         return (
           <div className="wc-features">
@@ -598,15 +773,15 @@ export function WelcomeWindow() {
               shortcut={keys(modKey, "K")}
             />
             <Feature
-              icon={<Eye size={14} />}
-              title={t("welcome.ready.modes.title")}
-              body={t("welcome.ready.modes.body")}
-              shortcut={keys(modKey, altKey, "T")}
+              icon={<Columns2 size={14} />}
+              title={t("welcome.ready.split.title")}
+              body={t("welcome.ready.split.body")}
+              shortcut={keys(modKey, "Shift", "\\")}
             />
             <Feature
-              icon={<LayoutTemplate size={14} />}
-              title={t("welcome.ready.cards.title")}
-              body={t("welcome.ready.cards.body")}
+              icon={<Timer size={14} />}
+              title={t("welcome.ready.pomodoro.title")}
+              body={t("welcome.ready.pomodoro.body")}
             />
             <Feature
               icon={<Search size={14} />}
@@ -748,7 +923,16 @@ export function WelcomeWindow() {
             </section>
 
             {/* ── Right: the live preview ── */}
-            <section className="welcome-stage">
+            <section
+              className={[
+                "welcome-stage",
+                activeWritingDemo !== "normal" ? `welcome-stage--${activeWritingDemo}` : "",
+                showTypewriter ? "welcome-stage--typewriter" : "",
+                showCardDemo ? "welcome-stage--card" : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+            >
               <div className="welcome-stage__chrome">
                 <span className="welcome-stage__dots" aria-hidden="true">
                   <span />
@@ -760,6 +944,20 @@ export function WelcomeWindow() {
                   {t("welcome.preview.filename")}
                 </span>
               </div>
+
+              {/* Typewriter's fixed writing line. Lives outside the scroller
+                  so it holds its height while the text moves under it. */}
+              {showTypewriter && (
+                <motion.div
+                  className="welcome-stage__guide"
+                  initial={{ opacity: 0, scaleX: 0.92 }}
+                  animate={{ opacity: 1, scaleX: 1 }}
+                  transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
+                  aria-hidden="true"
+                >
+                  <span>{t("welcome.modes.typewriter.line")}</span>
+                </motion.div>
+              )}
 
               <div className="welcome-stage__scroll">
                 <div
@@ -775,8 +973,24 @@ export function WelcomeWindow() {
                     attachRef={attachSheet}
                     ariaLabel={t("welcome.preview.aria")}
                   />
+                  {showCardDemo && (
+                    <span className="welcome-paper__cardnum" aria-hidden="true">
+                      1 / 4
+                    </span>
+                  )}
                 </div>
               </div>
+
+              {activeWritingDemo === "distraction" && (
+                <motion.p
+                  className="welcome-stage__df-hint"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  {t("welcome.modes.distraction.hint")}
+                </motion.p>
+              )}
 
               <div className="welcome-stage__meta">
                 <span>
