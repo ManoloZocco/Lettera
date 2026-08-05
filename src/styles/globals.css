@@ -5,8 +5,12 @@
 
 /* ── Theme definitions ── */
 
-/* Light (default on :root) */
-:root {
+/* Light (default on :root).
+   `[data-theme="light"]` is listed explicitly so the palette can also be
+   scoped to a single element — the Welcome window's theme swatches set
+   `data-theme` on a preview tile to render each theme in place. */
+:root,
+[data-theme="light"] {
   --background: #ffffff;
   --foreground: rgba(0, 0, 0, 0.95);
   --card: #ffffff;

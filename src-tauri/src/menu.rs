@@ -342,7 +342,7 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
                 .build(app)?,
         )
         .item(
-            &MenuItemBuilder::with_id("tools.replayOnboarding", "Replay Onboarding Tour")
+            &MenuItemBuilder::with_id("tools.showWelcome", "Show Welcome Window")
                 .build(app)?,
         )
         .item(

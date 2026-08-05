@@ -1,0 +1,894 @@
+/* First-run Welcome window.
+ *
+ * Two panes: the guided setup on the left, a live preview sheet on the right.
+ * Everything is driven by real settings, so the preview *is* the app — the
+ * window simply frames the choices while they happen.
+ *
+ * Layering: above modal dialogs (110), below the command palette (120).
+ */
+
+.welcome-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 114;
+  background:
+    radial-gradient(
+      120% 90% at 50% 0%,
+      color-mix(in srgb, var(--primary) 14%, transparent) 0%,
+      transparent 60%
+    ),
+    rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(6px) saturate(1.05);
+  -webkit-backdrop-filter: blur(6px) saturate(1.05);
+}
+
+.welcome-window {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 117;
+  width: min(1060px, 94vw);
+  height: min(720px, 88vh);
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  background: var(--background);
+  color: var(--foreground);
+  overflow: hidden;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.05),
+    0 12px 28px rgba(0, 0, 0, 0.16),
+    0 40px 80px rgba(0, 0, 0, 0.22);
+}
+
+.welcome-window:focus {
+  outline: none;
+}
+
+/* ── Left pane: the guided setup ──────────────────────────────────── */
+
+.welcome-side {
+  display: flex;
+  flex-direction: column;
+  /* Grid items default to `min-height: auto`, which would let a tall step
+     push the footer past the window edge instead of scrolling the body. */
+  min-width: 0;
+  min-height: 0;
+  padding: 26px 26px 20px;
+  position: relative;
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--primary) 4%, transparent) 0%,
+      transparent 220px
+    );
+}
+
+.welcome-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.welcome-brand__mark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  font-family: Literata, Georgia, serif;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--foreground);
+}
+
+.welcome-brand__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--primary);
+  transform: translateY(-1px);
+}
+
+.welcome-brand__skip {
+  font-size: 11px;
+  color: var(--muted-foreground);
+  opacity: 0.6;
+  background: transparent;
+  border: none;
+  padding: 4px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: opacity 140ms ease, background-color 140ms ease;
+}
+
+.welcome-brand__skip:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+
+/* Wrapper the step transition animates: a real flex child (not `display:
+   contents`) so opacity/transform actually apply to the whole step. */
+.welcome-step {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.welcome-head {
+  margin-bottom: 18px;
+  flex-shrink: 0;
+}
+
+.welcome-head__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--primary);
+  margin-bottom: 8px;
+}
+
+.welcome-head__index {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.55;
+}
+
+.welcome-head__title {
+  font-family: Literata, Georgia, serif;
+  font-size: 25px;
+  line-height: 1.2;
+  font-weight: 600;
+  margin: 0 0 7px;
+  letter-spacing: -0.01em;
+}
+
+.welcome-head__subtitle {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+  margin: 0;
+  max-width: 46ch;
+}
+
+.welcome-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+  margin-right: -4px;
+}
+
+.welcome-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.welcome-body::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 999px;
+}
+
+.welcome-field {
+  margin-bottom: 18px;
+}
+
+.welcome-field:last-child {
+  margin-bottom: 4px;
+}
+
+.welcome-field__label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 550;
+  color: var(--foreground);
+  margin-bottom: 8px;
+}
+
+.welcome-field__value {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.welcome-field__hint {
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+  opacity: 0.75;
+  margin: 7px 0 0;
+}
+
+/* ── Segmented control ────────────────────────────────────────────── */
+
+.wc-segment {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+}
+
+.wc-segment__btn {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: none;
+  background: transparent;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition: color 140ms ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wc-segment__btn:hover {
+  color: var(--foreground);
+}
+
+.wc-segment__btn--active {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.wc-segment__pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 7px;
+  background: var(--background);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.08),
+    0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent);
+  z-index: 0;
+}
+
+.wc-segment__label {
+  position: relative;
+  z-index: 1;
+}
+
+/* ── Theme picker ─────────────────────────────────────────────────── */
+
+.wc-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.wc-theme {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 3px 6px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.wc-theme:hover {
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+
+.wc-theme--active {
+  border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+  background: color-mix(in srgb, var(--primary) 9%, transparent);
+}
+
+/* Miniature page rendered in the theme it represents: `data-theme` on the
+   swatch makes the theme's own custom properties resolve locally, so these
+   previews never drift from the real palettes in globals.css. */
+.wc-theme__swatch {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  background: var(--background);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 6px;
+}
+
+.wc-theme__line {
+  height: 2px;
+  border-radius: 999px;
+  background: var(--foreground);
+  opacity: 0.55;
+}
+
+.wc-theme__line:nth-child(2) {
+  width: 70%;
+  opacity: 0.3;
+}
+
+.wc-theme__line:nth-child(3) {
+  width: 45%;
+  background: var(--primary);
+  opacity: 0.85;
+}
+
+/* "Auto" swatch: split down the middle, light on the left, dark on the right. */
+.wc-theme__swatch--auto {
+  padding: 0;
+  flex-direction: row;
+  gap: 0;
+}
+
+.wc-theme__half {
+  flex: 1;
+  height: 100%;
+  background: var(--background);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--foreground);
+  opacity: 0.9;
+}
+
+.wc-theme__label {
+  font-size: 9.5px;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--muted-foreground);
+}
+
+.wc-theme--active .wc-theme__label {
+  color: var(--foreground);
+  font-weight: 550;
+}
+
+/* ── Accent colors ────────────────────────────────────────────────── */
+
+.wc-accents {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.wc-accent {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.wc-accent:hover {
+  transform: scale(1.08);
+}
+
+.wc-accent__ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+  opacity: 0.9;
+}
+
+/* ── Slider ───────────────────────────────────────────────────────── */
+
+.wc-slider {
+  width: 100%;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+/* ── Feature list ─────────────────────────────────────────────────── */
+
+.wc-features {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wc-feature {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.wc-feature:hover {
+  background: color-mix(in srgb, var(--foreground) 4%, transparent);
+  border-color: color-mix(in srgb, var(--border) 60%, transparent);
+}
+
+.wc-feature__icon {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
+}
+
+.wc-feature__title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--foreground);
+  margin: 1px 0 2px;
+}
+
+.wc-feature__body {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+  margin: 0;
+}
+
+.wc-kbd {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 9.5px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 3px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--foreground) 4%, transparent);
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+/* ── Folder row (vault) ───────────────────────────────────────────── */
+
+.wc-folder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wc-folder__path {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--foreground) 3%, transparent);
+  font-size: 11.5px;
+  color: var(--foreground);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  direction: rtl; /* keeps the folder name visible when the path is long */
+  text-align: left;
+}
+
+.wc-folder__path--empty {
+  color: var(--muted-foreground);
+  opacity: 0.65;
+  direction: ltr;
+}
+
+/* ── Buttons ──────────────────────────────────────────────────────── */
+
+.wc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.wc-btn:hover {
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+  color: var(--foreground);
+}
+
+.wc-btn:active {
+  transform: scale(0.98);
+}
+
+.wc-btn--primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground, #fff);
+  font-weight: 600;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--primary) 35%, transparent);
+}
+
+.wc-btn--primary:hover {
+  background: var(--primary);
+  color: var(--primary-foreground, #fff);
+  opacity: 0.9;
+}
+
+.wc-btn--ghost {
+  border-color: transparent;
+}
+
+.wc-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ── Footer / progress ────────────────────────────────────────────── */
+
+.welcome-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 16px;
+  margin-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+}
+
+.welcome-steps {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.welcome-steps__dot {
+  height: 5px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  background: var(--border);
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.welcome-steps__dot:hover {
+  background: color-mix(in srgb, var(--foreground) 30%, transparent);
+}
+
+.welcome-steps__dot--done {
+  background: color-mix(in srgb, var(--primary) 45%, transparent);
+}
+
+.welcome-steps__dot--active {
+  background: var(--primary);
+}
+
+.welcome-nav__actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* ── Right pane: the live preview ─────────────────────────────────── */
+
+.welcome-stage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  background:
+    radial-gradient(
+      100% 70% at 50% 0%,
+      color-mix(in srgb, var(--primary) 7%, transparent) 0%,
+      transparent 70%
+    ),
+    color-mix(in srgb, var(--foreground) 3%, var(--background));
+}
+
+.welcome-stage__chrome {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  flex-shrink: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+}
+
+.welcome-stage__dots {
+  display: flex;
+  gap: 5px;
+}
+
+.welcome-stage__dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foreground) 14%, transparent);
+}
+
+.welcome-stage__filename {
+  font-size: 10.5px;
+  color: var(--muted-foreground);
+  opacity: 0.7;
+  margin: 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.welcome-stage__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 26px 22px 30px;
+  display: flex;
+  justify-content: center;
+}
+
+.welcome-stage__scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.welcome-stage__scroll::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 999px;
+}
+
+.welcome-paper {
+  position: relative;
+  width: 100%;
+  max-width: var(--wc-sheet-width, 65ch);
+  border-radius: 10px;
+  background: var(--card, var(--background));
+  border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  box-shadow: var(--shadow-soft, 0 4px 18px rgba(0, 0, 0, 0.06));
+  padding: 30px 32px 34px;
+  /* Font lives on the paper, not the sheet, so the `ch`-based column widths
+     from EDITOR_WIDTH_VALUES measure against the chosen editor font. */
+  font-family: var(--wc-font, Literata, Georgia, serif);
+  font-size: var(--wc-font-size, 18px);
+  transition:
+    max-width 260ms cubic-bezier(0.32, 0.72, 0, 1),
+    font-size 220ms ease;
+}
+
+.welcome-paper--focused {
+  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+  box-shadow:
+    var(--shadow-soft, 0 4px 18px rgba(0, 0, 0, 0.06)),
+    0 0 0 3px color-mix(in srgb, var(--primary) 12%, transparent);
+}
+
+/* The editable sheet. Typography mirrors the real editor: font family, size,
+   line height, paragraph rhythm and column width all come from live settings
+   via inline custom properties written by WelcomeWindow.tsx. */
+.welcome-sheet {
+  outline: none;
+  color: var(--foreground);
+  line-height: var(--wc-line-height, 1.65);
+  transition: line-height 220ms ease;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.welcome-sheet > * {
+  animation: wc-rise 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.welcome-sheet > *:nth-child(1) { animation-delay: 40ms; }
+.welcome-sheet > *:nth-child(2) { animation-delay: 100ms; }
+.welcome-sheet > *:nth-child(3) { animation-delay: 160ms; }
+.welcome-sheet > *:nth-child(4) { animation-delay: 220ms; }
+.welcome-sheet > *:nth-child(5) { animation-delay: 280ms; }
+.welcome-sheet > *:nth-child(6) { animation-delay: 340ms; }
+.welcome-sheet > *:nth-child(7) { animation-delay: 400ms; }
+
+@keyframes wc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.welcome-sheet h1 {
+  font-size: 1.7em;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  margin: 0 0 calc(0.55em * var(--wc-heading-gap, 1));
+}
+
+.welcome-sheet p {
+  margin: 0 0 calc(0.75em * var(--wc-paragraph-gap, 1));
+  transition: margin-bottom 220ms ease;
+}
+
+.welcome-sheet strong {
+  font-weight: 650;
+}
+
+.welcome-sheet em {
+  font-style: italic;
+  color: var(--muted-foreground);
+}
+
+.welcome-sheet blockquote {
+  margin: 0 0 calc(0.9em * var(--wc-paragraph-gap, 1));
+  padding: 0.1em 0 0.1em 1em;
+  border-left: 2px solid var(--primary);
+  color: var(--muted-foreground);
+}
+
+.welcome-sheet blockquote p {
+  margin: 0;
+  font-style: italic;
+}
+
+.welcome-sheet blockquote cite {
+  display: block;
+  margin-top: 0.35em;
+  font-size: 0.8em;
+  font-style: normal;
+  opacity: 0.75;
+}
+
+.welcome-sheet ul {
+  margin: 0 0 calc(0.75em * var(--wc-paragraph-gap, 1));
+  padding-left: 1.15em;
+  list-style: disc;
+}
+
+.welcome-sheet li {
+  margin-bottom: calc(0.28em * var(--wc-paragraph-gap, 1));
+}
+
+.welcome-sheet li::marker {
+  color: color-mix(in srgb, var(--primary) 70%, transparent);
+}
+
+.welcome-sheet ::selection {
+  background: color-mix(in srgb, var(--primary) 24%, transparent);
+}
+
+/* Footer: mirrors the app's status bar, so the numbers move as you type. */
+.welcome-stage__meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 14px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+  font-size: 10.5px;
+  color: var(--muted-foreground);
+}
+
+.welcome-stage__meta b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+  opacity: 0.85;
+}
+
+.welcome-stage__hint {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  opacity: 0.7;
+}
+
+/* ── Compact layouts ──────────────────────────────────────────────── */
+
+/* Single column when the window is too narrow (or too short) for two panes.
+   The setup pane then scrolls as one block — heading included — so the
+   controls stay reachable even in the smallest window Lettera allows. */
+@media (max-width: 940px), (max-height: 620px) {
+  .welcome-window {
+    width: min(560px, 94vw);
+    height: min(660px, 92vh);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1.3fr) minmax(0, 0.7fr);
+  }
+
+  .welcome-step {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .welcome-head {
+    margin-bottom: 14px;
+  }
+
+  .welcome-head__title {
+    font-size: 21px;
+  }
+
+  .welcome-body {
+    overflow: visible;
+    flex: 0 0 auto;
+  }
+
+  .welcome-stage {
+    border-left: none;
+    border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  }
+
+  .welcome-stage__scroll {
+    padding: 16px 14px 20px;
+  }
+
+  .welcome-paper {
+    padding: 20px 22px 22px;
+  }
+
+  .welcome-side {
+    padding: 18px 18px 14px;
+  }
+
+  .welcome-nav {
+    padding-top: 12px;
+    margin-top: 10px;
+  }
+}
+
+/* Very short windows: the preview keeps a token presence, the setup wins. */
+@media (max-height: 520px) {
+  .welcome-window {
+    grid-template-rows: minmax(0, 2fr) minmax(0, 0.9fr);
+  }
+
+  .welcome-head__subtitle {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-sheet > *,
+  .welcome-paper,
+  .welcome-sheet,
+  .welcome-sheet p {
+    animation: none !important;
+    transition: none !important;
+  }
+}

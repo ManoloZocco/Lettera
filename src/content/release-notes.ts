@@ -46,6 +46,24 @@ export const BUILD_DATE: string | undefined = (
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.22",
+    date: "2026-08-05",
+    highlights: [
+      {
+        tag: "new",
+        title: "Una finestra di benvenuto al primo avvio",
+        description:
+          "Al primo avvio Lettera si presenta con una finestra divisa in due: a sinistra cinque passi guidati (lingua, tema e colore d'accento, carattere e dimensione, interlinea, spazio tra i paragrafi, larghezza della colonna, cartella dei testi e obiettivo di parole al giorno), a destra un foglio d'esempio che cambia in tempo reale mentre scegli. Il foglio è modificabile: puoi scriverci dentro e vedere subito come si legge il tuo testo, con parole, caratteri e minuti di lettura in fondo. L'ultimo passo riepiloga cosa sa fare Lettera, dalla tavolozza dei comandi alle modalità di scrittura. Puoi riaprirla quando vuoi da Impostazioni, dalla tavolozza dei comandi o dal menu Strumenti.",
+      },
+      {
+        tag: "improved",
+        title: "Il vecchio tour a fumetti è stato rimosso",
+        description:
+          "Il tour in cinque passi che evidenziava i pulsanti dell'interfaccia ha lasciato il posto alla nuova finestra di benvenuto, che spiega le stesse cose ma ti fa anche configurare l'editor prima di iniziare.",
+      },
+    ],
+  },
+  {
     version: "0.2.21",
     date: "2026-08-04",
     highlights: [

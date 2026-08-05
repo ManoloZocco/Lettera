@@ -562,7 +562,7 @@ async function dispatchMenuCommand(id: string): Promise<void> {
     case "tools.snippets":
       await openSettingsWindow("snippets");
       return;
-    case "tools.replayOnboarding":
+    case "tools.showWelcome":
       store.setOnboardingSeen(false);
       return;
     case "tools.copyCrashReport": {

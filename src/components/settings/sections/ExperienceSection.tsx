@@ -167,14 +167,17 @@ export function ExperienceSection() {
         </div>
       </div>
 
-      {/* Replay onboarding */}
+      {/* Replay the welcome window */}
       <div className="space-y-4">
         <div>
           <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
-            {t("settings.experience.replayOnboarding", "Replay onboarding tour")}
+            {t("settings.experience.replayWelcome", "Welcome window")}
           </h3>
           <p className="text-[10px] text-muted-foreground/60">
-            {t("settings.experience.replayOnboardingDesc", "Show the five-step first-run tour again.")}
+            {t(
+              "settings.experience.replayWelcomeDesc",
+              "Open the first-run setup again to review themes, typography and features.",
+            )}
           </p>
         </div>
 
@@ -186,7 +189,7 @@ export function ExperienceSection() {
           }}
           className="px-3 py-1.5 rounded-md text-[11px] border border-border bg-background text-muted-foreground hover:border-muted-foreground/30 transition-all"
         >
-          {t("settings.experience.replay", "Replay")}
+          {t("settings.experience.replay", "Show again")}
         </button>
       </div>
     </div>

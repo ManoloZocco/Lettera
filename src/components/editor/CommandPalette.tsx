@@ -203,7 +203,7 @@ const COMMANDS_DEF = [
   }},
   { id: "shortcuts", labelKey: "command.keyboardShortcuts", shortcut: "Ctrl+/", icon: <Keyboard size={14} />, categoryKey: "command.category.app", action: () => useAppStore.getState().setShortcutsOpen(true) },
   { id: "help.whats-new", labelKey: "help.whatsNew", icon: <Sparkles size={14} />, categoryKey: "command.category.app", keywords: ["release", "notes", "update", "novità", "changelog"], action: () => useAppStore.getState().setWhatsNewOpen(true) },
-  { id: "help.onboarding", labelKey: "help.onboarding", icon: <Compass size={14} />, categoryKey: "command.category.app", keywords: ["tour", "welcome", "intro", "benvenuto", "guida", "replay"], action: () => useAppStore.getState().setOnboardingSeen(false) },
+  { id: "help.welcome", labelKey: "help.welcome", icon: <Compass size={14} />, categoryKey: "command.category.app", keywords: ["welcome", "intro", "benvenuto", "guida", "setup", "tour", "onboarding"], action: () => useAppStore.getState().setOnboardingSeen(false) },
   { id: "crash-report", labelKey: "command.copyCrashReport", icon: <Bug size={14} />, categoryKey: "command.category.app", action: () => {
     buildCrashReport().then((report) => {
       const text = formatCrashReportForClipboard(report);

@@ -148,9 +148,13 @@ export interface AppSettings {
   lastSeenVersion: string | null;
 
   /**
-   * `true` once the user has completed or skipped the first-run onboarding
-   * tour. Default `false` so fresh installs trigger the tour once; the
-   * in-app "Replay onboarding" action flips it back to `false`.
+   * `true` once the user has completed or skipped the first-run Welcome
+   * window. Default `false` so fresh installs open it once; the in-app
+   * "Show the welcome window again" action flips it back to `false`.
+   *
+   * The key keeps its historical name so settings files written by older
+   * versions (and the Rust-side migration that treats a missing key as
+   * "already seen") keep working untouched.
    */
   onboardingSeen: boolean;
 }

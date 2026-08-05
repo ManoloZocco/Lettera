@@ -42,8 +42,8 @@ const WhatsNewDialog = lazy(() =>
 const UpdateBanner = lazy(() =>
   import("@/components/dialogs/UpdateBanner").then((m) => ({ default: m.UpdateBanner }))
 );
-const OnboardingTour = lazy(() =>
-  import("@/components/onboarding/OnboardingTour").then((m) => ({ default: m.OnboardingTour }))
+const WelcomeWindow = lazy(() =>
+  import("@/components/welcome/WelcomeWindow").then((m) => ({ default: m.WelcomeWindow }))
 );
 import { CURRENT_VERSION } from "@/content/release-notes";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -411,9 +411,9 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
           />
           <ImageInsertDialog editor={activeEditor} />
           {/* Gated on configLoaded so we only decide AFTER persisted settings
-              have hydrated — avoids a one-frame flash of the tour for returning
-              users whose `onboardingSeen` is true on disk. */}
-          {configLoaded && !onboardingSeen && <OnboardingTour />}
+              have hydrated — avoids a one-frame flash of the welcome window for
+              returning users whose `onboardingSeen` is true on disk. */}
+          {configLoaded && !onboardingSeen && <WelcomeWindow />}
         </Suspense>
       )}
       <DeferredServices configLoaded={configLoaded} />
