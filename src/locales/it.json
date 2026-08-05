@@ -842,7 +842,7 @@
   "welcome.modes.normalShort": "Normale",
   "welcome.modes.focusShort": "Focus",
   "welcome.modes.dialogueShort": "Dialoghi",
-  "welcome.modes.distractionShort": "Nuda",
+  "welcome.modes.distractionShort": "Zen",
   "welcome.modes.explain.normal": "La pagina normale: tutto acceso, barra di stato e barra laterale al loro posto. Scegli una delle altre tre e questa si spegne da sola: sono alternative, non si sommano.",
   "welcome.modes.explain.focus": "Focus spegne tutto tranne il punto in cui stai scrivendo. Puoi restringerlo alla frase o alla riga, e decidere quanto sbiadire il resto, dalle Impostazioni.",
   "welcome.modes.explain.dialogue": "Focus sui dialoghi tiene accese solo le battute fra virgolette e sbiadisce la narrazione attorno. Utile per sentire se un dialogo sta in piedi da solo.",

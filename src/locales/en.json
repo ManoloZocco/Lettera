@@ -842,7 +842,7 @@
   "welcome.modes.normalShort": "Normal",
   "welcome.modes.focusShort": "Focus",
   "welcome.modes.dialogueShort": "Dialogue",
-  "welcome.modes.distractionShort": "Bare",
+  "welcome.modes.distractionShort": "Zen",
   "welcome.modes.explain.normal": "The plain page: everything lit, status bar and sidebar where you left them. Pick any of the other three and this one switches itself off — they're alternatives, not layers.",
   "welcome.modes.explain.focus": "Focus dims everything except the spot you're writing in. You can narrow it to the sentence or the line, and set how far the rest fades, in Settings.",
   "welcome.modes.explain.dialogue": "Dialogue Focus keeps only quoted speech lit and fades the narration around it. Useful for hearing whether a conversation stands on its own.",

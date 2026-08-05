@@ -485,7 +485,7 @@ export function WelcomeWindow() {
       },
       {
         value: "distraction",
-        label: t("welcome.modes.distractionShort", "Nuda"),
+        label: t("welcome.modes.distractionShort", "Zen"),
         icon: <Maximize size={11} />,
       },
     ],
