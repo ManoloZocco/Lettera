@@ -257,7 +257,7 @@ export function WelcomeWindow() {
   const modKey = isMac ? "⌘" : "Ctrl";
   const altKey = isMac ? "⌥" : "Alt";
 
-  const setOnboardingSeen = useAppStore((s) => s.setOnboardingSeen);
+  const setWelcomeSeen = useAppStore((s) => s.setWelcomeSeen);
 
   // Settings this window configures — read live, so the preview mirrors them.
   const language = useAppStore((s) => s.settings.language);
@@ -302,8 +302,8 @@ export function WelcomeWindow() {
   const isLast = index === total - 1;
 
   const finish = useCallback(() => {
-    setOnboardingSeen(true);
-  }, [setOnboardingSeen]);
+    setWelcomeSeen(true);
+  }, [setWelcomeSeen]);
 
   const goNext = useCallback(() => {
     setIndex((i) => (i >= total - 1 ? i : i + 1));

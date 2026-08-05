@@ -63,6 +63,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       },
       {
         tag: "improved",
+        title: "La finestra di benvenuto appare una volta anche a chi aggiorna",
+        description:
+          "Non è riservata alle installazioni nuove: al primo avvio di questa versione si apre una volta sola anche se Lettera ce l'avevi già, così puoi vedere le novità e sistemare tipografia e modalità senza cercarle nelle Impostazioni. Le tue impostazioni non vengono toccate: la finestra parte da quelle che hai già scelto e cambia solo quello che decidi tu. Dal secondo avvio in poi non si rivede più, a meno che non la richiami tu.",
+      },
+      {
+        tag: "improved",
         title: "Il vecchio tour a fumetti è stato rimosso",
         description:
           "Il tour in cinque passi che evidenziava i pulsanti dell'interfaccia ha lasciato il posto alla nuova finestra di benvenuto, che spiega le stesse cose ma ti fa anche configurare l'editor prima di iniziare.",

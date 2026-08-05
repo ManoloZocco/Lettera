@@ -148,15 +148,16 @@ export interface AppSettings {
   lastSeenVersion: string | null;
 
   /**
-   * `true` once the user has completed or skipped the first-run Welcome
-   * window. Default `false` so fresh installs open it once; the in-app
-   * "Show the welcome window again" action flips it back to `false`.
+   * `true` once the user has completed or skipped the Welcome window.
    *
-   * The key keeps its historical name so settings files written by older
-   * versions (and the Rust-side migration that treats a missing key as
-   * "already seen") keep working untouched.
+   * Default `false`, and settings files written before the Welcome window
+   * existed simply lack the key — so it opens once on the first launch
+   * after the upgrade, for existing installs as well as fresh ones. It
+   * intentionally does NOT reuse the retired `onboardingSeen` flag, which
+   * upgrading users already carry set to `true` from the old tour. The
+   * in-app "Show the welcome window again" action flips it back to `false`.
    */
-  onboardingSeen: boolean;
+  welcomeSeen: boolean;
 }
 
 export interface ThemeSchedule {
@@ -272,7 +273,7 @@ interface AppState {
   setRecentFilesLimit: (limit: number) => void;
   setUpdateChannel: (channel: UpdateChannel) => void;
   setLastSeenVersion: (version: string | null) => void;
-  setOnboardingSeen: (seen: boolean) => void;
+  setWelcomeSeen: (seen: boolean) => void;
   togglePinnedFile: (path: string) => void;
 
   addRecentFile: (file: RecentFile) => void;
@@ -579,7 +580,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   updateChannel: "stable",
   lastSeenVersion: null,
 
-  onboardingSeen: false,
+  welcomeSeen: false,
 };
 
 // ── Helper: update active tab fields ─────────────────────
@@ -811,9 +812,9 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     set((state) => ({
       settings: { ...state.settings, lastSeenVersion: version },
     })),
-  setOnboardingSeen: (seen) =>
+  setWelcomeSeen: (seen) =>
     set((state) => ({
-      settings: { ...state.settings, onboardingSeen: seen },
+      settings: { ...state.settings, welcomeSeen: seen },
     })),
 
   addRecentFile: (file) =>
@@ -833,8 +834,15 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     if (settings.skipStartScreen !== undefined) {
       safeSetLocalStorage("lettera_skip_start_screen", String(settings.skipStartScreen));
     }
+    // Drop the retired onboarding-tour flag instead of carrying it into every
+    // future save. It must never be confused with `welcomeSeen`: upgrading
+    // users have it set to `true` and still get the Welcome window once.
+    const { onboardingSeen: _retired, ...rest } = settings as Partial<AppSettings> & {
+      onboardingSeen?: boolean;
+    };
+    void _retired;
     set((state) => ({
-      settings: { ...state.settings, ...settings },
+      settings: { ...state.settings, ...rest },
     }));
   },
   syncSettings: (settings) => {

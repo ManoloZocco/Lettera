@@ -50,8 +50,16 @@ pub struct AppSettings {
     #[serde(default = "default_last_seen_version")]
     pub last_seen_version: Option<String>,
 
-    #[serde(default = "default_onboarding_seen")]
-    pub onboarding_seen: bool,
+    /// `true` once the user has finished or skipped the Welcome window.
+    ///
+    /// Deliberately has no legacy migration: settings files written before
+    /// the Welcome window existed simply lack the key, so it defaults to
+    /// `false` and the window opens once on the first launch after the
+    /// upgrade — for new and existing installs alike. Its predecessor
+    /// `onboardingSeen` (the old tour) is left behind on purpose; serde
+    /// ignores it on read and drops it on the next save.
+    #[serde(default = "default_welcome_seen")]
+    pub welcome_seen: bool,
 
     // Export defaults
     #[serde(default = "default_export_pdf_margins")]
@@ -92,7 +100,7 @@ fn default_sync_folder() -> String { "".to_string() }
 fn default_language() -> String { "it".to_string() }
 fn default_update_channel() -> String { "stable".to_string() }
 fn default_last_seen_version() -> Option<String> { None }
-fn default_onboarding_seen() -> bool { false }
+fn default_welcome_seen() -> bool { false }
 
 fn default_export_pdf_margins() -> String { "normal".to_string() }
 fn default_export_pdf_font_size_pt() -> u32 { 11 }
@@ -125,7 +133,7 @@ impl Default for AppSettings {
             language: default_language(),
             update_channel: default_update_channel(),
             last_seen_version: default_last_seen_version(),
-            onboarding_seen: default_onboarding_seen(),
+            welcome_seen: default_welcome_seen(),
 
             export_pdf_margins: default_export_pdf_margins(),
             export_pdf_font_size_pt: default_export_pdf_font_size_pt(),
@@ -176,7 +184,7 @@ pub fn load_settings() -> Result<AppSettings, String> {
         }
     };
 
-    let mut settings: AppSettings = match serde_json::from_value(raw.clone()) {
+    let settings: AppSettings = match serde_json::from_value(raw) {
         Ok(settings) => settings,
         Err(e) => {
             log::warn!("Settings file has incompatible fields, using defaults: {}", e);
@@ -186,12 +194,6 @@ pub fn load_settings() -> Result<AppSettings, String> {
             return Ok(defaults);
         }
     };
-
-    // Migration: older settings files predate `onboardingSeen`. Treat them as
-    // already dismissed so upgrades don't re-open the tour for existing users.
-    if raw.get("onboardingSeen").is_none() {
-        settings.onboarding_seen = true;
-    }
 
     Ok(settings)
 }
@@ -217,7 +219,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn deserializes_legacy_settings_without_onboarding_fields() {
+    fn deserializes_legacy_settings_without_welcome_fields() {
         let json = r#"{
             "themeMode": "auto",
             "skipStartScreen": false,
@@ -227,7 +229,38 @@ mod tests {
         let settings: AppSettings = serde_json::from_str(json).unwrap();
         assert_eq!(settings.editor_zoom, 1.0);
         assert_eq!(settings.last_seen_version, None);
-        assert!(!settings.onboarding_seen);
+        assert!(!settings.welcome_seen);
+    }
+
+    #[test]
+    fn upgrading_from_the_old_tour_still_opens_the_welcome_window_once() {
+        // A settings file from a version that shipped the onboarding tour:
+        // the user dismissed it, so `onboardingSeen` is true. That says
+        // nothing about the Welcome window, which must still open once.
+        let json = r#"{
+            "themeMode": "dark",
+            "skipStartScreen": false,
+            "recentFiles": [],
+            "onboardingSeen": true
+        }"#;
+
+        let settings: AppSettings = serde_json::from_str(json).unwrap();
+        assert!(!settings.welcome_seen);
+        // Settings the user had already chosen survive the upgrade untouched.
+        assert_eq!(settings.theme_mode, "dark");
+    }
+
+    #[test]
+    fn keeps_the_welcome_window_closed_once_it_has_been_seen() {
+        let json = r#"{
+            "themeMode": "auto",
+            "skipStartScreen": false,
+            "recentFiles": [],
+            "welcomeSeen": true
+        }"#;
+
+        let settings: AppSettings = serde_json::from_str(json).unwrap();
+        assert!(settings.welcome_seen);
     }
 
     #[test]
@@ -256,16 +289,18 @@ mod tests {
     }
 
     #[test]
-    fn serializes_onboarding_fields() {
+    fn serializes_welcome_fields() {
         let settings = AppSettings {
-            onboarding_seen: true,
+            welcome_seen: true,
             last_seen_version: Some("1.2.3".to_string()),
             ..AppSettings::default()
         };
 
         let json = serde_json::to_string(&settings).unwrap();
-        assert!(json.contains("\"onboardingSeen\":true"));
+        assert!(json.contains("\"welcomeSeen\":true"));
         assert!(json.contains("\"lastSeenVersion\":\"1.2.3\""));
+        // The retired key is not written back out.
+        assert!(!json.contains("onboardingSeen"));
     }
 
     #[test]

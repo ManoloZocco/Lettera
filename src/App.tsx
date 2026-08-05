@@ -312,7 +312,7 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
   const distractionFree = useAppStore((s) => s.distractionFree);
   const dialogueFocus = useAppStore((s) => s.dialogueFocus);
   const dfBackground = useAppStore((s) => s.settings.distractionFreeBackground);
-  const onboardingSeen = useAppStore((s) => s.settings.onboardingSeen);
+  const welcomeSeen = useAppStore((s) => s.settings.welcomeSeen);
   const sessionRestoring = useAppStore((s) => s.sessionRestoring);
 
   // (Removed skipStartScreen async tab creation as tabs are pre-populated synchronously in store initialization)
@@ -412,8 +412,8 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
           <ImageInsertDialog editor={activeEditor} />
           {/* Gated on configLoaded so we only decide AFTER persisted settings
               have hydrated — avoids a one-frame flash of the welcome window for
-              returning users whose `onboardingSeen` is true on disk. */}
-          {configLoaded && !onboardingSeen && <WelcomeWindow />}
+              returning users whose `welcomeSeen` is true on disk. */}
+          {configLoaded && !welcomeSeen && <WelcomeWindow />}
         </Suspense>
       )}
       <DeferredServices configLoaded={configLoaded} />

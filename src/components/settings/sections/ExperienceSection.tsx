@@ -10,7 +10,7 @@ export function ExperienceSection() {
     setTypingVolume,
     setAmbientVolume,
     setDistractionFreeBackground,
-    setOnboardingSeen,
+    setWelcomeSeen,
   } = useAppStore();
 
   const typingSounds: { id: AppSettings["typingSound"]; label: string }[] = [
@@ -183,7 +183,7 @@ export function ExperienceSection() {
 
         <button
           onClick={() => {
-            setOnboardingSeen(false);
+            setWelcomeSeen(false);
             window.scrollTo({ top: 0, behavior: "smooth" });
             useAppStore.getState().setSettingsOpen(false);
           }}
