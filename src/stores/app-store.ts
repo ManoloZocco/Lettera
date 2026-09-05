@@ -8,6 +8,7 @@ import { markdownToHtml, isMarkdownContent, resolveImagePaths, extractFrontmatte
 import type { KeybindingsMap, ActionId } from "@/lib/keybindings";
 import type { SnippetsList } from "@/lib/snippets";
 import type { WritingStats } from "@/lib/writing-stats";
+import type { ConfigLocation } from "@/lib/config-location";
 import { NEW_FILE, getFileName, getFolderPath, stripExtension } from "@/lib/path-utils";
 import { isImageFile } from "@/lib/file-icons";
 import type { CardSettings, CardPreset } from "@/components/card-mode/types";
@@ -85,6 +86,12 @@ export interface AppSettings {
   backupInterval: number; // ms: 300000 (5min) / 3600000 (1hr) / 86400000 (daily)
   /** Home folder Lettera treats as the vault. Empty = no vault configured. */
   vaultFolder: string;
+  /**
+   * Where the configuration lives: `app` in Lettera's own folder, `vault`
+   * inside the vault's `.lettera/`. Machine-local, so it never arrives from
+   * another device.
+   */
+  configLocation: ConfigLocation;
   syncFolder: string; // empty = disabled; path to cloud folder with Lettera config
   /** `true` once the user dismissed the sync-folder suggestion on the Start Screen. */
   syncPromptDismissed: boolean;
@@ -246,6 +253,7 @@ interface AppState {
   setBackupFolder: (path: string) => void;
   setBackupInterval: (ms: number) => void;
   setVaultFolder: (path: string) => void;
+  setConfigLocation: (location: ConfigLocation) => void;
   setSyncFolder: (path: string) => void;
   setSyncPromptDismissed: (dismissed: boolean) => void;
   setSyncFolderMigrated: (migrated: boolean) => void;
@@ -538,6 +546,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   backupFolder: "",
   backupInterval: 300000,
   vaultFolder: "",
+  configLocation: "app",
   syncFolder: "",
   syncPromptDismissed: false,
   syncFolderMigrated: false,
@@ -703,6 +712,10 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   setVaultFolder: (path) =>
     set((state) => ({
       settings: { ...state.settings, vaultFolder: path },
+    })),
+  setConfigLocation: (location) =>
+    set((state) => ({
+      settings: { ...state.settings, configLocation: location },
     })),
   setSyncFolder: (path) =>
     set((state) => ({

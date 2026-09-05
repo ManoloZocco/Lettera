@@ -22,6 +22,8 @@ import {
   vaultPathForKey,
   vaultSyncKey,
 } from "@/lib/vault-sync";
+import { parseConfigKey } from "@/lib/config-location";
+import { applyIncomingConfig } from "@/lib/config-sync";
 import i18n from "@/i18n";
 
 /** What the backend returns for one synced vault file. */
@@ -121,6 +123,16 @@ export function useVaultSync() {
     const applyUpdate = async (meta: SyncDocumentMeta) => {
       const key = meta.path;
       if (!key) return; // A document from before the vault: no file to write.
+
+      // Configuration is not a document: it has its own sedi and its own
+      // rules about which device it is allowed to reconfigure.
+      const config = parseConfigKey(key);
+      if (config) {
+        const data = await invoke<SyncFileData | null>("sync_get_file", { key });
+        if (!data || disposed) return;
+        await applyIncomingConfig(config.file, config.location, data.content);
+        return;
+      }
 
       const target = vaultPathForKey(vaultFolder, key);
       if (!target) return;
@@ -252,7 +264,7 @@ export function useVaultSync() {
         for (const meta of documents) {
           if (cancelled) return;
           const key = meta.path;
-          if (!key || known.has(key) || !isSyncableFileName(key)) continue;
+          if (!key || known.has(key) || parseConfigKey(key) || !isSyncableFileName(key)) continue;
 
           const data = await invoke<SyncFileData | null>("sync_get_file", { key });
           const target = vaultPathForKey(vaultFolder, key);

@@ -8,6 +8,7 @@ import type { KeybindingsMap } from "@/lib/keybindings";
 import type { SnippetsList } from "@/lib/snippets";
 import type { WritingStats } from "@/lib/writing-stats";
 import { applyRetention } from "@/lib/writing-stats";
+import { stripMachineLocalSettings } from "@/lib/config-location";
 
 /**
  * The cloud config folder was retired when the vault was introduced: it now
@@ -22,25 +23,15 @@ export function shouldRunLegacyImport(
 }
 
 /**
- * Settings keys that must never travel in from the cloud file: they describe
- * *this* machine's relationship to the legacy folder, so importing a remote
- * copy would either re-point the import at another device's path or replay
- * (and double-count) an import that has already run here.
+ * Strips the keys that must never travel in from the cloud file: they describe
+ * *this* machine — where its vault is, which sede its config uses, what it did
+ * with the legacy folder — so a remote copy would either re-point the import
+ * at another device's path or replay an import that has already run here.
+ *
+ * The list itself lives in `config-location`, next to the sede logic, so the
+ * two cannot drift apart.
  */
-const MACHINE_LOCAL_SETTINGS_KEYS = [
-  "syncFolder",
-  "syncFolderMigrated",
-  "syncPromptDismissed",
-] as const;
-
-/** Strips the machine-local keys from an incoming legacy settings payload. */
-export function stripMachineLocalSettings<T extends Record<string, unknown>>(
-  settings: T,
-): Partial<T> {
-  const safe: Record<string, unknown> = { ...settings };
-  for (const key of MACHINE_LOCAL_SETTINGS_KEYS) delete safe[key];
-  return safe as Partial<T>;
-}
+export { stripMachineLocalSettings } from "@/lib/config-location";
 
 /**
  * One-off import of config files from the legacy cloud sync folder, run once

@@ -20,6 +20,16 @@ import {
   SETTINGS_CHANGED_EVENT,
   type SettingsChangedPayload,
 } from "@/lib/settings-window";
+import {
+  CONFIG_FILES,
+  configDirFor,
+  configMigrationPlan,
+  configSyncKey,
+  effectiveConfigLocation,
+  stripMachineLocalSettings,
+  type ConfigFile,
+} from "@/lib/config-location";
+import { createDirectory, fileExists, readFile, writeFile } from "@/lib/tauri";
 
 /** Cached config dir path — resolved once on startup, never changes. */
 let cachedConfigDir: string | null = null;
@@ -35,8 +45,53 @@ async function getConfigDirCached(): Promise<string> {
 }
 
 /**
+ * The directory the configuration files live in right now: Lettera's own
+ * folder, or `.lettera/` inside the vault. Both are registered as trusted,
+ * since the config files are written straight to disk.
+ */
+async function resolveConfigDir(): Promise<string> {
+  const appDir = await getConfigDirCached();
+  const { configLocation, vaultFolder } = useAppStore.getState().settings;
+  const dir = configDirFor(configLocation, appDir, vaultFolder);
+
+  if (dir !== appDir) {
+    try {
+      await createDirectory(dir);
+      await registerTrustedScope(dir);
+    } catch (err) {
+      console.error("Could not prepare the config folder in the vault:", err);
+      return appDir;
+    }
+  }
+  return dir;
+}
+
+/**
+ * Mirror a configuration file into the sync layer, so the other devices get
+ * it. App-global config travels under a namespace of its own; vault-bound
+ * config travels as a path inside the vault.
+ */
+async function pushConfig(filename: string, data: unknown) {
+  if (!(CONFIG_FILES as readonly string[]).includes(filename)) return;
+  try {
+    const { useSyncStore } = await import("@/stores/sync-store");
+    if (!useSyncStore.getState().status.running) return;
+
+    const { configLocation, vaultFolder } = useAppStore.getState().settings;
+    const location = effectiveConfigLocation(configLocation, vaultFolder);
+    const { invoke } = await import("@tauri-apps/api/core");
+    await invoke("sync_upsert_file", {
+      key: configSyncKey(location, filename as ConfigFile),
+      content: JSON.stringify(data, null, 2),
+    });
+  } catch (err) {
+    console.warn(`Could not share ${filename} with the other devices:`, err);
+  }
+}
+
+/**
  * Creates a debounced Zustand subscriber that auto-saves a store slice
- * to a JSON file in the config directory.
+ * to a JSON file in the configuration directory.
  */
 function subscribeAutoSaveJson<T>(
   selector: (state: ReturnType<typeof useAppStore.getState>) => T,
@@ -49,8 +104,9 @@ function subscribeAutoSaveJson<T>(
     clearTimeout(timer);
     timer = setTimeout(async () => {
       try {
-        const dir = await getConfigDirCached();
+        const dir = await resolveConfigDir();
         await saveJsonFile(joinPath(dir, filename), data);
+        void pushConfig(filename, data);
       } catch (err) {
         console.error(`Failed to save ${filename}:`, err);
       }
@@ -90,23 +146,30 @@ export function useAppConfiguration(): boolean {
     async function initApp() {
       const store = useAppStore.getState();
       try {
-        const dir = await getConfigDirCached();
+        await getConfigDirCached();
 
-        // 1. Load settings, keybindings, snippets, and stats in parallel
-        const [savedSettings, fullSettings, keybindings, snippets, writingStats] = await Promise.all([
-          loadSettings().catch(() => null),
+        // 1. The machine-local file first: it is the one that says where the
+        // vault is and which sede the rest of the configuration lives in, so
+        // it has to be read before anything can be looked for.
+        const savedSettings = await loadSettings().catch(() => null);
+        if (savedSettings) {
+          store.loadSettings(savedSettings);
+        }
+
+        // 2. Then the configuration itself, from whichever sede is in force.
+        const dir = await resolveConfigDir();
+        const [fullSettings, keybindings, snippets, writingStats] = await Promise.all([
           loadJsonFile<Partial<AppSettings>>(joinPath(dir, "settings.json")).catch(() => null),
           loadJsonFile<KeybindingsMap>(joinPath(dir, "keybindings.json")).catch(() => null),
           loadJsonFile<SnippetsList>(joinPath(dir, "snippets.json")).catch(() => null),
           loadJsonFile<WritingStats>(joinPath(dir, "writing-stats.json")).catch(() => null),
         ]);
 
-        // 2. Apply them to the store
-        if (savedSettings) {
-          store.loadSettings(savedSettings);
-        }
         if (fullSettings) {
-          store.loadSettings(fullSettings);
+          // Whatever describes this machine stays as the bootstrap file left
+          // it: a settings file that came from another device would otherwise
+          // point this one at a vault that is not here.
+          store.loadSettings(stripMachineLocalSettings(fullSettings));
         }
         if (keybindings) {
           store.setKeybindings(keybindings);
@@ -152,6 +215,48 @@ export function useAppConfiguration(): boolean {
       }
     }
     initApp();
+  }, []);
+
+  // Changing the sede moves the configuration, it does not blank it: the
+  // files are copied to the new home and the old ones are left where they
+  // are, so a switch made by mistake costs nothing to undo.
+  useEffect(() => {
+    return useAppStore.subscribe(
+      (state) => state.settings.configLocation,
+      (location, previous) => {
+        if (!configLoadedRef.current || location === previous) return;
+
+        void (async () => {
+          try {
+            const appDir = await getConfigDirCached();
+            const { vaultFolder } = useAppStore.getState().settings;
+            const plan = configMigrationPlan(previous, location, appDir, vaultFolder);
+            if (plan.length === 0) return;
+
+            const destinationDir = configDirFor(location, appDir, vaultFolder);
+            await createDirectory(destinationDir);
+            await registerTrustedScope(destinationDir);
+
+            for (const move of plan) {
+              try {
+                if (!(await fileExists(move.source))) continue;
+                await writeFile(move.destination, await readFile(move.source));
+              } catch (err) {
+                console.error(`Could not move ${move.file}:`, err);
+              }
+            }
+
+            const { toast } = await import("sonner");
+            toast.success(i18n.t("settings.configLocation.moved"), {
+              description: destinationDir,
+              duration: 6000,
+            });
+          } catch (err) {
+            console.error("Could not move the configuration:", err);
+          }
+        })();
+      },
+    );
   }, []);
 
   // Auto-save settings, keybindings, snippets, and stats on change.

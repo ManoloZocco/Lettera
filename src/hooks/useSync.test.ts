@@ -31,8 +31,15 @@ describe("stripMachineLocalSettings", () => {
   });
 
   it("keeps everything else untouched", () => {
-    const incoming = { language: "de", fontSize: 18, vaultFolder: "/vault" };
+    const incoming = { language: "de", fontSize: 18 };
     expect(stripMachineLocalSettings(incoming)).toEqual(incoming);
+  });
+
+  /// The vault path is this machine's own: a copy from the cloud file would
+  /// point the import at a folder that belongs to another device.
+  it("drops the vault path and the config sede as well", () => {
+    const incoming = { language: "de", vaultFolder: "/vault", configLocation: "vault" };
+    expect(stripMachineLocalSettings(incoming)).toEqual({ language: "de" });
   });
 
   it("does not mutate the input", () => {
