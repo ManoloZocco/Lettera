@@ -1,134 +1,248 @@
 import { useEffect, useRef } from "react";
 import { useAppStore } from "@/stores/app-store";
-import { readFile, atomicWriteFile, createDirectory, readDirectory, deletePathPermanently, saveJsonFile } from "@/lib/tauri";
+import {
+  atomicWriteFile,
+  copyFile,
+  createDirectory,
+  deletePathPermanently,
+  hardLinkFile,
+  listVaultFiles,
+  loadJsonFile,
+  readDirectory,
+  registerTrustedScope,
+  saveJsonFile,
+} from "@/lib/tauri";
 import { joinPath, NEW_FILE } from "@/lib/path-utils";
-import { formatBackupTimestamp, getSnapshotsToPurge, disambiguateFileNames, SNAPSHOT_MANIFEST_NAME, type SnapshotManifest, type SnapshotManifestFile } from "@/lib/backup";
+import {
+  formatBackupTimestamp,
+  getSnapshotsToPurge,
+  disambiguateFileNames,
+  incrementalSnapshotPlan,
+  parseBackupTimestamp,
+  SNAPSHOT_GUEST_DIR,
+  SNAPSHOT_MANIFEST_NAME,
+  type SnapshotManifest,
+  type SnapshotManifestFile,
+} from "@/lib/backup";
+import { isSyncableFileName, vaultPathForKey } from "@/lib/vault-sync";
+import { isGuestFile } from "@/lib/vault-selectors";
 import { htmlToMarkdown } from "@/lib/markdown";
+import { getDesktopPlatform } from "@/lib/platform";
+
+/** The most recent snapshot and its manifest, when there is one to build on. */
+async function findPreviousSnapshot(
+  backupDir: string,
+): Promise<{ name: string; path: string; manifest: SnapshotManifest | null } | null> {
+  try {
+    const entries = await readDirectory(backupDir);
+    const latest = entries
+      .filter((entry) => entry.isDirectory && parseBackupTimestamp(entry.name) !== null)
+      .sort((a, b) => b.name.localeCompare(a.name))[0];
+
+    if (!latest) return null;
+
+    const path = joinPath(backupDir, latest.name);
+    const manifest = await loadJsonFile<SnapshotManifest>(
+      joinPath(path, SNAPSHOT_MANIFEST_NAME),
+    ).catch(() => null);
+
+    return { name: latest.name, path, manifest };
+  } catch {
+    // No backup folder yet, or nothing readable in it: the next snapshot is a
+    // full one, which is the right answer either way.
+    return null;
+  }
+}
 
 /**
- * Periodically backs up open files to the configured backup folder.
- * Creates delta snapshots: backup/<timestamp>/<filename>
- * Only runs when backupFolder is configured (non-empty).
+ * Periodic snapshots of the vault, into the configured backup folder.
+ *
+ * The perimeter is the whole vault, not just what happens to be open: a file
+ * you have not touched in a month is exactly the one you will miss. Guest
+ * files, the ones open from outside the vault, come along in `ospiti/` so the
+ * two perimeters stay distinguishable inside the snapshot.
+ *
+ * Snapshots are incremental. Only files that changed since the last one are
+ * copied; the rest are hard-linked from it, which is what makes a snapshot
+ * every few minutes affordable on a vault of several hundred files. Deleting
+ * an old snapshot stays safe, since the content lives until its last link
+ * goes.
+ *
+ * Without a vault nothing changes: the open files are backed up as before.
  */
 export function useBackup() {
   const backupFolder = useAppStore((s) => s.settings.backupFolder);
   const backupInterval = useAppStore((s) => s.settings.backupInterval);
   const runningRef = useRef(false);
+  /** Set when the backup folder turned out to be unusable; cleared on change. */
+  const disabledRef = useRef(false);
+
+  useEffect(() => {
+    disabledRef.current = false;
+  }, [backupFolder]);
 
   useEffect(() => {
     if (!backupFolder || backupInterval <= 0) return;
 
     async function runBackup() {
-      if (runningRef.current) return;
+      if (runningRef.current || disabledRef.current) return;
       runningRef.current = true;
 
       try {
-        // Read current settings from store to avoid stale closure values
+        // Read current settings from the store to avoid stale closure values
         const { tabs, settings } = useAppStore.getState();
         const folder = settings.backupFolder;
         if (!folder) return;
 
-        // Tabs with a real file path
-        const savedTabs = tabs.filter((t) => t.path !== NEW_FILE && !t.isCardMode && !t.content.startsWith("__IMAGE__"));
-        const filePaths = savedTabs.map((t) => t.path);
-
-        // Unsaved scratch tabs with meaningful content (>100 chars of markdown)
-        const scratchTabs = tabs.filter((t) => {
-          if (t.path !== NEW_FILE || t.isCardMode || t.content.startsWith("__IMAGE__")) return false;
-          const md = htmlToMarkdown(t.content);
-          return md.trim().length > 100;
-        });
-
-        if (filePaths.length === 0 && scratchTabs.length === 0) return;
+        const vault = settings.vaultFolder;
+        const caseInsensitive = (await getDesktopPlatform().catch(() => "linux")) !== "linux";
 
         const backupDir = joinPath(folder, "backup");
         const timestamp = formatBackupTimestamp();
         const snapshotDir = joinPath(backupDir, timestamp);
+        const previous = await findPreviousSnapshot(backupDir);
 
-        // Ensure backup directory structure exists
         await createDirectory(snapshotDir);
 
-        // Disambiguate files with repeated base names (e.g. a/readme.md + b/readme.md)
-        const destNames = disambiguateFileNames(filePaths);
+        const manifestFiles: SnapshotManifestFile[] = [];
 
-        // Copy all saved files to the snapshot directory in parallel
-        const results = await Promise.allSettled(
-          filePaths.map(async (filePath, i) => {
-            const content = await readFile(filePath);
-            await atomicWriteFile(joinPath(snapshotDir, destNames[i]!), content);
-          })
-        );
+        // ── The vault ────────────────────────────────────
+        if (vault) {
+          await registerTrustedScope(vault);
+          const entries = (await listVaultFiles(vault)).filter((entry) =>
+            isSyncableFileName(entry.key),
+          );
+          const plan = incrementalSnapshotPlan(entries, previous?.manifest ?? null);
+          const byKey = new Map(entries.map((entry) => [entry.key, entry]));
+          const heldByPrevious = new Map(
+            (previous?.manifest?.files ?? [])
+              .filter((file) => file.key)
+              .map((file) => [file.key as string, file]),
+          );
 
-        // Write scratch tabs as scratch_<title>.md
-        const scratchResults = await Promise.allSettled(
-          scratchTabs.map(async (tab, i) => {
-            const safeTitle = (tab.title || `untitled_${i + 1}`).replace(/[/\\:*?"<>|]/g, "_");
-            const scratchName = `scratch_${safeTitle}.md`;
-            const md = htmlToMarkdown(tab.content);
-            await atomicWriteFile(joinPath(snapshotDir, scratchName), md);
-            return scratchName;
-          })
-        );
+          for (const step of plan) {
+            const entry = byKey.get(step.key);
+            const source = vaultPathForKey(vault, step.key);
+            if (!entry || !source) continue;
 
-        const backedUp =
-          results.filter((r) => r.status === "fulfilled").length +
-          scratchResults.filter((r) => r.status === "fulfilled").length;
-
-        // If no files were backed up, remove the empty snapshot dir
-        if (backedUp === 0) {
-          try { await deletePathPermanently(snapshotDir); } catch { /* ignore */ }
-          return;
+            const destination = joinPath(snapshotDir, step.key);
+            try {
+              if (step.action === "link" && previous) {
+                const held = heldByPrevious.get(step.key);
+                await hardLinkFile(joinPath(previous.path, held?.name ?? step.key), destination);
+              } else {
+                await copyFile(source, destination);
+              }
+              manifestFiles.push({
+                name: step.key,
+                originalPath: source,
+                key: step.key,
+                size: entry.size,
+                modifiedAt: entry.modifiedAt,
+                source: "vault",
+              });
+            } catch (err) {
+              console.error("Backup failed for", step.key, err);
+            }
+          }
         }
 
-        // Write a manifest mapping snapshot copies back to their original
-        // paths — the restore UI in Settings needs it to put files back.
-        const manifestFiles: SnapshotManifestFile[] = [
-          ...filePaths
-            .map((originalPath, i) => ({ name: destNames[i]!, originalPath, ok: results[i]!.status === "fulfilled" }))
-            .filter((f) => f.ok)
-            .map(({ name, originalPath }) => ({ name, originalPath })),
-          ...scratchTabs
-            .map((_tab, i) => {
-              const r = scratchResults[i];
-              if (r?.status !== "fulfilled") return null;
-              const entry: SnapshotManifestFile = { name: r.value, originalPath: "", isScratch: true };
-              return entry;
-            })
-            .filter((f): f is SnapshotManifestFile => f !== null),
-        ];
+        // ── Guests, and files open without a vault ───────
+        const openFiles = tabs.filter(
+          (tab) =>
+            tab.path !== NEW_FILE && !tab.isCardMode && !tab.content.startsWith("__IMAGE__"),
+        );
+        const guestPaths = openFiles
+          .map((tab) => tab.path)
+          .filter((path, index, all) => all.indexOf(path) === index)
+          .filter((path) => (vault ? isGuestFile(vault, path, caseInsensitive) : true));
+
+        const guestNames = disambiguateFileNames(guestPaths);
+        for (let i = 0; i < guestPaths.length; i++) {
+          const path = guestPaths[i]!;
+          // Without a vault the snapshot is flat, exactly as it has always
+          // been; with one, guests are kept visibly apart from its own files.
+          const name = vault ? `${SNAPSHOT_GUEST_DIR}/${guestNames[i]!}` : guestNames[i]!;
+          try {
+            await copyFile(path, joinPath(snapshotDir, name));
+            manifestFiles.push({ name, originalPath: path, source: "guest" });
+          } catch (err) {
+            console.error("Backup failed for", path, err);
+          }
+        }
+
+        // ── Unsaved scratch tabs worth keeping ───────────
+        const scratchTabs = tabs.filter((tab) => {
+          if (tab.path !== NEW_FILE || tab.isCardMode || tab.content.startsWith("__IMAGE__")) {
+            return false;
+          }
+          return htmlToMarkdown(tab.content).trim().length > 100;
+        });
+
+        for (let i = 0; i < scratchTabs.length; i++) {
+          const tab = scratchTabs[i]!;
+          const safeTitle = (tab.title || `untitled_${i + 1}`).replace(/[/\\:*?"<>|]/g, "_");
+          const name = `scratch_${safeTitle}.md`;
+          try {
+            await atomicWriteFile(joinPath(snapshotDir, name), htmlToMarkdown(tab.content));
+            manifestFiles.push({ name, originalPath: "", isScratch: true, source: "scratch" });
+          } catch (err) {
+            console.error("Backup failed for the scratch tab", tab.title, err);
+          }
+        }
+
+        if (manifestFiles.length === 0) {
+          try {
+            await deletePathPermanently(snapshotDir);
+          } catch {
+            /* The directory may never have been created. */
+          }
+          return;
+        }
 
         const manifest: SnapshotManifest = {
           createdAt: new Date().toISOString(),
           files: manifestFiles,
+          ...(previous ? { basedOn: previous.name } : {}),
         };
         try {
           await saveJsonFile(joinPath(snapshotDir, SNAPSHOT_MANIFEST_NAME), manifest);
         } catch {
-          // Manifest is best-effort; the snapshot itself is already safe.
+          // The manifest is best-effort; the snapshot itself is already safe.
         }
 
-        // Run retention cleanup
+        // ── Retention ────────────────────────────────────
         try {
           const entries = await readDirectory(backupDir);
-          const snapshotNames = entries
-            .filter((e) => e.isDirectory)
-            .map((e) => e.name);
-
-          const toPurge = getSnapshotsToPurge(snapshotNames);
+          const names = entries.filter((entry) => entry.isDirectory).map((entry) => entry.name);
           await Promise.allSettled(
-            toPurge.map((name) => deletePathPermanently(joinPath(backupDir, name)))
+            getSnapshotsToPurge(names).map((name) =>
+              deletePathPermanently(joinPath(backupDir, name)),
+            ),
           );
         } catch {
-          // Backup dir might not have old snapshots yet — that's fine
+          // No old snapshots to clear yet.
         }
       } catch (err) {
+        // Reaching here means the backup folder itself is unusable: full, gone,
+        // read-only. Say it once and stand down rather than failing every few
+        // minutes for the rest of the session.
         console.error("Backup failed:", err);
+        disabledRef.current = true;
+        const [{ toast }, { default: i18n }] = await Promise.all([
+          import("sonner"),
+          import("@/i18n"),
+        ]);
+        toast.error(i18n.t("backup.stopped"), {
+          description: i18n.t("backup.stoppedDesc"),
+          duration: 12000,
+        });
       } finally {
         runningRef.current = false;
       }
     }
 
-    // Run initial backup after a short delay, then on interval
+    // Run an initial backup after a short delay, then on interval
     const initialTimer = setTimeout(runBackup, 5000);
     const interval = setInterval(runBackup, backupInterval);
 

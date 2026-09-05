@@ -5,18 +5,84 @@
 /** Name of the per-snapshot manifest file mapping copies to original paths. */
 export const SNAPSHOT_MANIFEST_NAME = "lettera-manifest.json";
 
+/** Where guest files sit inside a snapshot, kept apart from the vault's own. */
+export const SNAPSHOT_GUEST_DIR = "ospiti";
+
+/** Which perimeter a snapshotted file came from. */
+export type SnapshotSource = "vault" | "guest" | "scratch";
+
 export interface SnapshotManifestFile {
-  /** File name inside the snapshot directory (possibly disambiguated). */
+  /**
+   * Path inside the snapshot directory, with forward slashes. A vault file
+   * keeps its own tree (`capitoli/uno.md`), a guest file lands under
+   * `ospiti/`, and the two perimeters stay legible at a glance.
+   */
   name: string;
   /** Absolute path the file was backed up from. Empty string for unsaved scratch files. */
   originalPath: string;
   /** True for NEW_FILE (unsaved) tabs; restore UI opens them as new files. */
   isScratch?: boolean;
+  /** Vault-relative key, for files that came from the vault. */
+  key?: string;
+  /** Size and mtime at snapshot time: what the next snapshot compares against. */
+  size?: number;
+  modifiedAt?: number;
+  source?: SnapshotSource;
 }
 
 export interface SnapshotManifest {
   createdAt: string; // ISO date
   files: SnapshotManifestFile[];
+  /**
+   * The snapshot unchanged files were linked from. Absent on the full ones,
+   * and on every snapshot written before backups became incremental.
+   */
+  basedOn?: string;
+}
+
+/** One vault file as the walker reports it. */
+export interface SnapshotCandidate {
+  key: string;
+  size: number;
+  modifiedAt: number;
+}
+
+export interface SnapshotStep {
+  key: string;
+  /**
+   * `copy` reads the file out of the vault; `link` points at the copy the
+   * previous snapshot already holds, which is what keeps a snapshot every few
+   * minutes from costing a full duplicate of the vault each time.
+   */
+  action: "copy" | "link";
+}
+
+/**
+ * What a new snapshot has to do, file by file.
+ *
+ * A file counts as unchanged when the previous snapshot holds it at the same
+ * size and the same modification time. That is the pair a filesystem gives
+ * cheaply; hashing every file to be sure would cost more than the copy it is
+ * meant to avoid.
+ */
+export function incrementalSnapshotPlan(
+  files: SnapshotCandidate[],
+  previous: SnapshotManifest | null,
+): SnapshotStep[] {
+  const held = new Map<string, SnapshotManifestFile>();
+  for (const entry of previous?.files ?? []) {
+    if (entry.key) held.set(entry.key, entry);
+  }
+
+  return files.map((file) => {
+    const before = held.get(file.key);
+    const unchanged =
+      before !== undefined &&
+      before.size === file.size &&
+      before.modifiedAt === file.modifiedAt;
+
+    return { key: file.key, action: unchanged ? "link" : "copy" };
+  });
 }
 
 /** Format current date/time as "YYYY-MM-DD_HHmm" for backup directory names */

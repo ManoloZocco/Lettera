@@ -83,6 +83,8 @@ export interface AppSettings {
   /** Restore open tabs, split layout and workspace folder on launch (default true). */
   restoreSession: boolean;
   backupFolder: string; // empty = disabled
+  /** Keep a version history for vault documents, in `.lettera/history/`. */
+  versionHistory: boolean;
   backupInterval: number; // ms: 300000 (5min) / 3600000 (1hr) / 86400000 (daily)
   /** Home folder Lettera treats as the vault. Empty = no vault configured. */
   vaultFolder: string;
@@ -251,6 +253,7 @@ interface AppState {
   setAutoSaveInterval: (ms: number) => void;
   setRestoreSession: (enabled: boolean) => void;
   setBackupFolder: (path: string) => void;
+  setVersionHistory: (enabled: boolean) => void;
   setBackupInterval: (ms: number) => void;
   setVaultFolder: (path: string) => void;
   setConfigLocation: (location: ConfigLocation) => void;
@@ -299,9 +302,9 @@ interface AppState {
   setSidebarOpen: (open: boolean) => void;
   setSidebarWidth: (width: number) => void;
   setSidebarFileView: (view: "tree" | "card") => void;
-  sidebarActiveTab: "files" | "outline" | "stats" | "card" | "search" | "tableSettings";
+  sidebarActiveTab: "files" | "outline" | "stats" | "card" | "search" | "tableSettings" | "versions";
   setSidebarActiveTab: (
-    tab: "files" | "outline" | "stats" | "card" | "search" | "tableSettings",
+    tab: "files" | "outline" | "stats" | "card" | "search" | "tableSettings" | "versions",
   ) => void;
 
   // True while the editor selection is inside a table; drives the
@@ -544,6 +547,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   autoSaveInterval: 2000,
   restoreSession: true,
   backupFolder: "",
+  versionHistory: true,
   backupInterval: 300000,
   vaultFolder: "",
   configLocation: "app",
@@ -708,6 +712,10 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   setBackupInterval: (ms) =>
     set((state) => ({
       settings: { ...state.settings, backupInterval: ms },
+    })),
+  setVersionHistory: (enabled) =>
+    set((state) => ({
+      settings: { ...state.settings, versionHistory: enabled },
     })),
   setVaultFolder: (path) =>
     set((state) => ({

@@ -214,8 +214,8 @@ export async function saveCurrentDocument(): Promise<boolean> {
   try {
     const markdown = htmlToMarkdown(editor.getHTML());
     await writeFile(currentFile, markdown);
-    const { pushSavedFile } = await import("@/lib/vault-sync-bridge");
-    void pushSavedFile(currentFile, markdown);
+    const { noteDocumentSaved } = await import("@/lib/document-saved");
+    noteDocumentSaved(currentFile, markdown);
     updateActiveTabInPane(
       activePaneIndex,
       { content: editor.getHTML(), isUnsaved: false },
@@ -253,8 +253,8 @@ export async function saveAllDocuments(): Promise<void> {
     try {
       const markdown = htmlToMarkdown(tab.content);
       await writeFile(tab.path, markdown);
-      const { pushSavedFile } = await import("@/lib/vault-sync-bridge");
-      void pushSavedFile(tab.path, markdown);
+      const { noteDocumentSaved } = await import("@/lib/document-saved");
+      noteDocumentSaved(tab.path, markdown);
       savedPaths.add(tab.path);
       void useAppStore.getState().refreshTabMtime(tab.path);
       useAppStore.setState((s) => {

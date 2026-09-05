@@ -48,9 +48,15 @@ export function BackupRestorePanel() {
           const manifest = await loadJsonFile<SnapshotManifest>(
             joinPath(snapshotPath, SNAPSHOT_MANIFEST_NAME),
           );
-          const fileNames = (dir.children ?? [])
-            .filter((c) => !c.isDirectory && c.name !== SNAPSHOT_MANIFEST_NAME)
-            .map((c) => c.name);
+          // The manifest is the authority: since the snapshot mirrors the
+          // vault's own tree, its files can sit several folders down, where a
+          // listing of the top level would never find them. Snapshots written
+          // before the manifest existed still fall back to that listing.
+          const fileNames =
+            manifest?.files.map((file) => file.name) ??
+            (dir.children ?? [])
+              .filter((child) => !child.isDirectory && child.name !== SNAPSHOT_MANIFEST_NAME)
+              .map((child) => child.name);
           return {
             name: dir.name,
             date: parseBackupTimestamp(dir.name)!,

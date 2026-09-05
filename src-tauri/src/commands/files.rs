@@ -84,6 +84,48 @@ pub(crate) fn validate_write_path(path: &str) -> Result<PathBuf, String> {
     validate_path(path)
 }
 
+/// Validate a path whose parent directories do not exist yet.
+///
+/// `validate_path` canonicalizes, which needs the parent to be there already:
+/// fine for writing a file into a folder that exists, useless for creating
+/// `backup/2026-09-05_1432/capitoli/` from nothing. This walks up to the
+/// nearest ancestor that does exist, checks *that* against the trusted scopes,
+/// and rebuilds the rest on top of it.
+///
+/// A `..` anywhere is refused outright rather than resolved: on a path that
+/// does not exist there is nothing to canonicalize it against, so the only
+/// safe answer is no.
+fn validate_new_path(path: &str) -> Result<PathBuf, String> {
+    use std::path::Component;
+
+    let p = PathBuf::from(path);
+    if p.components().any(|c| matches!(c, Component::ParentDir)) {
+        return Err("Security Error: Path contains a parent-directory segment.".to_string());
+    }
+
+    let mut ancestor = p.parent();
+    while let Some(dir) = ancestor {
+        if dir.exists() {
+            let canonical = dir
+                .canonicalize()
+                .map_err(|e| format!("Invalid path: {}", e))?;
+            if !is_path_trusted(&canonical) {
+                return Err(
+                    "Security Error: Path is not within a trusted scope. Please open the folder first."
+                        .to_string(),
+                );
+            }
+            let rest = p
+                .strip_prefix(dir)
+                .map_err(|_| format!("Invalid path: {}", path))?;
+            return Ok(canonical.join(rest));
+        }
+        ancestor = dir.parent();
+    }
+
+    Err(format!("Invalid path: {} (no existing ancestor)", path))
+}
+
 /// Mark a folder as one the user has opened, unlocking file access inside it.
 ///
 /// The frontend chooses the path, so this is not a boundary against a hostile
@@ -277,7 +319,11 @@ pub async fn write_binary_file(path: String, data: Vec<u8>) -> Result<(), String
 #[tauri::command]
 pub async fn create_directory(path: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let validated = validate_write_path(&path)?;
+        let validated = if PathBuf::from(&path).exists() {
+            validate_write_path(&path)?
+        } else {
+            validate_new_path(&path)?
+        };
         fs::create_dir_all(&validated)
             .map_err(|e| format!("Failed to create directory {}: {}", path, e))
     })
@@ -645,7 +691,7 @@ fn walk_vault(root: &Path, dir: &Path, out: &mut Vec<VaultFileEntry>) -> Result<
 pub async fn copy_file(source: String, destination: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
         let from = validate_path(&source)?;
-        let to = validate_write_path(&destination)?;
+        let to = validate_new_path(&destination)?;
 
         if let Some(parent) = to.parent() {
             fs::create_dir_all(parent).map_err(|e| format!("Failed to create directory: {}", e))?;
@@ -668,7 +714,7 @@ pub async fn copy_file(source: String, destination: String) -> Result<(), String
 pub async fn hard_link_file(source: String, destination: String) -> Result<bool, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let from = validate_path(&source)?;
-        let to = validate_write_path(&destination)?;
+        let to = validate_new_path(&destination)?;
 
         if let Some(parent) = to.parent() {
             fs::create_dir_all(parent).map_err(|e| format!("Failed to create directory: {}", e))?;
@@ -795,6 +841,40 @@ mod tests {
             let content = read_file(file_path_str).await.unwrap();
             assert_eq!(content, "hello world");
         });
+    }
+
+    /// The whole point of `validate_new_path`: a snapshot directory several
+    /// levels deep, none of which exists yet, inside a folder the user opened.
+    #[test]
+    fn accepts_a_path_whose_parents_do_not_exist_yet() {
+        let dir = tempfile::tempdir().unwrap();
+        add_trusted_scope(dir.path().to_path_buf());
+
+        let target = dir.path().join("backup/2026-09-05_1432/capitoli/uno.md");
+        let validated = validate_new_path(target.to_str().unwrap()).unwrap();
+
+        assert!(validated.ends_with("capitoli/uno.md"));
+    }
+
+    #[test]
+    fn refuses_a_new_path_outside_every_trusted_scope() {
+        let dir = tempfile::tempdir().unwrap();
+        // Deliberately not trusted.
+        let target = dir.path().join("nuovo/uno.md");
+
+        assert!(validate_new_path(target.to_str().unwrap()).is_err());
+    }
+
+    /// With nothing on disk to canonicalize against, `..` cannot be resolved
+    /// away, so it is refused rather than interpreted.
+    #[test]
+    fn refuses_a_new_path_that_climbs_out_with_dot_dot() {
+        let dir = tempfile::tempdir().unwrap();
+        add_trusted_scope(dir.path().to_path_buf());
+
+        let target = dir.path().join("backup/../../fuori/uno.md");
+
+        assert!(validate_new_path(target.to_str().unwrap()).is_err());
     }
 
     #[test]

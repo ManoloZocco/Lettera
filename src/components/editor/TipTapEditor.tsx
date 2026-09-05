@@ -637,8 +637,8 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
           if (currentFile && currentFile !== NEW_FILE) {
             const markdown = htmlToMarkdown(editor.getHTML());
             writeFile(currentFile, markdown).then(async () => {
-              const { pushSavedFile } = await import("@/lib/vault-sync-bridge");
-              void pushSavedFile(currentFile, markdown);
+              const { noteDocumentSaved } = await import("@/lib/document-saved");
+              noteDocumentSaved(currentFile, markdown);
               store.updateActiveTabInPane(
                 activePaneIndex,
                 { content: editor.getHTML(), isUnsaved: false },
@@ -655,8 +655,8 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
                 // Register the chosen directory as trusted before writing
                 await registerTrustedScope(getFolderPath(path));
                 writeFile(path, markdown).then(async () => {
-                  const { pushSavedFile } = await import("@/lib/vault-sync-bridge");
-                  void pushSavedFile(path, markdown);
+                  const { noteDocumentSaved } = await import("@/lib/document-saved");
+                  noteDocumentSaved(path, markdown);
                   const name = getFileName(path);
                   store.updateActiveTabInPane(activePaneIndex, {
                     path,
