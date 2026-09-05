@@ -68,6 +68,10 @@ export function useAutoSave(getContent: () => string, paneIndex?: 0 | 1) {
       const frontmatter = tab?.frontmatter;
       const toWrite = frontmatter ? `${frontmatter}\n\n${markdown}` : markdown;
       await atomicWriteFile(currentFile, toWrite);
+      // One door for local changes: the file is on disk, now the synced
+      // document follows it. A no-op when the file is not in the vault.
+      const { pushSavedFile } = await import("@/lib/vault-sync-bridge");
+      void pushSavedFile(currentFile, toWrite);
       state.updateActiveTabInPane(activePaneIndex, { content: html, isUnsaved: false }, { syncMatchingPath: true });
       await state.refreshTabMtime(currentFile);
       state.setSaveState("saved");

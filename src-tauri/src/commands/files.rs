@@ -559,6 +559,133 @@ pub fn open_external_url(url: String) -> Result<(), String> {
     Ok(())
 }
 
+// ── Vault walking and snapshot plumbing ───────────────────
+
+/// One file inside the vault, named by the key every device knows it by.
+#[derive(Debug, Serialize, Clone)]
+pub struct VaultFileEntry {
+    /// Path relative to the vault root, with forward slashes.
+    pub key: String,
+    pub size: u64,
+    #[serde(rename = "modifiedAt")]
+    pub modified_at: u64,
+}
+
+/// Every file in the vault, walked to the bottom.
+///
+/// `read_directory` stops at three levels and feeds the sidebar; sync and
+/// backup need the whole thing, so they come here instead. Hidden entries are
+/// skipped, Lettera's own `.lettera/` included: history and parked content are
+/// per-device and have no business travelling or landing in a snapshot.
+#[tauri::command]
+pub async fn list_vault_files(root: String) -> Result<Vec<VaultFileEntry>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let validated = validate_path(&root)?;
+        if !validated.is_dir() {
+            return Err(format!("Not a directory: {}", root));
+        }
+
+        let mut entries = Vec::new();
+        walk_vault(&validated, &validated, &mut entries)?;
+        entries.sort_by(|a: &VaultFileEntry, b: &VaultFileEntry| a.key.cmp(&b.key));
+        Ok(entries)
+    })
+    .await
+    .map_err(|e| format!("Task join error: {}", e))?
+}
+
+fn walk_vault(root: &Path, dir: &Path, out: &mut Vec<VaultFileEntry>) -> Result<(), String> {
+    let read_dir = fs::read_dir(dir).map_err(|e| format!("Failed to read directory: {}", e))?;
+
+    for entry in read_dir {
+        let entry = entry.map_err(|e| format!("Failed to read entry: {}", e))?;
+        let name = entry.file_name().to_string_lossy().to_string();
+        if name.starts_with('.') || name == "node_modules" || name == "target" {
+            continue;
+        }
+
+        let path = entry.path();
+        // Symlinks are not followed: a link pointing back up the tree would
+        // walk forever, and one pointing outside would quietly widen the vault.
+        let metadata = match fs::symlink_metadata(&path) {
+            Ok(m) => m,
+            Err(_) => continue,
+        };
+
+        if metadata.is_dir() {
+            walk_vault(root, &path, out)?;
+        } else if metadata.is_file() {
+            let Ok(relative) = path.strip_prefix(root) else {
+                continue;
+            };
+            let key = relative
+                .components()
+                .map(|c| c.as_os_str().to_string_lossy().to_string())
+                .collect::<Vec<_>>()
+                .join("/");
+
+            out.push(VaultFileEntry {
+                key,
+                size: metadata.len(),
+                modified_at: metadata
+                    .modified()
+                    .ok()
+                    .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                    .map(|d| d.as_millis() as u64)
+                    .unwrap_or(0),
+            });
+        }
+    }
+
+    Ok(())
+}
+
+/// Copy a file, creating the destination directory when it is missing.
+#[tauri::command]
+pub async fn copy_file(source: String, destination: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let from = validate_path(&source)?;
+        let to = validate_write_path(&destination)?;
+
+        if let Some(parent) = to.parent() {
+            fs::create_dir_all(parent).map_err(|e| format!("Failed to create directory: {}", e))?;
+        }
+
+        fs::copy(&from, &to).map_err(|e| format!("Failed to copy file: {}", e))?;
+        Ok(())
+    })
+    .await
+    .map_err(|e| format!("Task join error: {}", e))?
+}
+
+/// Hard-link a file, falling back to a copy when the filesystem refuses.
+///
+/// This is what makes an incremental snapshot cheap: a file that has not
+/// changed since the last one costs a directory entry instead of a second
+/// copy. Filesystems that have no hard links (exFAT, most network shares) fall
+/// back to copying, so a snapshot is never lost over an optimisation.
+#[tauri::command]
+pub async fn hard_link_file(source: String, destination: String) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let from = validate_path(&source)?;
+        let to = validate_write_path(&destination)?;
+
+        if let Some(parent) = to.parent() {
+            fs::create_dir_all(parent).map_err(|e| format!("Failed to create directory: {}", e))?;
+        }
+
+        match fs::hard_link(&from, &to) {
+            Ok(()) => Ok(true),
+            Err(_) => {
+                fs::copy(&from, &to).map_err(|e| format!("Failed to copy file: {}", e))?;
+                Ok(false)
+            }
+        }
+    })
+    .await
+    .map_err(|e| format!("Task join error: {}", e))?
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

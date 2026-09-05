@@ -24,7 +24,7 @@ impl SyncObserver for WindowObserver {
             SyncEvent::PeersChanged(count) => self.app.emit("sync://peers-changed", count),
             SyncEvent::StateChanged(status) => self.app.emit("sync://state-changed", status),
             SyncEvent::DocumentUpdated(meta) => self.app.emit("sync://document-updated", meta),
-            SyncEvent::DocumentDeleted(id) => self.app.emit("sync://document-deleted", id),
+            SyncEvent::DocumentDeleted(meta) => self.app.emit("sync://document-deleted", meta),
         };
     }
 }
@@ -69,6 +69,41 @@ pub fn sync_list_documents() -> Result<Vec<DocumentMeta>, String> {
 #[tauri::command]
 pub fn sync_delete_document(doc_id: String) -> Result<(), String> {
     sync_core::store::delete_document(&doc_id)
+}
+
+// ── Vault file commands ───────────────────────────────────
+
+/// Mirror a saved vault file into its CRDT document and push it to peers.
+///
+/// `key` is the file's path relative to the vault, which is what identifies it
+/// across devices.
+#[tauri::command]
+pub fn sync_upsert_file(key: String, content: String) -> Result<Option<DocumentMeta>, String> {
+    sync_core::store::upsert_file(&key, &content)
+}
+
+/// Move a vault file's document to a new key, keeping its history.
+#[tauri::command]
+pub fn sync_rename_file(from: String, to: String) -> Result<Option<DocumentMeta>, String> {
+    sync_core::store::rename_file(&from, &to)
+}
+
+/// Delete the document mirroring a vault file, and tell peers.
+#[tauri::command]
+pub fn sync_delete_file(key: String) -> Result<Option<DocumentMeta>, String> {
+    sync_core::store::delete_file(&key)
+}
+
+/// Read the document mirroring a vault file.
+#[tauri::command]
+pub fn sync_get_file(key: String) -> Result<Option<DocumentData>, String> {
+    sync_core::store::get_file(&key)
+}
+
+/// List every document that mirrors a vault file.
+#[tauri::command]
+pub fn sync_list_files() -> Result<Vec<DocumentMeta>, String> {
+    sync_core::store::list_files()
 }
 
 /// Get the sync data directory path.

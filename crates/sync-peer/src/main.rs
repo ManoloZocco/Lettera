@@ -76,8 +76,12 @@ impl SyncObserver for LoggingObserver {
             SyncEvent::DocumentUpdated(meta) => {
                 println!("[event] document updated from a peer: {} ({})", meta.title, meta.id);
             }
-            SyncEvent::DocumentDeleted(id) => {
-                println!("[event] document deleted by a peer: {}", id);
+            SyncEvent::DocumentDeleted(meta) => {
+                println!(
+                    "[event] document deleted by a peer: {} ({})",
+                    meta.path.as_deref().unwrap_or("senza chiave"),
+                    meta.id
+                );
             }
         }
     }

@@ -115,13 +115,34 @@ export async function copyImageFile(srcPath: string, destDir: string, fileName: 
   return invoke<void>("copy_image_file", { srcPath, destDir, fileName });
 }
 
+/**
+ * Renames or moves a path.
+ *
+ * Every rename in the app comes through here, which is why the synced
+ * document is moved to its new key from here too: one door, so a file renamed
+ * from the sidebar, the tab bar or the titlebar all reach the network the
+ * same way.
+ */
 export async function renamePath(oldPath: string, newPath: string): Promise<void> {
-  return invoke<void>("rename_path", { oldPath, newPath });
+  await invoke<void>("rename_path", { oldPath, newPath });
+  const { pushRenamedFile } = await import("@/lib/vault-sync-bridge");
+  void pushRenamedFile(oldPath, newPath);
 }
 
-/** Moves the path to the OS trash (recoverable by the user). */
-export async function deletePath(path: string): Promise<void> {
-  return invoke<void>("delete_path", { path, permanently: false });
+/**
+ * Moves the path to the OS trash (recoverable by the user).
+ *
+ * `propagate: false` is for a deletion that came *from* another device: the
+ * document is already gone, and telling the swarm again would be an echo.
+ */
+export async function deletePath(
+  path: string,
+  options?: { propagate?: boolean },
+): Promise<void> {
+  await invoke<void>("delete_path", { path, permanently: false });
+  if (options?.propagate === false) return;
+  const { pushDeletedFile } = await import("@/lib/vault-sync-bridge");
+  void pushDeletedFile(path);
 }
 
 /** Permanently removes the path. Reserved for internal cleanup (backup retention, temp files). */
@@ -138,6 +159,36 @@ export async function fileExists(path: string): Promise<boolean> {
 }
 
 /** Returns the app config directory path (same dir that stores settings). */
+/** One file in the vault, keyed by its path relative to the vault root. */
+export interface VaultFileEntry {
+  key: string;
+  size: number;
+  modifiedAt: number;
+}
+
+/**
+ * Every file in the vault, walked to the bottom and keyed by relative path.
+ * Hidden entries, `.lettera/` included, are left out.
+ */
+export async function listVaultFiles(root: string): Promise<VaultFileEntry[]> {
+  await registerTrustedScope(root);
+  return invoke<VaultFileEntry[]>("list_vault_files", { root });
+}
+
+/** Copy a file, creating the destination directory if needed. */
+export async function copyFile(source: string, destination: string): Promise<void> {
+  return invoke<void>("copy_file", { source, destination });
+}
+
+/**
+ * Hard-link a file, falling back to a copy. Returns true when the link was
+ * actually made, which is what keeps an unchanged file from costing a
+ * second copy in every snapshot.
+ */
+export async function hardLinkFile(source: string, destination: string): Promise<boolean> {
+  return invoke<boolean>("hard_link_file", { source, destination });
+}
+
 export async function getConfigDir(): Promise<string> {
   return invoke<string>("get_config_dir");
 }
@@ -163,6 +214,8 @@ export async function saveCurrentDocument(): Promise<boolean> {
   try {
     const markdown = htmlToMarkdown(editor.getHTML());
     await writeFile(currentFile, markdown);
+    const { pushSavedFile } = await import("@/lib/vault-sync-bridge");
+    void pushSavedFile(currentFile, markdown);
     updateActiveTabInPane(
       activePaneIndex,
       { content: editor.getHTML(), isUnsaved: false },
@@ -200,6 +253,8 @@ export async function saveAllDocuments(): Promise<void> {
     try {
       const markdown = htmlToMarkdown(tab.content);
       await writeFile(tab.path, markdown);
+      const { pushSavedFile } = await import("@/lib/vault-sync-bridge");
+      void pushSavedFile(tab.path, markdown);
       savedPaths.add(tab.path);
       void useAppStore.getState().refreshTabMtime(tab.path);
       useAppStore.setState((s) => {

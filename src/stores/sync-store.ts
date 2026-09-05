@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type { SyncPauseReason } from "@/lib/vault-sync";
 
 export interface SyncStatus {
   /** The shareable space ticket. Null when sync is off. */
@@ -12,6 +13,8 @@ export interface SyncStatus {
 export interface SyncDocumentMeta {
   id: string;
   title: string;
+  /** Vault-relative key. Null for documents created before the vault. */
+  path: string | null;
   created_at: number;
   updated_at: number;
 }
@@ -57,12 +60,20 @@ interface SyncState {
   initialized: boolean;
   /** Bumped whenever a peer changes a document, so views can refetch. */
   lastRemoteChange: number;
+  /**
+   * True while documents are deliberately not moving: no vault to sync, or a
+   * vault that is not on this disk at the moment. The network stays up — this
+   * is about the perimeter being unusable, not about the connection.
+   */
+  paused: boolean;
+  pauseReason: SyncPauseReason | null;
 
   startSpace: () => Promise<void>;
   joinSpace: (spaceId: string) => Promise<void>;
   stopSpace: () => Promise<void>;
   rotateKey: () => Promise<void>;
   refreshStatus: () => Promise<void>;
+  setPauseReason: (reason: SyncPauseReason | null) => void;
   initSync: () => Promise<UnlistenFn>;
 }
 
@@ -72,6 +83,8 @@ export const useSyncStore = create<SyncState>((set, get) => ({
   error: null,
   initialized: false,
   lastRemoteChange: 0,
+  paused: false,
+  pauseReason: null,
 
   startSpace: async () => {
     console.log("[Sync] startSpace called");
@@ -140,6 +153,8 @@ export const useSyncStore = create<SyncState>((set, get) => ({
     }
   },
 
+  setPauseReason: (reason) => set({ paused: reason !== null, pauseReason: reason }),
+
   refreshStatus: async () => {
     try {
       const status = await invoke<SyncStatus>("sync_status");
@@ -185,8 +200,8 @@ export const useSyncStore = create<SyncState>((set, get) => ({
     );
 
     unlisteners.push(
-      await listen<string>("sync://document-deleted", (event) => {
-        console.log("[Sync] Remote deletion of document", event.payload);
+      await listen<SyncDocumentMeta>("sync://document-deleted", (event) => {
+        console.log("[Sync] Remote deletion of document", event.payload.id);
         set({ lastRemoteChange: Date.now() });
       })
     );

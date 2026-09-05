@@ -97,8 +97,17 @@ pub fn export_all_documents() -> Result<Vec<(String, Vec<u8>)>, String> {
 }
 
 /// Delete a document locally, without broadcasting the deletion back out.
-pub fn delete_document_local(doc_id: &str) -> Result<bool, String> {
-    with_store(|store| store.delete_document(doc_id))
+///
+/// Returns the metadata of what was deleted, so the host can put the matching
+/// vault file in the trash; `None` when we never had that document.
+pub fn delete_document_local(doc_id: &str) -> Result<Option<DocumentMeta>, String> {
+    with_store(|store| {
+        let meta = store
+            .get_document(doc_id)?
+            .map(|data| data.meta);
+        store.delete_document(doc_id)?;
+        Ok(meta)
+    })
 }
 
 // ── Document operations ───────────────────────────────────
@@ -132,6 +141,49 @@ pub fn update_title(doc_id: &str, title: &str) -> Result<(), String> {
 /// List all synced document metadata.
 pub fn list_documents() -> Result<Vec<DocumentMeta>, String> {
     with_store(|store| store.list_documents())
+}
+
+// ── Vault files ───────────────────────────────────────────
+
+/// Mirror a saved vault file into its document, and push the change out.
+///
+/// This is the single door local edits come through: the autosave writes the
+/// file, then calls here. Returns `None` when nothing changed, so a save that
+/// only rewrote identical bytes stays off the network.
+pub fn upsert_file(key: &str, content: &str) -> Result<Option<DocumentMeta>, String> {
+    let meta = with_store(|store| store.upsert_by_path(key, content))?;
+    if let Some(meta) = &meta {
+        broadcast_local(&meta.id);
+    }
+    Ok(meta)
+}
+
+/// Move a vault file's document to its new key, keeping one history.
+pub fn rename_file(from: &str, to: &str) -> Result<Option<DocumentMeta>, String> {
+    let meta = with_store(|store| store.rename_path(from, to))?;
+    if let Some(meta) = &meta {
+        broadcast_local(&meta.id);
+    }
+    Ok(meta)
+}
+
+/// Delete a vault file's document and tell peers about it.
+pub fn delete_file(key: &str) -> Result<Option<DocumentMeta>, String> {
+    let meta = with_store(|store| store.delete_by_path(key))?;
+    if let Some(meta) = &meta {
+        crate::network::broadcast_delete(meta.id.clone());
+    }
+    Ok(meta)
+}
+
+/// Read the document mirroring a vault file.
+pub fn get_file(key: &str) -> Result<Option<DocumentData>, String> {
+    with_store(|store| store.get_by_path(key))
+}
+
+/// Every document that mirrors a vault file.
+pub fn list_files() -> Result<Vec<DocumentMeta>, String> {
+    with_store(|store| store.list_files())
 }
 
 /// Delete a synced document and tell peers about it.
