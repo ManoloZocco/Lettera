@@ -46,6 +46,48 @@ export const BUILD_DATE: string | undefined = (
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.23",
+    date: "2026-09-05",
+    highlights: [
+      {
+        tag: "new",
+        title: "La sincronizzazione muove davvero i file del vault",
+        description:
+          "Fino a ieri i dispositivi collegati si scambiavano documenti in un archivio a parte, che con i tuoi file non c'entrava nulla. Ora il canale tra dispositivi trasporta il vault: ogni file di testo del vault ha il suo gemello sincronizzato, riconosciuto dal percorso relativo, così due dispositivi chiamano lo stesso file allo stesso modo. Salvi qui e il file arriva là; rinomini e la rinomina segue il documento senza spezzarne la storia; sposti un file fuori dal vault e smette di viaggiare. All'avvio, se un documento e il file su disco non coincidono, vince il file: è quello che hai visto per ultimo.",
+      },
+      {
+        tag: "new",
+        title: "Quando una modifica arriva mentre stai scrivendo",
+        description:
+          "Se il file non è aperto, viene scritto e basta. Se è aperto e non hai modifiche in sospeso, la scheda si ricarica da sola. Se invece stavi scrivendo, compare lo stesso avviso che Lettera mostra già per i file cambiati da fuori, con la scelta fra ricaricare e tenere la tua versione: nessuno decide al posto tuo. Una cancellazione fatta su un altro dispositivo sposta il file nel cestino di sistema invece di eliminarlo, e se il file non si riesce a scrivere il contenuto viene messo da parte in .lettera/pending dentro il vault, mai perso.",
+      },
+      {
+        tag: "new",
+        title: "La sincronizzazione si mette in pausa, e lo dice",
+        description:
+          "Senza un vault, o con un vault che in quel momento non è raggiungibile (un disco esterno staccato, una cartella di rete giù), i documenti non si muovono e l'indicatore nella barra del titolo lo segnala. È una scelta di prudenza: un vault che non c'è non deve essere scambiato per un vault vuoto, altrimenti una cancellazione partirebbe verso tutti i dispositivi.",
+      },
+      {
+        tag: "new",
+        title: "Le impostazioni scelgono dove abitare",
+        description:
+          "In Impostazioni, Vault e dati trovi un interruttore che vale per tutta la configurazione: impostazioni, scorciatoie, snippet e statistiche. Globali dell'app, e allora seguono Lettera e restano quando cambi vault; oppure legate al vault, e allora vivono in .lettera dentro di esso, così vault diversi possono avere impostazioni diverse. Cambiando scelta i file vengono copiati nella nuova sede, non azzerati, e i vecchi restano dov'erano. Con questo torna anche la sincronizzazione delle impostazioni fra dispositivi, che mancava da quando è stata ritirata la cartella cloud. Le statistiche di scrittura si sommano invece di sovrascriversi: se hai scritto su due dispositivi, il totale è la somma.",
+      },
+      {
+        tag: "improved",
+        title: "I backup coprono tutto il vault, e pesano molto meno",
+        description:
+          "Lo snapshot non fotografa più solo i file aperti: con un vault contiene il vault intero, perché il file che rimpiangerai è quasi sempre quello che non aprivi da un mese. I file aperti da fuori vengono comunque salvati, in una cartella ospiti/ che li tiene distinti. Ogni snapshot copia solo ciò che è cambiato dal precedente e per il resto usa collegamenti fisici: ripulire i vecchi snapshot resta sicuro, il contenuto sopravvive finché esiste un collegamento. Senza vault non cambia niente rispetto a prima. Se la cartella dei backup diventa illeggibile o piena, Lettera lo dice una volta e si ferma, invece di riprovare ogni cinque minuti in silenzio.",
+      },
+      {
+        tag: "new",
+        title: "Cronologia delle versioni, documento per documento",
+        description:
+          "Ogni documento del vault conserva i suoi stati precedenti in .lettera/history. Non a ogni battuta: quando il testo si assesta per un minuto o quando cambia di parecchio. La nuova scheda Versioni nella barra laterale li elenca, mostra quali righe ci sono in una versione e non nel testo di adesso, e permette di ripristinarne una. Prima di sostituire il testo attuale Lettera lo tiene come versione, quindi ripensarci non costa nulla. La cronologia resta su questo dispositivo e non viene sincronizzata: ognuno costruisce la propria mentre scrive. La puoi disattivare in Impostazioni, Vault e dati.",
+      },
+    ],
+  },
+  {
     version: "0.2.22",
     date: "2026-08-05",
     highlights: [
