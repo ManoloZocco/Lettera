@@ -9,6 +9,7 @@ import type { KeybindingsMap, ActionId } from "@/lib/keybindings";
 import type { SnippetsList } from "@/lib/snippets";
 import type { WritingStats } from "@/lib/writing-stats";
 import { NEW_FILE, getFileName, getFolderPath, stripExtension } from "@/lib/path-utils";
+import { isBlankHtml } from "@/lib/html-content";
 import { isImageFile } from "@/lib/file-icons";
 import type { CardSettings, CardPreset } from "@/components/card-mode/types";
 import type { SettingsTabId } from "@/components/settings/settings-sections";
@@ -108,7 +109,7 @@ export interface AppSettings {
   pomodoroSessionsUntilLongBreak: number;
 
   // Audio Experience
-  typingSound: "typewriter" | "mechanical" | "click" | "none";
+  typingSound: "cherrymx" | "topre" | "cherry-mx-brown" | "none";
   ambientSound: "rain" | "forest" | "whitenoise" | "none";
   typingVolume: number; // 0-1
   ambientVolume: number; // 0-1
@@ -178,6 +179,27 @@ export type DistractionFreeBackground =
   | "pure-dark";
 
 // ── Multi-tab types ──────────────────────────────────────
+/** Tabs awaiting an unsaved-changes answer, so a second request is ignored. */
+const pendingCloseConfirms = new Set<string>();
+
+/**
+ * A never-saved tab with nothing in it — closing it cannot lose anything, so
+ * asking for confirmation is pure friction.
+ *
+ * A tab backed by a file on disk never qualifies, even when emptied: deleting
+ * the text of a saved file is a real edit the user may well want to keep, and
+ * discarding it silently would throw that intent away. For the active tab the
+ * live editor is the source of truth, since `tab.content` is only refreshed on
+ * save and on tab switches.
+ */
+function isDiscardableDraft(tab: Tab, editor: Editor | null, isActive: boolean): boolean {
+  if (tab.path !== NEW_FILE) return false;
+  if (tab.frontmatter?.trim()) return false;
+  if (tab.isCardMode) return false;
+  if (isActive && editor) return editor.isEmpty;
+  return isBlankHtml(tab.content);
+}
+
 export interface Tab {
   id: string;
   path: string;        // file path or NEW_FILE sentinel
@@ -601,6 +623,20 @@ function updateActiveTab(
   };
 }
 
+/**
+ * The synthesized typing sounds ("typewriter", "mechanical", "click") were
+ * replaced by recorded packs. A settings file written before that still names
+ * one of them, which would otherwise leave the user with a sound that no
+ * longer exists — silence, and no button selected in Settings.
+ */
+function migrateTypingSound(settings: Partial<AppSettings>): Partial<AppSettings> {
+  const sound = settings.typingSound as string | undefined;
+  if (sound === undefined || sound === "none" || sound === "cherrymx" || sound === "topre" || sound === "cherry-mx-brown") {
+    return settings;
+  }
+  return { ...settings, typingSound: "cherrymx" };
+}
+
 export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) => ({
   // Settings
   settings: DEFAULT_SETTINGS,
@@ -841,16 +877,18 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       onboardingSeen?: boolean;
     };
     void _retired;
+    const migrated = migrateTypingSound(rest);
     set((state) => ({
-      settings: { ...state.settings, ...rest },
+      settings: { ...state.settings, ...migrated },
     }));
   },
   syncSettings: (settings) => {
     if (settings.skipStartScreen !== undefined) {
       safeSetLocalStorage("lettera_skip_start_screen", String(settings.skipStartScreen));
     }
+    const migrated = migrateTypingSound(settings);
     set((state) => ({
-      settings: { ...state.settings, ...settings },
+      settings: { ...state.settings, ...migrated },
     }));
   },
 
@@ -1123,12 +1161,24 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   safeCloseTab: async (tabId) => {
     const state = get();
     let tab: Tab | undefined;
-    for (const pane of state.panes) {
-      tab = pane.tabs.find((t) => t.id === tabId);
-      if (tab) break;
+    let inPane = -1;
+    for (let i = 0; i < state.panes.length; i++) {
+      const found = state.panes[i]!.tabs.find((t) => t.id === tabId);
+      if (found) {
+        tab = found;
+        inPane = i;
+        break;
+      }
     }
     if (!tab) return;
-    if (tab.isUnsaved) {
+
+    const isActive = state.panes[inPane]?.activeTabId === tabId;
+    if (tab.isUnsaved && !isDiscardableDraft(tab, state.editor, isActive)) {
+      // Cmd+W reaches the store from both the native menu and the editor's own
+      // keymap, so without this guard one keystroke stacks two identical
+      // dialogs and answering the first leaves the second on screen.
+      if (pendingCloseConfirms.has(tabId)) return;
+      pendingCloseConfirms.add(tabId);
       try {
         const { ask } = await import("@tauri-apps/plugin-dialog");
         const discard = await ask(
@@ -1143,6 +1193,8 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
         if (!discard) return;
       } catch {
         // Dev mode without Tauri — close anyway
+      } finally {
+        pendingCloseConfirms.delete(tabId);
       }
     }
     get().closeTab(tabId);

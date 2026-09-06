@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useAppStore, type AppSettings, type DistractionFreeBackground } from "@/stores/app-store";
+import { audioManager } from "@/lib/audio";
 
 export function ExperienceSection() {
   const { t } = useTranslation();
@@ -13,11 +14,37 @@ export function ExperienceSection() {
     setWelcomeSeen,
   } = useAppStore();
 
+  /**
+   * Plays the typing sound once so the choice can be heard while making it.
+   * Settings can live in their own window, where no editor is mounted and
+   * `useAudio` never runs, so the buffer and volume have to be primed here
+   * rather than assumed.
+   */
+  const previewTypingSound = async (id: AppSettings["typingSound"], volume: number) => {
+    if (id === "none") return;
+    audioManager.setTypingVolume(volume);
+    await audioManager.loadTypingSound(id);
+    audioManager.playTyping("Space");
+  };
+
+  const chooseTypingSound = (id: AppSettings["typingSound"]) => {
+    setTypingSound(id);
+    void previewTypingSound(id, settings.typingVolume);
+  };
+
+  /**
+   * Previews on release rather than on every `change`: dragging the slider
+   * fires continuously, which would stack dozens of overlapping one-shots.
+   */
+  const previewTypingVolume = () => {
+    void previewTypingSound(settings.typingSound, settings.typingVolume);
+  };
+
   const typingSounds: { id: AppSettings["typingSound"]; label: string }[] = [
     { id: "none", label: t("common.disable") },
-    { id: "typewriter", label: "Typewriter" },
-    { id: "mechanical", label: "Mechanical" },
-    { id: "click", label: "Click" },
+    { id: "cherrymx", label: "Cherry MX" },
+    { id: "topre", label: "Topre" },
+    { id: "cherry-mx-brown", label: "Cherry MX Brown" },
   ];
 
   const ambientSounds: { id: AppSettings["ambientSound"]; label: string }[] = [
@@ -44,7 +71,7 @@ export function ExperienceSection() {
           {typingSounds.map((s) => (
             <button
               key={s.id}
-              onClick={() => setTypingSound(s.id)}
+              onClick={() => chooseTypingSound(s.id)}
               className={`px-3 py-1.5 rounded-md text-[11px] border transition-all ${
                 settings.typingSound === s.id
                   ? "bg-primary/10 border-primary/30 text-primary font-medium"
@@ -66,6 +93,8 @@ export function ExperienceSection() {
               step="0.01"
               value={settings.typingVolume}
               onChange={(e) => setTypingVolume(parseFloat(e.target.value))}
+              onPointerUp={previewTypingVolume}
+              onKeyUp={previewTypingVolume}
               className="flex-1 h-1 bg-foreground/10 rounded-lg appearance-none cursor-pointer accent-primary"
             />
             <span className="text-[10px] tabular-nums text-muted-foreground w-8 text-right">
