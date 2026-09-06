@@ -201,7 +201,7 @@ describe("AudioExperienceManager", () => {
       (manager as unknown as {
         typingAudioContext: unknown;
         activeSoundpack: unknown;
-      }).typingAudioContext = new (window.AudioContext as any)();
+      }).typingAudioContext = new (window.AudioContext as unknown as new () => AudioContext)();
 
       (manager as unknown as {
         activeSoundpack: unknown;

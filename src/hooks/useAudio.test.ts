@@ -96,23 +96,53 @@ describe("KeyRepeatTracker and shouldPlayTypingSound", () => {
     expect(decision.code).toBe("Backspace");
   });
 
-  it("plays sound for CapsLock both on activation and deactivation (toggle behavior)", () => {
+  it("plays sound for CapsLock both on activation (keydown) and deactivation (keyup on macOS)", () => {
     const tracker = new KeyRepeatTracker();
 
-    // 1. Press CapsLock to turn ON
-    const state1 = tracker.onKeyDown("CapsLock", false, 100);
+    // 1. Press CapsLock to turn ON (macOS WebKit sends keydown with CapsLock: true)
+    const state1 = tracker.onKeyDown("CapsLock", false, 100, (k) => k === "CapsLock");
     expect(state1.isRepeat).toBe(false);
     expect(shouldPlayTypingSound(state1, 102).play).toBe(true);
 
-    // 2. Press CapsLock to turn OFF (even if macOS didn't send a keyup event in between)
-    const state2 = tracker.onKeyDown("CapsLock", false, 300);
-    expect(state2.isRepeat).toBe(false);
-    expect(shouldPlayTypingSound(state2, 302).play).toBe(true);
+    // User types other keys while CapsLock is active
+    tracker.onKeyDown("KeyA", false, 200, (k) => k === "CapsLock");
+    tracker.onKeyUp("KeyA", (k) => k === "CapsLock");
+
+    // 2. Press CapsLock to turn OFF (macOS WebKit sends ONLY keyup with CapsLock: false, NO keydown)
+    const keyUpResult = tracker.onKeyUp("CapsLock", () => false, 300);
+    expect(keyUpResult.playSound).toBe(true);
+    expect(keyUpResult.code).toBe("CapsLock");
 
     // 3. Press CapsLock again to turn ON
-    const state3 = tracker.onKeyDown("CapsLock", false, 500);
+    const state3 = tracker.onKeyDown("CapsLock", false, 500, (k) => k === "CapsLock");
     expect(state3.isRepeat).toBe(false);
     expect(shouldPlayTypingSound(state3, 502).play).toBe(true);
+  });
+
+  it("does not play duplicate sound on keyup when turning OFF on platforms where keydown already fired", () => {
+    const tracker = new KeyRepeatTracker();
+
+    // Turning OFF on Windows/Linux: keydown fires with CapsLock: false, then keyup fires with CapsLock: false
+    const downState = tracker.onKeyDown("CapsLock", false, 100, () => false);
+    expect(downState.isRepeat).toBe(false);
+    expect(shouldPlayTypingSound(downState, 102).play).toBe(true);
+
+    // Key release (keyup) should NOT play sound because keydown already handled it
+    const keyUpResult = tracker.onKeyUp("CapsLock", () => false, 150);
+    expect(keyUpResult.playSound).toBe(false);
+  });
+
+  it("plays sound when deactivating CapsLock if app started with CapsLock already ON", () => {
+    const tracker = new KeyRepeatTracker();
+
+    // Initial state: user turns CapsLock OFF (macOS sends keyup with CapsLock: false)
+    const keyUpResult = tracker.onKeyUp("CapsLock", () => false, 100);
+    expect(keyUpResult.playSound).toBe(true);
+    expect(keyUpResult.code).toBe("CapsLock");
+
+    // Extraneous keyup when already OFF should not play sound
+    const secondKeyUp = tracker.onKeyUp("CapsLock", () => false, 200);
+    expect(secondKeyUp.playSound).toBe(false);
   });
 
   it("always allows modifier keys to play on press", () => {

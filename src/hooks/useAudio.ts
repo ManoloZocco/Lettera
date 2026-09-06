@@ -77,8 +77,20 @@ export const NON_REPEATING_KEYS = new Set([
 export class KeyRepeatTracker {
   private pressedKeys = new Set<string>();
   private lastKey: KeyStrokeState | null = null;
+  private lastCapsLockActive: boolean | null = null;
 
-  onKeyDown(code: string, repeat: boolean, now: number): KeyStrokeState {
+  onKeyDown(
+    code: string,
+    repeat: boolean,
+    now: number,
+    getModifierState?: (key: string) => boolean,
+  ): KeyStrokeState {
+    if (getModifierState) {
+      this.lastCapsLockActive = getModifierState("CapsLock");
+    } else if (code === "CapsLock") {
+      this.lastCapsLockActive = true;
+    }
+
     if (NON_REPEATING_KEYS.has(code)) {
       this.lastKey = { code, at: now, isRepeat: false };
       return this.lastKey;
@@ -90,16 +102,39 @@ export class KeyRepeatTracker {
     return this.lastKey;
   }
 
-  onKeyUp(code: string): void {
+  onKeyUp(
+    code: string,
+    getModifierState?: (key: string) => boolean,
+    now = performance.now(),
+  ): { playSound: boolean; code?: string } {
     this.pressedKeys.delete(code);
     if (this.lastKey?.code === code) {
       this.lastKey = null;
     }
+
+    // On macOS WebKit, deactivating CapsLock (turning OFF) dispatches ONLY a keyup event;
+    // no keydown event is ever emitted on deactivation.
+    // If CapsLock transitioned from ON (or uninitialized) to OFF, this keyup represents
+    // the physical strike deactivating CapsLock and must play typing audio.
+    if (code === "CapsLock") {
+      const currentActive = getModifierState ? getModifierState("CapsLock") : false;
+      const isDeactivating = currentActive === false && this.lastCapsLockActive !== false;
+      this.lastCapsLockActive = currentActive;
+      if (isDeactivating) {
+        this.lastKey = { code, at: now, isRepeat: false };
+        return { playSound: true, code: "CapsLock" };
+      }
+    } else if (getModifierState) {
+      this.lastCapsLockActive = getModifierState("CapsLock");
+    }
+
+    return { playSound: false };
   }
 
   onBlur(): void {
     this.pressedKeys.clear();
     this.lastKey = null;
+    this.lastCapsLockActive = null;
   }
 
   getLastKey(): KeyStrokeState | null {
@@ -146,7 +181,8 @@ export function useAudio() {
     const tracker = new KeyRepeatTracker();
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      const keyState = tracker.onKeyDown(e.code, e.repeat, performance.now());
+      const getModifierState = typeof e.getModifierState === "function" ? (k: string) => e.getModifierState(k) : undefined;
+      const keyState = tracker.onKeyDown(e.code, e.repeat, performance.now(), getModifierState);
       // Suppress audio for OS-level auto-repeats while a key is held down
       if (keyState.isRepeat) return;
 
@@ -154,7 +190,11 @@ export function useAudio() {
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
-      tracker.onKeyUp(e.code);
+      const getModifierState = typeof e.getModifierState === "function" ? (k: string) => e.getModifierState(k) : undefined;
+      const keyUpResult = tracker.onKeyUp(e.code, getModifierState, performance.now());
+      if (keyUpResult.playSound && keyUpResult.code) {
+        audioManager.playTyping(keyUpResult.code);
+      }
     };
 
     const handleBlur = () => {
