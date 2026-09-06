@@ -230,6 +230,12 @@ def process_soundpack(
             keys_map[key] = down[0]
             referenced_wavs.update(down)
 
+    # Fix known Mechvibes scancode inversion where 44.wav was truncated and 43.wav was the true letter
+    if keys_map.get("z") == "44.wav" and keys_map.get("\\") == "43.wav":
+        keys_map["z"] = "43.wav"
+        keys_map["\\"] = "44.wav"
+        keys_map["intlBackslash"] = "44.wav"
+
     print(f"Processing '{pack_brand} - {pack_name}' ({len(referenced_wavs)} unique WAVs)...")
 
     # Process all referenced WAV files

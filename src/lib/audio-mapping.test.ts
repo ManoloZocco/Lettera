@@ -43,6 +43,7 @@ describe("audio-mapping: mapCodeToKey", () => {
     expect(mapCodeToKey("Period")).toBe(".");
     expect(mapCodeToKey("Slash")).toBe("/");
     expect(mapCodeToKey("Backslash")).toBe("\\");
+    expect(mapCodeToKey("IntlBackslash")).toBe("intlBackslash");
     expect(mapCodeToKey("Backquote")).toBe("`");
   });
 
@@ -55,6 +56,7 @@ describe("audio-mapping: mapCodeToKey", () => {
     expect(mapCodeToKey("AltRight")).toBe("optionRight");
     expect(mapCodeToKey("MetaLeft")).toBe("command");
     expect(mapCodeToKey("MetaRight")).toBe("command");
+    expect(mapCodeToKey("Fn")).toBe("fn");
   });
 
   it("maps function keys", () => {

@@ -32,6 +32,7 @@ const STATIC_CODE_MAP: Record<string, string> = {
   AltRight: "optionRight",
   MetaLeft: "command",
   MetaRight: "command",
+  Fn: "fn",
 
   // Punctuation and symbols
   Minus: "-",
@@ -44,6 +45,7 @@ const STATIC_CODE_MAP: Record<string, string> = {
   Period: ".",
   Slash: "/",
   Backslash: "\\",
+  IntlBackslash: "intlBackslash",
   Backquote: "`",
 };
 

@@ -110,14 +110,18 @@ export function useAudio() {
     audioManager.loadTypingSound(typingSound);
   }, [typingSound]);
 
-  // Listen to editor keypresses
+  // Listen to physical keypresses for instant zero-latency mechanical feedback
   useEffect(() => {
     if (!editor || typingSound === "none") return;
 
     const tracker = new KeyRepeatTracker();
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      tracker.onKeyDown(e.code, e.repeat, performance.now());
+      const keyState = tracker.onKeyDown(e.code, e.repeat, performance.now());
+      // Suppress audio for OS-level auto-repeats while a key is held down
+      if (keyState.isRepeat) return;
+
+      audioManager.playTyping(e.code);
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
@@ -132,19 +136,10 @@ export function useAudio() {
     window.addEventListener("keyup", handleKeyUp, true);
     window.addEventListener("blur", handleBlur);
 
-    const handleTransaction = ({ transaction }: { transaction: Transaction }) => {
-      if (!isTypingTransaction(transaction)) return;
-      const decision = shouldPlayTypingSound(tracker.getLastKey(), performance.now());
-      if (!decision.play) return;
-      audioManager.playTyping(decision.code);
-    };
-
-    editor.on("transaction", handleTransaction);
     return () => {
       window.removeEventListener("keydown", handleKeyDown, true);
       window.removeEventListener("keyup", handleKeyUp, true);
       window.removeEventListener("blur", handleBlur);
-      editor.off("transaction", handleTransaction);
     };
   }, [editor, typingSound]);
 }
