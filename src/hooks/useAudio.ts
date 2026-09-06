@@ -50,6 +50,27 @@ export function shouldPlayTypingSound(
 }
 
 /**
+ * Modifier and lock/toggle keys that never auto-repeat typematically.
+ * On macOS, CapsLock is a hardware toggle whose locked state causes the OS/browser
+ * to omit keyup while active. Therefore, every keydown for these keys represents
+ * an intentional physical press (both activating and deactivating CapsLock).
+ */
+export const NON_REPEATING_KEYS = new Set([
+  "CapsLock",
+  "ShiftLeft",
+  "ShiftRight",
+  "ControlLeft",
+  "ControlRight",
+  "AltLeft",
+  "AltRight",
+  "MetaLeft",
+  "MetaRight",
+  "Fn",
+  "NumLock",
+  "ScrollLock",
+]);
+
+/**
  * Tracks physical key down/up states to distinguish initial mechanical key strikes
  * from typematic OS auto-repeats (both via `e.repeat` and active `pressedKeys` set).
  */
@@ -58,6 +79,11 @@ export class KeyRepeatTracker {
   private lastKey: KeyStrokeState | null = null;
 
   onKeyDown(code: string, repeat: boolean, now: number): KeyStrokeState {
+    if (NON_REPEATING_KEYS.has(code)) {
+      this.lastKey = { code, at: now, isRepeat: false };
+      return this.lastKey;
+    }
+
     const isRepeat = repeat || this.pressedKeys.has(code);
     this.pressedKeys.add(code);
     this.lastKey = { code, at: now, isRepeat };

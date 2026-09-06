@@ -95,4 +95,34 @@ describe("KeyRepeatTracker and shouldPlayTypingSound", () => {
     expect(decision.play).toBe(true);
     expect(decision.code).toBe("Backspace");
   });
+
+  it("plays sound for CapsLock both on activation and deactivation (toggle behavior)", () => {
+    const tracker = new KeyRepeatTracker();
+
+    // 1. Press CapsLock to turn ON
+    const state1 = tracker.onKeyDown("CapsLock", false, 100);
+    expect(state1.isRepeat).toBe(false);
+    expect(shouldPlayTypingSound(state1, 102).play).toBe(true);
+
+    // 2. Press CapsLock to turn OFF (even if macOS didn't send a keyup event in between)
+    const state2 = tracker.onKeyDown("CapsLock", false, 300);
+    expect(state2.isRepeat).toBe(false);
+    expect(shouldPlayTypingSound(state2, 302).play).toBe(true);
+
+    // 3. Press CapsLock again to turn ON
+    const state3 = tracker.onKeyDown("CapsLock", false, 500);
+    expect(state3.isRepeat).toBe(false);
+    expect(shouldPlayTypingSound(state3, 502).play).toBe(true);
+  });
+
+  it("always allows modifier keys to play on press", () => {
+    const tracker = new KeyRepeatTracker();
+    const modifiers = ["ShiftLeft", "ShiftRight", "MetaLeft", "MetaRight", "AltLeft", "ControlLeft", "Fn"];
+
+    for (const [i, mod] of modifiers.entries()) {
+      const state = tracker.onKeyDown(mod, false, 100 + i * 50);
+      expect(state.isRepeat).toBe(false);
+      expect(shouldPlayTypingSound(state, 102 + i * 50).play).toBe(true);
+    }
+  });
 });
