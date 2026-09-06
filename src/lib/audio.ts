@@ -243,6 +243,8 @@ class AudioExperienceManager {
   private typingAudioContext: AudioContext | null = null;
   private ambientAudioContext: AudioContext | null = null;
   private activeSoundpack: SoundpackBuffers | null = null;
+  private currentSoundType: SoundType = "none";
+  private loadPromise: Promise<void> | null = null;
   private lastStrike: TypingStrike | null = null;
   private ambientSource: AudioBufferSourceNode | null = null;
   private ambientGain: GainNode | null = null;
@@ -264,67 +266,132 @@ class AudioExperienceManager {
     }
   }
 
-  async loadTypingSound(type: SoundType) {
-    this.activeSoundpack = null;
-    this.lastStrike = null;
-    if (type === "none") return;
+  unlock(): void {
+    if (this.typingAudioContext && this.typingAudioContext.state === "suspended") {
+      void this.typingAudioContext.resume().catch(() => {});
+    }
+    if (this.ambientAudioContext && this.ambientAudioContext.state === "suspended") {
+      void this.ambientAudioContext.resume().catch(() => {});
+    }
+  }
 
+  isUnlocked(): boolean {
+    return this.typingAudioContext ? this.typingAudioContext.state === "running" : false;
+  }
+
+  attachUserGestureUnlock(): () => void {
+    if (typeof window === "undefined") return () => {};
+
+    const events = ["pointerdown", "keydown", "click", "touchstart"] as const;
+    const onGesture = () => {
+      this.unlock();
+      if (this.isUnlocked()) {
+        events.forEach((ev) => window.removeEventListener(ev, onGesture, true));
+      }
+    };
+
+    events.forEach((ev) => window.addEventListener(ev, onGesture, true));
+    return () => {
+      events.forEach((ev) => window.removeEventListener(ev, onGesture, true));
+    };
+  }
+
+  async loadTypingSound(type: SoundType): Promise<void> {
+    if (type === "none") {
+      this.currentSoundType = "none";
+      this.activeSoundpack = null;
+      this.lastStrike = null;
+      this.loadPromise = null;
+      return;
+    }
+
+    if (type === this.currentSoundType && this.activeSoundpack) {
+      return;
+    }
+
+    if (type === this.currentSoundType && this.loadPromise) {
+      return this.loadPromise;
+    }
+
+    this.currentSoundType = type;
     this.initTypingContext();
     const ctx = this.typingAudioContext!;
 
-    try {
-      if (type in MANIFEST_PACKS) {
-        const manifestUrl = MANIFEST_PACKS[type]!;
-        const baseDir = manifestUrl.substring(0, manifestUrl.lastIndexOf("/"));
-        const response = await fetch(manifestUrl);
-        const manifest: SoundpackManifest = await response.json();
+    const runLoad = async () => {
+      try {
+        if (type in MANIFEST_PACKS) {
+          const manifestUrl = MANIFEST_PACKS[type]!;
+          const baseDir = manifestUrl.substring(0, manifestUrl.lastIndexOf("/"));
+          const response = await fetch(manifestUrl);
+          const manifest: SoundpackManifest = await response.json();
 
-        // Collect unique wav filenames
-        const uniqueWavs = new Set<string>();
-        for (const wav of Object.values(manifest.keys)) {
-          uniqueWavs.add(wav);
+          // Collect unique wav filenames
+          const uniqueWavs = new Set<string>();
+          for (const wav of Object.values(manifest.keys)) {
+            uniqueWavs.add(wav);
+          }
+          for (const wav of manifest.default) {
+            uniqueWavs.add(wav);
+          }
+
+          // Fetch and decode in parallel
+          const bufferCache = new Map<string, AudioBuffer>();
+          await Promise.all(
+            Array.from(uniqueWavs).map(async (wav) => {
+              const fileRes = await fetch(`${baseDir}/${wav}`);
+              const buf = await ctx.decodeAudioData(await fileRes.arrayBuffer());
+              bufferCache.set(wav, buf);
+            }),
+          );
+
+          const keyMap = new Map<string, AudioBuffer>();
+          for (const [key, wav] of Object.entries(manifest.keys)) {
+            const buf = bufferCache.get(wav);
+            if (buf) keyMap.set(key, buf);
+          }
+
+          const defaultBuffers: AudioBuffer[] = [];
+          for (const wav of manifest.default) {
+            const buf = bufferCache.get(wav);
+            if (buf) defaultBuffers.push(buf);
+          }
+
+          this.activeSoundpack = { keyMap, defaultBuffers };
+        } else if (type in SAMPLE_PACKS) {
+          const urls = SAMPLE_PACKS[type as keyof typeof SAMPLE_PACKS];
+          const defaultBuffers = await Promise.all(
+            urls.map(async (url) => {
+              const response = await fetch(url);
+              return ctx.decodeAudioData(await response.arrayBuffer());
+            }),
+          );
+          this.activeSoundpack = { keyMap: new Map(), defaultBuffers };
         }
-        for (const wav of manifest.default) {
-          uniqueWavs.add(wav);
-        }
-
-        // Fetch and decode in parallel
-        const bufferCache = new Map<string, AudioBuffer>();
-        await Promise.all(
-          Array.from(uniqueWavs).map(async (wav) => {
-            const fileRes = await fetch(`${baseDir}/${wav}`);
-            const buf = await ctx.decodeAudioData(await fileRes.arrayBuffer());
-            bufferCache.set(wav, buf);
-          }),
-        );
-
-        const keyMap = new Map<string, AudioBuffer>();
-        for (const [key, wav] of Object.entries(manifest.keys)) {
-          const buf = bufferCache.get(wav);
-          if (buf) keyMap.set(key, buf);
-        }
-
-        const defaultBuffers: AudioBuffer[] = [];
-        for (const wav of manifest.default) {
-          const buf = bufferCache.get(wav);
-          if (buf) defaultBuffers.push(buf);
-        }
-
-        this.activeSoundpack = { keyMap, defaultBuffers };
-      } else if (type in SAMPLE_PACKS) {
-        const urls = SAMPLE_PACKS[type as keyof typeof SAMPLE_PACKS];
-        const defaultBuffers = await Promise.all(
-          urls.map(async (url) => {
-            const response = await fetch(url);
-            return ctx.decodeAudioData(await response.arrayBuffer());
-          }),
-        );
-        this.activeSoundpack = { keyMap: new Map(), defaultBuffers };
+      } catch (err) {
+        console.error("Failed to load typing samples:", err);
+        this.activeSoundpack = null;
+        this.currentSoundType = "none";
+      } finally {
+        this.loadPromise = null;
       }
-    } catch (err) {
-      console.error("Failed to load typing samples:", err);
-      this.activeSoundpack = null;
-    }
+    };
+
+    this.loadPromise = runLoad();
+    return this.loadPromise;
+  }
+
+  private triggerTypingSound(resolved: ResolvedBuffer, playbackRate: number) {
+    if (!this.typingAudioContext) return;
+    const source = this.typingAudioContext.createBufferSource();
+    source.buffer = resolved.buffer;
+    source.playbackRate.value = playbackRate;
+
+    const gain = this.typingAudioContext.createGain();
+    gain.gain.value = this.typingVolume * (0.9 + Math.random() * 0.2);
+
+    source.connect(gain);
+    gain.connect(this.typingAudioContext.destination);
+    source.start(0);
   }
 
   /** `key` is the physical key that caused the keystroke (`KeyboardEvent.code`). */
@@ -332,10 +399,6 @@ class AudioExperienceManager {
     if (!this.activeSoundpack || !this.typingAudioContext) return;
     const { keyMap, defaultBuffers } = this.activeSoundpack;
     if (keyMap.size === 0 && defaultBuffers.length === 0) return;
-
-    if (this.typingAudioContext.state === "suspended") {
-      this.typingAudioContext.resume();
-    }
 
     const lastIdx = this.lastStrike?.sampleIndex ?? -1;
     const resolved = resolveSoundpackBuffer(this.activeSoundpack, key, lastIdx);
@@ -356,16 +419,14 @@ class AudioExperienceManager {
 
     this.lastStrike = { key, sampleIndex: resolved.sampleIndex };
 
-    const source = this.typingAudioContext.createBufferSource();
-    source.buffer = resolved.buffer;
-    source.playbackRate.value = playbackRate;
+    if (this.typingAudioContext.state === "suspended") {
+      void this.typingAudioContext.resume().then(() => {
+        this.triggerTypingSound(resolved, playbackRate);
+      }).catch(() => {});
+      return;
+    }
 
-    const gain = this.typingAudioContext.createGain();
-    gain.gain.value = this.typingVolume * (0.9 + Math.random() * 0.2);
-
-    source.connect(gain);
-    gain.connect(this.typingAudioContext.destination);
-    source.start(0);
+    this.triggerTypingSound(resolved, playbackRate);
   }
 
   async startAmbient(type: AmbientType) {
@@ -409,6 +470,20 @@ class AudioExperienceManager {
       this.ambientGain.gain.setTargetAtTime(v, this.ambientAudioContext!.currentTime, 0.1);
     }
   }
+
+  getDebugState() {
+    return {
+      hasTypingContext: !!this.typingAudioContext,
+      typingContextState: this.typingAudioContext?.state ?? null,
+      hasActiveSoundpack: !!this.activeSoundpack,
+      currentSoundType: this.currentSoundType,
+      keyMapSize: this.activeSoundpack?.keyMap.size ?? 0,
+      defaultBuffersCount: this.activeSoundpack?.defaultBuffers.length ?? 0,
+      typingVolume: this.typingVolume,
+    };
+  }
 }
 
+export { AudioExperienceManager };
 export const audioManager = new AudioExperienceManager();
+

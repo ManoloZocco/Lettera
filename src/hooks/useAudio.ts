@@ -108,13 +108,15 @@ export class KeyRepeatTracker {
 }
 
 export function useAudio() {
-  const editor = useAppStore((s) => s.editor);
-  const { 
-    typingSound, 
-    ambientSound, 
-    typingVolume, 
-    ambientVolume 
-  } = useAppStore((s) => s.settings);
+  const typingSound = useAppStore((s) => s.settings.typingSound);
+  const ambientSound = useAppStore((s) => s.settings.ambientSound);
+  const typingVolume = useAppStore((s) => s.settings.typingVolume);
+  const ambientVolume = useAppStore((s) => s.settings.ambientVolume);
+
+  // Eagerly unlock Web Audio on the very first user interaction anywhere in the window
+  useEffect(() => {
+    return audioManager.attachUserGestureUnlock();
+  }, []);
 
   // Sync volumes
   useEffect(() => {
@@ -131,14 +133,15 @@ export function useAudio() {
     return () => audioManager.stopAmbient();
   }, [ambientSound]);
 
-  // Handle typing sound change (pre-load)
+  // Handle typing sound change (pre-load soundpack)
   useEffect(() => {
-    audioManager.loadTypingSound(typingSound);
+    void audioManager.loadTypingSound(typingSound);
   }, [typingSound]);
 
-  // Listen to physical keypresses for instant zero-latency mechanical feedback
+  // Listen to physical keypresses for instant zero-latency mechanical feedback.
+  // Not gated on editor instance lifecycle so audio is immediately available on startup.
   useEffect(() => {
-    if (!editor || typingSound === "none") return;
+    if (typingSound === "none") return;
 
     const tracker = new KeyRepeatTracker();
 
@@ -167,5 +170,5 @@ export function useAudio() {
       window.removeEventListener("keyup", handleKeyUp, true);
       window.removeEventListener("blur", handleBlur);
     };
-  }, [editor, typingSound]);
+  }, [typingSound]);
 }

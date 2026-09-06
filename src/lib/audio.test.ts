@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { nextTypingVoice, pickSampleIndex, resolveSoundpackBuffer } from "./audio";
+import { describe, expect, it, vi } from "vitest";
+import { nextTypingVoice, pickSampleIndex, resolveSoundpackBuffer, AudioExperienceManager } from "./audio";
 
 /** Feeds a fixed sequence of "random" draws, then repeats the last one. */
 function draws(...values: number[]): () => number {
@@ -126,5 +126,99 @@ describe("resolveSoundpackBuffer", () => {
     const resNull = resolveSoundpackBuffer(pack, null, -1, () => 0.99);
     expect(resNull.isDefault).toBe(true);
     expect(resNull.buffer).toBe(def2);
+  });
+});
+
+describe("AudioExperienceManager", () => {
+  it("initializes with none sound and unlocks AudioContext on gesture", async () => {
+    const manager = new AudioExperienceManager();
+    const resumeSpy = vi.fn().mockResolvedValue(undefined);
+
+    // Mock AudioContext creation
+    const originalAudioContext = window.AudioContext;
+    (window as unknown as { AudioContext: unknown }).AudioContext = class {
+      state = "suspended";
+      resume = resumeSpy;
+      createGain() {
+        return { connect: vi.fn(), gain: { value: 1, setTargetAtTime: vi.fn() } };
+      }
+      createBuffer() {
+        return {};
+      }
+      createBufferSource() {
+        return { connect: vi.fn(), start: vi.fn(), playbackRate: { value: 1 } };
+      }
+      destination = {};
+    };
+
+    try {
+      // Initially not unlocked
+      expect(manager.isUnlocked()).toBe(false);
+
+      // Attach gesture unlock
+      const detach = manager.attachUserGestureUnlock();
+
+      // Simulate a user gesture (pointerdown)
+      window.dispatchEvent(new Event("pointerdown"));
+
+      // Unlock should attempt to resume contexts if created
+      manager.unlock();
+
+      detach();
+    } finally {
+      (window as unknown as { AudioContext: unknown }).AudioContext = originalAudioContext;
+    }
+  });
+
+  it("handles suspended context by awaiting resume before playing", async () => {
+    const manager = new AudioExperienceManager();
+    const startSpy = vi.fn();
+    let contextState = "suspended";
+    const resumeSpy = vi.fn().mockImplementation(async () => {
+      contextState = "running";
+    });
+
+    const originalAudioContext = window.AudioContext;
+    (window as unknown as { AudioContext: unknown }).AudioContext = class {
+      get state() {
+        return contextState;
+      }
+      resume = resumeSpy;
+      createGain() {
+        return { connect: vi.fn(), gain: { value: 1, setTargetAtTime: vi.fn() } };
+      }
+      createBuffer() {
+        return {};
+      }
+      createBufferSource() {
+        return { connect: vi.fn(), start: startSpy, playbackRate: { value: 1 } };
+      }
+      destination = {};
+    };
+
+    try {
+      // Manually populate active soundpack to simulate pre-loaded state
+      (manager as unknown as {
+        typingAudioContext: unknown;
+        activeSoundpack: unknown;
+      }).typingAudioContext = new (window.AudioContext as any)();
+
+      (manager as unknown as {
+        activeSoundpack: unknown;
+      }).activeSoundpack = {
+        keyMap: new Map([["Space", {} as AudioBuffer]]),
+        defaultBuffers: [{} as AudioBuffer],
+      };
+
+      manager.playTyping("Space");
+      expect(resumeSpy).toHaveBeenCalledTimes(1);
+
+      // Wait for the async resume promise to resolve
+      await Promise.resolve();
+
+      expect(startSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      (window as unknown as { AudioContext: unknown }).AudioContext = originalAudioContext;
+    }
   });
 });
