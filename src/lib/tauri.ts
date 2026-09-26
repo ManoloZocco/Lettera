@@ -116,12 +116,14 @@ export async function copyImageFile(srcPath: string, destDir: string, fileName: 
 }
 
 export async function renamePath(oldPath: string, newPath: string): Promise<void> {
-  return invoke<void>("rename_path", { oldPath, newPath });
+  await invoke<void>("rename_path", { oldPath, newPath });
+  void import("@/lib/vault-sync").then((m) => m.onLocalRename(oldPath, newPath));
 }
 
 /** Moves the path to the OS trash (recoverable by the user). */
 export async function deletePath(path: string): Promise<void> {
-  return invoke<void>("delete_path", { path, permanently: false });
+  await invoke<void>("delete_path", { path, permanently: false });
+  void import("@/lib/vault-sync").then((m) => m.onLocalDelete(path));
 }
 
 /** Permanently removes the path. Reserved for internal cleanup (backup retention, temp files). */
@@ -150,7 +152,7 @@ export async function getConfigDir(): Promise<string> {
 export async function saveCurrentDocument(): Promise<boolean> {
   // Dynamic imports to avoid circular dependency with app-store
   const { useAppStore } = await import("@/stores/app-store");
-  const { htmlToMarkdown } = await import("@/lib/markdown");
+  const { composeMarkdownFile, htmlToMarkdown } = await import("@/lib/markdown");
   const { NEW_FILE } = await import("@/lib/path-utils");
 
   const { isUnsaved, currentFile, editor, tabs, activeTabId, activePaneIndex, updateActiveTabInPane } = useAppStore.getState();
@@ -162,7 +164,7 @@ export async function saveCurrentDocument(): Promise<boolean> {
 
   try {
     const markdown = htmlToMarkdown(editor.getHTML());
-    await writeFile(currentFile, markdown);
+    await writeDocumentFile(currentFile, composeMarkdownFile(markdown, activeTab?.frontmatter));
     updateActiveTabInPane(
       activePaneIndex,
       { content: editor.getHTML(), isUnsaved: false },
@@ -182,31 +184,41 @@ export async function saveCurrentDocument(): Promise<boolean> {
  */
 export async function saveAllDocuments(): Promise<void> {
   const { useAppStore } = await import("@/stores/app-store");
-  const { htmlToMarkdown } = await import("@/lib/markdown");
+  const { composeMarkdownFile, htmlToMarkdown } = await import("@/lib/markdown");
   const { NEW_FILE } = await import("@/lib/path-utils");
 
-  const { panes } = useAppStore.getState();
-  const unsavedTabs = panes.flatMap((pane) =>
-    pane.tabs.filter((t) => t.isUnsaved && t.path !== NEW_FILE),
+  const { panes, editorsByPane, editor, activePaneIndex } = useAppStore.getState();
+  // `tab.content` is only refreshed on save and on tab switches, so for the
+  // tab each pane is showing, the live editor holds the latest text: saving
+  // `tab.content` there would write out the version from the last save.
+  const unsavedTabs = panes.flatMap((pane, paneIndex) =>
+    pane.tabs
+      .filter((t) => t.isUnsaved && t.path !== NEW_FILE)
+      .map((tab) => {
+        const paneEditor = editorsByPane[paneIndex] ?? (paneIndex === activePaneIndex ? editor : null);
+        const liveEditor = pane.activeTabId === tab.id ? paneEditor : null;
+        const html = liveEditor && !liveEditor.isDestroyed ? liveEditor.getHTML() : tab.content;
+        return { tab, html };
+      }),
   );
 
   const savedPaths = new Set<string>();
-  for (const tab of unsavedTabs) {
+  for (const { tab, html } of unsavedTabs) {
     if (savedPaths.has(tab.path)) continue;
     // Skip Card Mode tabs — they manage their own save pipeline
     if (tab.isCardMode) continue;
-    if (!tab.content) continue;
+    if (!html) continue;
 
     try {
-      const markdown = htmlToMarkdown(tab.content);
-      await writeFile(tab.path, markdown);
+      const markdown = htmlToMarkdown(html);
+      await writeDocumentFile(tab.path, composeMarkdownFile(markdown, tab.frontmatter));
       savedPaths.add(tab.path);
       void useAppStore.getState().refreshTabMtime(tab.path);
       useAppStore.setState((s) => {
         const panes = s.panes.map((paneState) => ({
           ...paneState,
           tabs: paneState.tabs.map((t) =>
-            t.path === tab.path ? { ...t, isUnsaved: false } : t,
+            t.path === tab.path ? { ...t, content: html, isUnsaved: false } : t,
           ),
         })) as typeof s.panes;
         const activePane = panes[s.activePaneIndex];
@@ -230,6 +242,16 @@ export async function getFilePreviews(paths: string[]): Promise<Record<string, s
 }
 
 // ── Generic JSON file I/O ─────────────────────────────────
+
+/**
+ * Writes a document the user saved, and hands it to vault sync. Config files,
+ * backups and exports go through `atomicWriteFile` instead: they are not
+ * documents of the vault.
+ */
+export async function writeDocumentFile(path: string, content: string): Promise<void> {
+  await atomicWriteFile(path, content);
+  void import("@/lib/vault-sync").then((m) => m.onLocalSave(path, content));
+}
 
 export async function atomicWriteFile(path: string, content: string): Promise<void> {
   return invoke<void>("atomic_write_file", { path, content });

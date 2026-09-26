@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useAppStore } from "@/stores/app-store";
-import { resolveKeybindings, eventToKeyCombo } from "@/lib/keybindings";
+import { resolveKeybindings, eventToKeyCombo, isHandledByNativeMenu } from "@/lib/keybindings";
 import type { ActionId } from "@/lib/keybindings";
 import type { Editor } from "@tiptap/react";
 
@@ -36,20 +36,21 @@ export function useKeybindings({ editor, onAction }: UseKeybindingsOptions) {
         return;
       }
 
+      // Something closer to the target already handled this key: typically
+      // the editor's own keymap (Mod+B, Mod+Z, Mod+Shift+S…). Acting on it
+      // again would undo the first toggle.
+      if (e.defaultPrevented) return;
+
       // Compute once per event, compare by string equality
       const pressed = eventToKeyCombo(e);
       if (!pressed) return;
 
       for (const [actionId, combo] of Object.entries(resolved)) {
         if (combo && pressed === combo) {
-          if (
-            isTauriDesktop() &&
-            (actionId === "edit.undo" || actionId === "edit.redo" || actionId === "file.new")
-          ) {
-            e.preventDefault();
-            return;
-          }
           e.preventDefault();
+          // On desktop the native menu accelerator runs the action for its
+          // default combo; only a remapped combo is ours to handle.
+          if (isTauriDesktop() && isHandledByNativeMenu(actionId as ActionId, combo)) return;
           onAction(actionId as ActionId, e);
           return;
         }

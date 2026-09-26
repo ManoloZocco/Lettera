@@ -2,7 +2,6 @@ import { useEditor, EditorContent } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
-import Typography from "@tiptap/extension-typography";
 import Underline from "@tiptap/extension-underline";
 import Highlight from "@tiptap/extension-highlight";
 import Link from "@tiptap/extension-link";
@@ -24,6 +23,7 @@ import { EditorState, Plugin, Selection } from "@tiptap/pm/state";
 import { DOMParser, Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Extension } from "@tiptap/core";
 import { CodeBlockWithCopy } from "./extensions/CodeBlockWithCopy";
+import { AutoCloseBrackets, SmartTypography } from "./extensions/EditorPreferences";
 import { common, createLowlight } from "lowlight";
 import { MathBlock } from "./extensions/MathBlock";
 import { MathInline } from "./extensions/MathInline";
@@ -46,8 +46,8 @@ import { useAutoSave } from "@/hooks/useAutoSave";
 import { useAutoLanguageDetect } from "@/hooks/useAutoLanguageDetect";
 import { useKeybindings } from "@/hooks/useKeybindings";
 import type { ActionId } from "@/lib/keybindings";
-import { writeFile, registerTrustedScope, readClipboardText } from "@/lib/tauri";
-import { htmlToMarkdown } from "@/lib/markdown";
+import { writeDocumentFile, registerTrustedScope, readClipboardText } from "@/lib/tauri";
+import { composeMarkdownFile, htmlToMarkdown } from "@/lib/markdown";
 import { NEW_FILE, getFileName, getFolderPath, stripExtension } from "@/lib/path-utils";
 import { isBlankHtml } from "@/lib/html-content";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
@@ -247,7 +247,8 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
         placeholder: t("editor.placeholder"),
         emptyEditorClass: "is-editor-empty",
       }),
-      Typography,
+      SmartTypography,
+      AutoCloseBrackets,
       Underline,
       Highlight.configure({ multicolor: true }),
       Link.configure({
@@ -685,7 +686,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
           const currentFile = tab?.path ?? store.currentFile;
           if (currentFile && currentFile !== NEW_FILE) {
             const markdown = htmlToMarkdown(editor.getHTML());
-            writeFile(currentFile, markdown).then(() => {
+            writeDocumentFile(currentFile, composeMarkdownFile(markdown, tab?.frontmatter)).then(() => {
               store.updateActiveTabInPane(
                 activePaneIndex,
                 { content: editor.getHTML(), isUnsaved: false },
@@ -701,7 +702,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
                 const markdown = htmlToMarkdown(editor.getHTML());
                 // Register the chosen directory as trusted before writing
                 await registerTrustedScope(getFolderPath(path));
-                writeFile(path, markdown).then(() => {
+                writeDocumentFile(path, composeMarkdownFile(markdown, tab?.frontmatter)).then(() => {
                   const name = getFileName(path);
                   store.updateActiveTabInPane(activePaneIndex, {
                     path,
@@ -786,9 +787,30 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
         case "view.splitOrientation":
           useAppStore.getState().toggleSplitOrientation();
           break;
-        // TipTap handles these natively via StarterKit keymaps:
-        // format.bold, format.italic, format.underline,
-        // format.code, format.h1, format.h2, format.h3
+        // Their default combos are also StarterKit keymaps, which mark the
+        // event handled and so never get here; what arrives is a combo the
+        // user remapped.
+        case "format.bold":
+          editor.chain().focus().toggleBold().run();
+          break;
+        case "format.italic":
+          editor.chain().focus().toggleItalic().run();
+          break;
+        case "format.underline":
+          editor.chain().focus().toggleUnderline().run();
+          break;
+        case "format.code":
+          editor.chain().focus().toggleCode().run();
+          break;
+        case "format.h1":
+          editor.chain().focus().toggleHeading({ level: 1 }).run();
+          break;
+        case "format.h2":
+          editor.chain().focus().toggleHeading({ level: 2 }).run();
+          break;
+        case "format.h3":
+          editor.chain().focus().toggleHeading({ level: 3 }).run();
+          break;
         default:
           break;
       }

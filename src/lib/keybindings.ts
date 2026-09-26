@@ -87,16 +87,16 @@ export const ACTIONS: ActionDefinition[] = [
   { id: "format.code",          labelKey: "keybindings.action.format.code",          groupKey: "keybindings.group.format", defaultKey: "Mod+E" },
   { id: "format.highlight",     labelKey: "keybindings.action.format.highlight",     groupKey: "keybindings.group.format", defaultKey: "Mod+Shift+H" },
   // Headings
-  { id: "format.h1", labelKey: "keybindings.action.headings.h1", groupKey: "keybindings.group.headings", defaultKey: "Mod+Alt+1" },
-  { id: "format.h2", labelKey: "keybindings.action.headings.h2", groupKey: "keybindings.group.headings", defaultKey: "Mod+Alt+2" },
-  { id: "format.h3", labelKey: "keybindings.action.headings.h3", groupKey: "keybindings.group.headings", defaultKey: "Mod+Alt+3" },
+  { id: "format.h1", labelKey: "keybindings.action.format.h1", groupKey: "keybindings.group.headings", defaultKey: "Mod+Alt+1" },
+  { id: "format.h2", labelKey: "keybindings.action.format.h2", groupKey: "keybindings.group.headings", defaultKey: "Mod+Alt+2" },
+  { id: "format.h3", labelKey: "keybindings.action.format.h3", groupKey: "keybindings.group.headings", defaultKey: "Mod+Alt+3" },
   // View
   { id: "view.toggleSidebar",  labelKey: "keybindings.action.view.toggleSidebar",  groupKey: "keybindings.group.view", defaultKey: "Mod+\\" },
   { id: "view.commandPalette", labelKey: "keybindings.action.view.commandPalette", groupKey: "keybindings.group.view", defaultKey: "Mod+K" },
   { id: "view.shortcuts",      labelKey: "keybindings.action.view.shortcuts",      groupKey: "keybindings.group.view", defaultKey: "Mod+/" },
   // Writing Modes
-  { id: "mode.typewriter",      labelKey: "keybindings.action.writingModes.typewriter",      groupKey: "keybindings.group.writingModes", defaultKey: "Mod+Alt+T" },
-  { id: "mode.focus",           labelKey: "keybindings.action.writingModes.focus",            groupKey: "keybindings.group.writingModes", defaultKey: "Mod+Alt+F" },
+  { id: "mode.typewriter",      labelKey: "keybindings.action.mode.typewriter",      groupKey: "keybindings.group.writingModes", defaultKey: "Mod+Alt+T" },
+  { id: "mode.focus",           labelKey: "keybindings.action.mode.focus",           groupKey: "keybindings.group.writingModes", defaultKey: "Mod+Alt+F" },
   { id: "mode.distractionFree", labelKey: "keybindings.action.mode.distractionFree", groupKey: "keybindings.group.writingModes", defaultKey: "Mod+Alt+Enter" },
   { id: "mode.dialogueFocus",   labelKey: "keybindings.action.mode.dialogueFocus",   groupKey: "keybindings.group.writingModes", defaultKey: "Mod+Alt+D" },
   // Split View
@@ -117,6 +117,33 @@ export function resolveKeybindings(overrides: KeybindingsMap): Record<ActionId, 
     result[action.id] = overrides[action.id] ?? action.defaultKey;
   }
   return result;
+}
+
+/**
+ * Actions the JS layer leaves to the native desktop menu (src-tauri/src/menu.rs)
+ * when pressed with their default combo, which is also the menu accelerator.
+ *
+ * Undo, redo and new file always were. The Alt combos join them because
+ * `eventToKeyCombo` now reads the physical key under Option: before, on macOS
+ * they never matched here, so the menu was their only handler, and matching
+ * them now would run each action twice. Everything else keeps its JS handler,
+ * which also covers the cases where the menu item is disabled (Save on a
+ * sheet that was never saved still has to open the save dialog).
+ */
+const NATIVE_MENU_ACTIONS: ReadonlySet<ActionId> = new Set<ActionId>([
+  "edit.undo",
+  "edit.redo",
+  "file.new",
+  ...ACTIONS.filter((a) => a.defaultKey.includes("Alt+")).map((a) => a.id),
+]);
+
+/**
+ * Whether `combo` is what the native menu itself answers to for `actionId`.
+ * The menu accelerators are fixed to the defaults, so a combo the user has
+ * remapped never qualifies and stays with the JS layer.
+ */
+export function isHandledByNativeMenu(actionId: ActionId, combo: string): boolean {
+  return NATIVE_MENU_ACTIONS.has(actionId) && getAction(actionId)?.defaultKey === combo;
 }
 
 // ── Key combo utilities ───────────────────────────────────
@@ -149,7 +176,12 @@ export function eventToKeyCombo(e: KeyboardEvent): string | null {
   // Normalize key names
   let normalizedKey = key;
   if (key === " ") normalizedKey = "Space";
-  else if (key.length === 1) normalizedKey = key.toUpperCase();
+  else if (e.altKey && /^(Key[A-Z]|Digit[0-9])$/.test(e.code ?? "")) {
+    // On macOS Option turns letters and digits into other characters
+    // (Option+T is "†", Option+1 is "¡"), so `key` would never match a stored
+    // "Mod+Alt+T". The physical key is what the user means here.
+    normalizedKey = e.code.slice(-1);
+  } else if (key.length === 1) normalizedKey = key.toUpperCase();
 
   // Don't allow a combo that is just a letter with no modifier
   if (parts.length === 0 && normalizedKey.length === 1) return null;

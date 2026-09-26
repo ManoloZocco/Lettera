@@ -46,6 +46,120 @@ export const BUILD_DATE: string | undefined = (
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.25",
+    date: "2026-09-26",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Salvare a mano non cancella più il frontmatter",
+        description:
+          "Il blocco fra i due --- in cima a un file Markdown (titolo, tag, data, come nei file di Obsidian, Hugo o Jekyll) veniva conservato dal salvataggio automatico ma perso da tutti gli altri: Cmd+S, File → Salva, Salva con nome, «Salva e chiudi» all'uscita ed esportazione in Markdown dalla tavolozza dei comandi. Ora resta al suo posto in ogni caso. Anche i salvataggi manuali passano dal file temporaneo, come quello automatico.",
+      },
+      {
+        tag: "fixed",
+        title: "«Salva e chiudi» salva quello che hai scritto per ultimo",
+        description:
+          "Chiudendo Lettera con modifiche non salvate e scegliendo di salvarle, sul disco finiva il testo com'era all'ultimo salvataggio, non quello che avevi davanti: le ultime frasi andavano perse. Ora per la scheda visibile in ogni riquadro viene salvato il contenuto dell'editor.",
+      },
+      {
+        tag: "new",
+        title: "La sincronizzazione porta davvero i file del vault",
+        description:
+          "Fino a questa versione i dispositivi di uno space si collegavano e si cifravano a vicenda, ma i documenti che scrivevi non entravano mai nella sincronizzazione. Ora ogni file di testo del vault (.md, .markdown, .txt) viaggia tra i dispositivi: salvataggi, rinomine e spostamenti arrivano agli altri, un file modificato altrove si aggiorna sul disco e nella scheda aperta se non hai modifiche in sospeso, un file eliminato altrove finisce nel Cestino invece di sparire. All'avvio vince il disco: quello che hai scritto a sincronizzazione spenta non viene sovrascritto. Serve un vault scelto in Impostazioni → Vault e dati; immagini e allegati restano fuori.",
+      },
+      {
+        tag: "fixed",
+        title: "Modifiche contemporanee che si uniscono davvero",
+        description:
+          "Quando due dispositivi modificavano lo stesso documento in punti diversi, l'unione ne teneva uno solo e scartava l'altro, perché ogni salvataggio riscriveva il testo da capo. Ora viene registrato solo il tratto cambiato, così entrambe le modifiche sopravvivono e la cronologia della sincronizzazione non cresce di una copia intera del documento a ogni salvataggio.",
+      },
+      {
+        tag: "fixed",
+        title: "Le scorciatoie rimappate funzionano",
+        description:
+          "Grassetto, corsivo, sottolineato, codice e Titolo 1, 2 e 3 si potevano associare a una nuova combinazione in Impostazioni → Scorciatoie, ma la nuova combinazione non faceva nulla. Ora funziona, e su Mac funzionano anche le combinazioni con Opzione che scegli tu.",
+      },
+      {
+        tag: "fixed",
+        title: "Tipografia intelligente e chiusura delle parentesi rispondono all'interruttore",
+        description:
+          "I due interruttori in Impostazioni → Editor non cambiavano niente: virgolette curve, trattini e puntini di sospensione venivano sostituiti sempre, e la chiusura automatica delle parentesi non esisteva. Ora la tipografia intelligente si spegne davvero, anche in Modalità Card, e con la chiusura automatica attiva ( [ e { aggiungono la parentesi di chiusura quando dopo il cursore non c'è una parola, la parentesi di chiusura digitata la scavalca, Backspace in una coppia vuota la toglie tutta e un testo selezionato viene racchiuso.",
+      },
+      {
+        tag: "fixed",
+        title: "Modalità Card e Cerca e sostituisci in italiano",
+        description:
+          "Il pannello delle impostazioni delle card, l'esportazione, Cerca e sostituisci e i pulsanti di allineamento comparivano in inglese. Nell'elenco delle scorciatoie, nella tavolozza dei comandi e nella barra laterale della Modalità Card alcune voci mostravano il codice interno al posto del nome. In inglese, l'obiettivo di parole giornaliero compariva in italiano. Ora ogni etichetta è tradotta in entrambe le lingue.",
+      },
+    ],
+  },
+  {
+    version: "0.2.24",
+    date: "2026-09-26",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Rinominare una cartella non lascia indietro le schede aperte",
+        description:
+          "Se rinominavi o spostavi una cartella dalla barra laterale, le schede dei file che conteneva continuavano a puntare al vecchio percorso, che non esisteva più. Ora seguono la cartella, anche quando il file sta in una sottocartella, e il titolo della scheda prende il nuovo nome del file.",
+      },
+    ],
+  },
+  {
+    version: "0.2.23",
+    date: "2026-09-26",
+    highlights: [
+      {
+        tag: "new",
+        title: "Suoni di tastiera registrati da tastiere vere",
+        description:
+          "I suoni di digitazione sintetizzati (Typewriter, Mechanical, Click) lasciano il posto a registrazioni di tastiere meccaniche: Cherry MX, Cherry MX Brown e Topre, in Impostazioni → Esperienza. Il Cherry MX Brown ha un campione per ogni tasto, così lo spazio, l'invio e le lettere suonano ognuno a modo suo. Quando scegli un suono o sposti il volume lo senti subito, anche dalla finestra delle Impostazioni. I campioni vengono dai pacchetti di Mechvibes (licenza MIT), citati in Impostazioni → Info. Se usavi uno dei vecchi suoni passi in automatico a Cherry MX; se li avevi spenti restano spenti.",
+      },
+      {
+        tag: "fixed",
+        title: "Il suono segue le tue dita, non la ripetizione automatica",
+        description:
+          "Tenendo premuto un tasto, il suono partiva a raffica insieme ai caratteri ripetuti dal sistema: ora accompagna solo le pressioni vere. Suonano anche i tasti speciali e il blocco maiuscole, sia quando lo attivi sia quando lo disattivi, e l'audio si sblocca al primo tasto premuto dopo l'avvio, mentre prima poteva restare muto. Corretto anche uno scambio fra il suono della Z e quello del tasto < >.",
+      },
+      {
+        tag: "fixed",
+        title: "Salvataggi che non si pestano i piedi",
+        description:
+          "Salvataggio automatico, backup e file della sessione passano da un file temporaneo prima di sostituire quello vero. Il file temporaneo però aveva sempre lo stesso nome, e quando due salvataggi dello stesso file partivano quasi insieme (succedeva soprattutto con il file che ricorda la sessione) il risultato poteva mescolare i due contenuti, oppure il secondo salvataggio falliva. Ora ogni salvataggio usa un file temporaneo tutto suo e sul disco finisce sempre una versione intera.",
+      },
+      {
+        tag: "fixed",
+        title: "La pulizia del Markdown rispetta codice e formule",
+        description:
+          "Quando apri un file pieno di barre rovesciate, come quelli esportati da Perplexity, Lettera propone di crearne una copia pulita. La pulizia ora lascia intatti i blocchi di codice, il codice in linea e le formule matematiche, dove barre rovesciate e cancelletti sono legittimi, e un documento ricco di LaTeX non viene più scambiato per un'esportazione rovinata. Le tabelle schiacciate su una sola riga vengono ricostruite; se il conto di righe e colonne non torna, la riga resta com'era invece di uscire storpiata.",
+      },
+      {
+        tag: "fixed",
+        title: "La maniglia dei blocchi è sempre dove ti serve",
+        description:
+          "Con l'editor impostato su larghezza piena, la maniglia per trascinare i blocchi e l'icona per cambiarne il tipo scivolavano sopra il testo, coprendo i punti elenco. Ora il margine a sinistra della colonna di scrittura è sempre abbastanza largo da ospitarle, senza restringere la larghezza di lettura che hai scelto. In più seguono l'altezza del puntatore invece di restare ancorate alla prima riga del blocco: basta spostarsi a sinistra e te le ritrovi già sotto il mouse.",
+      },
+      {
+        tag: "fixed",
+        title: "Un foglio nuovo tiene subito quello che scrivi",
+        description:
+          "Aprendo una scheda nuova e cominciando a scrivere di getto, i primi caratteri potevano sparire entro mezzo secondo. Ora il foglio vuoto è pronto all'istante, e un clic in qualsiasi punto di una pagina vuota porta il cursore all'inizio.",
+      },
+      {
+        tag: "improved",
+        title: "Meno conferme inutili quando chiudi una scheda",
+        description:
+          "Un foglio nuovo rimasto vuoto si chiude senza chiederti se vuoi salvarlo, visto che non c'è niente da perdere. Un file già salvato che hai svuotato chiede invece ancora conferma, perché cancellarne il testo è una modifica che potresti voler tenere. E Cmd+W non apre più due finestre di conferma identiche una sopra l'altra.",
+      },
+      {
+        tag: "fixed",
+        title: "Cmd+, apre le Impostazioni anche mentre scrivi",
+        description:
+          "Con il cursore nel testo, Cmd+, (Ctrl+, su Windows e Linux) attivava il pedice invece di aprire le Impostazioni. Ora apre sempre le Impostazioni; pedice e apice restano nella barra di formattazione che compare selezionando il testo. Il pannello delle scorciatoie, inoltre, si apre sopra le altre finestre invece di finirci sotto.",
+      },
+    ],
+  },
+  {
     version: "0.2.22",
     date: "2026-08-05",
     highlights: [
@@ -103,12 +217,6 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     version: "0.2.20",
     date: "2026-08-03",
     highlights: [
-      {
-        tag: "fixed",
-        title: "La maniglia dei blocchi è sempre dove ti serve",
-        description:
-          "Con l'editor impostato su larghezza piena, la maniglia per trascinare i blocchi e l'icona per cambiarne il tipo scivolavano sopra il testo, coprendo i punti elenco. Ora il margine a sinistra della colonna di scrittura è sempre abbastanza largo da ospitarle, senza restringere la larghezza di lettura che hai scelto. In più seguono l'altezza del puntatore invece di restare ancorate alla prima riga del blocco: basta spostarsi a sinistra e te le ritrovi già sotto il mouse.",
-      },
       {
         tag: "fixed",
         title: "Sincronizzazione: chiuso un difetto di sicurezza",

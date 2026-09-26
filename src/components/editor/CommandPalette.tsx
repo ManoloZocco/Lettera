@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import type { Editor } from "@tiptap/react";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { readClipboardText, writeClipboardText, writeFile, writeBinaryFile } from "@/lib/tauri";
-import { htmlToMarkdown } from "@/lib/markdown";
+import { composeMarkdownFile, htmlToMarkdown } from "@/lib/markdown";
 import { exportHtml, exportPdf, exportDocx } from "@/lib/export";
 import { openSettingsWindow } from "@/lib/settings-window";
 import {
@@ -226,8 +226,9 @@ const COMMANDS_DEF = [
 
   // Export
   { id: "export-md", labelKey: "command.exportMarkdown", icon: <Download size={14} />, categoryKey: "command.category.export", requiresEditor: true, action: (editor: Editor) => {
-    const title = useAppStore.getState().documentTitle;
-    const md = htmlToMarkdown(editor.getHTML());
+    const { documentTitle: title, tabs, activeTabId } = useAppStore.getState();
+    const frontmatter = tabs.find((t) => t.id === activeTabId)?.frontmatter;
+    const md = composeMarkdownFile(htmlToMarkdown(editor.getHTML()), frontmatter);
     saveDialog({ filters: [{ name: "Markdown", extensions: ["md"] }], defaultPath: `${title}.md` })
       .then((path) => { if (path) writeFile(path, md); });
   }},

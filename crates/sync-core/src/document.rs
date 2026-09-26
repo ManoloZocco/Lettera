@@ -165,15 +165,53 @@ impl CrdtDocument {
         })
     }
 
+    /// Brings a Text field to `new_text` by splicing only the span that changed.
+    ///
+    /// Replacing the whole Text object instead (what this used to do) looks the
+    /// same locally but defeats the CRDT: two devices editing different parts
+    /// of a document each produce a brand-new object, the merge keeps one of
+    /// them and drops the other device's edit, and every save stores a full
+    /// copy of the text in the history.
     fn replace_text_field(&mut self, field: &str, new_text: &str) {
-        // Remove old text object and create a new one
-        let obj = match self.doc.put_object(ROOT, field, ObjType::Text) {
-            Ok(obj) => obj,
-            Err(_) => return,
+        let obj = match self.doc.get(ROOT, field) {
+            Ok(Some((automerge::Value::Object(ObjType::Text), obj))) => obj,
+            _ => {
+                self.put_fresh_text(field, new_text);
+                return;
+            }
         };
-        // Use splice_text for efficient text insertion
-        if !new_text.is_empty() {
-            let _ = self.doc.splice_text(&obj, 0, 0, new_text);
+
+        let old_text = self.doc.text(&obj).unwrap_or_default();
+        if old_text == new_text {
+            return;
+        }
+
+        // Splice positions are in the document's own text unit; read it off the
+        // current text rather than assume it, so a mismatch can never splice at
+        // the wrong offset.
+        let Some(unit) = TextUnit::detect(&old_text, self.doc.length(&obj)) else {
+            self.put_fresh_text(field, new_text);
+            return;
+        };
+
+        let (start, old_end, new_end) = changed_span(&old_text, new_text);
+        let pos = unit.measure(&old_text[..start]);
+        let del = unit.measure(&old_text[start..old_end]);
+        let _ = self.doc.splice_text(
+            &obj,
+            pos,
+            del.try_into().unwrap_or_default(),
+            &new_text[start..new_end],
+        );
+    }
+
+    /// Replaces the field with a new Text object. Only for a field that is
+    /// missing or not text, where there is nothing to merge with.
+    fn put_fresh_text(&mut self, field: &str, text: &str) {
+        if let Ok(obj) = self.doc.put_object(ROOT, field, ObjType::Text) {
+            if !text.is_empty() {
+                let _ = self.doc.splice_text(&obj, 0, 0, text);
+            }
         }
     }
 
@@ -181,6 +219,63 @@ impl CrdtDocument {
         let now = chrono::Utc::now().timestamp_millis();
         let _ = self.doc.put(ROOT, "updated_at", now);
     }
+}
+
+/// The unit a Text object counts its length and splice positions in.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum TextUnit {
+    CodePoint,
+    Utf8,
+    Utf16,
+}
+
+impl TextUnit {
+    /// Which unit makes `text` measure `len`. For plain ASCII every unit agrees
+    /// and any answer is right; `None` means none of them fits.
+    fn detect(text: &str, len: usize) -> Option<Self> {
+        if text.chars().count() == len {
+            Some(Self::CodePoint)
+        } else if text.len() == len {
+            Some(Self::Utf8)
+        } else if text.encode_utf16().count() == len {
+            Some(Self::Utf16)
+        } else {
+            None
+        }
+    }
+
+    fn measure(self, text: &str) -> usize {
+        match self {
+            Self::CodePoint => text.chars().count(),
+            Self::Utf8 => text.len(),
+            Self::Utf16 => text.encode_utf16().count(),
+        }
+    }
+}
+
+/// The differing middle of `old` and `new`, as byte offsets on char
+/// boundaries: `(start, old_end, new_end)`, where `old[start..old_end]` is
+/// replaced by `new[start..new_end]` and everything around it is shared.
+fn changed_span(old: &str, new: &str) -> (usize, usize, usize) {
+    let start = old
+        .char_indices()
+        .zip(new.chars())
+        .find(|((_, a), b)| a != b)
+        .map(|((i, _), _)| i)
+        .unwrap_or_else(|| old.len().min(new.len()));
+
+    let (old_rest, new_rest) = (&old[start..], &new[start..]);
+    let suffix: usize = old_rest
+        .chars()
+        .rev()
+        .zip(new_rest.chars().rev())
+        .take_while(|(a, b)| a == b)
+        .map(|(a, _)| a.len_utf8())
+        .sum();
+    // The shared suffix cannot reach back into the shared prefix.
+    let suffix = suffix.min(old_rest.len()).min(new_rest.len());
+
+    (start, old.len() - suffix, new.len() - suffix)
 }
 
 #[cfg(test)]
@@ -229,6 +324,38 @@ mod tests {
         // Both changes should be present
         assert_eq!(doc_a.title(), "New Title from B");
         assert_eq!(doc_a.content(), "Hello from A");
+    }
+
+    #[test]
+    fn test_concurrent_edits_to_the_same_text_both_survive() {
+        let mut doc = CrdtDocument::new("Title", "Perché è così, disse.");
+        let bytes = doc.save();
+        let mut doc_a = CrdtDocument::load(&bytes).unwrap();
+        let mut doc_b = CrdtDocument::load(&bytes).unwrap();
+
+        doc_a.set_content("Ma perché è così, disse.");
+        doc_b.set_content("Perché è così, disse lei.");
+
+        let mut b_doc = doc_b.doc.clone();
+        doc_a.doc.merge(&mut b_doc).unwrap();
+        assert_eq!(doc_a.content(), "Ma perché è così, disse lei.");
+    }
+
+    #[test]
+    fn test_unchanged_content_adds_no_history() {
+        let mut doc = CrdtDocument::new("Title", "Same text");
+        let before = doc.doc.get_heads();
+        doc.replace_text_field("content", "Same text");
+        assert_eq!(doc.doc.get_heads(), before);
+    }
+
+    #[test]
+    fn test_changed_span() {
+        assert_eq!(changed_span("abc", "abc"), (3, 3, 3));
+        assert_eq!(changed_span("abc", "abXc"), (2, 2, 3));
+        assert_eq!(changed_span("aaa", "aa"), (2, 3, 2));
+        assert_eq!(changed_span("è", "é"), (0, 2, 2));
+        assert_eq!(changed_span("", "nuovo"), (0, 0, 5));
     }
 
 }

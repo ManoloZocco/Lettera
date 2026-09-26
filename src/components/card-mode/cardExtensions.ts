@@ -5,7 +5,7 @@
  * - StarterKit          — base editing (horizontalRule: false to avoid --- conflicts with slide
  *                         separators; codeBlock: false because CodeBlockLowlight is excluded)
  * - Underline           — underline formatting
- * - Typography          — smart quotes, dashes, etc.
+ * - SmartTypography     — smart quotes, dashes, etc. (follows the Editor setting)
  * - Highlight           — multicolor text highlighting
  * - Link                — inline links (openOnClick: false for safety)
  * - Superscript         — superscript text
@@ -30,7 +30,6 @@
 
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
-import Typography from "@tiptap/extension-typography";
 import Highlight from "@tiptap/extension-highlight";
 import Link from "@tiptap/extension-link";
 import Superscript from "@tiptap/extension-superscript";
@@ -43,6 +42,7 @@ import Placeholder from "@tiptap/extension-placeholder";
 import { Extension } from "@tiptap/core";
 import type { Extensions } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
+import { SmartTypography } from "@/components/editor/extensions/EditorPreferences";
 
 /**
  * Returns the TipTap extension list for a card editor.
@@ -62,7 +62,7 @@ export function getCardExtensions(placeholderText: string): Extensions {
       underline: false,
     }),
     Underline,
-    Typography,
+    SmartTypography,
     Highlight.configure({ multicolor: true }),
     Link.configure({
       openOnClick: false,

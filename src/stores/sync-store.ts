@@ -1,6 +1,14 @@
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { useAppStore } from "@/stores/app-store";
+import {
+  activateVaultSync,
+  deactivateVaultSync,
+  isVaultSyncActive,
+  onRemoteDelete,
+  onRemoteUpdate,
+} from "@/lib/vault-sync";
 
 export interface SyncStatus {
   /** The shareable space ticket. Null when sync is off. */
@@ -181,6 +189,7 @@ export const useSyncStore = create<SyncState>((set, get) => ({
       await listen<SyncDocumentMeta>("sync://document-updated", (event) => {
         console.log("[Sync] Remote update for document", event.payload.id);
         set({ lastRemoteChange: Date.now() });
+        void onRemoteUpdate(event.payload);
       })
     );
 
@@ -188,6 +197,7 @@ export const useSyncStore = create<SyncState>((set, get) => ({
       await listen<string>("sync://document-deleted", (event) => {
         console.log("[Sync] Remote deletion of document", event.payload);
         set({ lastRemoteChange: Date.now() });
+        void onRemoteDelete(event.payload);
       })
     );
 
@@ -196,10 +206,31 @@ export const useSyncStore = create<SyncState>((set, get) => ({
     const savedTicket = loadSavedTicket();
     if (savedTicket) {
       console.log("[Sync] Resuming saved space");
+      // Reconcile the vault before rejoining, so edits made while the app
+      // was closed are in the store when peers exchange state.
+      await activateVaultSync();
       await get().joinSpace(savedTicket);
     } else {
       await get().refreshStatus();
     }
+
+    // Mirror the vault while sync runs, whichever window started or stopped
+    // it: the settings window has its own store, but its state changes reach
+    // this one through the backend events.
+    const unsubscribeRunning = useSyncStore.subscribe((state, prev) => {
+      if (state.status.running === prev.status.running) return;
+      if (state.status.running) void activateVaultSync();
+      else deactivateVaultSync();
+    });
+    if (!get().status.running) deactivateVaultSync();
+    else if (!isVaultSyncActive()) void activateVaultSync();
+    // Picking or changing the vault while sync runs starts mirroring the new one.
+    const unsubscribeVault = useAppStore.subscribe(
+      (state) => state.settings.vaultFolder,
+      () => {
+        if (get().status.running) void activateVaultSync();
+      },
+    );
 
     const timer = setInterval(() => {
       if (get().status.running) {
@@ -209,6 +240,9 @@ export const useSyncStore = create<SyncState>((set, get) => ({
 
     return () => {
       clearInterval(timer);
+      unsubscribeRunning();
+      unsubscribeVault();
+      deactivateVaultSync();
       unlisteners.forEach((fn) => fn());
       set({ initialized: false });
     };
