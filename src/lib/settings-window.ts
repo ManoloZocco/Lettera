@@ -29,10 +29,19 @@ export function isSettingsWindow(
   return new URLSearchParams(search).get(SETTINGS_WINDOW_PARAM) === SETTINGS_WINDOW_LABEL;
 }
 
-/** Tab ids retired when "Saving" and "Sync" merged into "Vault & data". */
+/**
+ * Tab ids that no longer exist, mapped to where their settings went:
+ * "Saving" and "Sync" merged into "Vault & data"; later the writing modes
+ * gathered in one tab, Experience became Sounds, and Statistics and Pomodoro
+ * merged into Daily writing.
+ */
 const RETIRED_TAB_IDS: Record<string, SettingsTabId> = {
   saving: "vaultData",
   sync: "vaultData",
+  typewriter: "writingModes",
+  experience: "sounds",
+  statistics: "dailyWriting",
+  pomodoro: "dailyWriting",
 };
 
 /**

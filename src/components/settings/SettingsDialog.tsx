@@ -55,7 +55,7 @@ export function SettingsDialog() {
           >
             <SettingsSurface
               onClose={handleClose}
-              initialTab={settingsInitialTab ?? "appearance"}
+              initialTab={settingsInitialTab ?? "general"}
             />
           </motion.div>
         </div>

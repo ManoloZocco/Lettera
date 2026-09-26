@@ -9,23 +9,23 @@ import {
   Languages,
   FileOutput,
   Info,
-  Timer,
   Headphones,
   AlignCenter,
+  SlidersHorizontal,
 } from "lucide-react";
 
 import { AppearanceSection } from "./sections/AppearanceSection";
 import { EditorSection } from "./sections/EditorSection";
 import { ShortcutsSection } from "./sections/ShortcutsSection";
 import { SnippetsSection } from "./sections/SnippetsSection";
-import { StatisticsSection } from "./sections/StatisticsSection";
 import { VaultDataSection } from "./sections/vault-data/VaultDataSection";
 import { AboutSection } from "./sections/AboutSection";
 import { LanguageSection } from "./sections/LanguageSection";
 import { ExportSection } from "./sections/ExportSection";
-import { PomodoroSection } from "./sections/PomodoroSection";
-import { ExperienceSection } from "./sections/ExperienceSection";
-import { TypewriterSection } from "./sections/TypewriterSection";
+import { SoundsSection } from "./sections/SoundsSection";
+import { WritingModesSection } from "./sections/WritingModesSection";
+import { GeneralSection } from "./sections/GeneralSection";
+import { DailyWritingSection } from "./sections/DailyWritingSection";
 import type { SettingsTabId } from "./settings-tab-ids";
 
 export type { SettingsTabId } from "./settings-tab-ids";
@@ -46,6 +46,24 @@ export interface SettingsSection {
 export function getSettingsSections(): SettingsSection[] {
   return [
     {
+      id: "general",
+      labelKey: "settings.tabs.general",
+      icon: <SlidersHorizontal size={16} />,
+      Component: GeneralSection,
+      searchKeys: [
+        "settings.general.startup",
+        "settings.about.startupMode",
+        "settings.saving.restoreSession",
+        "settings.saving.restoreSessionDesc",
+        "settings.general.sidebar",
+        "settings.editor.sidebarFileView",
+        "settings.editor.sidebarFileView.tree",
+        "settings.editor.sidebarFileView.card",
+        "settings.editor.recentFilesLimit",
+        "settings.editor.recentFilesLimitDesc",
+      ],
+    },
+    {
       id: "appearance",
       labelKey: "settings.tabs.appearance",
       icon: <Palette size={16} />,
@@ -60,20 +78,6 @@ export function getSettingsSections(): SettingsSection[] {
       ],
     },
     {
-      id: "experience",
-      labelKey: "settings.tabs.experience",
-      icon: <Headphones size={16} />,
-      Component: ExperienceSection,
-      searchKeys: [
-        "settings.experience.typingSound",
-        "settings.experience.typingSoundDesc",
-        "settings.experience.ambientSound",
-        "settings.experience.ambientSoundDesc",
-        "settings.experience.dfBackground",
-        "settings.experience.dfBackgroundDesc",
-      ],
-    },
-    {
       id: "editor",
       labelKey: "settings.tabs.editor",
       icon: <Type size={16} />,
@@ -81,34 +85,54 @@ export function getSettingsSections(): SettingsSection[] {
       searchKeys: [
         "settings.editor.fontFamily",
         "settings.editor.fontSize",
+        "settings.editor.editorZoom",
         "settings.editor.lineHeight",
+        "settings.editor.headingSpacing",
+        "settings.editor.paragraphSpacing",
+        "settings.editor.listSpacing",
+        "settings.editor.listItemSpacing",
         "settings.editor.editorWidth",
         "settings.editor.paragraphIndent",
         "settings.editor.spellcheck",
         "settings.editor.smartTypography",
         "settings.editor.autoCloseBrackets",
         "settings.editor.mermaidSplitView",
-        "settings.editor.focusScope.title",
-        "settings.editor.sidebarFileView",
-        "settings.editor.sidebarFileView.tree",
-        "settings.editor.sidebarFileView.card",
-        "settings.editor.recentFilesLimit",
-        "settings.editor.recentFilesLimitDesc",
-        "settings.editor.distractionFree.title",
-        "settings.editor.distractionFree.fontSize",
-        "settings.editor.distractionFree.width",
       ],
     },
     {
-      id: "typewriter",
-      labelKey: "settings.tabs.typewriter",
+      id: "writingModes",
+      labelKey: "settings.tabs.writingModes",
       icon: <AlignCenter size={16} />,
-      Component: TypewriterSection,
+      Component: WritingModesSection,
       searchKeys: [
+        "settings.writingModes.focus",
+        "settings.editor.focusScope.title",
+        "settings.editor.focusOpacity.label",
+        "settings.tabs.typewriter",
         "settings.typewriter.positionLabel",
         "settings.typewriter.positionDescription",
         "settings.typewriter.scrollOnClickLabel",
         "settings.typewriter.scrollOnClickDescription",
+        "settings.editor.distractionFree.title",
+        "settings.editor.distractionFree.fontSize",
+        "settings.editor.distractionFree.width",
+        "settings.experience.dfBackground",
+        "settings.experience.dfBackgroundDesc",
+      ],
+    },
+    {
+      id: "sounds",
+      labelKey: "settings.tabs.sounds",
+      icon: <Headphones size={16} />,
+      Component: SoundsSection,
+      searchKeys: [
+        "settings.experience.typingSound",
+        "settings.experience.typingSoundDesc",
+        "settings.experience.ambientSound",
+        "settings.experience.ambientSoundDesc",
+        "settings.experience.ambient.rain",
+        "settings.experience.ambient.forest",
+        "settings.experience.ambient.whitenoise",
       ],
     },
     {
@@ -121,21 +145,20 @@ export function getSettingsSections(): SettingsSection[] {
         "settings.vaultData.vaultDesc",
         "settings.vaultData.noVault",
         "settings.vaultData.clearVault",
-        "settings.saving.restoreSession",
+        "settings.configLocation.label",
+        "settings.configLocation.app",
+        "settings.configLocation.vault",
         "settings.saving.interval",
         "settings.saving.autoSave",
         "settings.saving.autoSaveDesc",
         "settings.saving.backup",
         "settings.saving.backupDesc",
+        "settings.saving.versionHistory",
+        "settings.saving.versionHistoryDesc",
         "settings.sync.title",
         "settings.sync.description",
         "settings.sync.createSpace",
         "settings.sync.joinSpace",
-        "settings.saving.versionHistory",
-        "settings.saving.versionHistoryDesc",
-        "settings.configLocation.label",
-        "settings.configLocation.app",
-        "settings.configLocation.vault",
       ],
     },
     {
@@ -165,22 +188,15 @@ export function getSettingsSections(): SettingsSection[] {
       ],
     },
     {
-      id: "statistics",
-      labelKey: "settings.tabs.statistics",
+      id: "dailyWriting",
+      labelKey: "settings.tabs.dailyWriting",
       icon: <BarChart3 size={16} />,
-      Component: StatisticsSection,
+      Component: DailyWritingSection,
       searchKeys: [
+        "settings.tabs.statistics",
         "settings.statistics.dailyGoal",
         "settings.statistics.dailyGoalDesc",
         "settings.statistics.overview",
-      ],
-    },
-    {
-      id: "pomodoro",
-      labelKey: "settings.pomodoro.title",
-      icon: <Timer size={16} />,
-      Component: PomodoroSection,
-      searchKeys: [
         "settings.pomodoro.title",
         "settings.pomodoro.workDuration",
         "settings.pomodoro.shortBreakDuration",
@@ -216,7 +232,12 @@ export function getSettingsSections(): SettingsSection[] {
       labelKey: "settings.tabs.about",
       icon: <Info size={16} />,
       Component: AboutSection,
-      searchKeys: ["settings.about.startupMode", "app.version", "app.tagline"],
+      searchKeys: [
+        "app.version",
+        "app.tagline",
+        "settings.experience.replayWelcome",
+        "settings.experience.replayWelcomeDesc",
+      ],
     },
   ];
 }

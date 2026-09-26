@@ -4,15 +4,15 @@
  * component — and no import cycle forms.
  */
 export const SETTINGS_TAB_IDS = [
+  "general",
   "appearance",
-  "experience",
   "editor",
-  "typewriter",
+  "writingModes",
+  "sounds",
   "vaultData",
   "shortcuts",
   "snippets",
-  "statistics",
-  "pomodoro",
+  "dailyWriting",
   "language",
   "export",
   "about",

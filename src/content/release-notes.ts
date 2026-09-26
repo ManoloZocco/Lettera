@@ -72,6 +72,30 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.28",
+    date: "2026-09-27",
+    highlights: [
+      {
+        tag: "improved",
+        title: "Impostazioni riordinate per quello che cerchi",
+        description:
+          "Le schede sono sempre dodici, ma raccolgono le voci per argomento. Generali riunisce cosa succede all'avvio (schermata principale o foglio bianco, riprendere da dove avevi lasciato) e come la barra laterale mostra i file. Modalità di scrittura tiene insieme concentrazione, macchina da scrivere e senza distrazioni, prima sparse fra Editor, Esperienza e una scheda a parte. Esperienza diventa Suoni; Statistiche e Pomodoro diventano Scrittura quotidiana. La finestra di benvenuto si riapre da Info, accanto a Novità e Documentazione.",
+      },
+      {
+        tag: "fixed",
+        title: "La scelta fra impostazioni globali e del vault si vede anche senza sincronizzazione",
+        description:
+          "L'opzione per tenere le impostazioni dentro il vault compariva soltanto a sincronizzazione attiva, anche se serve pure su un solo dispositivo per avere impostazioni diverse in vault diversi. Ora sta sotto la scelta del vault, in Vault e dati.",
+      },
+      {
+        tag: "fixed",
+        title: "Etichette tradotte e più chiare",
+        description:
+          "Le posizioni della macchina da scrivere erano scritte sempre in italiano, i suoni ambientali e la parola Volume sempre in inglese: ora seguono la lingua scelta. Fra le scelte dei suoni la voce per spegnerli si chiama Nessuno invece di Disabilita, e la dimensione del testo in Senza distrazioni si regola con − e + come quella dell'editor.",
+      },
+    ],
+  },
+  {
     version: "0.2.27",
     date: "2026-09-26",
     highlights: [

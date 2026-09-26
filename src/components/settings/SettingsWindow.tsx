@@ -80,12 +80,12 @@ export function SettingsWindow() {
   return (
     <div className="h-screen overflow-hidden rounded-[10px] bg-background text-foreground">
       <SettingsSurface
-        key={activeTab ?? "appearance"}
+        key={activeTab ?? "general"}
         className="h-full"
         showCloseButton={false}
         titlebarInset={isMac}
         onHeaderMouseDown={handleHeaderMouseDown}
-        initialTab={activeTab ?? "appearance"}
+        initialTab={activeTab ?? "general"}
       />
       <Toaster position="bottom-center" richColors closeButton />
     </div>

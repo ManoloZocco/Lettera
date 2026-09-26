@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Search, RotateCcw, Download, Upload } from "lucide-react";
+import { Search, RotateCcw, Download, Upload, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore, type AppSettings } from "@/stores/app-store";
 import { SettingsSearchContext, useMatchesSearch } from "./settings-search";
@@ -293,6 +293,66 @@ export function SegmentedControl<T extends string>({
           {opt.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** Small uppercase heading that opens a group of settings inside a tab. */
+export function SettingsGroupTitle({ children }: { children: ReactNode }) {
+  return (
+    <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+      {children}
+    </h3>
+  );
+}
+
+/**
+ * A number nudged with − and +, the way the editor font size has always been
+ * set. Every "size" setting uses it, so the same kind of value is adjusted
+ * the same way wherever it lives.
+ */
+export function NumberStepper({
+  value,
+  onChange,
+  min,
+  max,
+  step = 1,
+  unit = "",
+  decreaseLabel,
+  increaseLabel,
+}: {
+  value: number;
+  onChange: (v: number) => void;
+  min: number;
+  max: number;
+  step?: number;
+  unit?: string;
+  decreaseLabel: string;
+  increaseLabel: string;
+}) {
+  const clamp = (v: number) => Math.min(max, Math.max(min, v));
+  return (
+    <div className="flex items-center gap-2">
+      <button
+        onClick={() => onChange(clamp(value - step))}
+        disabled={value <= min}
+        className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground disabled:opacity-40"
+        aria-label={decreaseLabel}
+      >
+        <Minus size={14} />
+      </button>
+      <span className="text-sm text-foreground tabular-nums w-12 text-center">
+        {value}
+        {unit}
+      </span>
+      <button
+        onClick={() => onChange(clamp(value + step))}
+        disabled={value >= max}
+        className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground disabled:opacity-40"
+        aria-label={increaseLabel}
+      >
+        <Plus size={14} />
+      </button>
     </div>
   );
 }
