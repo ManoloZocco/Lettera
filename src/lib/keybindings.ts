@@ -87,16 +87,16 @@ export const ACTIONS: ActionDefinition[] = [
   { id: "format.code",          labelKey: "keybindings.action.format.code",          groupKey: "keybindings.group.format", defaultKey: "Mod+E" },
   { id: "format.highlight",     labelKey: "keybindings.action.format.highlight",     groupKey: "keybindings.group.format", defaultKey: "Mod+Shift+H" },
   // Headings
-  { id: "format.h1", labelKey: "keybindings.action.headings.h1", groupKey: "keybindings.group.headings", defaultKey: "Mod+Alt+1" },
-  { id: "format.h2", labelKey: "keybindings.action.headings.h2", groupKey: "keybindings.group.headings", defaultKey: "Mod+Alt+2" },
-  { id: "format.h3", labelKey: "keybindings.action.headings.h3", groupKey: "keybindings.group.headings", defaultKey: "Mod+Alt+3" },
+  { id: "format.h1", labelKey: "keybindings.action.format.h1", groupKey: "keybindings.group.headings", defaultKey: "Mod+Alt+1" },
+  { id: "format.h2", labelKey: "keybindings.action.format.h2", groupKey: "keybindings.group.headings", defaultKey: "Mod+Alt+2" },
+  { id: "format.h3", labelKey: "keybindings.action.format.h3", groupKey: "keybindings.group.headings", defaultKey: "Mod+Alt+3" },
   // View
   { id: "view.toggleSidebar",  labelKey: "keybindings.action.view.toggleSidebar",  groupKey: "keybindings.group.view", defaultKey: "Mod+\\" },
   { id: "view.commandPalette", labelKey: "keybindings.action.view.commandPalette", groupKey: "keybindings.group.view", defaultKey: "Mod+K" },
   { id: "view.shortcuts",      labelKey: "keybindings.action.view.shortcuts",      groupKey: "keybindings.group.view", defaultKey: "Mod+/" },
   // Writing Modes
-  { id: "mode.typewriter",      labelKey: "keybindings.action.writingModes.typewriter",      groupKey: "keybindings.group.writingModes", defaultKey: "Mod+Alt+T" },
-  { id: "mode.focus",           labelKey: "keybindings.action.writingModes.focus",            groupKey: "keybindings.group.writingModes", defaultKey: "Mod+Alt+F" },
+  { id: "mode.typewriter",      labelKey: "keybindings.action.mode.typewriter",      groupKey: "keybindings.group.writingModes", defaultKey: "Mod+Alt+T" },
+  { id: "mode.focus",           labelKey: "keybindings.action.mode.focus",           groupKey: "keybindings.group.writingModes", defaultKey: "Mod+Alt+F" },
   { id: "mode.distractionFree", labelKey: "keybindings.action.mode.distractionFree", groupKey: "keybindings.group.writingModes", defaultKey: "Mod+Alt+Enter" },
   { id: "mode.dialogueFocus",   labelKey: "keybindings.action.mode.dialogueFocus",   groupKey: "keybindings.group.writingModes", defaultKey: "Mod+Alt+D" },
   // Split View
