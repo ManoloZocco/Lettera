@@ -271,7 +271,8 @@ export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
 
       {/* New tab in this pane */}
       <button
-        onClick={() => {
+        onClick={(e) => {
+          e.currentTarget.blur();
           if (activePaneIndex !== paneIndex) setActivePaneIndex(paneIndex);
           newFile();
         }}

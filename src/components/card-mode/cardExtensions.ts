@@ -94,8 +94,16 @@ export function getCardExtensions(placeholderText: string): Extensions {
         ];
       },
     }),
-    Superscript,
-    Subscript,
+    Superscript.extend({
+      addKeyboardShortcuts() {
+        return {};
+      },
+    }),
+    Subscript.extend({
+      addKeyboardShortcuts() {
+        return {};
+      },
+    }),
     TextAlign.configure({
       types: ["heading", "paragraph"],
     }),

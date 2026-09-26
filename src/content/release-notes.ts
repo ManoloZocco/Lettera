@@ -105,6 +105,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     highlights: [
       {
         tag: "fixed",
+        title: "La maniglia dei blocchi è sempre dove ti serve",
+        description:
+          "Con l'editor impostato su larghezza piena, la maniglia per trascinare i blocchi e l'icona per cambiarne il tipo scivolavano sopra il testo, coprendo i punti elenco. Ora il margine a sinistra della colonna di scrittura è sempre abbastanza largo da ospitarle, senza restringere la larghezza di lettura che hai scelto. In più seguono l'altezza del puntatore invece di restare ancorate alla prima riga del blocco: basta spostarsi a sinistra e te le ritrovi già sotto il mouse.",
+      },
+      {
+        tag: "fixed",
         title: "Sincronizzazione: chiuso un difetto di sicurezza",
         description:
           "Un dispositivo collegato al tuo spazio poteva far scrivere a Lettera un file fuori dalla cartella di sincronizzazione, scegliendo un identificativo di documento costruito ad arte. Ora un documento con un identificativo non valido viene rifiutato. La chiave privata del dispositivo, inoltre, nasce leggibile solo dal tuo utente: prima lo diventava un istante dopo essere stata scritta.",

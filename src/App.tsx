@@ -202,11 +202,12 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
       }
 
       e.preventDefault();
+      e.stopPropagation();
       void openSettingsWindow();
     };
 
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, { capture: true });
+    return () => window.removeEventListener("keydown", onKey, { capture: true });
   }, []);
 
   useEffect(() => {

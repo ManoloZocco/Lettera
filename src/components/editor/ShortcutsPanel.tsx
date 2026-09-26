@@ -91,7 +91,10 @@ export function ShortcutsPanel() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className="fixed inset-0 z-[110] flex items-center justify-center"
+          // Above the other modals, which all sit at z-110: this panel is
+          // rendered first in App.tsx, so at an equal z-index paint order alone
+          // would bury it under any dialog that happens to be open.
+          className="fixed inset-0 z-[120] flex items-center justify-center"
           role="dialog"
           aria-modal="true"
           aria-label={t("settings.shortcuts.title", "Keyboard Shortcuts")}

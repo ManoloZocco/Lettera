@@ -293,7 +293,10 @@ export function Titlebar() {
 
               {/* New tab button */}
               <button
-                onClick={newFile}
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  newFile();
+                }}
                 className="p-1.5 rounded-md text-muted-foreground/50 hover:text-muted-foreground hover:bg-foreground/[0.04] transition-colors shrink-0"
                 aria-label={t("tabs.newTab")}
                 title={t("tabs.newTab")}

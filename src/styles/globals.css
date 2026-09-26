@@ -542,6 +542,21 @@
     zoom: var(--editor-zoom, 1);
   }
 
+  /* Editor content box — reserves a left/right gutter wide enough for the
+     block handle (type icon + drag grip, see `HANDLE_GUTTER_OFFSET` in
+     `BlockHandle.tsx`) so the widget never lands on top of the text or the
+     list bullets. The gutter shrinks on narrow panes (split view) where 92px
+     per side would eat too much of the reading column.
+
+     `max-width` adds the gutter back on top of the requested text width
+     (`--editor-text-width`), so switching to a reserved gutter does not make
+     the reading column narrower than before. */
+  .editor-content-box {
+    --editor-gutter: min(5.75rem, 12%);
+    padding-inline: var(--editor-gutter);
+    max-width: calc(var(--editor-text-width, 65ch) + var(--editor-gutter) * 2);
+  }
+
   /* Custom scrollbar */
   ::-webkit-scrollbar {
     width: 6px;

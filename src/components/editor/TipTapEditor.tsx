@@ -20,7 +20,7 @@ import { TableRow } from "@tiptap/extension-table-row";
 import { TableCell } from "./extensions/TableCell";
 import { TableHeader } from "./extensions/TableHeader";
 import { CellSelection, selectedRect } from "@tiptap/pm/tables";
-import { EditorState, Plugin } from "@tiptap/pm/state";
+import { EditorState, Plugin, Selection } from "@tiptap/pm/state";
 import { DOMParser, Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Extension } from "@tiptap/core";
 import { CodeBlockWithCopy } from "./extensions/CodeBlockWithCopy";
@@ -49,6 +49,7 @@ import type { ActionId } from "@/lib/keybindings";
 import { writeFile, registerTrustedScope, readClipboardText } from "@/lib/tauri";
 import { htmlToMarkdown } from "@/lib/markdown";
 import { NEW_FILE, getFileName, getFolderPath, stripExtension } from "@/lib/path-utils";
+import { isBlankHtml } from "@/lib/html-content";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { getSaveDialogFilters } from "@/lib/document-formats";
 import { BubbleToolbar } from "./BubbleToolbar";
@@ -170,7 +171,9 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       fontFamily: resolveEditorFontCss(fontFamily),
       fontSize: `${Math.round(activeFontSize * editorZoom * 10) / 10}px`,
       lineHeight: LINE_HEIGHT_VALUES[lineHeight] ?? 1.65,
-      maxWidth: activeWidth,
+      // Consumed by `.editor-content-box` (globals.css), which adds the block
+      // handle gutter on top of this width instead of eating into it.
+      "--editor-text-width": activeWidth,
       "--sp-heading": SPACING_MULTIPLIERS[headingSpacing] ?? 1,
       "--sp-paragraph": SPACING_MULTIPLIERS[paragraphSpacing] ?? 1,
       "--sp-list": SPACING_MULTIPLIERS[listSpacing] ?? 1,
@@ -281,8 +284,16 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
         inline: false,
         allowBase64: true,
       }),
-      Superscript,
-      Subscript,
+      Superscript.extend({
+        addKeyboardShortcuts() {
+          return {};
+        },
+      }),
+      Subscript.extend({
+        addKeyboardShortcuts() {
+          return {};
+        },
+      }),
       TextAlign.configure({
         types: ["heading", "paragraph"],
       }),
@@ -334,6 +345,15 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     content,
     autofocus: "start",
     editorProps: {
+      handleClick: (view, _pos, _event) => {
+        if (view.state.doc.textContent.trim() === "" && view.state.doc.childCount <= 1) {
+          const tr = view.state.tr.setSelection(Selection.atStart(view.state.doc));
+          view.dispatch(tr);
+          view.focus();
+          return true;
+        }
+        return false;
+      },
       handleKeyDown: (view, event) => {
         const ed = editorRef.current;
         if (event.key === "Backspace" && (event.metaKey || event.ctrlKey) && ed?.isActive("table")) {
@@ -558,7 +578,36 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       return;
     }
 
-    // 3c. Full DOMParser needed (first open): show HTML preview immediately, parse async
+    // 3c. Nothing to parse, but the view still has to be reset: it is showing
+    // the tab we just switched away from. Doing it synchronously is what
+    // matters — the deferred path below leaves a window of up to 500 ms in
+    // which the first characters typed into a brand-new sheet are wiped by
+    // `updateState`, while skipping the swap altogether strands the previous
+    // tab's DOM in an editable state that ProseMirror no longer tracks.
+    if (isBlankHtml(tabContent)) {
+      parseGenRef.current++;
+      setHtmlPreview(null);
+      isSwitchingRef.current = true;
+      try {
+        const emptyState = EditorState.create({
+          schema: editor.schema,
+          plugins: editor.state.plugins,
+        });
+        editor.view.updateState(emptyState);
+        if (scrollRef.current) scrollRef.current.scrollTop = 0;
+        notifyEditorContentSwapped(editor);
+        requestAnimationFrame(() => {
+          if (!editor.isDestroyed) {
+            editor.commands.focus("start");
+          }
+        });
+      } finally {
+        isSwitchingRef.current = false;
+      }
+      return;
+    }
+
+    // 3d. Full DOMParser needed (first open): show HTML preview immediately, parse async
     const gen = ++parseGenRef.current;
     setHtmlPreview(tabContent);
 
@@ -822,7 +871,12 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   }, [editor, typewriterMode, typewriterScrollOnClick, typewriterPosition]);
 
   const handleEditorClick = useCallback(() => {
-    editor?.chain().focus().run();
+    if (!editor) return;
+    if (editor.isEmpty) {
+      editor.commands.focus("start");
+    } else {
+      editor.commands.focus();
+    }
   }, [editor]);
 
   const tableController = useTableSelectionController(editor, viewReady);
@@ -1069,7 +1123,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
             onClick={(e) => e.stopPropagation()}
           >
             <div
-              className={`mx-auto px-8 py-12 ${paragraphIndent === "first-line" ? "indent-paragraphs" : ""}`}
+              className={`mx-auto editor-content-box py-12 ${paragraphIndent === "first-line" ? "indent-paragraphs" : ""}`}
               style={editorStyles}
             >
               <div
@@ -1080,7 +1134,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
           </div>
         )}
         <div
-          className={`mx-auto px-8 py-12 ${paragraphIndent === "first-line" ? "indent-paragraphs" : ""}`}
+          className={`mx-auto editor-content-box py-12 ${paragraphIndent === "first-line" ? "indent-paragraphs" : ""}`}
           style={editorStyles}
         >
           {viewReady && <BubbleToolbar editor={editor} />}

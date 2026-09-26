@@ -23,10 +23,23 @@ const HANDLE_GRIP_SIZE = 26;
 const HANDLE_GAP = 2;
 const HANDLE_PADDING = 6;
 const HANDLE_WIDTH = HANDLE_ICON_SIZE + HANDLE_GRIP_SIZE + HANDLE_GAP + HANDLE_PADDING * 2;
+// Rendered height of the widget box (tallest child + padding), used to centre
+// it on the cursor and to keep it inside the hovered block's bounds.
+const HANDLE_BOX_HEIGHT = HANDLE_ICON_SIZE + HANDLE_PADDING * 2;
+// The widget is rendered 8px above `handlePos.top` (see `top: handlePos.top - 8`
+// below), so positioning code works in box coordinates and adds this back.
+const HANDLE_TOP_SHIFT = 8;
+// How far the widget may stick out past the block's top/bottom edge.
+const HANDLE_VERTICAL_SLACK = 4;
 // The widget is additionally shifted left by 4px (see `left: handlePos.left - 4`
 // below) to keep the grip aligned with its previous position.
 const HANDLE_LEFT_SHIFT = 4;
-const HANDLE_GUTTER_OFFSET = HANDLE_WIDTH + HANDLE_LEFT_SHIFT;
+// Breathing room between the grip and the first character of the block.
+const HANDLE_MARGIN = 12;
+// Total gutter the widget needs on the left of the editable column. The editor
+// content box reserves at least this much via `--editor-gutter`
+// (`.editor-content-box` in globals.css) — keep the two in sync.
+const HANDLE_GUTTER_OFFSET = HANDLE_WIDTH + HANDLE_LEFT_SHIFT + HANDLE_MARGIN;
 
 /** Maps a ProseMirror node type name (+ attrs) to a label/icon. */
 function getBlockMeta(nodeType: string, attrs: Record<string, unknown>): {
@@ -394,11 +407,17 @@ export function BlockHandle({ editor }: BlockHandleProps) {
       // misleading positions.
       if (rect.height < 4) return;
 
-      // Vertical: align with the FIRST line of the block, not the whole block's
-      // center. For tall paragraphs the geometric center lands far from where
-      // the user's cursor is hovering.
-      const lineHeight = parseFloat(getComputedStyle(block.dom).lineHeight) || rect.height;
-      const topPos = rect.top + lineHeight / 2 - 11;
+      // Vertical: track the cursor so the widget is already under the pointer
+      // when the user moves left to grab it — no vertical aiming. It stays
+      // clamped inside the hovered block (plus a few px of slack) so it never
+      // drifts over a neighbouring block and lies about what it would drag.
+      // Blocks shorter than the widget can't contain it, so those centre it.
+      const minTop = rect.top - HANDLE_VERTICAL_SLACK;
+      const maxTop = rect.bottom + HANDLE_VERTICAL_SLACK - HANDLE_BOX_HEIGHT;
+      const boxTop = maxTop < minTop
+        ? (rect.top + rect.bottom) / 2 - HANDLE_BOX_HEIGHT / 2
+        : Math.min(Math.max(clientY - HANDLE_BOX_HEIGHT / 2, minTop), maxTop);
+      const topPos = boxTop + HANDLE_TOP_SHIFT;
       // Horizontal: position the handle in the left gutter so the whole widget
       // sits clear of the editable column instead of overlapping the first
       // character. In split view with a wide editor the gutter can be
@@ -488,6 +507,9 @@ export function BlockHandle({ editor }: BlockHandleProps) {
             gap: HANDLE_GAP,
             zIndex: 40,
             pointerEvents: "auto",
+            // Smooths the cursor tracking: without it every micro-movement of
+            // the mouse snaps the widget and it reads as jittery.
+            transition: "top 80ms ease-out",
           }}
           className="block-handle-container"
         >
