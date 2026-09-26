@@ -8,7 +8,7 @@ import { markdownToHtml, isMarkdownContent, resolveImagePaths, extractFrontmatte
 import type { KeybindingsMap, ActionId } from "@/lib/keybindings";
 import type { SnippetsList } from "@/lib/snippets";
 import type { WritingStats } from "@/lib/writing-stats";
-import { NEW_FILE, getFileName, getFolderPath, stripExtension } from "@/lib/path-utils";
+import { NEW_FILE, getFileName, getFolderPath, getPathSeparator, stripExtension } from "@/lib/path-utils";
 import { isBlankHtml } from "@/lib/html-content";
 import { isImageFile } from "@/lib/file-icons";
 import type { CardSettings, CardPreset } from "@/components/card-mode/types";
@@ -621,6 +621,18 @@ function updateActiveTab(
     tabs: updatedTabs,
     panes: newPanes,
   };
+}
+
+function getMovedTabPath(path: string, oldPath: string, newPath: string): string {
+  if (path === oldPath) return newPath;
+  if (oldPath === NEW_FILE) return path;
+
+  const sep = getPathSeparator(oldPath);
+  const oldPrefix = `${oldPath}${sep}`;
+  if (!path.startsWith(oldPrefix)) return path;
+
+  const newPrefix = newPath.endsWith("/") || newPath.endsWith("\\") ? newPath : `${newPath}${sep}`;
+  return `${newPrefix}${path.slice(oldPrefix.length)}`;
 }
 
 /**
@@ -1521,26 +1533,37 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   },
 
   renameTabPath: (oldPath, newPath) => {
+    if (!oldPath || !newPath || oldPath === NEW_FILE || oldPath === newPath) return;
+
     set((state) => {
+      let hasChanges = false;
       const newPanes = state.panes.map((pane) => ({
         ...pane,
-        tabs: pane.tabs.map((t) =>
-          t.path === oldPath
-            ? { ...t, path: newPath, title: newPath.split("/").pop() ?? t.title }
-            : t,
-        ),
+        tabs: pane.tabs.map((tab) => {
+          const nextPath = getMovedTabPath(tab.path, oldPath, newPath);
+          if (nextPath === tab.path) return tab;
+
+          hasChanges = true;
+          return {
+            ...tab,
+            path: nextPath,
+            title: stripExtension(getFileName(nextPath)),
+          };
+        }),
       })) as [PaneState, PaneState];
+
+      if (!hasChanges) return state;
+
       const activePane = newPanes[state.activePaneIndex];
       const activeTab = activePane.tabs.find((t) => t.id === activePane.activeTabId);
       return {
         panes: newPanes,
         tabs: activePane.tabs,
-        ...(activeTab?.path === newPath
-          ? {
-              currentFile: newPath,
-              documentTitle: activeTab.title,
-            }
-          : {}),
+        activeTabId: activePane.activeTabId,
+        currentFile: activeTab?.path ?? null,
+        fileContent: activeTab?.content ?? null,
+        isUnsaved: activeTab?.isUnsaved ?? false,
+        documentTitle: activeTab?.title ?? "Lettera",
       };
     });
   },

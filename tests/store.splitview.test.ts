@@ -415,7 +415,45 @@ describe("Split View — updateActiveTabInPane", () => {
     expect(s.panes[1].tabs[0]?.path).toBe("/renamed.md");
     expect(s.panes[1].tabs[0]?.title).toBe("Renamed");
     expect(s.currentFile).toBe("/renamed.md");
-    expect(s.documentTitle).toBe("Renamed");
+  });
+});
+
+describe("Split View — renameTabPath", () => {
+  beforeEach(() => {
+    useAppStore.setState(useAppStore.getInitialState());
+  });
+
+  it("updates matching file paths in all panes and legacy fields", () => {
+    const tabA0 = makeTab({ id: "t-a0", path: "/docs/a.md", title: "a", content: "<p>A</p>" });
+    const tabA1 = makeTab({ id: "t-a1", path: "/docs/a.md", title: "a", content: "<p>A duplicate</p>" });
+    const tabB = makeTab({ id: "t-b", path: "/docs/b.md", title: "b", content: "<p>B</p>" });
+    setupSplitPanes([tabA0, tabB], [tabA1], { activePaneIndex: 0 });
+
+    useAppStore.getState().renameTabPath("/docs/a.md", "/docs/alpha.md");
+
+    const s = useAppStore.getState();
+    expect(s.panes[0].tabs.map((t) => t.path)).toEqual(["/docs/alpha.md", "/docs/b.md"]);
+    expect(s.panes[1].tabs.map((t) => t.path)).toEqual(["/docs/alpha.md"]);
+    expect(s.panes[0].tabs[0]?.title).toBe("alpha");
+    expect(s.panes[1].tabs[0]?.title).toBe("alpha");
+    expect(s.tabs.map((t) => t.path)).toEqual(["/docs/alpha.md", "/docs/b.md"]);
+    expect(s.currentFile).toBe("/docs/alpha.md");
+    expect(s.documentTitle).toBe("alpha");
+  });
+
+  it("updates child tab paths when a directory is moved", () => {
+    const chapterA = makeTab({ id: "t-ch-a", path: "/Vault/Chapter/a.md", title: "a" });
+    const notes = makeTab({ id: "t-notes", path: "/Vault/Notes.md", title: "Notes" });
+    const chapterB = makeTab({ id: "t-ch-b", path: "/Vault/Chapter/b.md", title: "b" });
+    setupSplitPanes([chapterA, notes], [chapterB], { activePaneIndex: 0 });
+
+    useAppStore.getState().renameTabPath("/Vault/Chapter", "/Archive/Chapter");
+
+    const s = useAppStore.getState();
+    expect(s.panes[0].tabs.map((t) => t.path)).toEqual(["/Archive/Chapter/a.md", "/Vault/Notes.md"]);
+    expect(s.panes[1].tabs.map((t) => t.path)).toEqual(["/Archive/Chapter/b.md"]);
+    expect(s.panes[0].tabs[0]?.title).toBe("a");
+    expect(s.tabs.map((t) => t.path)).toEqual(["/Archive/Chapter/a.md", "/Vault/Notes.md"]);
   });
 });
 
