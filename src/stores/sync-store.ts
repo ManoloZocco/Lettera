@@ -1,14 +1,7 @@
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { useAppStore } from "@/stores/app-store";
-import {
-  activateVaultSync,
-  deactivateVaultSync,
-  isVaultSyncActive,
-  onRemoteDelete,
-  onRemoteUpdate,
-} from "@/lib/vault-sync";
+import type { SyncPauseReason } from "@/lib/vault-sync";
 
 export interface SyncStatus {
   /** The shareable space ticket. Null when sync is off. */
@@ -20,6 +13,8 @@ export interface SyncStatus {
 export interface SyncDocumentMeta {
   id: string;
   title: string;
+  /** Vault-relative key. Null for documents created before the vault. */
+  path: string | null;
   created_at: number;
   updated_at: number;
 }
@@ -65,12 +60,20 @@ interface SyncState {
   initialized: boolean;
   /** Bumped whenever a peer changes a document, so views can refetch. */
   lastRemoteChange: number;
+  /**
+   * True while documents are deliberately not moving: no vault to sync, or a
+   * vault that is not on this disk at the moment. The network stays up — this
+   * is about the perimeter being unusable, not about the connection.
+   */
+  paused: boolean;
+  pauseReason: SyncPauseReason | null;
 
   startSpace: () => Promise<void>;
   joinSpace: (spaceId: string) => Promise<void>;
   stopSpace: () => Promise<void>;
   rotateKey: () => Promise<void>;
   refreshStatus: () => Promise<void>;
+  setPauseReason: (reason: SyncPauseReason | null) => void;
   initSync: () => Promise<UnlistenFn>;
 }
 
@@ -80,6 +83,8 @@ export const useSyncStore = create<SyncState>((set, get) => ({
   error: null,
   initialized: false,
   lastRemoteChange: 0,
+  paused: false,
+  pauseReason: null,
 
   startSpace: async () => {
     console.log("[Sync] startSpace called");
@@ -148,6 +153,8 @@ export const useSyncStore = create<SyncState>((set, get) => ({
     }
   },
 
+  setPauseReason: (reason) => set({ paused: reason !== null, pauseReason: reason }),
+
   refreshStatus: async () => {
     try {
       const status = await invoke<SyncStatus>("sync_status");
@@ -189,15 +196,13 @@ export const useSyncStore = create<SyncState>((set, get) => ({
       await listen<SyncDocumentMeta>("sync://document-updated", (event) => {
         console.log("[Sync] Remote update for document", event.payload.id);
         set({ lastRemoteChange: Date.now() });
-        void onRemoteUpdate(event.payload);
       })
     );
 
     unlisteners.push(
-      await listen<string>("sync://document-deleted", (event) => {
-        console.log("[Sync] Remote deletion of document", event.payload);
+      await listen<SyncDocumentMeta>("sync://document-deleted", (event) => {
+        console.log("[Sync] Remote deletion of document", event.payload.id);
         set({ lastRemoteChange: Date.now() });
-        void onRemoteDelete(event.payload);
       })
     );
 
@@ -206,31 +211,10 @@ export const useSyncStore = create<SyncState>((set, get) => ({
     const savedTicket = loadSavedTicket();
     if (savedTicket) {
       console.log("[Sync] Resuming saved space");
-      // Reconcile the vault before rejoining, so edits made while the app
-      // was closed are in the store when peers exchange state.
-      await activateVaultSync();
       await get().joinSpace(savedTicket);
     } else {
       await get().refreshStatus();
     }
-
-    // Mirror the vault while sync runs, whichever window started or stopped
-    // it: the settings window has its own store, but its state changes reach
-    // this one through the backend events.
-    const unsubscribeRunning = useSyncStore.subscribe((state, prev) => {
-      if (state.status.running === prev.status.running) return;
-      if (state.status.running) void activateVaultSync();
-      else deactivateVaultSync();
-    });
-    if (!get().status.running) deactivateVaultSync();
-    else if (!isVaultSyncActive()) void activateVaultSync();
-    // Picking or changing the vault while sync runs starts mirroring the new one.
-    const unsubscribeVault = useAppStore.subscribe(
-      (state) => state.settings.vaultFolder,
-      () => {
-        if (get().status.running) void activateVaultSync();
-      },
-    );
 
     const timer = setInterval(() => {
       if (get().status.running) {
@@ -240,9 +224,6 @@ export const useSyncStore = create<SyncState>((set, get) => ({
 
     return () => {
       clearInterval(timer);
-      unsubscribeRunning();
-      unsubscribeVault();
-      deactivateVaultSync();
       unlisteners.forEach((fn) => fn());
       set({ initialized: false });
     };

@@ -41,6 +41,16 @@ pub struct AppSettings {
     pub backup_interval: u32,
     #[serde(default = "default_sync_folder")]
     pub sync_folder: String,
+    /// The vault folder, empty when there is none.
+    ///
+    /// This file is the machine-local one, and it has to carry the vault path
+    /// even when the rest of the configuration lives inside the vault: without
+    /// it, finding the settings would mean already knowing where they are.
+    #[serde(default = "default_vault_folder")]
+    pub vault_folder: String,
+    /// Where the configuration lives: "app" or "vault". Machine-local.
+    #[serde(default = "default_config_location")]
+    pub config_location: String,
     #[serde(default = "default_language")]
     pub language: String,
 
@@ -97,6 +107,8 @@ fn default_restore_session() -> bool { true }
 fn default_backup_folder() -> String { "".to_string() }
 fn default_backup_interval() -> u32 { 300000 }
 fn default_sync_folder() -> String { "".to_string() }
+fn default_vault_folder() -> String { "".to_string() }
+fn default_config_location() -> String { "app".to_string() }
 fn default_language() -> String { "it".to_string() }
 fn default_update_channel() -> String { "stable".to_string() }
 fn default_last_seen_version() -> Option<String> { None }
@@ -130,6 +142,8 @@ impl Default for AppSettings {
             backup_folder: default_backup_folder(),
             backup_interval: default_backup_interval(),
             sync_folder: default_sync_folder(),
+            vault_folder: default_vault_folder(),
+            config_location: default_config_location(),
             language: default_language(),
             update_channel: default_update_channel(),
             last_seen_version: default_last_seen_version(),
@@ -261,6 +275,40 @@ mod tests {
 
         let settings: AppSettings = serde_json::from_str(json).unwrap();
         assert!(settings.welcome_seen);
+    }
+
+    /// The bootstrap file is where the vault path has to survive, or a vault
+    /// holding the configuration could never be found again.
+    #[test]
+    fn keeps_the_vault_path_and_the_config_location() {
+        let json = r#"{
+            "themeMode": "auto",
+            "skipStartScreen": false,
+            "recentFiles": [],
+            "vaultFolder": "/home/m/Scrittura",
+            "configLocation": "vault"
+        }"#;
+
+        let settings: AppSettings = serde_json::from_str(json).unwrap();
+        assert_eq!(settings.vault_folder, "/home/m/Scrittura");
+        assert_eq!(settings.config_location, "vault");
+
+        let written = serde_json::to_string(&settings).unwrap();
+        assert!(written.contains("\"vaultFolder\":\"/home/m/Scrittura\""));
+        assert!(written.contains("\"configLocation\":\"vault\""));
+    }
+
+    #[test]
+    fn defaults_to_no_vault_and_app_config() {
+        let json = r#"{
+            "themeMode": "auto",
+            "skipStartScreen": false,
+            "recentFiles": []
+        }"#;
+
+        let settings: AppSettings = serde_json::from_str(json).unwrap();
+        assert_eq!(settings.vault_folder, "");
+        assert_eq!(settings.config_location, "app");
     }
 
     #[test]

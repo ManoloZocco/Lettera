@@ -238,6 +238,8 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
       }
 
       await writeFile(filePath, raw);
+      const { noteDocumentSaved } = await import("@/lib/document-saved");
+      noteDocumentSaved(filePath, raw);
 
       const store = useAppStore.getState();
       const tab = store.tabs.find((t) => t.path === filePath);

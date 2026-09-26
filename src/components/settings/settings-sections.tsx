@@ -131,6 +131,11 @@ export function getSettingsSections(): SettingsSection[] {
         "settings.sync.description",
         "settings.sync.createSpace",
         "settings.sync.joinSpace",
+        "settings.saving.versionHistory",
+        "settings.saving.versionHistoryDesc",
+        "settings.configLocation.label",
+        "settings.configLocation.app",
+        "settings.configLocation.vault",
       ],
     },
     {
