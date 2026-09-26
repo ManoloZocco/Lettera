@@ -46,7 +46,7 @@ import { useAutoSave } from "@/hooks/useAutoSave";
 import { useAutoLanguageDetect } from "@/hooks/useAutoLanguageDetect";
 import { useKeybindings } from "@/hooks/useKeybindings";
 import type { ActionId } from "@/lib/keybindings";
-import { atomicWriteFile, registerTrustedScope, readClipboardText } from "@/lib/tauri";
+import { writeDocumentFile, registerTrustedScope, readClipboardText } from "@/lib/tauri";
 import { composeMarkdownFile, htmlToMarkdown } from "@/lib/markdown";
 import { NEW_FILE, getFileName, getFolderPath, stripExtension } from "@/lib/path-utils";
 import { isBlankHtml } from "@/lib/html-content";
@@ -686,7 +686,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
           const currentFile = tab?.path ?? store.currentFile;
           if (currentFile && currentFile !== NEW_FILE) {
             const markdown = htmlToMarkdown(editor.getHTML());
-            atomicWriteFile(currentFile, composeMarkdownFile(markdown, tab?.frontmatter)).then(() => {
+            writeDocumentFile(currentFile, composeMarkdownFile(markdown, tab?.frontmatter)).then(() => {
               store.updateActiveTabInPane(
                 activePaneIndex,
                 { content: editor.getHTML(), isUnsaved: false },
@@ -702,7 +702,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
                 const markdown = htmlToMarkdown(editor.getHTML());
                 // Register the chosen directory as trusted before writing
                 await registerTrustedScope(getFolderPath(path));
-                atomicWriteFile(path, composeMarkdownFile(markdown, tab?.frontmatter)).then(() => {
+                writeDocumentFile(path, composeMarkdownFile(markdown, tab?.frontmatter)).then(() => {
                   const name = getFileName(path);
                   store.updateActiveTabInPane(activePaneIndex, {
                     path,

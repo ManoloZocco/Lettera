@@ -282,7 +282,7 @@
   "settings.tabs.export": "Export",
   "settings.tabs.about": "About",
   "settings.sync.title": "P2P Sync",
-  "settings.sync.description": "Sync your documents across devices over an encrypted P2P network. No central server.",
+  "settings.sync.description": "Syncs the text files of your vault (.md, .markdown, .txt) between your devices over an encrypted P2P network, with no central server. Edits made at the same time on several devices are merged; a file deleted on one device goes to the Trash on the others. Images and attachments are not synced.",
   "settings.sync.createSpace": "Create a new space",
   "settings.sync.joinSpace": "Join an existing space",
   "settings.sync.spaceIdLabel": "Space ID",
@@ -992,5 +992,6 @@
   "cardMode.toggleSmart": "Card Mode: one card per paragraph",
   "sidebar.cardSettings": "Card",
   "settings.statistics.dailyGoal": "Daily word goal",
-  "settings.statistics.dailyGoalDesc": "Set a daily word count target. Progress is tracked across sessions and shown in the status bar and statistics panel. Set to 0 to disable."
+  "settings.statistics.dailyGoalDesc": "Set a daily word count target. Progress is tracked across sessions and shown in the status bar and statistics panel. Set to 0 to disable.",
+  "settings.sync.noVault": "Choose a vault folder first: sync covers the files inside it."
 }

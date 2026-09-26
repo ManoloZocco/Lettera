@@ -1,6 +1,6 @@
 import { useEffect, useRef, useCallback } from "react";
 import { useAppStore } from "@/stores/app-store";
-import { atomicWriteFile, getFileMtime } from "@/lib/tauri";
+import { writeDocumentFile, getFileMtime } from "@/lib/tauri";
 import { composeMarkdownFile, htmlToMarkdown } from "@/lib/markdown";
 import { NEW_FILE } from "@/lib/path-utils";
 import i18n from "@/i18n";
@@ -66,7 +66,7 @@ export function useAutoSave(getContent: () => string, paneIndex?: 0 | 1) {
       const html = getContent();
       const markdown = htmlToMarkdown(html);
       const toWrite = composeMarkdownFile(markdown, tab?.frontmatter);
-      await atomicWriteFile(currentFile, toWrite);
+      await writeDocumentFile(currentFile, toWrite);
       state.updateActiveTabInPane(activePaneIndex, { content: html, isUnsaved: false }, { syncMatchingPath: true });
       await state.refreshTabMtime(currentFile);
       state.setSaveState("saved");

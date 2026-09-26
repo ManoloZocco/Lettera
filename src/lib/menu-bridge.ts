@@ -1,7 +1,7 @@
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import { useAppStore } from "@/stores/app-store";
-import { atomicWriteFile, readClipboardText, saveCurrentDocument, writeClipboardText, registerTrustedScope } from "@/lib/tauri";
+import { writeDocumentFile, readClipboardText, saveCurrentDocument, writeClipboardText, registerTrustedScope } from "@/lib/tauri";
 import { openSettingsWindow } from "@/lib/settings-window";
 import { checkForUpdates } from "@/lib/updater";
 import { buildCrashReport, formatCrashReportForClipboard } from "@/lib/crash-reporter";
@@ -301,7 +301,7 @@ async function dispatchMenuCommand(id: string): Promise<void> {
       const md = htmlToMarkdown(state.editor.getHTML());
       const activeTab = state.tabs.find((t) => t.id === state.activeTabId);
       await registerTrustedScope(getFolderPath(path));
-      await atomicWriteFile(path, composeMarkdownFile(md, activeTab?.frontmatter));
+      await writeDocumentFile(path, composeMarkdownFile(md, activeTab?.frontmatter));
       const name = getFileName(path);
       state.updateActiveTabInPane(state.activePaneIndex, {
         path,

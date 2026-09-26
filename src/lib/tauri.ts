@@ -116,12 +116,14 @@ export async function copyImageFile(srcPath: string, destDir: string, fileName: 
 }
 
 export async function renamePath(oldPath: string, newPath: string): Promise<void> {
-  return invoke<void>("rename_path", { oldPath, newPath });
+  await invoke<void>("rename_path", { oldPath, newPath });
+  void import("@/lib/vault-sync").then((m) => m.onLocalRename(oldPath, newPath));
 }
 
 /** Moves the path to the OS trash (recoverable by the user). */
 export async function deletePath(path: string): Promise<void> {
-  return invoke<void>("delete_path", { path, permanently: false });
+  await invoke<void>("delete_path", { path, permanently: false });
+  void import("@/lib/vault-sync").then((m) => m.onLocalDelete(path));
 }
 
 /** Permanently removes the path. Reserved for internal cleanup (backup retention, temp files). */
@@ -162,7 +164,7 @@ export async function saveCurrentDocument(): Promise<boolean> {
 
   try {
     const markdown = htmlToMarkdown(editor.getHTML());
-    await atomicWriteFile(currentFile, composeMarkdownFile(markdown, activeTab?.frontmatter));
+    await writeDocumentFile(currentFile, composeMarkdownFile(markdown, activeTab?.frontmatter));
     updateActiveTabInPane(
       activePaneIndex,
       { content: editor.getHTML(), isUnsaved: false },
@@ -209,7 +211,7 @@ export async function saveAllDocuments(): Promise<void> {
 
     try {
       const markdown = htmlToMarkdown(html);
-      await atomicWriteFile(tab.path, composeMarkdownFile(markdown, tab.frontmatter));
+      await writeDocumentFile(tab.path, composeMarkdownFile(markdown, tab.frontmatter));
       savedPaths.add(tab.path);
       void useAppStore.getState().refreshTabMtime(tab.path);
       useAppStore.setState((s) => {
@@ -240,6 +242,16 @@ export async function getFilePreviews(paths: string[]): Promise<Record<string, s
 }
 
 // ── Generic JSON file I/O ─────────────────────────────────
+
+/**
+ * Writes a document the user saved, and hands it to vault sync. Config files,
+ * backups and exports go through `atomicWriteFile` instead: they are not
+ * documents of the vault.
+ */
+export async function writeDocumentFile(path: string, content: string): Promise<void> {
+  await atomicWriteFile(path, content);
+  void import("@/lib/vault-sync").then((m) => m.onLocalSave(path, content));
+}
 
 export async function atomicWriteFile(path: string, content: string): Promise<void> {
   return invoke<void>("atomic_write_file", { path, content });

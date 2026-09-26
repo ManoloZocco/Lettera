@@ -282,7 +282,7 @@
   "settings.tabs.export": "Esporta",
   "settings.tabs.about": "Info",
   "settings.sync.title": "Sincronizzazione P2P",
-  "settings.sync.description": "Sincronizza i tuoi documenti tra dispositivi tramite una rete P2P crittografata. Nessun server centrale.",
+  "settings.sync.description": "Sincronizza i file di testo del vault (.md, .markdown, .txt) tra i tuoi dispositivi, attraverso una rete P2P cifrata e senza server centrale. Le modifiche fatte in contemporanea su più dispositivi si uniscono; un file eliminato su un dispositivo finisce nel Cestino degli altri. Immagini e allegati restano fuori.",
   "settings.sync.createSpace": "Crea nuovo space",
   "settings.sync.joinSpace": "Unisciti a space esistente",
   "settings.sync.spaceIdLabel": "Space ID",
@@ -992,5 +992,6 @@
   "toolbar.alignCenter": "Allinea al centro",
   "toolbar.alignJustify": "Giustifica",
   "toolbar.alignLeft": "Allinea a sinistra",
-  "toolbar.alignRight": "Allinea a destra"
+  "toolbar.alignRight": "Allinea a destra",
+  "settings.sync.noVault": "Scegli prima una cartella vault: la sincronizzazione riguarda i file al suo interno."
 }

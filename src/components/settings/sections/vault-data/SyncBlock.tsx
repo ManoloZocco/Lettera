@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSyncStore } from "@/stores/sync-store";
+import { useAppStore } from "@/stores/app-store";
 import { Copy, Check, Wifi, AlertTriangle, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 
@@ -16,6 +17,7 @@ export function SyncBlock() {
     rotateKey,
     refreshStatus,
   } = useSyncStore();
+  const vaultFolder = useAppStore((s) => s.settings.vaultFolder);
   const [mode, setMode] = useState<"create" | "join">("create");
   const [spaceId, setSpaceId] = useState("");
   const [copied, setCopied] = useState(false);
@@ -72,6 +74,12 @@ export function SyncBlock() {
         <p className="text-[11px] text-muted-foreground/60">
           {t("settings.sync.description")}
         </p>
+        {!vaultFolder && (
+          <p className="flex items-start gap-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+            <AlertTriangle size={12} className="mt-0.5 shrink-0" />
+            {t("settings.sync.noVault")}
+          </p>
+        )}
       </div>
 
       {!status.running ? (
