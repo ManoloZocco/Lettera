@@ -186,6 +186,12 @@ export function AboutSection() {
         <p className="mt-1 text-[10px] text-muted-foreground/50">
           © Lettera · MIT License
         </p>
+        <p className="mt-1 text-[10px] text-muted-foreground/50">
+          {t(
+            "about.soundCredit",
+            "Cherry MX and Topre typing sounds from the Mechvibes sound packs (MIT License).",
+          )}
+        </p>
       </div>
     </div>
   );

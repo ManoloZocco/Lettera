@@ -2,6 +2,7 @@
   "app.name": "Lettera",
   "app.version": "Lettera v0.1.0",
   "app.tagline": "A premium markdown editor for those who love to write.",
+  "about.soundCredit": "Cherry MX and Topre typing sounds from the Mechvibes sound packs (MIT License).",
   "common.ok": "OK",
   "common.cancel": "Cancel",
   "common.browse": "Browse",

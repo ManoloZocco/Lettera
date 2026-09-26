@@ -2,6 +2,7 @@
   "app.name": "Lettera",
   "app.version": "Lettera v0.1.0",
   "app.tagline": "Un editor markdown premium per chi ama scrivere.",
+  "about.soundCredit": "Suoni di digitazione Cherry MX e Topre dai pacchetti Mechvibes (licenza MIT).",
   "common.ok": "OK",
   "common.cancel": "Annulla",
   "common.browse": "Sfoglia",
