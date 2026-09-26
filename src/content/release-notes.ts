@@ -46,6 +46,54 @@ export const BUILD_DATE: string | undefined = (
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.25",
+    date: "2026-09-26",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Salvare a mano non cancella più il frontmatter",
+        description:
+          "Il blocco fra i due --- in cima a un file Markdown (titolo, tag, data, come nei file di Obsidian, Hugo o Jekyll) veniva conservato dal salvataggio automatico ma perso da tutti gli altri: Cmd+S, File → Salva, Salva con nome, «Salva e chiudi» all'uscita ed esportazione in Markdown dalla tavolozza dei comandi. Ora resta al suo posto in ogni caso. Anche i salvataggi manuali passano dal file temporaneo, come quello automatico.",
+      },
+      {
+        tag: "fixed",
+        title: "«Salva e chiudi» salva quello che hai scritto per ultimo",
+        description:
+          "Chiudendo Lettera con modifiche non salvate e scegliendo di salvarle, sul disco finiva il testo com'era all'ultimo salvataggio, non quello che avevi davanti: le ultime frasi andavano perse. Ora per la scheda visibile in ogni riquadro viene salvato il contenuto dell'editor.",
+      },
+      {
+        tag: "new",
+        title: "La sincronizzazione porta davvero i file del vault",
+        description:
+          "Fino a questa versione i dispositivi di uno space si collegavano e si cifravano a vicenda, ma i documenti che scrivevi non entravano mai nella sincronizzazione. Ora ogni file di testo del vault (.md, .markdown, .txt) viaggia tra i dispositivi: salvataggi, rinomine e spostamenti arrivano agli altri, un file modificato altrove si aggiorna sul disco e nella scheda aperta se non hai modifiche in sospeso, un file eliminato altrove finisce nel Cestino invece di sparire. All'avvio vince il disco: quello che hai scritto a sincronizzazione spenta non viene sovrascritto. Serve un vault scelto in Impostazioni → Vault e dati; immagini e allegati restano fuori.",
+      },
+      {
+        tag: "fixed",
+        title: "Modifiche contemporanee che si uniscono davvero",
+        description:
+          "Quando due dispositivi modificavano lo stesso documento in punti diversi, l'unione ne teneva uno solo e scartava l'altro, perché ogni salvataggio riscriveva il testo da capo. Ora viene registrato solo il tratto cambiato, così entrambe le modifiche sopravvivono e la cronologia della sincronizzazione non cresce di una copia intera del documento a ogni salvataggio.",
+      },
+      {
+        tag: "fixed",
+        title: "Le scorciatoie rimappate funzionano",
+        description:
+          "Grassetto, corsivo, sottolineato, codice e Titolo 1, 2 e 3 si potevano associare a una nuova combinazione in Impostazioni → Scorciatoie, ma la nuova combinazione non faceva nulla. Ora funziona, e su Mac funzionano anche le combinazioni con Opzione che scegli tu.",
+      },
+      {
+        tag: "fixed",
+        title: "Tipografia intelligente e chiusura delle parentesi rispondono all'interruttore",
+        description:
+          "I due interruttori in Impostazioni → Editor non cambiavano niente: virgolette curve, trattini e puntini di sospensione venivano sostituiti sempre, e la chiusura automatica delle parentesi non esisteva. Ora la tipografia intelligente si spegne davvero, anche in Modalità Card, e con la chiusura automatica attiva ( [ e { aggiungono la parentesi di chiusura quando dopo il cursore non c'è una parola, la parentesi di chiusura digitata la scavalca, Backspace in una coppia vuota la toglie tutta e un testo selezionato viene racchiuso.",
+      },
+      {
+        tag: "fixed",
+        title: "Modalità Card e Cerca e sostituisci in italiano",
+        description:
+          "Il pannello delle impostazioni delle card, l'esportazione, Cerca e sostituisci e i pulsanti di allineamento comparivano in inglese. Nell'elenco delle scorciatoie, nella tavolozza dei comandi e nella barra laterale della Modalità Card alcune voci mostravano il codice interno al posto del nome. In inglese, l'obiettivo di parole giornaliero compariva in italiano. Ora ogni etichetta è tradotta in entrambe le lingue.",
+      },
+    ],
+  },
+  {
     version: "0.2.24",
     date: "2026-09-26",
     highlights: [
