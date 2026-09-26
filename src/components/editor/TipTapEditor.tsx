@@ -2,7 +2,6 @@ import { useEditor, EditorContent } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
-import Typography from "@tiptap/extension-typography";
 import Underline from "@tiptap/extension-underline";
 import Highlight from "@tiptap/extension-highlight";
 import Link from "@tiptap/extension-link";
@@ -24,6 +23,7 @@ import { EditorState, Plugin, Selection } from "@tiptap/pm/state";
 import { DOMParser, Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Extension } from "@tiptap/core";
 import { CodeBlockWithCopy } from "./extensions/CodeBlockWithCopy";
+import { AutoCloseBrackets, SmartTypography } from "./extensions/EditorPreferences";
 import { common, createLowlight } from "lowlight";
 import { MathBlock } from "./extensions/MathBlock";
 import { MathInline } from "./extensions/MathInline";
@@ -247,7 +247,8 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
         placeholder: t("editor.placeholder"),
         emptyEditorClass: "is-editor-empty",
       }),
-      Typography,
+      SmartTypography,
+      AutoCloseBrackets,
       Underline,
       Highlight.configure({ multicolor: true }),
       Link.configure({
