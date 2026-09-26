@@ -7,6 +7,7 @@ import { useAppStore } from "@/stores/app-store";
 import {
   RELEASE_NOTES,
   CURRENT_VERSION,
+  releaseNotesUpTo,
   BUILD_DATE,
   type ReleaseTag,
 } from "@/content/release-notes";
@@ -31,8 +32,8 @@ export function WhatsNewDialog() {
   const setLastSeenVersion = useAppStore((s) => s.setLastSeenVersion);
 
   // Prefer the runtime Tauri app version when we can resolve it; otherwise
-  // fall back to the compile-time CURRENT_VERSION. This only affects the
-  // dialog title — the list of highlights is always the full release log.
+  // fall back to the compile-time CURRENT_VERSION. It sets the title and
+  // caps the list, so no entry newer than the running build is shown.
   const [resolvedVersion, setResolvedVersion] = useState<string>(CURRENT_VERSION);
   useEffect(() => {
     let cancelled = false;
@@ -49,7 +50,8 @@ export function WhatsNewDialog() {
     };
   }, []);
 
-  const latest = RELEASE_NOTES[0];
+  const notes = releaseNotesUpTo(RELEASE_NOTES, resolvedVersion);
+  const latest = notes[0];
   const displayVersion = resolvedVersion;
   // The header shows when THIS build was produced, not the date of the
   // newest hand-written changelog entry below — those two can drift apart
@@ -133,7 +135,7 @@ export function WhatsNewDialog() {
 
                 {/* Body: grouped by version */}
                 <div className="flex-1 overflow-y-auto scrollbar-thin px-6 py-5 space-y-6">
-                  {RELEASE_NOTES.map((release) => (
+                  {notes.map((release) => (
                     <section key={release.version}>
                       <header className="flex items-baseline gap-2 mb-3">
                         <h3 className="text-sm font-semibold text-foreground">
