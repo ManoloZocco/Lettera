@@ -786,9 +786,30 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
         case "view.splitOrientation":
           useAppStore.getState().toggleSplitOrientation();
           break;
-        // TipTap handles these natively via StarterKit keymaps:
-        // format.bold, format.italic, format.underline,
-        // format.code, format.h1, format.h2, format.h3
+        // Their default combos are also StarterKit keymaps, which mark the
+        // event handled and so never get here; what arrives is a combo the
+        // user remapped.
+        case "format.bold":
+          editor.chain().focus().toggleBold().run();
+          break;
+        case "format.italic":
+          editor.chain().focus().toggleItalic().run();
+          break;
+        case "format.underline":
+          editor.chain().focus().toggleUnderline().run();
+          break;
+        case "format.code":
+          editor.chain().focus().toggleCode().run();
+          break;
+        case "format.h1":
+          editor.chain().focus().toggleHeading({ level: 1 }).run();
+          break;
+        case "format.h2":
+          editor.chain().focus().toggleHeading({ level: 2 }).run();
+          break;
+        case "format.h3":
+          editor.chain().focus().toggleHeading({ level: 3 }).run();
+          break;
         default:
           break;
       }

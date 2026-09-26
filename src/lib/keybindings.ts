@@ -119,6 +119,33 @@ export function resolveKeybindings(overrides: KeybindingsMap): Record<ActionId, 
   return result;
 }
 
+/**
+ * Actions the JS layer leaves to the native desktop menu (src-tauri/src/menu.rs)
+ * when pressed with their default combo, which is also the menu accelerator.
+ *
+ * Undo, redo and new file always were. The Alt combos join them because
+ * `eventToKeyCombo` now reads the physical key under Option: before, on macOS
+ * they never matched here, so the menu was their only handler, and matching
+ * them now would run each action twice. Everything else keeps its JS handler,
+ * which also covers the cases where the menu item is disabled (Save on a
+ * sheet that was never saved still has to open the save dialog).
+ */
+const NATIVE_MENU_ACTIONS: ReadonlySet<ActionId> = new Set<ActionId>([
+  "edit.undo",
+  "edit.redo",
+  "file.new",
+  ...ACTIONS.filter((a) => a.defaultKey.includes("Alt+")).map((a) => a.id),
+]);
+
+/**
+ * Whether `combo` is what the native menu itself answers to for `actionId`.
+ * The menu accelerators are fixed to the defaults, so a combo the user has
+ * remapped never qualifies and stays with the JS layer.
+ */
+export function isHandledByNativeMenu(actionId: ActionId, combo: string): boolean {
+  return NATIVE_MENU_ACTIONS.has(actionId) && getAction(actionId)?.defaultKey === combo;
+}
+
 // ── Key combo utilities ───────────────────────────────────
 
 /**
@@ -149,7 +176,12 @@ export function eventToKeyCombo(e: KeyboardEvent): string | null {
   // Normalize key names
   let normalizedKey = key;
   if (key === " ") normalizedKey = "Space";
-  else if (key.length === 1) normalizedKey = key.toUpperCase();
+  else if (e.altKey && /^(Key[A-Z]|Digit[0-9])$/.test(e.code ?? "")) {
+    // On macOS Option turns letters and digits into other characters
+    // (Option+T is "†", Option+1 is "¡"), so `key` would never match a stored
+    // "Mod+Alt+T". The physical key is what the user means here.
+    normalizedKey = e.code.slice(-1);
+  } else if (key.length === 1) normalizedKey = key.toUpperCase();
 
   // Don't allow a combo that is just a letter with no modifier
   if (parts.length === 0 && normalizedKey.length === 1) return null;
