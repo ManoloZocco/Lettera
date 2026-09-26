@@ -3,6 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use base64::{Engine as _, engine::general_purpose};
 use std::collections::HashSet;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use once_cell::sync::Lazy;
 
@@ -329,15 +330,43 @@ pub async fn delete_path(path: String, permanently: Option<bool>) -> Result<(), 
     .map_err(|e| format!("Task join error: {}", e))?
 }
 
+/// Distinguishes the temp files of concurrent writers within this process.
+static TMP_SEQ: AtomicU64 = AtomicU64::new(0);
+
+/// Writes `content` to `target` via a temporary file and a rename, so a reader
+/// never observes a half-written file.
+///
+/// The temp name is unique per call. A shared one (`<target>.tmp`) looks
+/// harmless but breaks under concurrent writers to the same target — which the
+/// session snapshot does routinely: every writer truncates the same temp file,
+/// so a rename can publish a blend of two payloads, and whoever renames second
+/// fails with ENOENT because the first already moved it away.
+fn atomic_write(target: &Path, content: &str) -> Result<(), String> {
+    let tmp_path = PathBuf::from(format!(
+        "{}.{}.{}.tmp",
+        target.display(),
+        std::process::id(),
+        TMP_SEQ.fetch_add(1, Ordering::Relaxed)
+    ));
+    fs::write(&tmp_path, content)
+        .map_err(|e| format!("Failed to write temp file {}: {}", tmp_path.display(), e))?;
+    fs::rename(&tmp_path, target).map_err(|e| {
+        // Leave no debris next to the user's file if the rename fails.
+        let _ = fs::remove_file(&tmp_path);
+        format!(
+            "Failed to rename {} to {}: {}",
+            tmp_path.display(),
+            target.display(),
+            e
+        )
+    })
+}
+
 #[tauri::command]
 pub async fn atomic_write_file(path: String, content: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
         let validated = validate_write_path(&path)?;
-        let tmp_path = format!("{}.tmp", validated.display());
-        fs::write(&tmp_path, &content)
-            .map_err(|e| format!("Failed to write temp file {}: {}", tmp_path, e))?;
-        fs::rename(&tmp_path, &validated)
-            .map_err(|e| format!("Failed to rename {} to {}: {}", tmp_path, path, e))
+        atomic_write(&validated, &content)
     })
     .await
     .map_err(|e| format!("Task join error: {}", e))?
@@ -563,6 +592,41 @@ pub fn open_external_url(url: String) -> Result<(), String> {
 mod tests {
     use super::*;
     use tempfile::tempdir;
+
+    #[test]
+    fn atomic_write_survives_concurrent_writers() {
+        let dir = tempdir().unwrap();
+        let target = dir.path().join("session.json");
+        let contents: Vec<String> = (0..8).map(|i| format!("{{\"n\":{}}}", i)).collect();
+
+        let errors: Vec<String> = std::thread::scope(|scope| {
+            let handles: Vec<_> = contents
+                .iter()
+                .map(|c| {
+                    let target = target.clone();
+                    scope.spawn(move || atomic_write(&target, c))
+                })
+                .collect();
+            handles
+                .into_iter()
+                .filter_map(|h| h.join().unwrap().err())
+                .collect()
+        });
+
+        assert!(errors.is_empty(), "concurrent writers failed: {:?}", errors);
+
+        // Whatever won the race must be one whole value, never a mix of two.
+        let written = fs::read_to_string(&target).unwrap();
+        assert!(contents.contains(&written), "corrupted content: {:?}", written);
+
+        // No temp file may survive a successful write.
+        let leftovers: Vec<_> = fs::read_dir(dir.path())
+            .unwrap()
+            .filter_map(|e| e.ok().map(|e| e.file_name().to_string_lossy().into_owned()))
+            .filter(|n| n.ends_with(".tmp"))
+            .collect();
+        assert!(leftovers.is_empty(), "temp files left behind: {:?}", leftovers);
+    }
 
     #[test]
     fn test_trusted_scopes() {
