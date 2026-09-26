@@ -723,6 +723,15 @@ export function extractFrontmatter(md: string): { frontmatter: string; body: str
   return { frontmatter: "", body: md };
 }
 
+/**
+ * Inverse of `extractFrontmatter`: the text to write to disk for a document
+ * whose frontmatter was set aside when it was opened. The frontmatter never
+ * reaches the editor, so any save path that skips this drops it from the file.
+ */
+export function composeMarkdownFile(markdown: string, frontmatter?: string): string {
+  return frontmatter ? `${frontmatter}\n\n${markdown}` : markdown;
+}
+
 export function markdownToHtml(md: string): string {
   if (!md.trim()) return "";
   footnoteLabelIndex.clear();

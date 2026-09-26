@@ -1,7 +1,7 @@
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import { useAppStore } from "@/stores/app-store";
-import { readClipboardText, saveCurrentDocument, writeClipboardText, writeFile, registerTrustedScope } from "@/lib/tauri";
+import { atomicWriteFile, readClipboardText, saveCurrentDocument, writeClipboardText, registerTrustedScope } from "@/lib/tauri";
 import { openSettingsWindow } from "@/lib/settings-window";
 import { checkForUpdates } from "@/lib/updater";
 import { buildCrashReport, formatCrashReportForClipboard } from "@/lib/crash-reporter";
@@ -286,7 +286,7 @@ async function dispatchMenuCommand(id: string): Promise<void> {
     case "file.save-as": {
       const state = useAppStore.getState();
       if (!state.editor) return;
-      const [{ save: saveDialog }, { htmlToMarkdown }, { getSaveDialogFilters }, i18nMod] = await Promise.all([
+      const [{ save: saveDialog }, { composeMarkdownFile, htmlToMarkdown }, { getSaveDialogFilters }, i18nMod] = await Promise.all([
         import("@tauri-apps/plugin-dialog"),
         import("@/lib/markdown"),
         import("@/lib/document-formats"),
@@ -299,8 +299,9 @@ async function dispatchMenuCommand(id: string): Promise<void> {
       });
       if (!path) return;
       const md = htmlToMarkdown(state.editor.getHTML());
+      const activeTab = state.tabs.find((t) => t.id === state.activeTabId);
       await registerTrustedScope(getFolderPath(path));
-      await writeFile(path, md);
+      await atomicWriteFile(path, composeMarkdownFile(md, activeTab?.frontmatter));
       const name = getFileName(path);
       state.updateActiveTabInPane(state.activePaneIndex, {
         path,

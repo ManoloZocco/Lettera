@@ -150,7 +150,7 @@ export async function getConfigDir(): Promise<string> {
 export async function saveCurrentDocument(): Promise<boolean> {
   // Dynamic imports to avoid circular dependency with app-store
   const { useAppStore } = await import("@/stores/app-store");
-  const { htmlToMarkdown } = await import("@/lib/markdown");
+  const { composeMarkdownFile, htmlToMarkdown } = await import("@/lib/markdown");
   const { NEW_FILE } = await import("@/lib/path-utils");
 
   const { isUnsaved, currentFile, editor, tabs, activeTabId, activePaneIndex, updateActiveTabInPane } = useAppStore.getState();
@@ -162,7 +162,7 @@ export async function saveCurrentDocument(): Promise<boolean> {
 
   try {
     const markdown = htmlToMarkdown(editor.getHTML());
-    await writeFile(currentFile, markdown);
+    await atomicWriteFile(currentFile, composeMarkdownFile(markdown, activeTab?.frontmatter));
     updateActiveTabInPane(
       activePaneIndex,
       { content: editor.getHTML(), isUnsaved: false },
@@ -182,31 +182,41 @@ export async function saveCurrentDocument(): Promise<boolean> {
  */
 export async function saveAllDocuments(): Promise<void> {
   const { useAppStore } = await import("@/stores/app-store");
-  const { htmlToMarkdown } = await import("@/lib/markdown");
+  const { composeMarkdownFile, htmlToMarkdown } = await import("@/lib/markdown");
   const { NEW_FILE } = await import("@/lib/path-utils");
 
-  const { panes } = useAppStore.getState();
-  const unsavedTabs = panes.flatMap((pane) =>
-    pane.tabs.filter((t) => t.isUnsaved && t.path !== NEW_FILE),
+  const { panes, editorsByPane, editor, activePaneIndex } = useAppStore.getState();
+  // `tab.content` is only refreshed on save and on tab switches, so for the
+  // tab each pane is showing, the live editor holds the latest text: saving
+  // `tab.content` there would write out the version from the last save.
+  const unsavedTabs = panes.flatMap((pane, paneIndex) =>
+    pane.tabs
+      .filter((t) => t.isUnsaved && t.path !== NEW_FILE)
+      .map((tab) => {
+        const paneEditor = editorsByPane[paneIndex] ?? (paneIndex === activePaneIndex ? editor : null);
+        const liveEditor = pane.activeTabId === tab.id ? paneEditor : null;
+        const html = liveEditor && !liveEditor.isDestroyed ? liveEditor.getHTML() : tab.content;
+        return { tab, html };
+      }),
   );
 
   const savedPaths = new Set<string>();
-  for (const tab of unsavedTabs) {
+  for (const { tab, html } of unsavedTabs) {
     if (savedPaths.has(tab.path)) continue;
     // Skip Card Mode tabs — they manage their own save pipeline
     if (tab.isCardMode) continue;
-    if (!tab.content) continue;
+    if (!html) continue;
 
     try {
-      const markdown = htmlToMarkdown(tab.content);
-      await writeFile(tab.path, markdown);
+      const markdown = htmlToMarkdown(html);
+      await atomicWriteFile(tab.path, composeMarkdownFile(markdown, tab.frontmatter));
       savedPaths.add(tab.path);
       void useAppStore.getState().refreshTabMtime(tab.path);
       useAppStore.setState((s) => {
         const panes = s.panes.map((paneState) => ({
           ...paneState,
           tabs: paneState.tabs.map((t) =>
-            t.path === tab.path ? { ...t, isUnsaved: false } : t,
+            t.path === tab.path ? { ...t, content: html, isUnsaved: false } : t,
           ),
         })) as typeof s.panes;
         const activePane = panes[s.activePaneIndex];
