@@ -44,6 +44,32 @@ export const BUILD_DATE: string | undefined = (
   import.meta.env as unknown as { VITE_BUILD_DATE?: string }
 ).VITE_BUILD_DATE;
 
+/** Compares two "x.y.z" versions; a missing or non-numeric part counts as 0. */
+function compareVersions(a: string, b: string): number {
+  const pa = a.split(".").map((n) => parseInt(n, 10) || 0);
+  const pb = b.split(".").map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+/**
+ * The entries that belong to `version`: that release and the older ones.
+ *
+ * Notes are written before the version exists (CI assigns it on push), so a
+ * build can carry entries for a release newer than itself: a local build
+ * made before the version bump, for instance. Listing those under
+ * "What's new in <version>" would contradict the header. When nothing
+ * matches (an unknown version, like the web-dev fallback), every entry is
+ * returned rather than an empty dialog.
+ */
+export function releaseNotesUpTo(notes: ReleaseNote[], version: string): ReleaseNote[] {
+  const upTo = notes.filter((n) => compareVersions(n.version, version) <= 0);
+  return upTo.length > 0 ? upTo : notes;
+}
+
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
     version: "0.2.25",
