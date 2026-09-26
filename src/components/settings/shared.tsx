@@ -22,15 +22,25 @@ export function SettingsSearchProvider({
   );
 }
 
-export function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+export function Toggle({
+  checked,
+  onChange,
+  disabled = false,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  /** Shown but not operable: the setting depends on something not set yet. */
+  disabled?: boolean;
+}) {
   return (
     <button
       role="switch"
       aria-checked={checked}
+      disabled={disabled}
       onClick={() => onChange(!checked)}
       className={`relative w-9 h-5 rounded-full transition-colors ${
         checked ? "bg-primary" : "bg-foreground/15"
-      }`}
+      } ${disabled ? "opacity-40 cursor-not-allowed" : ""}`}
     >
       <motion.div
         animate={{ x: checked ? 18 : 2 }}

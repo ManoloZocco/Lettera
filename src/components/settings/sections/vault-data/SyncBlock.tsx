@@ -5,6 +5,55 @@ import { useAppStore } from "@/stores/app-store";
 import { Copy, Check, Wifi, AlertTriangle, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 
+/**
+ * The one switch that decides where the configuration lives, and therefore
+ * whether it follows the app or the vault.
+ *
+ * Without a vault the second option would be a promise the app cannot keep,
+ * so it is offered disabled with the reason in plain sight.
+ */
+function ConfigLocationChoice() {
+  const { t } = useTranslation();
+  const configLocation = useAppStore((s) => s.settings.configLocation);
+  const vaultFolder = useAppStore((s) => s.settings.vaultFolder);
+  const setConfigLocation = useAppStore((s) => s.setConfigLocation);
+
+  return (
+    <div className="space-y-2">
+      <label className="text-[11px] text-muted-foreground">
+        {t("settings.configLocation.label")}
+      </label>
+      {(["app", "vault"] as const).map((option) => (
+        <label
+          key={option}
+          className={
+            "flex items-center gap-2 " +
+            (option === "vault" && !vaultFolder ? "opacity-50" : "cursor-pointer")
+          }
+        >
+          <input
+            type="radio"
+            name="configLocation"
+            value={option}
+            checked={configLocation === option}
+            disabled={option === "vault" && !vaultFolder}
+            onChange={() => setConfigLocation(option)}
+            className="accent-primary"
+          />
+          <span className="text-xs text-foreground">
+            {t(`settings.configLocation.${option}`)}
+          </span>
+        </label>
+      ))}
+      <p className="text-[11px] text-muted-foreground/60">
+        {vaultFolder
+          ? t("settings.configLocation.description")
+          : t("settings.configLocation.needsVault")}
+      </p>
+    </div>
+  );
+}
+
 export function SyncBlock() {
   const { t } = useTranslation();
   const {
@@ -181,6 +230,9 @@ export function SyncBlock() {
               {t("settings.sync.shareSpaceId")}
             </p>
           </div>
+
+          {/* Which sede the configuration keeps, and therefore what travels. */}
+          <ConfigLocationChoice />
 
           {/* The ticket grants full read/write access — say so plainly. */}
           <div className="flex items-start gap-2 p-3 rounded-lg border border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/20">

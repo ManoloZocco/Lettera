@@ -11,11 +11,39 @@ pub fn is_valid_document_id(id: &str) -> bool {
     Uuid::parse_str(id).is_ok()
 }
 
+/// True when `key` is a usable vault-relative document key.
+///
+/// The key is the identity a document carries across devices, and on the
+/// receiving side it is joined onto that device's vault directory. A peer picks
+/// its own keys, so anything that could climb out of the vault — an absolute
+/// path, a `..` segment, a Windows drive letter — is refused here rather than
+/// patched up later. Backslashes are refused too: the key is normalized to
+/// forward slashes before it ever gets this far, so one left in is a bug or an
+/// attempt to slip a separator past a platform that ignores it.
+pub fn is_valid_vault_key(key: &str) -> bool {
+    if key.is_empty() || key.len() > 1024 {
+        return false;
+    }
+    if key.contains('\\') || key.contains('\0') || key.starts_with('/') || key.ends_with('/') {
+        return false;
+    }
+    // `C:/...` and friends: a drive letter makes the path absolute on Windows.
+    if key.as_bytes().get(1) == Some(&b':') {
+        return false;
+    }
+    key.split('/')
+        .all(|segment| !segment.is_empty() && segment != "." && segment != "..")
+}
+
 /// Metadata for a synced document (stored alongside the CRDT binary).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DocumentMeta {
     pub id: String,
     pub title: String,
+    /// Vault-relative key, e.g. `capitoli/uno.md`. `None` for the documents
+    /// created before the vault became the sync perimeter.
+    #[serde(default)]
+    pub path: Option<String>,
     pub created_at: i64,
     pub updated_at: i64,
 }
@@ -66,6 +94,16 @@ impl CrdtDocument {
         Self { doc, id }
     }
 
+    /// Create a document that mirrors a vault file, keyed by its relative path.
+    ///
+    /// The title stays empty: for a vault file the name on disk is the title,
+    /// and duplicating it inside the CRDT would give two things to keep in step.
+    pub fn new_for_path(path: &str, content: &str) -> Self {
+        let mut doc = Self::new("", content);
+        doc.set_path(path);
+        doc
+    }
+
     /// Load a document from saved bytes.
     ///
     /// The bytes may come straight off the network, so the id is validated
@@ -86,7 +124,17 @@ impl CrdtDocument {
             return Err(format!("Document has a malformed ID: {id}"));
         }
 
-        Ok(Self { doc, id })
+        let loaded = Self { doc, id };
+
+        // The key is joined onto this device's vault when the file is written,
+        // so a hostile one is refused with the whole snapshot.
+        if let Some(path) = loaded.path() {
+            if !is_valid_vault_key(&path) {
+                return Err(format!("Document has a malformed vault key: {path}"));
+            }
+        }
+
+        Ok(loaded)
     }
 
     /// Save the document to bytes.
@@ -119,11 +167,32 @@ impl CrdtDocument {
         self.get_i64_field("updated_at").unwrap_or(0)
     }
 
+    /// The vault-relative key, when this document mirrors a vault file.
+    pub fn path(&self) -> Option<String> {
+        let value = self.get_str_field("path")?;
+        if value.is_empty() {
+            None
+        } else {
+            Some(value)
+        }
+    }
+
+    /// Point the document at a vault-relative key.
+    ///
+    /// A rename goes through here on the same document, so the CRDT history
+    /// stays in one piece: peers see the key move, not a document die and
+    /// another one appear.
+    pub fn set_path(&mut self, path: &str) {
+        let _ = self.doc.put(ROOT, "path", path);
+        self.touch_updated_at();
+    }
+
     /// Get document metadata.
     pub fn meta(&self) -> DocumentMeta {
         DocumentMeta {
             id: self.id.clone(),
             title: self.title(),
+            path: self.path(),
             created_at: self.created_at(),
             updated_at: self.updated_at(),
         }
@@ -150,6 +219,17 @@ impl CrdtDocument {
             }
             _ => String::new(),
         }
+    }
+
+    fn get_str_field(&self, field: &str) -> Option<String> {
+        self.doc
+            .get(ROOT, field)
+            .ok()
+            .flatten()
+            .and_then(|(v, _)| match v {
+                automerge::Value::Scalar(s) => s.to_str().map(|s| s.to_string()),
+                _ => None,
+            })
     }
 
     fn get_i64_field(&self, field: &str) -> Option<i64> {
@@ -358,4 +438,76 @@ mod tests {
         assert_eq!(changed_span("", "nuovo"), (0, 0, 5));
     }
 
+    #[test]
+    fn accepts_the_keys_a_vault_actually_produces() {
+        for key in [
+            "uno.md",
+            "capitoli/uno.md",
+            "capitoli/parte 1/uno.md",
+            "appunti/città e memoria.md",
+            ".lettera/settings.json",
+            "a/b/c/d/e.txt",
+        ] {
+            assert!(is_valid_vault_key(key), "{key} should be a valid key");
+        }
+    }
+
+    #[test]
+    fn refuses_keys_that_could_leave_the_vault() {
+        for key in [
+            "",
+            "/etc/passwd",
+            "../fuori.md",
+            "capitoli/../../fuori.md",
+            "capitoli//uno.md",
+            "capitoli/./uno.md",
+            "capitoli/",
+            "C:/Windows/system32/evil.md",
+            "capitoli\\uno.md",
+            "uno\0.md",
+        ] {
+            assert!(!is_valid_vault_key(key), "{key:?} should be refused");
+        }
+    }
+
+    #[test]
+    fn a_document_carries_its_vault_key() {
+        let doc = CrdtDocument::new_for_path("capitoli/uno.md", "Testo");
+
+        assert_eq!(doc.path().as_deref(), Some("capitoli/uno.md"));
+        assert_eq!(doc.content(), "Testo");
+        assert_eq!(doc.meta().path.as_deref(), Some("capitoli/uno.md"));
+    }
+
+    #[test]
+    fn a_rename_keeps_the_same_document() {
+        let mut doc = CrdtDocument::new_for_path("bozza.md", "Testo");
+        let id_before = doc.id().to_string();
+
+        doc.set_path("capitoli/uno.md");
+
+        assert_eq!(doc.path().as_deref(), Some("capitoli/uno.md"));
+        assert_eq!(doc.id(), id_before, "a rename must not fork the history");
+    }
+
+    /// A peer writes the key, and the receiver joins it onto its own vault.
+    #[test]
+    fn loading_refuses_a_snapshot_whose_key_escapes_the_vault() {
+        let mut doc = CrdtDocument::new_for_path("innocuo.md", "Testo");
+        let _ = doc.doc.put(ROOT, "path", "../../.ssh/authorized_keys");
+        let bytes = doc.save();
+
+        let err = CrdtDocument::load(&bytes).unwrap_err();
+        assert!(err.contains("malformed vault key"), "wrong reason: {err}");
+    }
+
+    /// Documents from before the vault have no key at all, and still load.
+    #[test]
+    fn a_document_without_a_key_still_loads() {
+        let mut doc = CrdtDocument::new("Vecchio", "Testo");
+        let bytes = doc.save();
+
+        let loaded = CrdtDocument::load(&bytes).unwrap();
+        assert_eq!(loaded.path(), None);
+    }
 }

@@ -6,12 +6,15 @@ import { FileTree, FileCardList } from "./FileTree";
 import { SearchFilter } from "./SearchFilter";
 import { DocumentOutline } from "./DocumentOutline";
 import { StatsPanel } from "./StatsPanel";
+import { VersionHistoryPanel } from "./VersionHistoryPanel";
 import { SidebarToolbar } from "./SidebarToolbar";
 import { RecentSection } from "./RecentSection";
 import { FileTreeContext, sortEntries, type SortMode } from "./FileTreeContext";
 import { createDirectory, readDirectory, fileExists } from "@/lib/tauri";
-import { joinPath } from "@/lib/path-utils";
-import { FolderOpen, Files, ListTree, BarChart3, LayoutTemplate, Pin, BookOpen, List, LayoutList, Search as SearchIcon, Loader2, FilePlus, Table2 } from "lucide-react";
+import { joinPath, NEW_FILE } from "@/lib/path-utils";
+import { isGuestFile } from "@/lib/vault-selectors";
+import { useCaseInsensitiveFs } from "@/hooks/useCaseInsensitiveFs";
+import { FolderOpen, Files, ListTree, BarChart3, LayoutTemplate, Pin, BookOpen, List, LayoutList, Search as SearchIcon, Loader2, FilePlus, Table2, History } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FileEntry } from "@/stores/app-store";
 import type { LucideIcon } from "lucide-react";
@@ -55,7 +58,7 @@ function PinnedSection() {
   );
 }
 
-const SIDEBAR_TABS: { key: "files" | "outline" | "stats" | "card" | "search" | "tableSettings"; labelKey: string; icon: LucideIcon }[] = [
+const SIDEBAR_TABS: { key: "files" | "outline" | "stats" | "card" | "search" | "tableSettings" | "versions"; labelKey: string; icon: LucideIcon }[] = [
   { key: "files", labelKey: "sidebar.files", icon: Files },
   { key: "search", labelKey: "sidebar.tab.search", icon: SearchIcon },
   { key: "outline", labelKey: "sidebar.outline", icon: ListTree },
@@ -78,6 +81,9 @@ export function Sidebar() {
   const activeProjectDir = useAppStore((s) => s.activeProjectDir);
   const importState = useAppStore((s) => s.importState);
   const isCursorInTable = useAppStore((s) => s.isCursorInTable);
+  const currentFile = useAppStore((s) => s.currentFile);
+  const vaultFolder = useAppStore((s) => s.settings.vaultFolder);
+  const caseInsensitiveFs = useCaseInsensitiveFs();
 
   // Global sidebar tab state
   const activeTab = useAppStore((s) => s.sidebarActiveTab);
@@ -290,6 +296,15 @@ export function Sidebar() {
 
   const showOutline = activeTab === "outline" && editor && hasOpenTabs;
 
+  // A document has versions only when it is saved inside the vault, which is
+  // also the only place the history is written.
+  const hasVaultDocument =
+    caseInsensitiveFs !== null &&
+    Boolean(vaultFolder) &&
+    currentFile !== null &&
+    currentFile !== NEW_FILE &&
+    !isGuestFile(vaultFolder, currentFile, caseInsensitiveFs);
+
   const tabsToRender = useMemo(() => {
     const tabs = [...SIDEBAR_TABS];
     if (isCardMode) {
@@ -298,8 +313,13 @@ export function Sidebar() {
     if (isCursorInTable) {
       tabs.splice(1, 0, { key: "tableSettings", labelKey: "sidebar.tableSettings", icon: Table2 });
     }
+    // Versions only make sense for a saved document inside the vault: on
+    // anything else the panel would have nothing to show but an explanation.
+    if (hasVaultDocument) {
+      tabs.push({ key: "versions", labelKey: "sidebar.versions", icon: History });
+    }
     return tabs;
-  }, [isCardMode, isCursorInTable]);
+  }, [isCardMode, isCursorInTable, hasVaultDocument]);
 
   return (
     <motion.div
@@ -369,6 +389,8 @@ export function Sidebar() {
           <WorkspaceSearch />
         ) : activeTab === "stats" ? (
           <StatsPanel />
+        ) : activeTab === "versions" ? (
+          <VersionHistoryPanel />
         ) : activeTab === "tableSettings" && isCursorInTable ? (
           <TableSettingsPanel />
         ) : activeTab === "card" && isCardMode ? (

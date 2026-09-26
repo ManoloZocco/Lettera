@@ -123,8 +123,9 @@ pub enum SyncEvent {
     StateChanged(SyncStatus),
     /// A peer's changes were merged into a document.
     DocumentUpdated(DocumentMeta),
-    /// A peer deleted a document.
-    DocumentDeleted(String),
+    /// A peer deleted a document. Carries the metadata it had locally, so the
+    /// host knows which vault file to move to the trash.
+    DocumentDeleted(DocumentMeta),
 }
 
 /// Receives [`SyncEvent`]s from the sync layer.
@@ -890,10 +891,10 @@ async fn handle_message(
         SyncMessage::Delete { doc_id } => {
             log::info!("[P2P] Peer deleted document {}", doc_id);
             match store::delete_document_local(&doc_id) {
-                Ok(true) => {
-                    observer.on_event(SyncEvent::DocumentDeleted(doc_id));
+                Ok(Some(meta)) => {
+                    observer.on_event(SyncEvent::DocumentDeleted(meta));
                 }
-                Ok(false) => {}
+                Ok(None) => {}
                 Err(e) => log::warn!("[P2P] Failed to delete document {}: {}", doc_id, e),
             }
         }

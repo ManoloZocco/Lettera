@@ -7,6 +7,7 @@ import { useSync } from "@/hooks/useSync";
 import { useCommunityLocales } from "@/hooks/useCommunityLocales";
 import { useSession } from "@/hooks/useSession";
 import { useExternalChanges } from "@/hooks/useExternalChanges";
+import { useVaultSync } from "@/hooks/useVaultSync";
 import { useAudio } from "@/hooks/useAudio";
 import { useAppConfiguration } from "@/hooks/useAppConfiguration";
 import { useUpdateCheck } from "@/hooks/useUpdateCheck";
@@ -443,6 +444,9 @@ function DeferredServices({ configLoaded }: { configLoaded: boolean }) {
 
   // Periodic backup to user-configured folder
   useBackup();
+
+  // Vault documents arriving from other devices, and the pause states
+  useVaultSync();
 
   // Silent update check on launch; result surfaced via UpdateBanner
   useUpdateCheck();

@@ -3,7 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
 
-use super::document::{is_valid_document_id, CrdtDocument, DocumentMeta};
+use super::document::{is_valid_document_id, is_valid_vault_key, CrdtDocument, DocumentMeta};
 
 /// Manages the on-disk storage of CRDT documents.
 ///
@@ -138,6 +138,7 @@ impl DocumentStore {
         Ok(docs.get(doc_id).map(|doc| DocumentData {
             id: doc.id().to_string(),
             title: doc.title(),
+            path: doc.path(),
             content: doc.content(),
             meta: doc.meta(),
         }))
@@ -209,6 +210,140 @@ impl DocumentStore {
 
         self.update_index()?;
         Ok(existed)
+    }
+
+    // ── Vault files ─────────────────────────────────────────
+
+    /// The id of the document mirroring `key`, if there is one.
+    ///
+    /// Two devices can create the same file while apart, which leaves two
+    /// documents claiming one key. Rather than pick a winner and throw away
+    /// somebody's text, the oldest one keeps the key (ties broken by id) so
+    /// every device resolves the collision the same way.
+    pub fn find_id_by_path(&self, key: &str) -> Result<Option<String>, String> {
+        let docs = self
+            .documents
+            .read()
+            .map_err(|e| format!("Lock poisoned: {}", e))?;
+
+        let mut claimants: Vec<(i64, String)> = docs
+            .values()
+            .filter(|doc| doc.path().as_deref() == Some(key))
+            .map(|doc| (doc.created_at(), doc.id().to_string()))
+            .collect();
+
+        claimants.sort();
+        Ok(claimants.into_iter().next().map(|(_, id)| id))
+    }
+
+    /// Read the document mirroring a vault file.
+    pub fn get_by_path(&self, key: &str) -> Result<Option<DocumentData>, String> {
+        match self.find_id_by_path(key)? {
+            Some(id) => self.get_document(&id),
+            None => Ok(None),
+        }
+    }
+
+    /// Mirror a vault file: create the document, or update it in place.
+    ///
+    /// Returns `None` when the content already matched, so a save that changed
+    /// nothing (a reformat, a second autosave tick) does not travel the network.
+    pub fn upsert_by_path(&self, key: &str, content: &str) -> Result<Option<DocumentMeta>, String> {
+        if !is_valid_vault_key(key) {
+            return Err(format!("Refusing a malformed vault key: {key}"));
+        }
+
+        match self.find_id_by_path(key)? {
+            Some(id) => {
+                let mut docs = self
+                    .documents
+                    .write()
+                    .map_err(|e| format!("Lock poisoned: {}", e))?;
+                let doc = docs
+                    .get_mut(&id)
+                    .ok_or_else(|| format!("Document not found: {}", id))?;
+
+                if doc.content() == content {
+                    return Ok(None);
+                }
+
+                doc.set_content(content);
+                let meta = doc.meta();
+                self.save_document_internal(doc)?;
+                drop(docs);
+                self.update_index()?;
+                Ok(Some(meta))
+            }
+            None => {
+                let mut doc = CrdtDocument::new_for_path(key, content);
+                let meta = doc.meta();
+                self.save_document_internal(&mut doc)?;
+
+                let mut docs = self
+                    .documents
+                    .write()
+                    .map_err(|e| format!("Lock poisoned: {}", e))?;
+                docs.insert(doc.id().to_string(), doc);
+                drop(docs);
+
+                self.update_index()?;
+                Ok(Some(meta))
+            }
+        }
+    }
+
+    /// Move a document to a new key, keeping its history.
+    pub fn rename_path(&self, from: &str, to: &str) -> Result<Option<DocumentMeta>, String> {
+        if !is_valid_vault_key(to) {
+            return Err(format!("Refusing a malformed vault key: {to}"));
+        }
+
+        let Some(id) = self.find_id_by_path(from)? else {
+            return Ok(None);
+        };
+
+        let mut docs = self
+            .documents
+            .write()
+            .map_err(|e| format!("Lock poisoned: {}", e))?;
+        let doc = docs
+            .get_mut(&id)
+            .ok_or_else(|| format!("Document not found: {}", id))?;
+
+        doc.set_path(to);
+        let meta = doc.meta();
+        self.save_document_internal(doc)?;
+        drop(docs);
+        self.update_index()?;
+
+        Ok(Some(meta))
+    }
+
+    /// Delete the document mirroring a vault file.
+    pub fn delete_by_path(&self, key: &str) -> Result<Option<DocumentMeta>, String> {
+        let Some(id) = self.find_id_by_path(key)? else {
+            return Ok(None);
+        };
+
+        let meta = {
+            let docs = self
+                .documents
+                .read()
+                .map_err(|e| format!("Lock poisoned: {}", e))?;
+            docs.get(&id).map(|doc| doc.meta())
+        };
+
+        self.delete_document(&id)?;
+        Ok(meta)
+    }
+
+    /// Every document that mirrors a vault file, newest first.
+    pub fn list_files(&self) -> Result<Vec<DocumentMeta>, String> {
+        Ok(self
+            .list_documents()?
+            .into_iter()
+            .filter(|meta| meta.path.is_some())
+            .collect())
     }
 
     // ── Replication ─────────────────────────────────────────
@@ -333,6 +468,8 @@ impl DocumentStore {
 pub struct DocumentData {
     pub id: String,
     pub title: String,
+    /// Vault-relative key, when the document mirrors a vault file.
+    pub path: Option<String>,
     pub content: String,
     pub meta: DocumentMeta,
 }

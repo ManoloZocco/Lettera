@@ -85,6 +85,48 @@ pub(crate) fn validate_write_path(path: &str) -> Result<PathBuf, String> {
     validate_path(path)
 }
 
+/// Validate a path whose parent directories do not exist yet.
+///
+/// `validate_path` canonicalizes, which needs the parent to be there already:
+/// fine for writing a file into a folder that exists, useless for creating
+/// `backup/2026-09-05_1432/capitoli/` from nothing. This walks up to the
+/// nearest ancestor that does exist, checks *that* against the trusted scopes,
+/// and rebuilds the rest on top of it.
+///
+/// A `..` anywhere is refused outright rather than resolved: on a path that
+/// does not exist there is nothing to canonicalize it against, so the only
+/// safe answer is no.
+fn validate_new_path(path: &str) -> Result<PathBuf, String> {
+    use std::path::Component;
+
+    let p = PathBuf::from(path);
+    if p.components().any(|c| matches!(c, Component::ParentDir)) {
+        return Err("Security Error: Path contains a parent-directory segment.".to_string());
+    }
+
+    let mut ancestor = p.parent();
+    while let Some(dir) = ancestor {
+        if dir.exists() {
+            let canonical = dir
+                .canonicalize()
+                .map_err(|e| format!("Invalid path: {}", e))?;
+            if !is_path_trusted(&canonical) {
+                return Err(
+                    "Security Error: Path is not within a trusted scope. Please open the folder first."
+                        .to_string(),
+                );
+            }
+            let rest = p
+                .strip_prefix(dir)
+                .map_err(|_| format!("Invalid path: {}", path))?;
+            return Ok(canonical.join(rest));
+        }
+        ancestor = dir.parent();
+    }
+
+    Err(format!("Invalid path: {} (no existing ancestor)", path))
+}
+
 /// Mark a folder as one the user has opened, unlocking file access inside it.
 ///
 /// The frontend chooses the path, so this is not a boundary against a hostile
@@ -278,7 +320,11 @@ pub async fn write_binary_file(path: String, data: Vec<u8>) -> Result<(), String
 #[tauri::command]
 pub async fn create_directory(path: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let validated = validate_write_path(&path)?;
+        let validated = if PathBuf::from(&path).exists() {
+            validate_write_path(&path)?
+        } else {
+            validate_new_path(&path)?
+        };
         fs::create_dir_all(&validated)
             .map_err(|e| format!("Failed to create directory {}: {}", path, e))
     })
@@ -588,6 +634,133 @@ pub fn open_external_url(url: String) -> Result<(), String> {
     Ok(())
 }
 
+// ── Vault walking and snapshot plumbing ───────────────────
+
+/// One file inside the vault, named by the key every device knows it by.
+#[derive(Debug, Serialize, Clone)]
+pub struct VaultFileEntry {
+    /// Path relative to the vault root, with forward slashes.
+    pub key: String,
+    pub size: u64,
+    #[serde(rename = "modifiedAt")]
+    pub modified_at: u64,
+}
+
+/// Every file in the vault, walked to the bottom.
+///
+/// `read_directory` stops at three levels and feeds the sidebar; sync and
+/// backup need the whole thing, so they come here instead. Hidden entries are
+/// skipped, Lettera's own `.lettera/` included: history and parked content are
+/// per-device and have no business travelling or landing in a snapshot.
+#[tauri::command]
+pub async fn list_vault_files(root: String) -> Result<Vec<VaultFileEntry>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let validated = validate_path(&root)?;
+        if !validated.is_dir() {
+            return Err(format!("Not a directory: {}", root));
+        }
+
+        let mut entries = Vec::new();
+        walk_vault(&validated, &validated, &mut entries)?;
+        entries.sort_by(|a: &VaultFileEntry, b: &VaultFileEntry| a.key.cmp(&b.key));
+        Ok(entries)
+    })
+    .await
+    .map_err(|e| format!("Task join error: {}", e))?
+}
+
+fn walk_vault(root: &Path, dir: &Path, out: &mut Vec<VaultFileEntry>) -> Result<(), String> {
+    let read_dir = fs::read_dir(dir).map_err(|e| format!("Failed to read directory: {}", e))?;
+
+    for entry in read_dir {
+        let entry = entry.map_err(|e| format!("Failed to read entry: {}", e))?;
+        let name = entry.file_name().to_string_lossy().to_string();
+        if name.starts_with('.') || name == "node_modules" || name == "target" {
+            continue;
+        }
+
+        let path = entry.path();
+        // Symlinks are not followed: a link pointing back up the tree would
+        // walk forever, and one pointing outside would quietly widen the vault.
+        let metadata = match fs::symlink_metadata(&path) {
+            Ok(m) => m,
+            Err(_) => continue,
+        };
+
+        if metadata.is_dir() {
+            walk_vault(root, &path, out)?;
+        } else if metadata.is_file() {
+            let Ok(relative) = path.strip_prefix(root) else {
+                continue;
+            };
+            let key = relative
+                .components()
+                .map(|c| c.as_os_str().to_string_lossy().to_string())
+                .collect::<Vec<_>>()
+                .join("/");
+
+            out.push(VaultFileEntry {
+                key,
+                size: metadata.len(),
+                modified_at: metadata
+                    .modified()
+                    .ok()
+                    .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                    .map(|d| d.as_millis() as u64)
+                    .unwrap_or(0),
+            });
+        }
+    }
+
+    Ok(())
+}
+
+/// Copy a file, creating the destination directory when it is missing.
+#[tauri::command]
+pub async fn copy_file(source: String, destination: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let from = validate_path(&source)?;
+        let to = validate_new_path(&destination)?;
+
+        if let Some(parent) = to.parent() {
+            fs::create_dir_all(parent).map_err(|e| format!("Failed to create directory: {}", e))?;
+        }
+
+        fs::copy(&from, &to).map_err(|e| format!("Failed to copy file: {}", e))?;
+        Ok(())
+    })
+    .await
+    .map_err(|e| format!("Task join error: {}", e))?
+}
+
+/// Hard-link a file, falling back to a copy when the filesystem refuses.
+///
+/// This is what makes an incremental snapshot cheap: a file that has not
+/// changed since the last one costs a directory entry instead of a second
+/// copy. Filesystems that have no hard links (exFAT, most network shares) fall
+/// back to copying, so a snapshot is never lost over an optimisation.
+#[tauri::command]
+pub async fn hard_link_file(source: String, destination: String) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let from = validate_path(&source)?;
+        let to = validate_new_path(&destination)?;
+
+        if let Some(parent) = to.parent() {
+            fs::create_dir_all(parent).map_err(|e| format!("Failed to create directory: {}", e))?;
+        }
+
+        match fs::hard_link(&from, &to) {
+            Ok(()) => Ok(true),
+            Err(_) => {
+                fs::copy(&from, &to).map_err(|e| format!("Failed to copy file: {}", e))?;
+                Ok(false)
+            }
+        }
+    })
+    .await
+    .map_err(|e| format!("Task join error: {}", e))?
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -732,6 +905,40 @@ mod tests {
             let content = read_file(file_path_str).await.unwrap();
             assert_eq!(content, "hello world");
         });
+    }
+
+    /// The whole point of `validate_new_path`: a snapshot directory several
+    /// levels deep, none of which exists yet, inside a folder the user opened.
+    #[test]
+    fn accepts_a_path_whose_parents_do_not_exist_yet() {
+        let dir = tempfile::tempdir().unwrap();
+        add_trusted_scope(dir.path().to_path_buf());
+
+        let target = dir.path().join("backup/2026-09-05_1432/capitoli/uno.md");
+        let validated = validate_new_path(target.to_str().unwrap()).unwrap();
+
+        assert!(validated.ends_with("capitoli/uno.md"));
+    }
+
+    #[test]
+    fn refuses_a_new_path_outside_every_trusted_scope() {
+        let dir = tempfile::tempdir().unwrap();
+        // Deliberately not trusted.
+        let target = dir.path().join("nuovo/uno.md");
+
+        assert!(validate_new_path(target.to_str().unwrap()).is_err());
+    }
+
+    /// With nothing on disk to canonicalize against, `..` cannot be resolved
+    /// away, so it is refused rather than interpreted.
+    #[test]
+    fn refuses_a_new_path_that_climbs_out_with_dot_dot() {
+        let dir = tempfile::tempdir().unwrap();
+        add_trusted_scope(dir.path().to_path_buf());
+
+        let target = dir.path().join("backup/../../fuori/uno.md");
+
+        assert!(validate_new_path(target.to_str().unwrap()).is_err());
     }
 
     #[test]

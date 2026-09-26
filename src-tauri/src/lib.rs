@@ -294,6 +294,9 @@ pub fn run() {
             files::reveal_path,
             files::get_file_previews,
             files::register_trusted_scope,
+            files::list_vault_files,
+            files::copy_file,
+            files::hard_link_file,
             settings::load_settings,
             settings::save_settings,
             settings::get_config_dir,
@@ -324,6 +327,12 @@ pub fn run() {
             sync_commands::sync_list_documents,
             sync_commands::sync_delete_document,
             sync_commands::sync_get_data_dir,
+            // Vault files as CRDT documents
+            sync_commands::sync_upsert_file,
+            sync_commands::sync_rename_file,
+            sync_commands::sync_delete_file,
+            sync_commands::sync_get_file,
+            sync_commands::sync_list_files,
             // P2P Network commands
             sync_commands::sync_start,
             sync_commands::sync_join,

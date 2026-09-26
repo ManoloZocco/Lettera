@@ -1,0 +1,187 @@
+/**
+ * Writing and reading version history on disk.
+ *
+ * The policy lives in `history.ts`; this is the part that touches files. It is
+ * called from the same door every save goes through, so a version is kept when
+ * the document settles rather than on a timer of its own.
+ */
+
+import {
+  atomicWriteFile,
+  createDirectory,
+  deletePathPermanently,
+  readDirectory,
+  readFile,
+  registerTrustedScope,
+} from "@/lib/tauri";
+import { joinPath } from "@/lib/path-utils";
+import { getDesktopPlatform } from "@/lib/platform";
+import {
+  CHANGE_THRESHOLD_CHARS,
+  IDLE_BEFORE_VERSION_MS,
+  changedChars,
+  formatVersionName,
+  historyDirForKey,
+  parseVersionName,
+  versionsToPurge,
+} from "@/lib/history";
+import { vaultPathForKey, vaultSyncKey } from "@/lib/vault-sync";
+
+/** One kept state of a document. */
+export interface DocumentVersion {
+  /** File name, which is also the moment it was taken. */
+  name: string;
+  date: Date;
+  path: string;
+}
+
+/** The text the last version holds, per key, and when it was written. */
+const lastVersion = new Map<string, { text: string; at: number }>();
+
+/** Pending idle timers, per key. */
+const pending = new Map<string, ReturnType<typeof setTimeout>>();
+
+/** Test seam: forget everything this module remembers between documents. */
+export function resetVersionHistory() {
+  pending.forEach((timer) => clearTimeout(timer));
+  pending.clear();
+  lastVersion.clear();
+}
+
+async function isCaseInsensitive(): Promise<boolean> {
+  return (await getDesktopPlatform().catch(() => "linux")) !== "linux";
+}
+
+/** The absolute directory holding one document's versions. */
+export async function historyPathForFile(filePath: string): Promise<string | null> {
+  const { useAppStore } = await import("@/stores/app-store");
+  const { vaultFolder } = useAppStore.getState().settings;
+  if (!vaultFolder) return null;
+
+  const key = vaultSyncKey(vaultFolder, filePath, await isCaseInsensitive());
+  if (!key) return null;
+
+  const relative = historyDirForKey(key);
+  return relative ? vaultPathForKey(vaultFolder, relative) : null;
+}
+
+/**
+ * Note that a document was saved, and keep a version of it when it is worth
+ * keeping.
+ *
+ * A large change is kept immediately; a small one waits for the document to
+ * sit still for a minute, and the wait restarts on every further save. That is
+ * what keeps the history to considered states instead of keystrokes.
+ */
+export async function recordVersion(filePath: string, content: string): Promise<void> {
+  try {
+    const { useAppStore } = await import("@/stores/app-store");
+    const { vaultFolder, versionHistory } = useAppStore.getState().settings;
+    if (!versionHistory || !vaultFolder) return;
+
+    const key = vaultSyncKey(vaultFolder, filePath, await isCaseInsensitive());
+    if (!key) return;
+
+    const known = lastVersion.get(key);
+    const distance = known ? changedChars(known.text, content) : content.length;
+    if (distance === 0) return;
+
+    const existing = pending.get(key);
+    if (existing) clearTimeout(existing);
+
+    if (distance >= CHANGE_THRESHOLD_CHARS) {
+      await writeVersion(key, filePath, content);
+      return;
+    }
+
+    pending.set(
+      key,
+      setTimeout(() => {
+        pending.delete(key);
+        void writeVersion(key, filePath, content);
+      }, IDLE_BEFORE_VERSION_MS),
+    );
+  } catch (err) {
+    console.warn("[History] Could not keep a version:", err);
+  }
+}
+
+async function writeVersion(key: string, filePath: string, content: string): Promise<void> {
+  try {
+    const directory = await historyPathForFile(filePath);
+    if (!directory) return;
+
+    await createDirectory(directory);
+    await atomicWriteFile(joinPath(directory, formatVersionName(new Date())), content);
+    lastVersion.set(key, { text: content, at: Date.now() });
+
+    await pruneVersions(directory);
+  } catch (err) {
+    console.warn("[History] Could not write the version:", err);
+  }
+}
+
+/** Apply the tiered retention to one document's history folder. */
+async function pruneVersions(directory: string): Promise<void> {
+  try {
+    const entries = await readDirectory(directory);
+    const names = entries.filter((entry) => !entry.isDirectory).map((entry) => entry.name);
+
+    await Promise.allSettled(
+      versionsToPurge(names).map((name) => deletePathPermanently(joinPath(directory, name))),
+    );
+  } catch {
+    // A history folder that cannot be read is not worth interrupting a save.
+  }
+}
+
+/** Every kept version of a document, newest first. */
+export async function listVersions(filePath: string): Promise<DocumentVersion[]> {
+  const directory = await historyPathForFile(filePath);
+  if (!directory) return [];
+
+  try {
+    const { useAppStore } = await import("@/stores/app-store");
+    await registerTrustedScope(useAppStore.getState().settings.vaultFolder);
+    const entries = await readDirectory(directory);
+
+    return entries
+      .filter((entry) => !entry.isDirectory)
+      .map((entry) => ({ name: entry.name, date: parseVersionName(entry.name), path: joinPath(directory, entry.name) }))
+      .filter((entry): entry is DocumentVersion => entry.date !== null)
+      .sort((a, b) => b.date.getTime() - a.date.getTime());
+  } catch {
+    // No history for this document yet.
+    return [];
+  }
+}
+
+/** The text one version holds. */
+export async function readVersion(version: DocumentVersion): Promise<string> {
+  return readFile(version.path);
+}
+
+/**
+ * Put a version back into the document.
+ *
+ * The current text is kept as a version of its own first, so restoring is a
+ * step forward in the history rather than a hole in it: change your mind and
+ * the state you just left is still there.
+ */
+export async function restoreVersion(
+  filePath: string,
+  version: DocumentVersion,
+  currentContent: string,
+): Promise<string> {
+  const { useAppStore } = await import("@/stores/app-store");
+  const { vaultFolder } = useAppStore.getState().settings;
+  const key = vaultSyncKey(vaultFolder, filePath, await isCaseInsensitive());
+
+  if (key) {
+    // Straight to disk, bypassing the "is it worth it" question: this state is
+    // about to be replaced, so it is now or never.
+    await writeVersion(key, filePath, currentContent);
+  }
+
+  return readVersion(version);
+}

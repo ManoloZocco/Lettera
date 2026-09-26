@@ -5,6 +5,7 @@ import { FolderOpen } from "lucide-react";
 import { useAppStore } from "@/stores/app-store";
 import { Select } from "@/components/ui/Select";
 import { BackupRestorePanel } from "../BackupRestorePanel";
+import { SettingRow, Toggle } from "../../shared";
 
 export function BackupBlock() {
   const { t } = useTranslation();
@@ -12,6 +13,9 @@ export function BackupBlock() {
   const setBackupFolder = useAppStore((s) => s.setBackupFolder);
   const backupInterval = useAppStore((s) => s.settings.backupInterval);
   const setBackupInterval = useAppStore((s) => s.setBackupInterval);
+  const versionHistory = useAppStore((s) => s.settings.versionHistory);
+  const setVersionHistory = useAppStore((s) => s.setVersionHistory);
+  const vaultFolder = useAppStore((s) => s.settings.vaultFolder);
 
   const backupIntervalOptions = useMemo(() => [
     { value: 300000, label: t("settings.saving.every5minutes") },
@@ -77,6 +81,21 @@ export function BackupBlock() {
             </button>
           </div>
         )}
+
+        <SettingRow
+          label={t("settings.saving.versionHistory")}
+          description={
+            vaultFolder
+              ? t("settings.saving.versionHistoryDesc")
+              : t("settings.saving.versionHistoryNeedsVault")
+          }
+        >
+          <Toggle
+            checked={versionHistory && Boolean(vaultFolder)}
+            onChange={setVersionHistory}
+            disabled={!vaultFolder}
+          />
+        </SettingRow>
 
         <BackupRestorePanel />
       </div>
