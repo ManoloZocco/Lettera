@@ -72,6 +72,30 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.28",
+    date: "2026-09-27",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Cmd+S non fa più scattare un falso avviso",
+        description:
+          "Dopo un salvataggio con Cmd+S (Ctrl+S su Windows e Linux), il salvataggio automatico successivo poteva chiedere se sovrascrivere un file «modificato fuori da Lettera», quando l'unica modifica era la tua. Ora la scorciatoia salva esattamente come File → Salva, e l'avviso compare solo quando il file è cambiato davvero da un'altra parte.",
+      },
+      {
+        tag: "fixed",
+        title: "La ricerca nel workspace arriva fino in fondo",
+        description:
+          "I file dentro cartelle annidate per più di tre livelli restavano fuori dai risultati della ricerca. Ora viene esplorata tutta la struttura, a qualsiasi profondità.",
+      },
+      {
+        tag: "improved",
+        title: "Sincronizzazione più leggera mentre scrivi",
+        description:
+          "Il lavoro della sincronizzazione non gira più sul thread dell'interfaccia, quindi un salvataggio non può far scattare l'editor mentre scrivi. Ogni documento cambiato viene salvato su disco una volta sola invece di due, e quando si collega un dispositivo i file del vault vengono letti e inviati alcuni alla volta invece che uno dopo l'altro, così il primo allineamento di un vault grande finisce prima.",
+      },
+    ],
+  },
+  {
     version: "0.2.27",
     date: "2026-09-26",
     highlights: [

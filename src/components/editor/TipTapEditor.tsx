@@ -46,12 +46,10 @@ import { useAutoSave } from "@/hooks/useAutoSave";
 import { useAutoLanguageDetect } from "@/hooks/useAutoLanguageDetect";
 import { useKeybindings } from "@/hooks/useKeybindings";
 import type { ActionId } from "@/lib/keybindings";
-import { writeDocumentFile, registerTrustedScope, readClipboardText } from "@/lib/tauri";
-import { composeMarkdownFile, htmlToMarkdown } from "@/lib/markdown";
-import { NEW_FILE, getFileName, getFolderPath, stripExtension } from "@/lib/path-utils";
+import { saveCurrentDocument, saveDocumentAs, readClipboardText } from "@/lib/tauri";
+import { runFormatAction } from "@/lib/format-actions";
+import { NEW_FILE } from "@/lib/path-utils";
 import { isBlankHtml } from "@/lib/html-content";
-import { save as saveDialog } from "@tauri-apps/plugin-dialog";
-import { getSaveDialogFilters } from "@/lib/document-formats";
 import { BubbleToolbar } from "./BubbleToolbar";
 import { BlockHandle } from "./BlockHandle";
 import { TableHandles } from "./TableHandles";
@@ -679,41 +677,9 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
           }
           break;
         case "file.save": {
-          const store = useAppStore.getState();
-          const activePaneIndex = paneIndex ?? store.activePaneIndex;
-          const pane = store.panes[activePaneIndex];
-          const tab = pane.tabs.find((t) => t.id === pane.activeTabId);
-          const currentFile = tab?.path ?? store.currentFile;
-          if (currentFile && currentFile !== NEW_FILE) {
-            const markdown = htmlToMarkdown(editor.getHTML());
-            writeDocumentFile(currentFile, composeMarkdownFile(markdown, tab?.frontmatter)).then(() => {
-              store.updateActiveTabInPane(
-                activePaneIndex,
-                { content: editor.getHTML(), isUnsaved: false },
-                { syncMatchingPath: true },
-              );
-            });
-          } else {
-            saveDialog({
-              filters: getSaveDialogFilters(t),
-              defaultPath: "untitled.md",
-            }).then(async (path) => {
-              if (path) {
-                const markdown = htmlToMarkdown(editor.getHTML());
-                // Register the chosen directory as trusted before writing
-                await registerTrustedScope(getFolderPath(path));
-                writeDocumentFile(path, composeMarkdownFile(markdown, tab?.frontmatter)).then(() => {
-                  const name = getFileName(path);
-                  store.updateActiveTabInPane(activePaneIndex, {
-                    path,
-                    title: stripExtension(name),
-                    content: editor.getHTML(),
-                    isUnsaved: false,
-                  });
-                });
-              }
-            });
-          }
+          const { currentFile } = useAppStore.getState();
+          if (currentFile && currentFile !== NEW_FILE) void saveCurrentDocument();
+          else void saveDocumentAs();
           break;
         }
         case "file.closeTab": {
@@ -746,9 +712,6 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
           break;
         case "view.toggleSidebar":
           useAppStore.getState().toggleSidebar();
-          break;
-        case "format.strikethrough":
-          editor.chain().focus().toggleStrike().run();
           break;
         case "format.highlight":
           if (!findVisible) editor.chain().focus().toggleHighlight().run();
@@ -791,31 +754,20 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
         // event handled and so never get here; what arrives is a combo the
         // user remapped.
         case "format.bold":
-          editor.chain().focus().toggleBold().run();
-          break;
         case "format.italic":
-          editor.chain().focus().toggleItalic().run();
-          break;
         case "format.underline":
-          editor.chain().focus().toggleUnderline().run();
-          break;
+        case "format.strikethrough":
         case "format.code":
-          editor.chain().focus().toggleCode().run();
-          break;
         case "format.h1":
-          editor.chain().focus().toggleHeading({ level: 1 }).run();
-          break;
         case "format.h2":
-          editor.chain().focus().toggleHeading({ level: 2 }).run();
-          break;
         case "format.h3":
-          editor.chain().focus().toggleHeading({ level: 3 }).run();
+          runFormatAction(editor, actionId);
           break;
         default:
           break;
       }
     },
-    [editor, findVisible, paneIndex, t],
+    [editor, findVisible, paneIndex],
   );
 
   useKeybindings({ editor, onAction: handleAction });

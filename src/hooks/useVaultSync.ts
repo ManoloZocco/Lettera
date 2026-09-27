@@ -33,6 +33,9 @@ interface SyncFileData {
   content: string;
 }
 
+/** Vault files read and pushed at once on the first pass after connecting. */
+const RECONCILE_BATCH = 8;
+
 /**
  * The network-to-local half of vault sync.
  *
@@ -234,22 +237,26 @@ export function useVaultSync() {
         const entries = await listVaultFiles(vaultFolder);
 
         // Local files first: where a document and its file disagree, the file
-        // is the one the user last saw, so it is the one that wins.
-        for (const entry of entries) {
-          if (cancelled) return;
-          if (!isSyncableFileName(entry.key)) continue;
-
+        // is the one the user last saw, so it is the one that wins. Files are
+        // independent of each other, so a few are read and pushed at once.
+        const local = entries.flatMap((entry) => {
+          if (!isSyncableFileName(entry.key)) return [];
           const target = vaultPathForKey(vaultFolder, entry.key);
-          if (!target) continue;
-          const key = vaultSyncKey(vaultFolder, target, caseInsensitive);
-          if (!key) continue;
-
-          try {
-            const content = await readFile(target);
-            await invoke("sync_upsert_file", { key, content });
-          } catch (err) {
-            console.warn("[Sync] Could not mirror", entry.key, err);
-          }
+          const key = target && vaultSyncKey(vaultFolder, target, caseInsensitive);
+          return target && key ? [{ target, key }] : [];
+        });
+        for (let i = 0; i < local.length; i += RECONCILE_BATCH) {
+          if (cancelled) return;
+          await Promise.all(
+            local.slice(i, i + RECONCILE_BATCH).map(async ({ target, key }) => {
+              try {
+                const content = await readFile(target);
+                await invoke("sync_upsert_file", { key, content });
+              } catch (err) {
+                console.warn("[Sync] Could not mirror", key, err);
+              }
+            }),
+          );
         }
 
         if (cancelled) return;
