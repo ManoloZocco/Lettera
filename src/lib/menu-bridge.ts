@@ -1,11 +1,12 @@
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import { useAppStore } from "@/stores/app-store";
-import { writeDocumentFile, readClipboardText, saveCurrentDocument, writeClipboardText, registerTrustedScope } from "@/lib/tauri";
+import { readClipboardText, saveCurrentDocument, saveDocumentAs, writeClipboardText } from "@/lib/tauri";
 import { openSettingsWindow } from "@/lib/settings-window";
+import { runFormatAction } from "@/lib/format-actions";
 import { checkForUpdates } from "@/lib/updater";
 import { buildCrashReport, formatCrashReportForClipboard } from "@/lib/crash-reporter";
-import { NEW_FILE, getFileName, getFolderPath, stripExtension } from "@/lib/path-utils";
+import { NEW_FILE } from "@/lib/path-utils";
 
 // Guard against macOS native menu key-repeat: accelerators re-fire every ~50ms
 // while the key is held, just like JS keydown. Block zoom calls < 200ms apart.
@@ -283,34 +284,9 @@ async function dispatchMenuCommand(id: string): Promise<void> {
       await saveCurrentDocument();
       return;
 
-    case "file.save-as": {
-      const state = useAppStore.getState();
-      if (!state.editor) return;
-      const [{ save: saveDialog }, { composeMarkdownFile, htmlToMarkdown }, { getSaveDialogFilters }, i18nMod] = await Promise.all([
-        import("@tauri-apps/plugin-dialog"),
-        import("@/lib/markdown"),
-        import("@/lib/document-formats"),
-        import("i18next"),
-      ]);
-      const title = state.documentTitle || "Untitled";
-      const path = await saveDialog({
-        filters: getSaveDialogFilters(i18nMod.default.t.bind(i18nMod.default)),
-        defaultPath: `${title}.md`,
-      });
-      if (!path) return;
-      const md = htmlToMarkdown(state.editor.getHTML());
-      const activeTab = state.tabs.find((t) => t.id === state.activeTabId);
-      await registerTrustedScope(getFolderPath(path));
-      await writeDocumentFile(path, composeMarkdownFile(md, activeTab?.frontmatter));
-      const name = getFileName(path);
-      state.updateActiveTabInPane(state.activePaneIndex, {
-        path,
-        title: stripExtension(name),
-        content: state.editor.getHTML(),
-        isUnsaved: false,
-      });
+    case "file.save-as":
+      await saveDocumentAs();
       return;
-    }
 
     case "file.close-tab": {
       const { activeTabId, safeCloseTab } = useAppStore.getState();
@@ -436,67 +412,9 @@ async function dispatchMenuCommand(id: string): Promise<void> {
     case "format.alignLeft":
     case "format.alignCenter":
     case "format.alignRight":
-    case "format.alignJustify": {
-      const editor = store.editor;
-      if (!editor) return;
-      switch (id) {
-        case "format.bold":
-          editor.chain().focus().toggleBold().run();
-          return;
-        case "format.italic":
-          editor.chain().focus().toggleItalic().run();
-          return;
-        case "format.underline":
-          editor.chain().focus().toggleUnderline().run();
-          return;
-        case "format.strikethrough":
-          editor.chain().focus().toggleStrike().run();
-          return;
-        case "format.code":
-          editor.chain().focus().toggleCode().run();
-          return;
-        case "format.highlight":
-          editor.chain().focus().toggleHighlight().run();
-          return;
-        case "format.paragraph":
-          editor.chain().focus().setParagraph().run();
-          return;
-        case "format.h1":
-          editor.chain().focus().toggleHeading({ level: 1 }).run();
-          return;
-        case "format.h2":
-          editor.chain().focus().toggleHeading({ level: 2 }).run();
-          return;
-        case "format.h3":
-          editor.chain().focus().toggleHeading({ level: 3 }).run();
-          return;
-        case "format.bulletList":
-          editor.chain().focus().toggleBulletList().run();
-          return;
-        case "format.orderedList":
-          editor.chain().focus().toggleOrderedList().run();
-          return;
-        case "format.blockquote":
-          editor.chain().focus().toggleBlockquote().run();
-          return;
-        case "format.codeBlock":
-          editor.chain().focus().toggleCodeBlock().run();
-          return;
-        case "format.alignLeft":
-          editor.chain().focus().setTextAlign("left").run();
-          return;
-        case "format.alignCenter":
-          editor.chain().focus().setTextAlign("center").run();
-          return;
-        case "format.alignRight":
-          editor.chain().focus().setTextAlign("right").run();
-          return;
-        case "format.alignJustify":
-          editor.chain().focus().setTextAlign("justify").run();
-          return;
-      }
+    case "format.alignJustify":
+      if (store.editor) runFormatAction(store.editor, id);
       return;
-    }
 
     // ── Insert ─────────────────────────────────────────────
     case "insert.table": {

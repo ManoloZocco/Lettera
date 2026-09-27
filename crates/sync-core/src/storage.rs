@@ -110,13 +110,14 @@ impl DocumentStore {
         Ok(())
     }
 
-    /// Create a new document and persist it.
-    pub fn create_document(&self, title: &str, content: &str) -> Result<DocumentMeta, String> {
+    /// Create a new document and persist it. Returns its metadata and the
+    /// snapshot that was written, ready to send to peers.
+    pub fn create_document(&self, title: &str, content: &str) -> Result<(DocumentMeta, Vec<u8>), String> {
         let mut doc = CrdtDocument::new(title, content);
         let meta = doc.meta();
 
         // Persist to disk
-        self.save_document_internal(&mut doc)?;
+        let snapshot = self.save_document_internal(&mut doc)?;
 
         // Add to in-memory cache
         let mut docs = self.documents.write()
@@ -127,7 +128,7 @@ impl DocumentStore {
         // Update index
         self.update_index()?;
 
-        Ok(meta)
+        Ok((meta, snapshot))
     }
 
     /// Get a document by ID.
@@ -144,36 +145,38 @@ impl DocumentStore {
         }))
     }
 
-    /// Update a document's content.
-    pub fn update_content(&self, doc_id: &str, new_content: &str) -> Result<(), String> {
-        let mut docs = self.documents.write()
-            .map_err(|e| format!("Lock poisoned: {}", e))?;
-
-        let doc = docs.get_mut(doc_id)
-            .ok_or_else(|| format!("Document not found: {}", doc_id))?;
-
-        doc.set_content(new_content);
-        self.save_document_internal(doc)?;
-        drop(docs);
-        self.update_index()?;
-
-        Ok(())
+    /// Update a document's content. Returns the new snapshot, or `None` when
+    /// the content was already `new_content` and nothing was written.
+    pub fn update_content(&self, doc_id: &str, new_content: &str) -> Result<Option<Vec<u8>>, String> {
+        self.update_document(doc_id, |doc| doc.set_content(new_content))
     }
 
-    /// Update a document's title.
-    pub fn update_title(&self, doc_id: &str, new_title: &str) -> Result<(), String> {
+    /// Update a document's title. Returns the new snapshot, or `None` when the
+    /// title was already `new_title` and nothing was written.
+    pub fn update_title(&self, doc_id: &str, new_title: &str) -> Result<Option<Vec<u8>>, String> {
+        self.update_document(doc_id, |doc| doc.set_title(new_title))
+    }
+
+    /// Applies `edit` and, only if it changed the document, persists it.
+    fn update_document(
+        &self,
+        doc_id: &str,
+        edit: impl FnOnce(&mut CrdtDocument) -> bool,
+    ) -> Result<Option<Vec<u8>>, String> {
         let mut docs = self.documents.write()
             .map_err(|e| format!("Lock poisoned: {}", e))?;
 
         let doc = docs.get_mut(doc_id)
             .ok_or_else(|| format!("Document not found: {}", doc_id))?;
 
-        doc.set_title(new_title);
-        self.save_document_internal(doc)?;
+        if !edit(doc) {
+            return Ok(None);
+        }
+        let snapshot = self.save_document_internal(doc)?;
         drop(docs);
         self.update_index()?;
 
-        Ok(())
+        Ok(Some(snapshot))
     }
 
     /// List all document metadata.
@@ -246,9 +249,10 @@ impl DocumentStore {
 
     /// Mirror a vault file: create the document, or update it in place.
     ///
-    /// Returns `None` when the content already matched, so a save that changed
-    /// nothing (a reformat, a second autosave tick) does not travel the network.
-    pub fn upsert_by_path(&self, key: &str, content: &str) -> Result<Option<DocumentMeta>, String> {
+    /// Returns the metadata and the snapshot written, or `None` when the
+    /// content already matched, so a save that changed nothing (a reformat, a
+    /// second autosave tick) does not travel the network.
+    pub fn upsert_by_path(&self, key: &str, content: &str) -> Result<Option<(DocumentMeta, Vec<u8>)>, String> {
         if !is_valid_vault_key(key) {
             return Err(format!("Refusing a malformed vault key: {key}"));
         }
@@ -263,21 +267,20 @@ impl DocumentStore {
                     .get_mut(&id)
                     .ok_or_else(|| format!("Document not found: {}", id))?;
 
-                if doc.content() == content {
+                if !doc.set_content(content) {
                     return Ok(None);
                 }
 
-                doc.set_content(content);
                 let meta = doc.meta();
-                self.save_document_internal(doc)?;
+                let snapshot = self.save_document_internal(doc)?;
                 drop(docs);
                 self.update_index()?;
-                Ok(Some(meta))
+                Ok(Some((meta, snapshot)))
             }
             None => {
                 let mut doc = CrdtDocument::new_for_path(key, content);
                 let meta = doc.meta();
-                self.save_document_internal(&mut doc)?;
+                let snapshot = self.save_document_internal(&mut doc)?;
 
                 let mut docs = self
                     .documents
@@ -287,13 +290,14 @@ impl DocumentStore {
                 drop(docs);
 
                 self.update_index()?;
-                Ok(Some(meta))
+                Ok(Some((meta, snapshot)))
             }
         }
     }
 
-    /// Move a document to a new key, keeping its history.
-    pub fn rename_path(&self, from: &str, to: &str) -> Result<Option<DocumentMeta>, String> {
+    /// Move a document to a new key, keeping its history. Returns the
+    /// metadata and the snapshot written.
+    pub fn rename_path(&self, from: &str, to: &str) -> Result<Option<(DocumentMeta, Vec<u8>)>, String> {
         if !is_valid_vault_key(to) {
             return Err(format!("Refusing a malformed vault key: {to}"));
         }
@@ -312,11 +316,11 @@ impl DocumentStore {
 
         doc.set_path(to);
         let meta = doc.meta();
-        self.save_document_internal(doc)?;
+        let snapshot = self.save_document_internal(doc)?;
         drop(docs);
         self.update_index()?;
 
-        Ok(Some(meta))
+        Ok(Some((meta, snapshot)))
     }
 
     /// Delete the document mirroring a vault file.
@@ -414,7 +418,8 @@ impl DocumentStore {
     // ── Private helpers ─────────────────────────────────────
 
     /// Save a document to disk (both .automerge and materialized .md).
-    fn save_document_internal(&self, doc: &mut CrdtDocument) -> Result<(), String> {
+    /// Returns the snapshot it wrote.
+    fn save_document_internal(&self, doc: &mut CrdtDocument) -> Result<Vec<u8>, String> {
         let doc_id = doc.id().to_string();
 
         // Save CRDT binary
@@ -427,7 +432,7 @@ impl DocumentStore {
         fs::write(self.markdown_path(&doc_id)?, &md_content)
             .map_err(|e| format!("Failed to write .md file: {}", e))?;
 
-        Ok(())
+        Ok(bytes)
     }
 
     /// Convert a CRDT document to markdown format.
@@ -533,7 +538,7 @@ mod tests {
         let source_store = DocumentStore::new(source.path()).unwrap();
         let target_store = DocumentStore::new(target.path()).unwrap();
 
-        let meta = source_store.create_document("Shared", "from a peer").unwrap();
+        let meta = source_store.create_document("Shared", "from a peer").unwrap().0;
         let bytes = source_store.export_document(&meta.id).unwrap().unwrap();
 
         let merged = target_store.merge_remote(&bytes).unwrap();
@@ -553,7 +558,7 @@ mod tests {
         let dir = tempdir().unwrap();
         let store = DocumentStore::new(dir.path()).unwrap();
 
-        let meta = store.create_document("Test Doc", "Hello world").unwrap();
+        let meta = store.create_document("Test Doc", "Hello world").unwrap().0;
         assert_eq!(meta.title, "Test Doc");
 
         let data = store.get_document(&meta.id).unwrap().unwrap();
@@ -566,8 +571,8 @@ mod tests {
         let dir = tempdir().unwrap();
         let store = DocumentStore::new(dir.path()).unwrap();
 
-        store.create_document("Doc A", "Content A").unwrap();
-        store.create_document("Doc B", "Content B").unwrap();
+        store.create_document("Doc A", "Content A").unwrap().0;
+        store.create_document("Doc B", "Content B").unwrap().0;
 
         let list = store.list_documents().unwrap();
         assert_eq!(list.len(), 2);
@@ -578,11 +583,26 @@ mod tests {
         let dir = tempdir().unwrap();
         let store = DocumentStore::new(dir.path()).unwrap();
 
-        let meta = store.create_document("Test", "Original").unwrap();
+        let meta = store.create_document("Test", "Original").unwrap().0;
         store.update_content(&meta.id, "Updated").unwrap();
 
         let data = store.get_document(&meta.id).unwrap().unwrap();
         assert_eq!(data.content, "Updated");
+    }
+
+    /// Autosave sends the same text again and again; that must not record a
+    /// change, rewrite the files or produce a snapshot to broadcast.
+    #[test]
+    fn test_update_with_unchanged_text_is_a_no_op() {
+        let dir = tempdir().unwrap();
+        let store = DocumentStore::new(dir.path()).unwrap();
+
+        let (meta, created) = store.create_document("Same", "Text").unwrap();
+        assert_eq!(store.update_content(&meta.id, "Text").unwrap(), None);
+        assert_eq!(store.update_title(&meta.id, "Same").unwrap(), None);
+        assert_eq!(store.export_document(&meta.id).unwrap().unwrap(), created);
+
+        assert!(store.update_content(&meta.id, "Text!").unwrap().is_some());
     }
 
     #[test]
@@ -592,7 +612,7 @@ mod tests {
         // Create a document
         let meta = {
             let store = DocumentStore::new(dir.path()).unwrap();
-            store.create_document("Persistent", "Will survive restart").unwrap()
+            store.create_document("Persistent", "Will survive restart").unwrap().0
         };
 
         // Create a new store (simulating app restart)
@@ -607,7 +627,7 @@ mod tests {
         let dir = tempdir().unwrap();
         let store = DocumentStore::new(dir.path()).unwrap();
 
-        let meta = store.create_document("To Delete", "Goodbye").unwrap();
+        let meta = store.create_document("To Delete", "Goodbye").unwrap().0;
         assert_eq!(store.list_documents().unwrap().len(), 1);
 
         store.delete_document(&meta.id).unwrap();
@@ -621,7 +641,7 @@ mod tests {
         let store_a = DocumentStore::new(dir_a.path()).unwrap();
         let store_b = DocumentStore::new(dir_b.path()).unwrap();
 
-        let meta = store_a.create_document("Remote", "From A").unwrap();
+        let meta = store_a.create_document("Remote", "From A").unwrap().0;
         let snapshot = store_a.export_document(&meta.id).unwrap().unwrap();
 
         let merged = store_b.merge_remote(&snapshot).unwrap().unwrap();
@@ -639,7 +659,7 @@ mod tests {
         let store_a = DocumentStore::new(dir_a.path()).unwrap();
         let store_b = DocumentStore::new(dir_b.path()).unwrap();
 
-        let meta = store_a.create_document("Doc", "Content").unwrap();
+        let meta = store_a.create_document("Doc", "Content").unwrap().0;
         let snapshot = store_a.export_document(&meta.id).unwrap().unwrap();
 
         assert!(store_b.merge_remote(&snapshot).unwrap().is_some());
@@ -655,7 +675,7 @@ mod tests {
         let store_b = DocumentStore::new(dir_b.path()).unwrap();
 
         // B starts from A's document.
-        let meta = store_a.create_document("Shared", "Base").unwrap();
+        let meta = store_a.create_document("Shared", "Base").unwrap().0;
         store_b
             .merge_remote(&store_a.export_document(&meta.id).unwrap().unwrap())
             .unwrap();
@@ -681,8 +701,8 @@ mod tests {
         let dir = tempdir().unwrap();
         let store = DocumentStore::new(dir.path()).unwrap();
 
-        store.create_document("One", "1").unwrap();
-        store.create_document("Two", "2").unwrap();
+        store.create_document("One", "1").unwrap().0;
+        store.create_document("Two", "2").unwrap().0;
 
         let exported = store.export_all().unwrap();
         assert_eq!(exported.len(), 2);
@@ -694,7 +714,7 @@ mod tests {
         let dir = tempdir().unwrap();
         let store = DocumentStore::new(dir.path()).unwrap();
 
-        let meta = store.create_document("Doomed", "x").unwrap();
+        let meta = store.create_document("Doomed", "x").unwrap().0;
         assert!(store.delete_document(&meta.id).unwrap());
         assert!(!store.delete_document(&meta.id).unwrap());
     }
@@ -704,7 +724,7 @@ mod tests {
         let dir = tempdir().unwrap();
         let store = DocumentStore::new(dir.path()).unwrap();
 
-        let meta = store.create_document("My Title", "# Heading\n\nSome text").unwrap();
+        let meta = store.create_document("My Title", "# Heading\n\nSome text").unwrap().0;
 
         let md_path = dir.path().join("sync").join("documents").join(format!("{}.md", meta.id));
         let md_content = fs::read_to_string(&md_path).unwrap();

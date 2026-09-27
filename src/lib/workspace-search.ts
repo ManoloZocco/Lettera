@@ -24,22 +24,21 @@ function hasTextExtension(name: string): boolean {
 
 /**
  * Recursively walk a directory tree and collect paths of markdown/text files.
- * Uses the Tauri `read_directory` command which already returns a full tree,
- * so we can flatten in memory without additional IPC calls.
+ * `read_directory` returns the tree only down to a fixed depth and leaves
+ * deeper folders without `children`; those are listed again on their own.
  */
 export async function listMarkdownFiles(root: string): Promise<string[]> {
-  const tree = await readDirectory(root);
   const out: string[] = [];
-  const walk = (entries: FileEntry[]) => {
+  const walk = async (entries: FileEntry[]) => {
     for (const entry of entries) {
       if (entry.isDirectory) {
-        if (entry.children) walk(entry.children);
+        await walk(entry.children ?? (await readDirectory(entry.path)));
       } else if (hasTextExtension(entry.name)) {
         out.push(entry.path);
       }
     }
   };
-  walk(tree);
+  await walk(await readDirectory(root));
   return out;
 }
 

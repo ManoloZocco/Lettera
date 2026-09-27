@@ -201,7 +201,6 @@ export async function getConfigDir(): Promise<string> {
 export async function saveCurrentDocument(): Promise<boolean> {
   // Dynamic imports to avoid circular dependency with app-store
   const { useAppStore } = await import("@/stores/app-store");
-  const { composeMarkdownFile, htmlToMarkdown } = await import("@/lib/markdown");
   const { NEW_FILE } = await import("@/lib/path-utils");
 
   const { isUnsaved, currentFile, editor, tabs, activeTabId, activePaneIndex, updateActiveTabInPane } = useAppStore.getState();
@@ -212,11 +211,11 @@ export async function saveCurrentDocument(): Promise<boolean> {
   if (activeTab?.isCardMode) return false;
 
   try {
-    const markdown = htmlToMarkdown(editor.getHTML());
-    await writeDocumentFile(currentFile, composeMarkdownFile(markdown, activeTab?.frontmatter));
+    const html = editor.getHTML();
+    await saveDocumentHtml(currentFile, html, activeTab?.frontmatter);
     updateActiveTabInPane(
       activePaneIndex,
-      { content: editor.getHTML(), isUnsaved: false },
+      { content: html, isUnsaved: false },
       { syncMatchingPath: true },
     );
     void useAppStore.getState().refreshTabMtime(currentFile);
@@ -228,28 +227,66 @@ export async function saveCurrentDocument(): Promise<boolean> {
 }
 
 /**
+ * Asks where to save the active document and writes it there; the tab then
+ * points at the new file. Returns true if it was saved.
+ */
+export async function saveDocumentAs(): Promise<boolean> {
+  const [{ useAppStore }, { save: saveDialog }, { getSaveDialogFilters }, i18nMod, paths] = await Promise.all([
+    import("@/stores/app-store"),
+    import("@tauri-apps/plugin-dialog"),
+    import("@/lib/document-formats"),
+    import("i18next"),
+    import("@/lib/path-utils"),
+  ]);
+  const state = useAppStore.getState();
+  if (!state.editor) return false;
+
+  const path = await saveDialog({
+    filters: getSaveDialogFilters(i18nMod.default.t.bind(i18nMod.default)),
+    defaultPath: `${state.documentTitle || "Untitled"}.md`,
+  });
+  if (!path) return false;
+
+  try {
+    const html = state.editor.getHTML();
+    const activeTab = state.tabs.find((t) => t.id === state.activeTabId);
+    await registerTrustedScope(paths.getFolderPath(path));
+    await saveDocumentHtml(path, html, activeTab?.frontmatter);
+    state.updateActiveTabInPane(state.activePaneIndex, {
+      path,
+      title: paths.stripExtension(paths.getFileName(path)),
+      content: html,
+      isUnsaved: false,
+    });
+    void useAppStore.getState().refreshTabMtime(path);
+    return true;
+  } catch (err) {
+    console.error("Save as failed:", err);
+    return false;
+  }
+}
+
+/**
  * Saves all unsaved tabs that have a file path (not NEW_FILE).
  * Used by the close guard to save all work before quitting.
  */
 export async function saveAllDocuments(): Promise<void> {
   const { useAppStore } = await import("@/stores/app-store");
-  const { composeMarkdownFile, htmlToMarkdown } = await import("@/lib/markdown");
   const { NEW_FILE } = await import("@/lib/path-utils");
 
   const { panes, editorsByPane, editor, activePaneIndex } = useAppStore.getState();
   // `tab.content` is only refreshed on save and on tab switches, so for the
   // tab each pane is showing, the live editor holds the latest text: saving
   // `tab.content` there would write out the version from the last save.
-  const unsavedTabs = panes.flatMap((pane, paneIndex) =>
-    pane.tabs
+  const unsavedTabs = panes.flatMap((pane, paneIndex) => {
+    const paneEditor = editorsByPane[paneIndex] ?? (paneIndex === activePaneIndex ? editor : null);
+    return pane.tabs
       .filter((t) => t.isUnsaved && t.path !== NEW_FILE)
       .map((tab) => {
-        const paneEditor = editorsByPane[paneIndex] ?? (paneIndex === activePaneIndex ? editor : null);
-        const liveEditor = pane.activeTabId === tab.id ? paneEditor : null;
-        const html = liveEditor && !liveEditor.isDestroyed ? liveEditor.getHTML() : tab.content;
-        return { tab, html };
-      }),
-  );
+        const live = pane.activeTabId === tab.id ? paneEditor : null;
+        return { tab, html: live && !live.isDestroyed ? live.getHTML() : tab.content };
+      });
+  });
 
   const savedPaths = new Set<string>();
   for (const { tab, html } of unsavedTabs) {
@@ -259,8 +296,7 @@ export async function saveAllDocuments(): Promise<void> {
     if (!html) continue;
 
     try {
-      const markdown = htmlToMarkdown(html);
-      await writeDocumentFile(tab.path, composeMarkdownFile(markdown, tab.frontmatter));
+      await saveDocumentHtml(tab.path, html, tab.frontmatter);
       savedPaths.add(tab.path);
       void useAppStore.getState().refreshTabMtime(tab.path);
       useAppStore.setState((s) => {
@@ -293,14 +329,20 @@ export async function getFilePreviews(paths: string[]): Promise<Record<string, s
 // ── Generic JSON file I/O ─────────────────────────────────
 
 /**
- * Writes a document the user saved and reports it through `noteDocumentSaved`
- * (vault sync and version history), with exactly the text that reached the
- * disk, frontmatter included. Config files, backups and exports go through
- * `atomicWriteFile` instead: they are not documents of the vault.
+ * Writes the editor's HTML to `path` as markdown, putting back the frontmatter
+ * set aside when the document was opened, and reports it through
+ * `noteDocumentSaved` (vault sync and version history) with exactly the text
+ * that reached the disk. Every document save goes through here, so none can
+ * drop the frontmatter or skip sync. Config files, backups and exports go
+ * through `atomicWriteFile` instead: they are not documents of the vault.
  */
-export async function writeDocumentFile(path: string, content: string): Promise<void> {
+export async function saveDocumentHtml(path: string, html: string, frontmatter?: string): Promise<void> {
+  const [{ composeMarkdownFile, htmlToMarkdown }, { noteDocumentSaved }] = await Promise.all([
+    import("@/lib/markdown"),
+    import("@/lib/document-saved"),
+  ]);
+  const content = composeMarkdownFile(htmlToMarkdown(html), frontmatter);
   await atomicWriteFile(path, content);
-  const { noteDocumentSaved } = await import("@/lib/document-saved");
   noteDocumentSaved(path, content);
 }
 

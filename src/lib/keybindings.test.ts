@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { eventToKeyCombo, isHandledByNativeMenu } from "./keybindings";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { ACTIONS, eventToKeyCombo, isHandledByNativeMenu } from "./keybindings";
 
 function key(init: KeyboardEventInit): KeyboardEvent {
   return new KeyboardEvent("keydown", init);
@@ -28,5 +30,34 @@ describe("isHandledByNativeMenu", () => {
     expect(isHandledByNativeMenu("format.h1", "Mod+Shift+1")).toBe(false);
     expect(isHandledByNativeMenu("file.save", "Mod+S")).toBe(false);
     expect(isHandledByNativeMenu("format.bold", "Mod+B")).toBe(false);
+  });
+});
+
+describe("nativeMenu flags", () => {
+  // The accelerators the desktop menu registers, written the way ACTIONS writes combos.
+  const menuSource = readFileSync(resolve(__dirname, "../../src-tauri/src/menu.rs"), "utf8");
+  const accelerators = new Set(
+    [...menuSource.matchAll(/\.accelerator\("((?:[^"\\]|\\.)+)"\)/g)].map(([, acc]) =>
+      acc!.replace(/\\\\/g, "\\").replace("CmdOrCtrl+", "Mod+"),
+    ),
+  );
+
+  it("finds the menu accelerators", () => {
+    expect(accelerators.has("Mod+S")).toBe(true);
+    expect(accelerators.has("Mod+Alt+\\")).toBe(true);
+  });
+
+  it("only flags actions the menu really has an accelerator for", () => {
+    // Otherwise the default combo would reach neither the menu nor the JS handler.
+    const orphaned = ACTIONS.filter((a) => a.nativeMenu && !accelerators.has(a.defaultKey)).map((a) => a.id);
+    expect(orphaned).toEqual([]);
+  });
+
+  it("flags every Alt combo the menu handles", () => {
+    // Otherwise the menu and the JS handler would both run it.
+    const doubled = ACTIONS.filter(
+      (a) => a.defaultKey.includes("Alt+") && accelerators.has(a.defaultKey) && !a.nativeMenu,
+    ).map((a) => a.id);
+    expect(doubled).toEqual([]);
   });
 });

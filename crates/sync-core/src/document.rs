@@ -199,15 +199,23 @@ impl CrdtDocument {
     }
 
     /// Set the title. This creates a character-level CRDT operation.
-    pub fn set_title(&mut self, new_title: &str) {
-        self.replace_text_field("title", new_title);
-        self.touch_updated_at();
+    /// Returns false, recording nothing, when the title is already `new_title`.
+    pub fn set_title(&mut self, new_title: &str) -> bool {
+        self.set_text_field("title", new_title)
     }
 
     /// Set the content. This creates character-level CRDT operations.
-    pub fn set_content(&mut self, new_content: &str) {
-        self.replace_text_field("content", new_content);
-        self.touch_updated_at();
+    /// Returns false, recording nothing, when the content is already `new_content`.
+    pub fn set_content(&mut self, new_content: &str) -> bool {
+        self.set_text_field("content", new_content)
+    }
+
+    fn set_text_field(&mut self, field: &str, new_text: &str) -> bool {
+        let changed = self.replace_text_field(field, new_text);
+        if changed {
+            self.touch_updated_at();
+        }
+        changed
     }
 
     // ── Private helpers ─────────────────────────────────────
@@ -251,38 +259,33 @@ impl CrdtDocument {
     /// same locally but defeats the CRDT: two devices editing different parts
     /// of a document each produce a brand-new object, the merge keeps one of
     /// them and drops the other device's edit, and every save stores a full
-    /// copy of the text in the history.
-    fn replace_text_field(&mut self, field: &str, new_text: &str) {
+    /// copy of the text in the history. Returns whether the text changed.
+    fn replace_text_field(&mut self, field: &str, new_text: &str) -> bool {
         let obj = match self.doc.get(ROOT, field) {
             Ok(Some((automerge::Value::Object(ObjType::Text), obj))) => obj,
             _ => {
                 self.put_fresh_text(field, new_text);
-                return;
+                return true;
             }
         };
 
         let old_text = self.doc.text(&obj).unwrap_or_default();
         if old_text == new_text {
-            return;
+            return false;
         }
 
-        // Splice positions are in the document's own text unit; read it off the
-        // current text rather than assume it, so a mismatch can never splice at
-        // the wrong offset.
-        let Some(unit) = TextUnit::detect(&old_text, self.doc.length(&obj)) else {
-            self.put_fresh_text(field, new_text);
-            return;
-        };
-
+        // Automerge counts text positions in code points (its default
+        // `TextEncoding::Utf8` measures `chars().count()`), not bytes.
         let (start, old_end, new_end) = changed_span(&old_text, new_text);
-        let pos = unit.measure(&old_text[..start]);
-        let del = unit.measure(&old_text[start..old_end]);
+        let pos = old_text[..start].chars().count();
+        let del = old_text[start..old_end].chars().count();
         let _ = self.doc.splice_text(
             &obj,
             pos,
             del.try_into().unwrap_or_default(),
             &new_text[start..new_end],
         );
+        true
     }
 
     /// Replaces the field with a new Text object. Only for a field that is
@@ -298,38 +301,6 @@ impl CrdtDocument {
     fn touch_updated_at(&mut self) {
         let now = chrono::Utc::now().timestamp_millis();
         let _ = self.doc.put(ROOT, "updated_at", now);
-    }
-}
-
-/// The unit a Text object counts its length and splice positions in.
-#[derive(Debug, Clone, Copy, PartialEq)]
-enum TextUnit {
-    CodePoint,
-    Utf8,
-    Utf16,
-}
-
-impl TextUnit {
-    /// Which unit makes `text` measure `len`. For plain ASCII every unit agrees
-    /// and any answer is right; `None` means none of them fits.
-    fn detect(text: &str, len: usize) -> Option<Self> {
-        if text.chars().count() == len {
-            Some(Self::CodePoint)
-        } else if text.len() == len {
-            Some(Self::Utf8)
-        } else if text.encode_utf16().count() == len {
-            Some(Self::Utf16)
-        } else {
-            None
-        }
-    }
-
-    fn measure(self, text: &str) -> usize {
-        match self {
-            Self::CodePoint => text.chars().count(),
-            Self::Utf8 => text.len(),
-            Self::Utf16 => text.encode_utf16().count(),
-        }
     }
 }
 
@@ -352,8 +323,6 @@ fn changed_span(old: &str, new: &str) -> (usize, usize, usize) {
         .take_while(|(a, b)| a == b)
         .map(|(a, _)| a.len_utf8())
         .sum();
-    // The shared suffix cannot reach back into the shared prefix.
-    let suffix = suffix.min(old_rest.len()).min(new_rest.len());
 
     (start, old.len() - suffix, new.len() - suffix)
 }
@@ -497,7 +466,9 @@ mod tests {
         let _ = doc.doc.put(ROOT, "path", "../../.ssh/authorized_keys");
         let bytes = doc.save();
 
-        let err = CrdtDocument::load(&bytes).unwrap_err();
+        let Err(err) = CrdtDocument::load(&bytes) else {
+            panic!("a key escaping the vault must be refused");
+        };
         assert!(err.contains("malformed vault key"), "wrong reason: {err}");
     }
 

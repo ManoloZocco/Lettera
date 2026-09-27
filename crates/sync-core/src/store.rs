@@ -74,16 +74,12 @@ where
 
 // ── Replication helpers ───────────────────────────────────
 
-/// Push a document to peers after a *local* change.
+/// Push a document's snapshot to peers after a *local* change.
 ///
 /// Documents merged from the network never go through here — rebroadcasting
 /// them would make every change echo around the swarm indefinitely.
-fn broadcast_local(doc_id: &str) {
-    match with_store(|store| store.export_document(doc_id)) {
-        Ok(Some(bytes)) => crate::network::broadcast_document(doc_id.to_string(), bytes),
-        Ok(None) => log::warn!("[Sync] Cannot broadcast unknown document {}", doc_id),
-        Err(e) => log::warn!("[Sync] Failed to export document {}: {}", doc_id, e),
-    }
+fn broadcast_local(doc_id: &str, snapshot: Vec<u8>) {
+    crate::network::broadcast_document(doc_id.to_string(), snapshot);
 }
 
 /// Merge a snapshot received from a peer. Returns `None` if it was a no-op.
@@ -114,8 +110,8 @@ pub fn delete_document_local(doc_id: &str) -> Result<Option<DocumentMeta>, Strin
 
 /// Create a new CRDT-synced document.
 pub fn create_document(title: &str, content: &str) -> Result<DocumentMeta, String> {
-    let meta = with_store(|store| store.create_document(title, content))?;
-    broadcast_local(&meta.id);
+    let (meta, snapshot) = with_store(|store| store.create_document(title, content))?;
+    broadcast_local(&meta.id, snapshot);
     Ok(meta)
 }
 
@@ -124,17 +120,19 @@ pub fn get_document(doc_id: &str) -> Result<Option<DocumentData>, String> {
     with_store(|store| store.get_document(doc_id))
 }
 
-/// Update a document's content.
+/// Update a document's content. Unchanged content writes and sends nothing.
 pub fn update_content(doc_id: &str, content: &str) -> Result<(), String> {
-    with_store(|store| store.update_content(doc_id, content))?;
-    broadcast_local(doc_id);
+    if let Some(snapshot) = with_store(|store| store.update_content(doc_id, content))? {
+        broadcast_local(doc_id, snapshot);
+    }
     Ok(())
 }
 
-/// Update a document's title.
+/// Update a document's title. An unchanged title writes and sends nothing.
 pub fn update_title(doc_id: &str, title: &str) -> Result<(), String> {
-    with_store(|store| store.update_title(doc_id, title))?;
-    broadcast_local(doc_id);
+    if let Some(snapshot) = with_store(|store| store.update_title(doc_id, title))? {
+        broadcast_local(doc_id, snapshot);
+    }
     Ok(())
 }
 
@@ -151,20 +149,20 @@ pub fn list_documents() -> Result<Vec<DocumentMeta>, String> {
 /// file, then calls here. Returns `None` when nothing changed, so a save that
 /// only rewrote identical bytes stays off the network.
 pub fn upsert_file(key: &str, content: &str) -> Result<Option<DocumentMeta>, String> {
-    let meta = with_store(|store| store.upsert_by_path(key, content))?;
-    if let Some(meta) = &meta {
-        broadcast_local(&meta.id);
-    }
-    Ok(meta)
+    let Some((meta, snapshot)) = with_store(|store| store.upsert_by_path(key, content))? else {
+        return Ok(None);
+    };
+    broadcast_local(&meta.id, snapshot);
+    Ok(Some(meta))
 }
 
 /// Move a vault file's document to its new key, keeping one history.
 pub fn rename_file(from: &str, to: &str) -> Result<Option<DocumentMeta>, String> {
-    let meta = with_store(|store| store.rename_path(from, to))?;
-    if let Some(meta) = &meta {
-        broadcast_local(&meta.id);
-    }
-    Ok(meta)
+    let Some((meta, snapshot)) = with_store(|store| store.rename_path(from, to))? else {
+        return Ok(None);
+    };
+    broadcast_local(&meta.id, snapshot);
+    Ok(Some(meta))
 }
 
 /// Delete a vault file's document and tell peers about it.
