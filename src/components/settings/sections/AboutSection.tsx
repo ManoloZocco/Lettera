@@ -6,7 +6,6 @@ import { CURRENT_VERSION } from "@/content/release-notes";
 import { checkForUpdates } from "@/lib/updater";
 import { getDesktopSystemInfo } from "@/lib/platform";
 import { SegmentedControl, SettingRow } from "../shared";
-import { Select } from "@/components/ui/Select";
 
 /**
  * Commit SHA (short). Populated at build-time via `VITE_COMMIT_SHA`; falls
@@ -34,8 +33,6 @@ async function resolveOsInfo(): Promise<OsInfo> {
 
 export function AboutSection() {
   const { t } = useTranslation();
-  const skipStartScreen = useAppStore((s) => s.settings.skipStartScreen);
-  const setSkipStartScreen = useAppStore((s) => s.setSkipStartScreen);
   const updateChannel = useAppStore((s) => s.settings.updateChannel);
   const setUpdateChannel = useAppStore((s) => s.setUpdateChannel);
   const setWhatsNewOpen = useAppStore((s) => s.setWhatsNewOpen);
@@ -162,19 +159,24 @@ export function AboutSection() {
         </a>
       </div>
 
-      {/* General preference: startup mode */}
+      {/* Help: replay the first-run Welcome window */}
       <div className="pt-4 border-t border-border">
-        <SettingRow label={t("settings.about.startupMode")}>
-          <div className="w-56">
-            <Select
-              value={skipStartScreen ? "blank-sheet" : "start-screen"}
-              onChange={(val) => setSkipStartScreen(val === "blank-sheet")}
-              options={[
-                { value: "start-screen", label: t("settings.about.startupMode.startScreen") },
-                { value: "blank-sheet", label: t("settings.about.startupMode.blankSheet") },
-              ]}
-            />
-          </div>
+        <SettingRow
+          label={t("settings.experience.replayWelcome", "Welcome window")}
+          description={t(
+            "settings.experience.replayWelcomeDesc",
+            "Open the first-run setup again to review themes, typography and features.",
+          )}
+        >
+          <button
+            onClick={() => {
+              useAppStore.getState().setWelcomeSeen(false);
+              useAppStore.getState().setSettingsOpen(false);
+            }}
+            className="px-3 py-1.5 rounded-md text-[11px] border border-border bg-background text-muted-foreground hover:border-muted-foreground/30 transition-all"
+          >
+            {t("settings.experience.replay", "Show again")}
+          </button>
         </SettingRow>
       </div>
 

@@ -26,7 +26,7 @@ export function SettingsSurface({
   showCloseButton = true,
   titlebarInset = false,
   onHeaderMouseDown,
-  initialTab = "appearance",
+  initialTab = "general",
 }: SettingsSurfaceProps) {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab);

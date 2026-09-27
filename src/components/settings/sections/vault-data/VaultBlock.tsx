@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { open } from "@tauri-apps/plugin-dialog";
 import { FolderOpen } from "lucide-react";
 import { useAppStore } from "@/stores/app-store";
+import { ConfigLocationChoice } from "./ConfigLocationChoice";
 
 export function VaultBlock() {
   const { t } = useTranslation();
@@ -51,6 +52,10 @@ export function VaultBlock() {
           {t("settings.vaultData.clearVault")}
         </button>
       )}
+
+      <div className="pt-2">
+        <ConfigLocationChoice />
+      </div>
     </div>
   );
 }

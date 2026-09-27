@@ -46,6 +46,15 @@ describe("settings tab id normalization", () => {
     expect(normalizeSettingsTabId("appearance")).toBe("appearance");
   });
 
+  it.each([
+    ["typewriter", "writingModes"],
+    ["experience", "sounds"],
+    ["statistics", "dailyWriting"],
+    ["pomodoro", "dailyWriting"],
+  ])("maps the retired %s tab onto %s", (retired, current) => {
+    expect(normalizeSettingsTabId(retired)).toBe(current);
+  });
+
   it("returns null for an unknown id", () => {
     expect(normalizeSettingsTabId("nonesiste")).toBeNull();
   });
