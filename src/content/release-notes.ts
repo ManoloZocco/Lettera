@@ -72,6 +72,30 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.30",
+    date: "2026-09-28",
+    highlights: [
+      {
+        tag: "new",
+        title: "Lettera ha la sua icona",
+        description:
+          "Al posto del simbolo provvisorio c'è la L con il pennino, blu notte su carta avorio, nel Dock, nella barra delle applicazioni e nel menu delle app.",
+      },
+      {
+        tag: "improved",
+        title: "Il nome si scrive con la maiuscola",
+        description:
+          "L'app, i menu e i file da scaricare si chiamano Lettera e non più lettera. Chi l'ha già installata la aggiorna come ha sempre fatto.",
+      },
+      {
+        tag: "fixed",
+        title: "I link in Info portano a pagine che si aprono",
+        description:
+          "Repository GitHub e Documentazione puntavano al codice sorgente, che è privato, e aprivano una pagina di errore. Ora si chiamano Download e versioni e Guida all'installazione, e portano alla pagina pubblica delle release.",
+      },
+    ],
+  },
+  {
     version: "0.2.29",
     date: "2026-09-27",
     highlights: [
