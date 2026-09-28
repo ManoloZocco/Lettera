@@ -282,7 +282,7 @@ impl CrdtDocument {
         let _ = self.doc.splice_text(
             &obj,
             pos,
-            del.try_into().unwrap_or_default(),
+            del,
             &new_text[start..new_end],
         );
         true

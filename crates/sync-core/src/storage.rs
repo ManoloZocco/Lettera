@@ -571,8 +571,8 @@ mod tests {
         let dir = tempdir().unwrap();
         let store = DocumentStore::new(dir.path()).unwrap();
 
-        store.create_document("Doc A", "Content A").unwrap().0;
-        store.create_document("Doc B", "Content B").unwrap().0;
+        store.create_document("Doc A", "Content A").unwrap();
+        store.create_document("Doc B", "Content B").unwrap();
 
         let list = store.list_documents().unwrap();
         assert_eq!(list.len(), 2);
@@ -701,8 +701,8 @@ mod tests {
         let dir = tempdir().unwrap();
         let store = DocumentStore::new(dir.path()).unwrap();
 
-        store.create_document("One", "1").unwrap().0;
-        store.create_document("Two", "2").unwrap().0;
+        store.create_document("One", "1").unwrap();
+        store.create_document("Two", "2").unwrap();
 
         let exported = store.export_all().unwrap();
         assert_eq!(exported.len(), 2);
