@@ -15,8 +15,10 @@ const COMMIT_SHA: string =
   (import.meta.env as unknown as { VITE_COMMIT_SHA?: string }).VITE_COMMIT_SHA
     ?? "local";
 
-const GITHUB_URL = "https://github.com/ManoloZocco/Lettera";
-const DOCS_URL = "https://github.com/ManoloZocco/Lettera#readme";
+// The source repo is private: links point at the public releases repo, where
+// the installers and the installation guide live.
+const RELEASES_URL = "https://github.com/ManoloZocco/lettera-releases/releases";
+const INSTALL_GUIDE_URL = "https://github.com/ManoloZocco/lettera-releases#readme";
 
 type OsInfo = {
   /** Human-readable OS family, e.g. "macOS", "Linux". */
@@ -139,22 +141,22 @@ export function AboutSection() {
       {/* Links */}
       <div className="pt-4 border-t border-border space-y-2">
         <a
-          href={GITHUB_URL}
+          href={RELEASES_URL}
           target="_blank"
           rel="noreferrer noopener"
           className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
         >
-          {t("about.links.github", "GitHub repository")}
+          {t("about.links.releases", "Downloads and releases")}
           <ExternalLink size={11} />
         </a>
         <br />
         <a
-          href={DOCS_URL}
+          href={INSTALL_GUIDE_URL}
           target="_blank"
           rel="noreferrer noopener"
           className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
         >
-          {t("about.links.docs", "Documentation")}
+          {t("about.links.installGuide", "Installation guide")}
           <ExternalLink size={11} />
         </a>
       </div>
