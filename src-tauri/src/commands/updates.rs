@@ -1,37 +1,51 @@
 use std::time::Duration;
 
+use serde::Serialize;
+use tauri::ipc::Channel;
 use tauri::{Runtime, Webview};
 use tauri_plugin_updater::UpdaterExt;
 use url::Url;
 
-#[tauri::command]
-pub async fn check_and_install_update_from_endpoint<R: Runtime>(
+/// Progress of an in-app update, streamed to the webview so it can say what
+/// is happening instead of sitting on a spinner.
+#[derive(Clone, Serialize)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum UpdateEvent {
+    Checking,
+    #[serde(rename_all = "camelCase")]
+    Downloading {
+        version: String,
+        downloaded: u64,
+        total: Option<u64>,
+    },
+    #[serde(rename_all = "camelCase")]
+    Installing { version: String },
+}
+
+/// Bytes between two progress events when the server sends no length.
+const UNKNOWN_LENGTH_STEP: u64 = 256 * 1024;
+
+// A plain function, not a command: it accepts any endpoint URL, so the
+// webview only reaches it through `check_and_install_channel_update`, which
+// constrains the destination to the release repo.
+async fn install_update_from_endpoint<R: Runtime>(
     webview: Webview<R>,
     endpoint: String,
-    headers: Option<Vec<(String, String)>>,
+    on_event: Channel<UpdateEvent>,
 ) -> Result<Option<String>, String> {
     let endpoint = Url::parse(&endpoint).map_err(|e| format!("Invalid endpoint URL: {e}"))?;
 
-    let mut builder = webview.updater_builder();
-
-    if let Some(headers) = headers {
-        for (key, value) in headers {
-            builder = builder
-                .header(key, value)
-                .map_err(|e| format!("Invalid updater header: {e}"))?;
-        }
-    }
-
-    builder = builder
+    // The same timeout covers the bundle download, which takes minutes on a
+    // slow connection: 30 s (enough for the check alone) would cut it off.
+    let updater = webview
+        .updater_builder()
         .endpoints(vec![endpoint])
-        .map_err(|e| format!("Invalid updater endpoints: {e}"))?;
-
-    // Keep parity with JS-side plugin defaults to avoid hanging calls.
-    builder = builder.timeout(Duration::from_secs(30));
-
-    let updater = builder
+        .map_err(|e| format!("Invalid updater endpoints: {e}"))?
+        .timeout(Duration::from_secs(15 * 60))
         .build()
         .map_err(|e| format!("Failed to build updater: {e}"))?;
+
+    let _ = on_event.send(UpdateEvent::Checking);
 
     let Some(update) = updater
         .check()
@@ -43,8 +57,38 @@ pub async fn check_and_install_update_from_endpoint<R: Runtime>(
 
     let version = update.version.clone();
 
+    let progress = on_event.clone();
+    let progress_version = version.clone();
+    let mut downloaded: u64 = 0;
+    let mut last_sent: Option<u64> = None;
+    let finished = on_event.clone();
+    let finished_version = version.clone();
+
     update
-        .download_and_install(|_, _| {}, || {})
+        .download_and_install(
+            move |chunk_length, content_length| {
+                downloaded += chunk_length as u64;
+                // One event per whole percent (or per 256 KB without a
+                // length) instead of one per network chunk.
+                let mark = match content_length {
+                    Some(total) if total > 0 => downloaded * 100 / total,
+                    _ => downloaded / UNKNOWN_LENGTH_STEP,
+                };
+                if last_sent != Some(mark) {
+                    last_sent = Some(mark);
+                    let _ = progress.send(UpdateEvent::Downloading {
+                        version: progress_version.clone(),
+                        downloaded,
+                        total: content_length,
+                    });
+                }
+            },
+            move || {
+                let _ = finished.send(UpdateEvent::Installing {
+                    version: finished_version,
+                });
+            },
+        )
         .await
         .map_err(|e| format!("Update install failed: {e}"))?;
 
@@ -152,9 +196,10 @@ pub async fn resolve_channel_endpoint(channel: &str) -> Result<String, String> {
 pub async fn check_and_install_channel_update<R: Runtime>(
     webview: Webview<R>,
     channel: String,
+    on_event: Channel<UpdateEvent>,
 ) -> Result<Option<String>, String> {
     let endpoint = resolve_channel_endpoint(&channel).await?;
-    check_and_install_update_from_endpoint(webview, endpoint, None).await
+    install_update_from_endpoint(webview, endpoint, on_event).await
 }
 
 /// Only checks if an update is available; returns the version string if so, without installing.

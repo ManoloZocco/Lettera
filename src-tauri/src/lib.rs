@@ -307,11 +307,11 @@ pub fn run() {
             diagnostics::get_system_info,
             fonts::list_system_font_families,
             search::workspace_search,
-            // `check_and_install_update_from_endpoint` is intentionally NOT exposed
-            // to the webview: it accepts an arbitrary endpoint URL and arbitrary
-            // request headers. The channel-based commands below reach the same
-            // code path but constrain the destination to the trusted release repo,
-            // so the frontend never needs the unconstrained variant.
+            // `install_update_from_endpoint` is intentionally NOT exposed to the
+            // webview: it accepts an arbitrary endpoint URL. The channel-based
+            // commands below reach the same code path but constrain the
+            // destination to the trusted release repo, so the frontend never
+            // needs the unconstrained variant.
             updates::check_and_install_channel_update,
             updates::check_channel_update_available,
             compile::compile_project_to_pdf,

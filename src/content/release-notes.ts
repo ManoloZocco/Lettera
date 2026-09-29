@@ -72,6 +72,18 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.31",
+    date: "2026-09-29",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "L'aggiornamento dice a che punto è",
+        description:
+          "Dopo Aggiorna e riavvia l'avviso restava fermo su tre puntini finché non finiva tutto. Ora mostra quanto è stato scaricato, con una barra che si riempie, e poi quando installa e riavvia. Se qualcosa va storto lo scrive e offre Riprova, invece di tornare al pulsante come se niente fosse. Lo stesso vale per Controlla aggiornamenti, e i messaggi sono tradotti.",
+      },
+    ],
+  },
+  {
     version: "0.2.30",
     date: "2026-09-29",
     highlights: [
