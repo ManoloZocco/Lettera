@@ -72,6 +72,24 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.34",
+    date: "2026-09-29",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "«All'avvio: foglio bianco» apre davvero un foglio bianco",
+        description:
+          "Scegliendo in Impostazioni › Generali di partire da un foglio bianco, Lettera mostrava comunque la schermata iniziale. Ora si apre un documento nuovo, pronto per scrivere.",
+      },
+      {
+        tag: "fixed",
+        title: "La lingua dell'interfaccia resta quella scelta",
+        description:
+          "Chi usava Lettera in inglese se la ritrovava in italiano a ogni avvio. Ora la lingua scelta nelle impostazioni resta quella anche dopo la riapertura.",
+      },
+    ],
+  },
+  {
     version: "0.2.33",
     date: "2026-09-29",
     highlights: [

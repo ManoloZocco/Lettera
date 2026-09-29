@@ -181,7 +181,9 @@ export function useAppConfiguration(): boolean {
           store.setWritingStats(applyRetention(writingStats));
         }
 
-        const { language } = store.settings;
+        // `store` is the state from before the loads above: every set() makes
+        // a new state object, so the loaded settings are only on getState().
+        const { language } = useAppStore.getState().settings;
         if (language) {
           store.setLanguage(language);
         }
@@ -200,7 +202,7 @@ export function useAppConfiguration(): boolean {
             await store.openFile(file);
           }
         } else {
-          const { skipStartScreen } = store.settings;
+          const { skipStartScreen } = useAppStore.getState().settings;
           if (skipStartScreen) {
             store.newFile();
           }
