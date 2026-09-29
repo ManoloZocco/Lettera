@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Download, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type ExportFormat = "pdf" | "docx" | "html" | "markdown";
+export type ExportFormat = "pdf" | "docx" | "odt" | "html" | "markdown";
 
 interface ExportButtonProps {
   disabled: boolean;
@@ -13,6 +13,7 @@ interface ExportButtonProps {
 const FORMATS: { value: ExportFormat; label: string }[] = [
   { value: "pdf", label: "PDF" },
   { value: "docx", label: "DOCX" },
+  { value: "odt", label: "ODT" },
   { value: "html", label: "HTML" },
   { value: "markdown", label: "Markdown" },
 ];

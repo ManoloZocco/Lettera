@@ -72,6 +72,36 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.32",
+    date: "2026-09-29",
+    highlights: [
+      {
+        tag: "new",
+        title: "Esporta in OpenDocument (.odt)",
+        description:
+          "Accanto a Word c'è ora il formato aperto di LibreOffice e degli altri editor che seguono lo standard ISO. Lo trovi nella palette dei comandi, come «Esporta come OpenDocument (ODT)», e fra i formati della compilazione dei progetti. Lo stile scelto in Impostazioni › Esporta vale per entrambi.",
+      },
+      {
+        tag: "improved",
+        title: "Il file Word arriva completo",
+        description:
+          "Le note diventano note a piè di pagina vere, i link si aprono con un clic, le immagini sono incorporate con le loro proporzioni e la didascalia. Ogni elenco numerato riparte da capo (o dal numero da cui parte in Lettera), il secondo paragrafo di una voce non prende un pallino in più, le liste dentro le citazioni restano e i blocchi di codice tengono le righe. Il documento ha la lingua di scrittura impostata, così la correzione ortografica di Word parte nella lingua giusta, e non porta più «Un-named» come autore.",
+      },
+      {
+        tag: "fixed",
+        title: "La compilazione in Word non scrive più asterischi e cancelletti",
+        description:
+          "Esportando un progetto in DOCX il Markdown finiva nel file così com'era, con **grassetti**, elenchi e note in chiaro. Ora ogni capitolo passa per lo stesso convertitore del documento singolo: note numerate di seguito da un capitolo all'altro, immagini, e il carattere, l'interlinea, i margini e i numeri di pagina scelti nelle impostazioni di compilazione.",
+      },
+      {
+        tag: "fixed",
+        title: "I richiami alle note non si perdono più salvando",
+        description:
+          "Aprendo un file Markdown con note, il richiamo [^1] veniva letto come un semplice numero in apice e al salvataggio diventava ^1^, staccato dalla sua nota. Ora resta un richiamo. I file già salvati in quel modo non si correggono da soli: nel file va rimesso [^1] al posto di ^1^.",
+      },
+    ],
+  },
+  {
     version: "0.2.31",
     date: "2026-09-29",
     highlights: [

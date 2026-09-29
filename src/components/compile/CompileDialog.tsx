@@ -243,12 +243,21 @@ export function CompileDialog() {
             break;
           }
 
-          case "docx": {
-            const { exportDocxFromHtml } = await import("@/lib/compile-export");
-            const buffer = await exportDocxFromHtml(previewDocs, config, title);
+          case "docx":
+          case "odt": {
+            const { exportCompiledDocument } = await import("@/lib/compile-export");
+            const { settings } = useAppStore.getState();
+            const buffer = await exportCompiledDocument(format, previewDocs, config, title, {
+              projectDir: activeProjectDir,
+              style: settings.exportDocxStyle,
+              language: settings.spellcheckLanguage,
+            });
             const path = await save({
-              filters: [{ name: "Word Document", extensions: ["docx"] }],
-              defaultPath: `${title}.docx`,
+              filters:
+                format === "odt"
+                  ? [{ name: "OpenDocument Text", extensions: ["odt"] }]
+                  : [{ name: "Word Document", extensions: ["docx"] }],
+              defaultPath: `${title}.${format}`,
             });
             if (path) await writeBinaryFile(path, buffer);
             break;
@@ -280,9 +289,11 @@ export function CompileDialog() {
         }
       } catch (err) {
         console.error("Export failed:", err);
+        const { toast } = await import("sonner");
+        toast.error(t("export.failed"), { description: err instanceof Error ? err.message : String(err) });
       }
     },
-    [previewDocs, config, projectManifest],
+    [previewDocs, config, projectManifest, activeProjectDir, t],
   );
 
   return (

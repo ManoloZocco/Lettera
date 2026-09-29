@@ -18,6 +18,19 @@ export function toLocalFileUrl(absolutePath: string): string {
   return `localfile://localhost${absolutePath.startsWith("/") ? "" : "/"}${encoded}`;
 }
 
+/** Inverse of {@link toLocalFileUrl}. Returns null for any other kind of URL. */
+export function fromLocalFileUrl(url: string): string | null {
+  const unix = "localfile://localhost";
+  const windows = "http://localfile.localhost/";
+  try {
+    if (url.startsWith(windows)) return decodeURIComponent(url.slice(windows.length));
+    if (url.startsWith(`${unix}/`)) return decodeURIComponent(url.slice(unix.length));
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 /**
  * Checks if a URL is a localfile:// protocol URL.
  */
