@@ -208,8 +208,7 @@ export function CompileDialog() {
       const title = projectManifest?.title ?? "Manuscript";
 
       try {
-        const { save } = await import("@tauri-apps/plugin-dialog");
-        const { writeFile, writeBinaryFile } = await import("@/lib/tauri");
+        const { writeFile, writeBinaryFile, pickSavePath } = await import("@/lib/tauri");
 
         switch (format) {
           case "pdf": {
@@ -252,7 +251,7 @@ export function CompileDialog() {
               style: settings.exportDocxStyle,
               language: settings.spellcheckLanguage,
             });
-            const path = await save({
+            const path = await pickSavePath({
               filters:
                 format === "odt"
                   ? [{ name: "OpenDocument Text", extensions: ["odt"] }]
@@ -269,7 +268,7 @@ export function CompileDialog() {
               title,
               config,
             );
-            const path = await save({
+            const path = await pickSavePath({
               filters: [{ name: "HTML", extensions: ["html"] }],
               defaultPath: `${title}.html`,
             });
@@ -279,7 +278,7 @@ export function CompileDialog() {
 
           case "markdown": {
             const md = buildCompiledMarkdown(previewDocs, config);
-            const path = await save({
+            const path = await pickSavePath({
               filters: [{ name: "Markdown", extensions: ["md"] }],
               defaultPath: `${title}.md`,
             });

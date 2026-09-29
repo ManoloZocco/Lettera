@@ -294,10 +294,14 @@ async function dispatchMenuCommand(id: string): Promise<void> {
       return;
     }
 
-    case "file.export":
-      store.setCommandPaletteInitialQuery("export");
+    case "file.export": {
+      // The palette matches translated labels, so the query must be translated
+      // too: a hard-coded "export" finds nothing in "Esporta come…".
+      const { default: i18n } = await import("i18next");
+      store.setCommandPaletteInitialQuery(i18n.t("command.category.export"));
       store.setCommandPaletteVisible(true);
       return;
+    }
 
     case "file.compile":
       if (store.activeProjectDir) {

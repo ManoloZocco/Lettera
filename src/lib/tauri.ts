@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { SaveDialogOptions } from "@tauri-apps/plugin-dialog";
 import type { FileEntry, AppSettings } from "@/stores/app-store";
 import type { CompileConfig } from "@/lib/binder";
 
@@ -23,6 +24,19 @@ export async function registerTrustedScope(path: string): Promise<void> {
 export async function readDirectory(path: string): Promise<FileEntry[]> {
   await registerTrustedScope(path);
   return invoke<FileEntry[]>("read_directory", { path });
+}
+
+/**
+ * Opens the save dialog and trusts the one file picked, so the write that
+ * follows passes the backend's scope check even outside every opened folder.
+ * Every export goes through here. Returns null if the dialog was cancelled.
+ */
+export async function pickSavePath(options: SaveDialogOptions): Promise<string | null> {
+  const { save } = await import("@tauri-apps/plugin-dialog");
+  const path = await save(options);
+  if (!path) return null;
+  await registerTrustedScope(path);
+  return path;
 }
 
 export async function openFolderDialog(): Promise<string | null> {

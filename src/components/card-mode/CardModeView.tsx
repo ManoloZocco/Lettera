@@ -30,9 +30,9 @@ import { NEW_FILE } from "@/lib/path-utils";
 
 import { useAppStore } from "@/stores/app-store";
 import { writeFile } from "@/lib/tauri";
-import { save, open } from "@tauri-apps/plugin-dialog";
+import { open } from "@tauri-apps/plugin-dialog";
 import { join } from "@tauri-apps/api/path";
-import { writeBinaryFile } from "@/lib/tauri";
+import { writeBinaryFile, pickSavePath, registerTrustedScope } from "@/lib/tauri";
 import { parseCardDocument, serializeCardDocument, cardSlidesToHtml, repaginateSlides } from "./useCardDocument";
 import { CardSlide } from "./CardSlide";
 import { CardPanorama } from "./CardPanorama";
@@ -533,7 +533,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
           const buffer = await blob.arrayBuffer();
           const uint8Array = new Uint8Array(buffer);
 
-          const savePath = await save({
+          const savePath = await pickSavePath({
             title: t("cardMode.savePdf", "Save PDF"),
             defaultPath: options.scope === "current" ? "card.pdf" : "cards.pdf",
             filters: [{ name: "PDF", extensions: ["pdf"] }],
@@ -566,7 +566,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
 
           const defaultPath = `card.${ext}`;
 
-          const savePath = await save({
+          const savePath = await pickSavePath({
             title: t("cardMode.saveFile", "Save Card"),
             defaultPath,
             filters: [
@@ -597,7 +597,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
           const buffer = await blob.arrayBuffer();
           const uint8Array = new Uint8Array(buffer);
 
-          const savePath = await save({
+          const savePath = await pickSavePath({
             title: t("cardMode.saveZip", "Save Cards ZIP"),
             defaultPath: "cards.zip",
             filters: [
@@ -622,6 +622,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
            });
 
            if (selectedDir && typeof selectedDir === 'string') {
+              await registerTrustedScope(selectedDir);
               const elements = slides
                 .map((s) => document.getElementById(`card-slide-${s.id}`))
                 .filter(Boolean) as HTMLElement[];

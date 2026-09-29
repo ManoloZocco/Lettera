@@ -72,6 +72,30 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.33",
+    date: "2026-09-29",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "L'esportazione in Word funziona di nuovo",
+        description:
+          "Nella 0.2.32 l'esportazione in DOCX si fermava con un errore e non scriveva nessun file. Ora il documento Word viene creato, sia dal singolo documento sia dalla compilazione dei progetti.",
+      },
+      {
+        tag: "fixed",
+        title: "Esporti dove vuoi",
+        description:
+          "Salvare un export in una cartella mai aperta in Lettera, come Scrivania o Download, veniva rifiutato. Ora il file scelto nel dialogo di salvataggio si scrive ovunque: vale per Markdown, HTML, Word, OpenDocument, per le card e per le impostazioni esportate.",
+      },
+      {
+        tag: "fixed",
+        title: "File › Esporta mostra i formati",
+        description:
+          "Con l'interfaccia in italiano la voce di menu apriva la palette dei comandi vuota. Ora la apre già filtrata sui comandi di esportazione.",
+      },
+    ],
+  },
+  {
     version: "0.2.32",
     date: "2026-09-29",
     highlights: [

@@ -15,6 +15,13 @@ pub fn add_trusted_scope(path: PathBuf) {
     if let Ok(mut scopes) = TRUSTED_SCOPES.lock() {
         if let Ok(canonical) = path.canonicalize() {
             scopes.insert(canonical);
+        } else if let (Some(parent), Some(name)) = (path.parent(), path.file_name()) {
+            // A save target that does not exist yet: canonicalize its folder,
+            // the way validate_path does, or a symlinked parent never matches.
+            match parent.canonicalize() {
+                Ok(canonical_parent) => scopes.insert(canonical_parent.join(name)),
+                Err(_) => scopes.insert(path),
+            };
         } else {
             scopes.insert(path);
         }
@@ -823,6 +830,27 @@ mod tests {
         let other_dir = tempdir().unwrap();
         let other_path = other_dir.path().to_path_buf();
         assert!(!is_path_trusted(&other_path));
+    }
+
+    #[test]
+    fn test_trusting_a_file_that_does_not_exist_yet() {
+        // What a save dialog hands back: a file that is not there yet, in a
+        // folder that was never opened. On macOS the temp dir sits behind the
+        // /var -> /private/var symlink, so the path is not canonical either.
+        let dir = tempdir().unwrap();
+        let target = dir.path().join("export.odt");
+        let sibling = dir.path().join("other.txt");
+
+        assert!(validate_write_path(target.to_str().unwrap()).is_err());
+
+        add_trusted_scope(target.clone());
+
+        let validated = validate_write_path(target.to_str().unwrap()).unwrap();
+        fs::write(&validated, b"ok").unwrap();
+        // Overwriting it once it exists must work too.
+        assert!(validate_write_path(target.to_str().unwrap()).is_ok());
+        // Only that file: the rest of the folder stays closed.
+        assert!(validate_write_path(sibling.to_str().unwrap()).is_err());
     }
 
     #[test]

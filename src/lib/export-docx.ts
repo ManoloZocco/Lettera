@@ -652,5 +652,6 @@ function alignment(value: unknown) {
 }
 
 export async function buildDocx(doc: DocNode, opts: DocumentExportOptions): Promise<Uint8Array> {
-  return Packer.toBuffer(new DocxWriter(doc, opts).build());
+  // Not toBuffer: that asks JSZip for a Node Buffer, which the webview lacks.
+  return new Uint8Array(await Packer.toArrayBuffer(new DocxWriter(doc, opts).build()));
 }

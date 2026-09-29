@@ -13,8 +13,7 @@ import {
 import { turnInto as turnIntoBlock } from "@/lib/turn-into";
 import { toast } from "sonner";
 import type { Editor } from "@tiptap/react";
-import { save as saveDialog } from "@tauri-apps/plugin-dialog";
-import { readClipboardText, writeClipboardText, writeFile, writeBinaryFile } from "@/lib/tauri";
+import { readClipboardText, writeClipboardText, writeFile, writeBinaryFile, pickSavePath } from "@/lib/tauri";
 import { composeMarkdownFile, htmlToMarkdown } from "@/lib/markdown";
 import { exportHtml, exportPdf, exportDocx, exportOdt } from "@/lib/export";
 import { openSettingsWindow } from "@/lib/settings-window";
@@ -229,13 +228,13 @@ const COMMANDS_DEF = [
     const { documentTitle: title, tabs, activeTabId } = useAppStore.getState();
     const frontmatter = tabs.find((t) => t.id === activeTabId)?.frontmatter;
     const md = composeMarkdownFile(htmlToMarkdown(editor.getHTML()), frontmatter);
-    saveDialog({ filters: [{ name: "Markdown", extensions: ["md"] }], defaultPath: `${title}.md` })
+    pickSavePath({ filters: [{ name: "Markdown", extensions: ["md"] }], defaultPath: `${title}.md` })
       .then((path) => { if (path) writeFile(path, md); });
   }},
   { id: "export-html", labelKey: "command.exportHTML", icon: <Download size={14} />, categoryKey: "command.category.export", requiresEditor: true, action: (editor: Editor) => {
     const title = useAppStore.getState().documentTitle;
     const html = exportHtml(editor, title);
-    saveDialog({ filters: [{ name: "HTML", extensions: ["html"] }], defaultPath: `${title}.html` })
+    pickSavePath({ filters: [{ name: "HTML", extensions: ["html"] }], defaultPath: `${title}.html` })
       .then((path) => { if (path) writeFile(path, html); });
   }},
   { id: "export-pdf", labelKey: "command.exportPDF", icon: <Download size={14} />, categoryKey: "command.category.export", requiresEditor: true, action: (editor: Editor) => {
@@ -260,7 +259,7 @@ async function exportOfficeDocument(editor: Editor, format: "docx" | "odt") {
   try {
     const build = format === "odt" ? exportOdt : exportDocx;
     const buffer = await build(editor, title, settings.exportDocxStyle);
-    const path = await saveDialog({
+    const path = await pickSavePath({
       filters:
         format === "odt"
           ? [{ name: "OpenDocument Text", extensions: ["odt"] }]

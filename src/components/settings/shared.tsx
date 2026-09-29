@@ -148,14 +148,13 @@ export function SettingsFooter() {
   const handleExport = async () => {
     const json = JSON.stringify(settings, null, 2);
     try {
-      const { save } = await import("@tauri-apps/plugin-dialog");
-      const path = await save({
+      const { pickSavePath, writeFile } = await import("@/lib/tauri");
+      const path = await pickSavePath({
         defaultPath: "lettera-settings.json",
         filters: [{ name: "JSON", extensions: ["json"] }],
       });
       if (!path) return;
-      const { writeFile } = await import("@/lib/tauri");
-      await writeFile(path as string, json);
+      await writeFile(path, json);
       toast.success(t("settings.export.success", "Settings exported"));
     } catch {
       // Web / non-Tauri fallback
