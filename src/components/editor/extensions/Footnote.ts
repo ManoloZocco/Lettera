@@ -31,6 +31,11 @@ export const FootnoteRef = Node.create({
     return [
       {
         tag: "sup[data-footnote-ref]",
+        // Above the default 50 of the Superscript mark's plain `sup` rule:
+        // ProseMirror tries mark rules before node rules on a tie, so without
+        // this every reference loaded from disk became a bare superscript
+        // number and was saved back as `^1^` instead of `[^1]`.
+        priority: 100,
         getAttrs: (el: HTMLElement) => ({
           id: el.getAttribute("data-footnote-id"),
           index: parseInt(el.textContent || "1", 10),

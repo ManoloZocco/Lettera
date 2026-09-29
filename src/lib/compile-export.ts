@@ -1,110 +1,95 @@
-import {
-  Document,
-  Packer,
-  Paragraph,
-  TextRun,
-  HeadingLevel,
-  AlignmentType,
-  PageBreak,
-} from "docx";
 import type { CompileDocument } from "@/lib/compile";
 import type { CompileConfig } from "@/lib/binder";
+import type { DocxStyle, SpellcheckLanguage } from "@/stores/app-store";
+import { extractFrontmatter, isMarkdownContent, markdownToHtml, resolveImagePaths } from "@/lib/markdown";
+import { getFolderPath, joinPath } from "@/lib/path-utils";
+import type { DocNode } from "./export-document";
+import { loadExportImages } from "./export-images";
+import { htmlToExportJson } from "./export-schema";
+
+export type CompiledDocumentFormat = "docx" | "odt";
+
+export interface CompiledExportContext {
+  /** Folder the binder paths are relative to; needed to find images. */
+  projectDir?: string | null;
+  style?: DocxStyle;
+  language?: SpellcheckLanguage;
+}
 
 /**
- * Export compiled documents as DOCX using the docx library.
- * Simplified approach: converts the compiled text into docx paragraphs.
+ * Every chapter numbers its footnotes from 1 with ids like `fn-loaded-1`, so
+ * the ids are made unique per chapter before the chapters are joined.
  */
-export async function exportDocxFromHtml(
+function scopeFootnotes(node: DocNode, prefix: string): void {
+  if ((node.type === "footnoteRef" || node.type === "footnoteContent") && node.attrs) {
+    const id = node.attrs.id;
+    node.attrs = { ...node.attrs, id: typeof id === "string" && id ? prefix + id : `${prefix}#${String(node.attrs.index)}` };
+  }
+  for (const child of node.content ?? []) scopeFootnotes(child, prefix);
+}
+
+function chapterContent(doc: CompileDocument, index: number, projectDir?: string | null): DocNode[] {
+  let html = doc.html;
+  if (isMarkdownContent(doc.markdown)) html = markdownToHtml(extractFrontmatter(doc.markdown).body);
+  if (projectDir) html = resolveImagePaths(html, getFolderPath(joinPath(projectDir, doc.path)));
+  const json = htmlToExportJson(html);
+  scopeFootnotes(json, `chapter-${index}:`);
+  return json.content ?? [];
+}
+
+/** Joins the chapters into one editor document, with the separators and titles the config asks for. */
+export function buildCompiledJson(
+  docs: CompileDocument[],
+  config: CompileConfig,
+  projectDir?: string | null,
+): DocNode {
+  const content: DocNode[] = [];
+  docs
+    .filter((doc) => !doc.missing)
+    .forEach((doc, i) => {
+      if (i > 0) {
+        if (config.separator === "pageBreak") content.push({ type: "pageBreak" });
+        else if (config.separator === "horizontalRule") content.push({ type: "horizontalRule" });
+        else content.push({ type: "paragraph" }, { type: "paragraph" }, { type: "paragraph" });
+      }
+      if (config.autoHeading && doc.title) {
+        content.push({
+          type: "heading",
+          attrs: { level: config.headingLevel },
+          content: [{ type: "text", text: doc.title }],
+        });
+      }
+      content.push(...chapterContent(doc, i, projectDir));
+    });
+  return { type: "doc", content };
+}
+
+/** Exports a compiled manuscript as DOCX or ODT, honouring the compile page settings. */
+export async function exportCompiledDocument(
+  format: CompiledDocumentFormat,
   docs: CompileDocument[],
   config: CompileConfig,
   title: string,
+  context: CompiledExportContext = {},
 ): Promise<Uint8Array> {
-  const children: Paragraph[] = [];
-
-  for (let i = 0; i < docs.length; i++) {
-    const doc = docs[i]!
-    if (doc.missing) continue;
-
-    // Page break between chapters (except first)
-    if (i > 0 && config.separator === "pageBreak") {
-      children.push(
-        new Paragraph({
-          children: [new TextRun({ break: 1 }), new TextRun({ children: [new PageBreak()] })],
-        }),
-      );
-    } else if (i > 0 && config.separator === "horizontalRule") {
-      children.push(new Paragraph({ text: "———" }));
-      children.push(new Paragraph({ text: "" }));
-    } else if (i > 0 && config.separator === "extraSpace") {
-      children.push(new Paragraph({ text: "" }));
-      children.push(new Paragraph({ text: "" }));
-      children.push(new Paragraph({ text: "" }));
-    }
-
-    // Auto heading
-    if (config.autoHeading) {
-      const headingLevel =
-        config.headingLevel === 1
-          ? HeadingLevel.HEADING_1
-          : config.headingLevel === 2
-          ? HeadingLevel.HEADING_2
-          : HeadingLevel.HEADING_3;
-
-      children.push(
-        new Paragraph({
-          children: [new TextRun({ text: doc.title, bold: true })],
-          heading: headingLevel,
-        }),
-      );
-    }
-
-    // Convert markdown lines to paragraphs (simple approach)
-    const lines = doc.markdown.split("\n");
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed) {
-        children.push(new Paragraph({ text: "" }));
-        continue;
-      }
-
-      // Simple markdown heading detection
-      const headingMatch = trimmed.match(/^(#{1,3})\s+(.+)/);
-      if (headingMatch) {
-        const level = headingMatch[1]!.length;
-        const headingLevel =
-          level === 1
-            ? HeadingLevel.HEADING_1
-            : level === 2
-            ? HeadingLevel.HEADING_2
-            : HeadingLevel.HEADING_3;
-        children.push(
-          new Paragraph({
-            children: [new TextRun({ text: headingMatch[2] })],
-            heading: headingLevel,
-          }),
-        );
-        continue;
-      }
-
-      // Regular paragraph
-      children.push(
-        new Paragraph({
-          children: [new TextRun({ text: trimmed })],
-          alignment: AlignmentType.LEFT,
-        }),
-      );
-    }
-  }
-
-  const docxDocument = new Document({
+  const json = buildCompiledJson(docs, config, context.projectDir);
+  const images = await loadExportImages(json);
+  const options = {
     title,
-    sections: [
-      {
-        properties: {},
-        children,
-      },
-    ],
-  });
-
-  return Packer.toBuffer(docxDocument);
+    style: context.style,
+    language: context.language,
+    variables: config.variables ?? {},
+    bodyFont: config.fontFamily || undefined,
+    fontSizePt: config.fontSizePt,
+    lineSpacing: config.lineSpacing,
+    margins: config.margins,
+    pageNumbers: config.pageNumbers ? config.pageNumberPosition : (false as const),
+    images,
+  };
+  if (format === "odt") {
+    const { buildOdt } = await import("./export-odt");
+    return buildOdt(json, options);
+  }
+  const { buildDocx } = await import("./export-docx");
+  return buildDocx(json, options);
 }

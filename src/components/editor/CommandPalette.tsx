@@ -16,7 +16,7 @@ import type { Editor } from "@tiptap/react";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { readClipboardText, writeClipboardText, writeFile, writeBinaryFile } from "@/lib/tauri";
 import { composeMarkdownFile, htmlToMarkdown } from "@/lib/markdown";
-import { exportHtml, exportPdf, exportDocx } from "@/lib/export";
+import { exportHtml, exportPdf, exportDocx, exportOdt } from "@/lib/export";
 import { openSettingsWindow } from "@/lib/settings-window";
 import {
   buildCardDocumentFromHtmlByParagraphs,
@@ -248,13 +248,32 @@ const COMMANDS_DEF = [
     });
   }},
   { id: "export-docx", labelKey: "command.exportWord", icon: <Download size={14} />, categoryKey: "command.category.export", requiresEditor: true, action: (editor: Editor) => {
-    const title = useAppStore.getState().documentTitle;
-    exportDocx(editor, title, useAppStore.getState().settings.exportDocxStyle).then((buffer) => {
-      saveDialog({ filters: [{ name: "Word Document", extensions: ["docx"] }], defaultPath: `${title}.docx` })
-        .then((path) => { if (path) writeBinaryFile(path, buffer); });
-    });
+    void exportOfficeDocument(editor, "docx");
+  }},
+  { id: "export-odt", labelKey: "command.exportODT", icon: <Download size={14} />, categoryKey: "command.category.export", requiresEditor: true, action: (editor: Editor) => {
+    void exportOfficeDocument(editor, "odt");
   }},
 ] as const;
+
+async function exportOfficeDocument(editor: Editor, format: "docx" | "odt") {
+  const { documentTitle: title, settings } = useAppStore.getState();
+  try {
+    const build = format === "odt" ? exportOdt : exportDocx;
+    const buffer = await build(editor, title, settings.exportDocxStyle);
+    const path = await saveDialog({
+      filters:
+        format === "odt"
+          ? [{ name: "OpenDocument Text", extensions: ["odt"] }]
+          : [{ name: "Word Document", extensions: ["docx"] }],
+      defaultPath: `${title}.${format}`,
+    });
+    if (path) await writeBinaryFile(path, buffer);
+  } catch (err) {
+    console.error("Export failed:", err);
+    const { default: i18n } = await import("i18next");
+    toast.error(i18n.t("export.failed"), { description: err instanceof Error ? err.message : String(err) });
+  }
+}
 
 function fuzzyMatch(text: string, query: string): boolean {
   const lower = text.toLowerCase();
