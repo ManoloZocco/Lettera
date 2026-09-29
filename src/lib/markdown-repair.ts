@@ -1,3 +1,5 @@
+import { Lexer, type Token } from "marked";
+
 /**
  * Regions whose contents must never be rewritten: fenced code, inline code and
  * math. They legitimately contain backslashes (`\d`, `\\`, `\begin{}`) and `#`
@@ -21,12 +23,66 @@ function mapUnprotected(content: string, transform: (chunk: string) => string): 
   return out + transform(content.slice(last));
 }
 
+/** Token types that carry Markdown structure, as opposed to plain text. */
+const STRUCTURAL_TOKENS = new Set([
+  "heading",
+  "strong",
+  "em",
+  "del",
+  "link",
+  "image",
+  "table",
+  "list",
+  "blockquote",
+  "hr",
+  "code",
+  "codespan",
+]);
+
+function countStructure(tokens: readonly Token[]): number {
+  let count = 0;
+  for (const token of tokens) {
+    if (STRUCTURAL_TOKENS.has(token.type)) count++;
+    const nested = token as Token & {
+      tokens?: Token[];
+      items?: Token[];
+      header?: { tokens: Token[] }[];
+      rows?: { tokens: Token[] }[][];
+    };
+    if (nested.tokens) count += countStructure(nested.tokens);
+    if (nested.items) count += countStructure(nested.items);
+    for (const cell of nested.header ?? []) count += countStructure(cell.tokens);
+    for (const row of nested.rows ?? []) {
+      for (const cell of row) count += countStructure(cell.tokens);
+    }
+  }
+  return count;
+}
+
+/**
+ * True when `content` looks like a Markdown export whose syntax has been
+ * escaped away (e.g. Perplexity: `\#\# Titolo \*\*bold\*\*`), so that it would
+ * display as literal punctuation.
+ *
+ * Counting backslashes alone is not enough: a perfectly healthy file is full of
+ * them, because any CommonMark writer (Lettera's own save path included) must
+ * escape literal `[`, `]`, `_` and `*` in prose. A translation with a few
+ * `[N.d.T.]` or `[sic]` would trip a raw threshold. What sets a broken export
+ * apart is that removing the escapes brings back real structure (headings,
+ * emphasis, tables, links), whereas unescaping `\[1968\]` still yields
+ * plain text. So the backslash count is only a cheap pre-filter; the verdict
+ * comes from comparing the parsed structure before and after the repair.
+ */
 export function detectEscapedMarkdown(content: string): boolean {
   // Escapes inside code or math are legitimate, so they must not count towards
   // the threshold — a LaTeX-heavy document is not a broken export.
   const prose = content.replace(PROTECTED_REGION, "");
   const escaped = (prose.match(/\\[#*[\]_`|~]/g) ?? []).length;
-  return escaped >= 5;
+  if (escaped < 5) return false;
+
+  const before = countStructure(Lexer.lex(content, { gfm: true }));
+  const after = countStructure(Lexer.lex(repairMarkdown(content), { gfm: true }));
+  return after - before >= 2;
 }
 
 /** A `---`, `:--` or `--:` cell from a table delimiter row. */

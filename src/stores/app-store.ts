@@ -1704,7 +1704,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
         if (detectEscapedMarkdown(raw)) {
           const { toast } = await import("sonner");
           const { repairMarkdown } = await import("@/lib/markdown-repair");
-          const { writeFile } = await import("@/lib/tauri");
+          const { writeFile, fileExists } = await import("@/lib/tauri");
           const { joinPath } = await import("@/lib/path-utils");
           toast.warning(i18n.t("repair.detected"), {
             description: i18n.t("repair.detectedDesc"),
@@ -1714,7 +1714,12 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
                 try {
                   const repaired = repairMarkdown(raw);
                   const base = stripExtension(name);
-                  const cleanPath = joinPath(folderPath, `${base}_clean.md`);
+                  // Never overwrite an earlier clean copy the user may have edited.
+                  let cleanPath = joinPath(folderPath, `${base}_clean.md`);
+                  let counter = 2;
+                  while (await fileExists(cleanPath)) {
+                    cleanPath = joinPath(folderPath, `${base}_clean ${counter++}.md`);
+                  }
                   await writeFile(cleanPath, repaired);
                   await get().openFile(cleanPath);
                   toast.success(i18n.t("repair.created"));

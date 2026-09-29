@@ -72,6 +72,18 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.31",
+    date: "2026-09-29",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Niente più avviso di Markdown escapato sui file sani",
+        description:
+          "Riaprendo un documento salvato da Lettera con qualche parentesi quadra, come [sic] o [N.d.T.], compariva l'avviso «Markdown con caratteri escapati rilevato» anche se il testo si vedeva benissimo. Ora l'avviso resta per i file che ne hanno davvero bisogno, quelli in cui titoli, grassetti e tabelle si leggono come simboli. La copia pulita, poi, non sovrascrive più quella creata in precedenza.",
+      },
+    ],
+  },
+  {
     version: "0.2.30",
     date: "2026-09-29",
     highlights: [

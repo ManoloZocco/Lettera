@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { htmlToMarkdown } from "./markdown";
 import { detectEscapedMarkdown, repairMarkdown } from "./markdown-repair";
 
 describe("detectEscapedMarkdown", () => {
@@ -17,6 +18,31 @@ describe("detectEscapedMarkdown", () => {
       "Ancora $p\\_i$, $q\\_j$ e `\\_underscore\\_`.",
     ].join("\n\n");
     expect(detectEscapedMarkdown(latex)).toBe(false);
+  });
+
+  it("flags a Perplexity export with escaped headings, bold and tables", () => {
+    const src =
+      "\\#\\# Introduzione Testo con \\*\\*grassetto\\*\\* e \\*corsivo\\*. " +
+      "\\#\\# Dati \\| a \\| b \\| \\| --- \\| --- \\| \\| 1 \\| 2 \\|";
+    expect(detectEscapedMarkdown(src)).toBe(true);
+  });
+
+  it("does not flag a file saved by Lettera with literal brackets and underscores", () => {
+    // Turndown escapes every literal [ ] _ * on save; reopening the file must
+    // not look like a broken export.
+    const md = htmlToMarkdown(
+      "<h1>La Tragedia dei Beni Comuni</h1>" +
+        "<p>Hardin [1968] scrive [p. 1244] che [N.d.T.] la <em>carrying capacity</em> [sic] [...].</p>" +
+        "<p>Vedi snake_case, file_name e nota [1], [2], [3].</p>" +
+        "<blockquote><p>“Il problema [demografico] non ha una soluzione tecnica.”</p></blockquote>",
+    );
+    expect(md).toContain("\\[1968\\]");
+    expect(detectEscapedMarkdown(md)).toBe(false);
+  });
+
+  it("does not flag prose with many escaped literal asterisks", () => {
+    const md = "Moltiplica 2 \\* 3 \\* 4 \\* 5 \\* 6 \\* 7 e ottieni il prodotto.";
+    expect(detectEscapedMarkdown(md)).toBe(false);
   });
 });
 
