@@ -17,12 +17,13 @@ export function StatisticsSection() {
         <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
           {t("settings.statistics.dailyGoal")}
         </h3>
-        <p className="text-[11px] text-muted-foreground/60">
+        <p className="text-[11px] text-muted-foreground">
           {t("settings.statistics.dailyGoalDesc")}
         </p>
         <div className="flex items-center gap-2">
           <input
             type="number"
+            aria-label={t("settings.statistics.dailyGoal")}
             min={0}
             max={100000}
             step={100}
@@ -33,7 +34,7 @@ export function StatisticsSection() {
             }}
             className="w-24 h-8 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-hidden focus:border-primary tabular-nums"
           />
-          <span className="text-[11px] text-muted-foreground/50">{t("settings.statistics.wordsPerDay")}</span>
+          <span className="text-[11px] text-muted-foreground">{t("settings.statistics.wordsPerDay")}</span>
         </div>
       </div>
 
@@ -47,25 +48,25 @@ export function StatisticsSection() {
             <div className="text-lg font-medium text-foreground tabular-nums">
               {writingStats.daily.length}
             </div>
-            <div className="text-[10px] text-muted-foreground/50">{t("settings.statistics.daysTracked")}</div>
+            <div className="text-[11px] text-muted-foreground">{t("settings.statistics.daysTracked")}</div>
           </div>
           <div className="p-3 rounded-lg bg-foreground/5">
             <div className="text-lg font-medium text-foreground tabular-nums">
               {allTimeWords.toLocaleString()}
             </div>
-            <div className="text-[10px] text-muted-foreground/50">{t("settings.statistics.totalWords")}</div>
+            <div className="text-[11px] text-muted-foreground">{t("settings.statistics.totalWords")}</div>
           </div>
           <div className="p-3 rounded-lg bg-foreground/5">
             <div className="text-lg font-medium text-foreground tabular-nums">
               {writingStats.longestStreak}
             </div>
-            <div className="text-[10px] text-muted-foreground/50">{t("settings.statistics.longestStreak")}</div>
+            <div className="text-[11px] text-muted-foreground">{t("settings.statistics.longestStreak")}</div>
           </div>
           <div className="p-3 rounded-lg bg-foreground/5">
             <div className="text-lg font-medium text-foreground tabular-nums">
               {writingStats.monthly.length}
             </div>
-            <div className="text-[10px] text-muted-foreground/50">{t("settings.statistics.monthsArchived")}</div>
+            <div className="text-[11px] text-muted-foreground">{t("settings.statistics.monthsArchived")}</div>
           </div>
         </div>
       </div>

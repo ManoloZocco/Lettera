@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { Toaster } from "sonner";
+import { useTranslation } from "react-i18next";
 import { usePlatform } from "@/hooks/usePlatform";
 import { SettingsSurface } from "./SettingsSurface";
 import { SETTINGS_OPEN_TAB_EVENT, getSettingsWindowInitialTab } from "@/lib/settings-window";
 import type { SettingsTabId } from "./settings-sections";
 
 export function SettingsWindow() {
+  const { t } = useTranslation();
   const platform = usePlatform();
   const isMac = platform === "macos";
   const [activeTab, setActiveTab] = useState<SettingsTabId | null>(() =>
@@ -32,6 +34,11 @@ export function SettingsWindow() {
     },
     [],
   );
+
+  // The window's name is what a screen reader announces when it opens.
+  useEffect(() => {
+    document.title = `${t("settings.title")} — Lettera`;
+  }, [t]);
 
   useEffect(() => {
     let unlisten: (() => void) | undefined;
@@ -78,7 +85,9 @@ export function SettingsWindow() {
   }, []);
 
   return (
-    <div className="h-screen overflow-hidden rounded-[10px] bg-background text-foreground">
+    <main className="h-screen overflow-hidden rounded-[10px] bg-background text-foreground">
+      {/* The window's own title, so the headings below start from a level one. */}
+      <h1 className="sr-only">{t("settings.title")}</h1>
       <SettingsSurface
         key={activeTab ?? "general"}
         className="h-full"
@@ -88,6 +97,6 @@ export function SettingsWindow() {
         initialTab={activeTab ?? "general"}
       />
       <Toaster position="bottom-center" richColors closeButton />
-    </div>
+    </main>
   );
 }

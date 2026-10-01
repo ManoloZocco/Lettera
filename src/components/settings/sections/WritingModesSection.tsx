@@ -81,7 +81,7 @@ export function WritingModesSection() {
                 {Math.round(focusModeOpacity * 100)}%
               </span>
             </div>
-            <p className="text-[11px] text-muted-foreground/70">
+            <p className="text-[11px] text-muted-foreground">
               {t("settings.editor.focusOpacity.description", "How much non-active paragraphs are faded")}
             </p>
             <input
@@ -91,6 +91,8 @@ export function WritingModesSection() {
               step={5}
               value={Math.round(focusModeOpacity * 100)}
               onChange={(e) => setFocusModeOpacity(Number(e.target.value) / 100)}
+              aria-label={t("settings.editor.focusOpacity.label", "Focus mode opacity")}
+              aria-valuetext={`${Math.round(focusModeOpacity * 100)}%`}
               className="w-full accent-primary"
             />
           </div>
@@ -108,19 +110,23 @@ export function WritingModesSection() {
         >
           <div className="space-y-2">
             <div>
-              <p className="text-sm text-foreground">{t("settings.typewriter.positionLabel", "Cursor position")}</p>
-              <p className="text-[11px] text-muted-foreground/70">
+              <p id="typewriter-position-label" className="text-sm text-foreground">
+                {t("settings.typewriter.positionLabel", "Cursor position")}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
                 {t("settings.typewriter.positionDescription", "Vertical position of the cursor while writing")}
               </p>
             </div>
-            <div className="flex gap-2">
+            <div role="group" aria-labelledby="typewriter-position-label" className="flex gap-2">
               {positionOptions.map((opt) => (
                 <button
                   key={opt.value}
+                  type="button"
                   onClick={() => setTypewriterPosition(opt.value)}
+                  aria-pressed={typewriterPosition === opt.value}
                   className={`flex-1 py-1.5 px-3 rounded-md text-xs border transition-colors ${
                     typewriterPosition === opt.value
-                      ? "bg-primary/10 border-primary/30 text-primary font-medium"
+                      ? "bg-primary border-primary text-primary-foreground font-medium"
                       : "border-border text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
                   }`}
                 >
@@ -166,6 +172,8 @@ export function WritingModesSection() {
               step={10}
               value={dfWidth}
               onChange={(e) => setDfWidth(Number(e.target.value))}
+              aria-label={t("settings.editor.distractionFree.width", "Column width")}
+              aria-valuetext={`${dfWidth}px`}
               className="w-full accent-primary"
             />
           </div>
@@ -179,23 +187,28 @@ export function WritingModesSection() {
         >
           <div className="space-y-2">
             <div>
-              <p className="text-sm text-foreground">{t("settings.writingModes.dfBackground", "Background")}</p>
-              <p className="text-[11px] text-muted-foreground/70">
+              <p id="df-background-label" className="text-sm text-foreground">
+                {t("settings.writingModes.dfBackground", "Background")}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
                 {t("settings.experience.dfBackgroundDesc", "Choose a background for distraction-free mode.")}
               </p>
             </div>
-            <div className="grid grid-cols-4 gap-2">
+            <div role="group" aria-labelledby="df-background-label" className="grid grid-cols-4 gap-2">
               {DF_BACKGROUNDS.map((preset) => (
                 <button
                   key={preset.id}
+                  type="button"
                   onClick={() => setDfBackground(preset.id as DistractionFreeBackground)}
+                  aria-pressed={dfBackground === preset.id}
                   className={`flex flex-col items-center gap-1.5 p-2 rounded-lg border transition-all ${
                     dfBackground === preset.id
-                      ? "border-primary/50 ring-1 ring-primary/20"
-                      : "border-border hover:border-muted-foreground/30"
+                      ? "border-primary ring-2 ring-primary"
+                      : "border-border hover:border-muted-foreground"
                   }`}
                 >
                   <div
+                    aria-hidden="true"
                     className="w-full aspect-[4/3] rounded-md"
                     style={{ background: preset.bg, border: "1px solid rgba(128,128,128,0.15)" }}
                   >
@@ -205,7 +218,7 @@ export function WritingModesSection() {
                       <div className="h-[2px] rounded-full" style={{ background: preset.color, width: "70%", opacity: 0.2 }} />
                     </div>
                   </div>
-                  <span className="text-[9px] text-muted-foreground/70 text-center leading-tight">{t(preset.labelKey)}</span>
+                  <span className="text-[11px] text-muted-foreground text-center leading-tight">{t(preset.labelKey)}</span>
                 </button>
               ))}
             </div>

@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { useTranslation } from "react-i18next";
 import { Download, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -20,85 +21,72 @@ const FORMATS: { value: ExportFormat; label: string }[] = [
 
 export function ExportButton({ disabled, onExport }: ExportButtonProps) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
   const [defaultFormat, setDefaultFormat] = useState<ExportFormat>("pdf");
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onClick = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    window.addEventListener("mousedown", onClick);
-    return () => window.removeEventListener("mousedown", onClick);
-  }, [open]);
 
   const defaultLabel = FORMATS.find((f) => f.value === defaultFormat)?.label ?? "PDF";
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    <div className="relative">
       <div className="flex items-stretch rounded-lg overflow-hidden">
         {/* Main button */}
         <button
+          type="button"
           disabled={disabled}
           onClick={() => onExport(defaultFormat)}
           className={cn(
             "flex items-center gap-2 px-4 py-2 text-xs font-medium transition-colors",
             disabled
-              ? "bg-muted text-muted-foreground/40 cursor-not-allowed"
+              ? "bg-muted text-muted-foreground cursor-not-allowed"
               : "bg-primary text-primary-foreground hover:bg-primary/90",
           )}
         >
-          <Download size={14} />
+          <Download aria-hidden="true" size={14} />
           {t("compile.export", "Esporta")} {defaultLabel}
         </button>
 
-        {/* Dropdown toggle */}
-        <button
-          disabled={disabled}
-          onClick={() => setOpen(!open)}
-          className={cn(
-            "flex items-center px-2 border-l transition-colors",
-            disabled
-              ? "bg-muted text-muted-foreground/40 cursor-not-allowed border-muted-foreground/10"
-              : "bg-primary text-primary-foreground hover:bg-primary/90 border-primary-foreground/20",
-          )}
-        >
-          <ChevronDown size={12} />
-        </button>
-      </div>
-
-      {/* Dropdown */}
-      {open && (
-        <div
-          className="absolute bottom-full right-0 mb-1 w-40 rounded-lg shadow-lg overflow-hidden z-10"
-          style={{
-            backgroundColor: "var(--background)",
-            border: "1px solid var(--border)",
-          }}
-        >
-          {FORMATS.map((fmt) => (
+        {/* Format menu: arrows, Escape and focus return come from Radix */}
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger asChild>
             <button
-              key={fmt.value}
-              onClick={() => {
-                setDefaultFormat(fmt.value);
-                setOpen(false);
-                onExport(fmt.value);
-              }}
+              type="button"
+              disabled={disabled}
+              aria-label={t("compile.chooseFormat", "Scegli il formato di esportazione")}
               className={cn(
-                "w-full px-3 py-2 text-left text-[11px] transition-colors",
-                fmt.value === defaultFormat
-                  ? "bg-primary/10 text-primary"
-                  : "text-foreground hover:bg-foreground/5",
+                "flex items-center px-2 border-l transition-colors",
+                disabled
+                  ? "bg-muted text-muted-foreground cursor-not-allowed border-muted-foreground/10"
+                  : "bg-primary text-primary-foreground hover:bg-primary/90 border-primary-foreground/20",
               )}
             >
-              {fmt.label}
+              <ChevronDown aria-hidden="true" size={12} />
             </button>
-          ))}
-        </div>
-      )}
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content
+              align="end"
+              side="top"
+              sideOffset={4}
+              className="z-[120] w-40 overflow-hidden rounded-lg border border-border bg-background shadow-lg"
+            >
+              {FORMATS.map((fmt) => (
+                <DropdownMenu.Item
+                  key={fmt.value}
+                  onSelect={() => {
+                    setDefaultFormat(fmt.value);
+                    onExport(fmt.value);
+                  }}
+                  className={cn(
+                    "w-full cursor-pointer px-3 py-2 text-left text-[11px] outline-hidden transition-colors data-[highlighted]:bg-foreground/10",
+                    fmt.value === defaultFormat ? "font-medium text-primary" : "text-foreground",
+                  )}
+                >
+                  {fmt.label}
+                </DropdownMenu.Item>
+              ))}
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
+      </div>
     </div>
   );
 }

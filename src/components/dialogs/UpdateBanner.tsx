@@ -28,6 +28,8 @@ export function UpdateBanner() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 40 }}
           transition={{ type: "spring", stiffness: 400, damping: 30 }}
+          role="status"
+          aria-busy={installing}
           className="fixed bottom-4 left-1/2 z-[200] -translate-x-1/2"
         >
           <div
@@ -39,28 +41,30 @@ export function UpdateBanner() {
               maxWidth: "480px",
             }}
           >
-            <Download size={15} className="shrink-0 text-primary" aria-hidden />
+            <Download size={15} className="shrink-0 text-primary" aria-hidden="true" />
             <p className="flex-1 text-sm text-foreground">
               {t("updateBanner.available", "Lettera {{version}} è disponibile", {
                 version: pendingUpdate.version,
               })}
             </p>
             <button
+              type="button"
               onClick={handleUpdate}
               disabled={installing}
               className="shrink-0 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {installing
-                ? "…"
+                ? t("updateBanner.installing", "Aggiornamento in corso…")
                 : t("updateBanner.updateAndRelaunch", "Aggiorna e rilancia")}
             </button>
             <button
+              type="button"
               onClick={handleDismiss}
               disabled={installing}
-              className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground disabled:opacity-40"
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground disabled:opacity-40"
               aria-label={t("common.close", "Close")}
             >
-              <X size={14} />
+              <X aria-hidden="true" size={14} />
             </button>
           </div>
         </motion.div>

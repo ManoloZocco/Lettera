@@ -16,12 +16,14 @@ const ALL_RELEASES_URL = "https://github.com/ManoloZocco/lettera-releases/releas
 
 function tagToTone(tag: ReleaseTag): string {
   switch (tag) {
+    // The tag is a word, so colour only has to separate "new" from the rest;
+    // the tinted blue and green it used to have were under 4.5:1 on light themes.
     case "new":
-      return "bg-primary/15 text-primary border-primary/25";
+      return "bg-primary text-primary-foreground border-primary";
     case "improved":
-      return "bg-blue-500/15 text-blue-500 border-blue-500/25";
+      return "bg-foreground/10 text-foreground border-border";
     case "fixed":
-      return "bg-emerald-500/15 text-emerald-500 border-emerald-500/25";
+      return "bg-transparent text-foreground border-foreground/40";
   }
 }
 
@@ -116,7 +118,7 @@ export function WhatsNewDialog() {
                       })}
                     </Dialog.Title>
                     {headerDate && (
-                      <p className="mt-0.5 text-[11px] text-muted-foreground/70">
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">
                         {new Date(headerDate).toLocaleDateString(undefined, {
                           year: "numeric",
                           month: "long",
@@ -126,10 +128,10 @@ export function WhatsNewDialog() {
                     )}
                   </div>
                   <Dialog.Close
-                    className="shrink-0 p-1 rounded-md text-muted-foreground hover:bg-foreground/5 hover:text-foreground transition-colors"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/5 hover:text-foreground transition-colors"
                     aria-label={t("common.close", "Close")}
                   >
-                    <X size={16} />
+                    <X aria-hidden="true" size={16} />
                   </Dialog.Close>
                 </div>
 
@@ -141,7 +143,7 @@ export function WhatsNewDialog() {
                         <h3 className="text-sm font-semibold text-foreground">
                           v{release.version}
                         </h3>
-                        <span className="text-[11px] text-muted-foreground/60">
+                        <span className="text-[11px] text-muted-foreground">
                           {new Date(release.date).toLocaleDateString(undefined, {
                             year: "numeric",
                             month: "short",
@@ -157,7 +159,7 @@ export function WhatsNewDialog() {
                           >
                             {h.tag && (
                               <span
-                                className={`shrink-0 mt-0.5 inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider ${tagToTone(
+                                className={`shrink-0 mt-0.5 inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wider ${tagToTone(
                                   h.tag,
                                 )}`}
                               >
@@ -168,7 +170,7 @@ export function WhatsNewDialog() {
                               <p className="text-sm text-foreground">
                                 {h.title}
                               </p>
-                              <p className="mt-0.5 text-xs text-muted-foreground/80 leading-relaxed">
+                              <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
                                 {h.description}
                               </p>
                             </div>
@@ -191,12 +193,14 @@ export function WhatsNewDialog() {
                     href={ALL_RELEASES_URL}
                     target="_blank"
                     rel="noreferrer noopener"
-                    className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+                    className="inline-flex h-6 items-center gap-1.5 text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
                   >
                     {t("whatsNew.seeAll", "See all releases")}
-                    <ExternalLink size={11} />
+                    <ExternalLink aria-hidden="true" size={11} />
+                    <span className="sr-only">{t("common.opensInNewWindow")}</span>
                   </a>
                   <button
+                    type="button"
                     onClick={handleDismiss}
                     className="h-8 px-4 rounded-md bg-primary text-primary-foreground text-xs font-medium hover:opacity-90 transition-opacity"
                   >

@@ -17,7 +17,7 @@ export function CompilePreview({ documents, config: _config, pdfPath, compiling 
 
   if (documents.length === 0) {
     return (
-      <div className="flex-1 flex items-center justify-center text-muted-foreground/40 text-xs">
+      <div role="status" className="flex-1 flex items-center justify-center text-muted-foreground text-xs">
         {t("compile.noDocuments", "Nessun documento selezionato")}
       </div>
     );
@@ -27,7 +27,7 @@ export function CompilePreview({ documents, config: _config, pdfPath, compiling 
     <div className="flex flex-col h-full" style={{ backgroundColor: "rgba(0,0,0,0.06)" }}>
       {/* Stats bar */}
       <div
-        className="flex items-center justify-between px-4 py-1.5 shrink-0 text-[10px] text-muted-foreground/60"
+        className="flex items-center justify-between px-4 py-1.5 shrink-0 text-[11px] text-muted-foreground"
         style={{ borderBottom: "1px solid var(--border)" }}
       >
         <span>
@@ -43,23 +43,24 @@ export function CompilePreview({ documents, config: _config, pdfPath, compiling 
         {pdfPath ? (
           <iframe
             src={`localfile://${pdfPath}`}
-            role="document"
+            title={t("compile.previewTitle", "Anteprima del PDF")}
             className="w-full h-full border-none"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-muted-foreground/40 text-xs">
+          <div role="status" className="w-full h-full flex items-center justify-center text-neutral-600 text-xs">
             {t("compile.noPreview", "Nessuna anteprima disponibile")}
           </div>
         )}
 
         {compiling && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/70 backdrop-blur-sm transition-all duration-300">
+          <div role="status" className="absolute inset-0 flex flex-col items-center justify-center bg-white/70 backdrop-blur-sm transition-all duration-300">
             <div className="flex flex-col items-center gap-3">
               <div 
-                className="w-8 h-8 rounded-full border-2 border-amber-500/20 border-t-amber-600 animate-spin" 
+                aria-hidden="true"
+                className="w-8 h-8 rounded-full border-2 border-amber-500/20 border-t-amber-600 motion-safe:animate-spin"
                 style={{ borderTopColor: "var(--primary, #d97706)" }}
               />
-              <p className="text-xs text-muted-foreground animate-pulse">
+              <p className="text-xs text-neutral-700 motion-safe:animate-pulse">
                 {t("compile.compiling", "Impaginazione del volume in corso...")}
               </p>
             </div>

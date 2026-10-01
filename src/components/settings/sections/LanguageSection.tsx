@@ -23,14 +23,17 @@ export function LanguageSection() {
         <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
           {t("settings.language.title")}
         </h3>
-        <p className="text-[11px] text-muted-foreground/60 mb-4">
+        <p className="text-[11px] text-muted-foreground mb-4">
           {t("settings.language.description")}
         </p>
 
-        <div className="space-y-1">
+        <div role="group" aria-label={t("settings.language.title")} className="space-y-1">
           {BUNDLED_LANGUAGES.map((lang) => (
             <button
               key={lang.code}
+              type="button"
+              lang={lang.code}
+              aria-pressed={language === lang.code}
               onClick={() => handleChange(lang.code)}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${
                 language === lang.code
@@ -49,13 +52,13 @@ export function LanguageSection() {
         <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
           {t("settings.language.community")}
         </h3>
-        <p className="text-[11px] text-muted-foreground/60">
+        <p className="text-[11px] text-muted-foreground">
           {vaultFolder
             ? t("settings.language.communityLocationVault")
             : t("settings.language.communityLocationConfig")}
         </p>
         {communityLanguages.length === 0 && (
-          <p className="text-[11px] text-muted-foreground/60 mt-1">
+          <p className="text-[11px] text-muted-foreground mt-1">
             {t("settings.language.communityEmpty")}
           </p>
         )}
@@ -65,6 +68,9 @@ export function LanguageSection() {
             {communityLanguages.map((lang) => (
               <button
                 key={lang.code}
+                type="button"
+                lang={lang.code}
+                aria-pressed={language === lang.code}
                 onClick={() => handleChange(lang.code)}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${
                   language === lang.code
@@ -73,7 +79,7 @@ export function LanguageSection() {
                 }`}
               >
                 {lang.name}
-                <span className="ml-auto text-[10px] uppercase text-muted-foreground/50">
+                <span aria-hidden="true" className="ml-auto text-[11px] uppercase text-muted-foreground">
                   {lang.code}
                 </span>
               </button>

@@ -7,16 +7,16 @@ import { useTranslation } from "react-i18next";
 import { SearchableBlock, Toggle } from "../shared";
 
 const THEME_ICONS: Record<ThemeMode, ReactNode> = {
-  auto: <Monitor size={16} />,
-  light: <Sun size={16} />,
-  dark: <Moon size={16} />,
-  sepia: <BookOpen size={16} />,
-  paper: <FileText size={16} />,
-  nord: <Snowflake size={16} />,
-  dracula: <Ghost size={16} />,
-  "solarized-dark": <Palmtree size={16} />,
-  "high-contrast-light": <Eye size={16} />,
-  "high-contrast-dark": <Eye size={16} />,
+  auto: <Monitor aria-hidden="true" size={16} />,
+  light: <Sun aria-hidden="true" size={16} />,
+  dark: <Moon aria-hidden="true" size={16} />,
+  sepia: <BookOpen aria-hidden="true" size={16} />,
+  paper: <FileText aria-hidden="true" size={16} />,
+  nord: <Snowflake aria-hidden="true" size={16} />,
+  dracula: <Ghost aria-hidden="true" size={16} />,
+  "solarized-dark": <Palmtree aria-hidden="true" size={16} />,
+  "high-contrast-light": <Eye aria-hidden="true" size={16} />,
+  "high-contrast-dark": <Eye aria-hidden="true" size={16} />,
 };
 
 export function AppearanceSection() {
@@ -38,10 +38,11 @@ export function AppearanceSection() {
           <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3">
             {t("settings.appearance.theme")}
           </h3>
-          <div className="grid grid-cols-3 gap-2">
+          <div role="group" aria-label={t("settings.appearance.theme")} className="grid grid-cols-3 gap-2">
             {ALL_THEME_OPTIONS.map((theme) => (
               <button
                 key={theme.value}
+                type="button"
                 onClick={() => setThemeMode(theme.value)}
                 aria-pressed={themeMode === theme.value}
                 className={`relative flex flex-col items-center gap-1.5 p-3 rounded-lg border transition-colors ${
@@ -52,10 +53,10 @@ export function AppearanceSection() {
               >
                 {themeMode === theme.value && (
                   <span className="absolute right-2 top-2 text-primary" aria-hidden="true">
-                    <Check size={12} />
+                    <Check aria-hidden="true" size={12} />
                   </span>
                 )}
-                {THEME_ICONS[theme.value]}
+                <span aria-hidden="true">{THEME_ICONS[theme.value]}</span>
                 <span className="text-[11px] leading-tight text-center">{t(theme.labelKey)}</span>
               </button>
             ))}
@@ -69,11 +70,14 @@ export function AppearanceSection() {
           <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3">
             {t("settings.appearance.accentColor")}
           </h3>
-          <div className="flex gap-2">
+          <div role="group" aria-label={t("settings.appearance.accentColor")} className="flex gap-2">
             {PRIMARY_COLORS.map((color) => (
               <button
                 key={color.id}
+                type="button"
                 onClick={() => setAccentColor(color.id)}
+                aria-pressed={accentColor === color.id}
+                aria-label={t(color.labelKey)}
                 className={`w-7 h-7 rounded-full border-2 transition-all ${
                   accentColor === color.id
                     ? "border-foreground scale-110"
@@ -100,11 +104,12 @@ export function AppearanceSection() {
               <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                 {t("settings.appearance.themeSchedule.title")}
               </h3>
-              <p className="mt-1 text-[11px] text-muted-foreground/70">
+              <p className="mt-1 text-[11px] text-muted-foreground">
                 {t("settings.appearance.themeSchedule.description")}
               </p>
             </div>
             <Toggle
+              label={t("settings.appearance.themeSchedule.title")}
               checked={themeSchedule.enabled}
               onChange={(enabled) => setThemeSchedule({ enabled })}
             />

@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { type ReactNode } from "react";
+import { createContext, useContext, useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Search, RotateCcw, Download, Upload, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -22,30 +22,48 @@ export function SettingsSearchProvider({
   );
 }
 
+/**
+ * Ties a control to the label and description of the row that holds it, so a
+ * switch or a group is announced with its name instead of as a bare button.
+ */
+const SettingRowContext = createContext<{ labelId: string; descriptionId?: string } | null>(null);
+
 export function Toggle({
   checked,
   onChange,
   disabled = false,
+  label,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
   /** Shown but not operable: the setting depends on something not set yet. */
   disabled?: boolean;
+  /** Accessible name when the toggle is not inside a `SettingRow`. */
+  label?: string;
 }) {
+  const row = useContext(SettingRowContext);
   return (
     <button
+      type="button"
       role="switch"
       aria-checked={checked}
+      aria-label={label}
+      aria-labelledby={label ? undefined : row?.labelId}
+      aria-describedby={row?.descriptionId}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative w-9 h-5 rounded-full transition-colors ${
-        checked ? "bg-primary" : "bg-foreground/15"
+      // The off track carries a border and a filled thumb so the state reads
+      // without relying on the faint tint it used to have (WCAG 1.4.11).
+      className={`relative w-10 h-6 shrink-0 rounded-full border-2 transition-colors ${
+        checked ? "bg-primary border-primary" : "bg-transparent border-muted-foreground"
       } ${disabled ? "opacity-40 cursor-not-allowed" : ""}`}
     >
-      <motion.div
-        animate={{ x: checked ? 18 : 2 }}
+      <motion.span
+        animate={{ x: checked ? 19 : 3 }}
         transition={SPRING}
-        className="absolute top-0.5 w-4 h-4 rounded-full bg-background shadow-sm"
+        className={`absolute top-[3px] left-0 block w-3.5 h-3.5 rounded-full shadow-sm ${
+          checked ? "bg-primary-foreground" : "bg-muted-foreground"
+        }`}
       />
     </button>
   );
@@ -61,18 +79,28 @@ export function SettingRow({
   children: ReactNode;
 }) {
   const matches = useMatchesSearch(label, description);
+  const id = useId();
   if (!matches) return null;
 
+  const labelId = `${id}-label`;
+  const descriptionId = description ? `${id}-desc` : undefined;
+
   return (
-    <div className="flex items-start justify-between gap-4">
-      <div className="min-w-0 flex-1">
-        <div className="text-sm text-foreground">{label}</div>
-        {description && (
-          <p className="mt-0.5 text-[11px] text-muted-foreground/70">{description}</p>
-        )}
+    <SettingRowContext.Provider value={{ labelId, descriptionId }}>
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <div id={labelId} className="text-sm text-foreground">
+            {label}
+          </div>
+          {description && (
+            <p id={descriptionId} className="mt-0.5 text-[11px] text-muted-foreground">
+              {description}
+            </p>
+          )}
+        </div>
+        <div className="shrink-0">{children}</div>
       </div>
-      <div className="shrink-0">{children}</div>
-    </div>
+    </SettingRowContext.Provider>
   );
 }
 
@@ -104,14 +132,15 @@ export function SettingsSearchInput({
     <div className="relative">
       <Search
         size={12}
-        className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground/60 pointer-events-none"
+        aria-hidden="true"
+        className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
       />
       <input
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={t("settings.search.placeholder", "Search settings…")}
-        className="w-full h-7 pl-7 pr-2 text-xs rounded-md border border-border bg-background text-foreground outline-hidden focus:border-primary placeholder:text-muted-foreground/50"
+        className="w-full h-7 pl-7 pr-2 text-xs rounded-md border border-border bg-background text-foreground outline-hidden focus:border-primary placeholder:text-muted-foreground"
         aria-label={t("settings.search.placeholder", "Search settings…")}
       />
     </div>
@@ -243,9 +272,9 @@ export function SettingsFooter() {
     >
       <button
         onClick={handleReset}
-        className="flex items-center gap-1.5 h-7 px-2.5 text-[11px] rounded-md border border-red-500/20 text-red-600 hover:bg-red-500/10 transition-colors"
+        className="flex items-center gap-1.5 h-7 px-2.5 text-[11px] rounded-md border border-destructive/40 text-destructive hover:bg-destructive/10 transition-colors"
       >
-        <RotateCcw size={12} />
+        <RotateCcw size={12} aria-hidden="true" />
         {t("settings.reset.action", "Reset to defaults")}
       </button>
       <div className="flex items-center gap-2">
@@ -253,14 +282,14 @@ export function SettingsFooter() {
           onClick={handleImport}
           className="flex items-center gap-1.5 h-7 px-2.5 text-[11px] rounded-md border border-border text-muted-foreground hover:bg-foreground/5 hover:text-foreground transition-colors"
         >
-          <Upload size={12} />
+          <Upload size={12} aria-hidden="true" />
           {t("settings.import.action", "Import settings")}
         </button>
         <button
           onClick={handleExport}
           className="flex items-center gap-1.5 h-7 px-2.5 text-[11px] rounded-md border border-border text-muted-foreground hover:bg-foreground/5 hover:text-foreground transition-colors"
         >
-          <Download size={12} />
+          <Download size={12} aria-hidden="true" />
           {t("settings.export.action", "Export settings")}
         </button>
       </div>
@@ -272,20 +301,31 @@ export function SegmentedControl<T extends string>({
   options,
   value,
   onChange,
+  label,
 }: {
   options: { value: T; label: string }[];
   value: T;
   onChange: (v: T) => void;
+  /** Accessible name when the control is not inside a `SettingRow`. */
+  label?: string;
 }) {
+  const row = useContext(SettingRowContext);
   return (
-    <div className="flex bg-foreground/5 rounded-lg p-0.5">
+    <div
+      role="group"
+      aria-label={label}
+      aria-labelledby={label ? undefined : row?.labelId}
+      className="flex bg-foreground/5 rounded-lg p-0.5"
+    >
       {options.map((opt) => (
         <button
           key={opt.value}
+          type="button"
           onClick={() => onChange(opt.value)}
+          aria-pressed={value === opt.value}
           className={`px-3 py-1 text-xs rounded-md transition-colors ${
             value === opt.value
-              ? "bg-accent text-accent-foreground font-medium"
+              ? "bg-primary text-primary-foreground font-medium"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
@@ -335,22 +375,27 @@ export function NumberStepper({
       <button
         onClick={() => onChange(clamp(value - step))}
         disabled={value <= min}
-        className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground disabled:opacity-40"
+        type="button"
+        className="flex h-6 w-6 items-center justify-center rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground disabled:opacity-40"
         aria-label={decreaseLabel}
       >
-        <Minus size={14} />
+        <Minus size={14} aria-hidden="true" />
       </button>
-      <span className="text-sm text-foreground tabular-nums w-12 text-center">
+      <span
+        role="status"
+        className="text-sm text-foreground tabular-nums w-12 text-center"
+      >
         {value}
         {unit}
       </span>
       <button
         onClick={() => onChange(clamp(value + step))}
         disabled={value >= max}
-        className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground disabled:opacity-40"
+        type="button"
+        className="flex h-6 w-6 items-center justify-center rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground disabled:opacity-40"
         aria-label={increaseLabel}
       >
-        <Plus size={14} />
+        <Plus size={14} aria-hidden="true" />
       </button>
     </div>
   );

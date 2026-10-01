@@ -31,6 +31,7 @@ export function GeneralSection() {
         <SettingRow label={t("settings.about.startupMode")}>
           <div className="w-56">
             <Select
+              label={t("settings.about.startupMode")}
               value={skipStartScreen ? "blank-sheet" : "start-screen"}
               onChange={(val) => setSkipStartScreen(val === "blank-sheet")}
               options={[
@@ -76,7 +77,7 @@ export function GeneralSection() {
                 {recentFilesLimit}
               </span>
             </div>
-            <p className="text-[11px] text-muted-foreground/70">
+            <p className="text-[11px] text-muted-foreground">
               {t("settings.editor.recentFilesLimitDesc", "Maximum number of entries kept in the Recent list.")}
             </p>
             <input
@@ -86,6 +87,7 @@ export function GeneralSection() {
               step={1}
               value={recentFilesLimit}
               onChange={(e) => setRecentFilesLimit(Number(e.target.value))}
+              aria-label={t("settings.editor.recentFilesLimit", "Recent files to keep")}
               className="w-full accent-primary"
             />
           </div>

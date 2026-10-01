@@ -29,6 +29,7 @@ export function PomodoroSection() {
         <SettingRow key={field.labelKey} label={t(field.labelKey)}>
           <input
             type="number"
+            aria-label={t(field.labelKey)}
             min={1}
             max={field.max}
             value={field.value}

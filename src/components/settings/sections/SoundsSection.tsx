@@ -58,23 +58,25 @@ export function SoundsSection() {
       {/* Typing Sound */}
       <div className="space-y-4">
         <div>
-          <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
+          <h3 id="typing-sound-heading" className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
             {t("settings.experience.typingSound", "Typing Sound")}
           </h3>
-          <p className="text-[10px] text-muted-foreground/60">
+          <p className="text-[11px] text-muted-foreground">
             {t("settings.experience.typingSoundDesc", "Mechanical feedback while you type.")}
           </p>
         </div>
         
-        <div className="flex flex-wrap gap-2">
+        <div role="group" aria-labelledby="typing-sound-heading" className="flex flex-wrap gap-2">
           {typingSounds.map((s) => (
             <button
               key={s.id}
+              type="button"
               onClick={() => chooseTypingSound(s.id)}
+              aria-pressed={settings.typingSound === s.id}
               className={`px-3 py-1.5 rounded-md text-[11px] border transition-all ${
                 settings.typingSound === s.id
-                  ? "bg-primary/10 border-primary/30 text-primary font-medium"
-                  : "bg-background border-border text-muted-foreground hover:border-muted-foreground/30"
+                  ? "bg-primary border-primary text-primary-foreground font-medium"
+                  : "bg-background border-border text-muted-foreground hover:border-muted-foreground"
               }`}
             >
               {s.label}
@@ -84,7 +86,7 @@ export function SoundsSection() {
 
         {settings.typingSound !== "none" && (
           <div className="flex items-center gap-4">
-            <span className="text-[10px] text-muted-foreground w-12">{t("settings.experience.volume", "Volume")}</span>
+            <span className="text-[11px] text-muted-foreground w-12">{t("settings.experience.volume", "Volume")}</span>
             <input
               type="range"
               min="0"
@@ -92,11 +94,13 @@ export function SoundsSection() {
               step="0.01"
               value={settings.typingVolume}
               onChange={(e) => setTypingVolume(parseFloat(e.target.value))}
+              aria-label={t("settings.experience.volume", "Volume")}
+              aria-valuetext={`${Math.round(settings.typingVolume * 100)}%`}
               onPointerUp={previewTypingVolume}
               onKeyUp={previewTypingVolume}
               className="flex-1 h-1 bg-foreground/10 rounded-lg appearance-none cursor-pointer accent-primary"
             />
-            <span className="text-[10px] tabular-nums text-muted-foreground w-8 text-right">
+            <span className="text-[11px] tabular-nums text-muted-foreground w-8 text-right">
               {Math.round(settings.typingVolume * 100)}%
             </span>
           </div>
@@ -106,23 +110,25 @@ export function SoundsSection() {
       {/* Ambient Sound */}
       <div className="space-y-4">
         <div>
-          <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
+          <h3 id="ambient-sound-heading" className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
             {t("settings.experience.ambientSound", "Ambient Sound")}
           </h3>
-          <p className="text-[10px] text-muted-foreground/60">
+          <p className="text-[11px] text-muted-foreground">
             {t("settings.experience.ambientSoundDesc", "Atmospheric background audio for focus.")}
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div role="group" aria-labelledby="ambient-sound-heading" className="flex flex-wrap gap-2">
           {ambientSounds.map((s) => (
             <button
               key={s.id}
+              type="button"
               onClick={() => setAmbientSound(s.id)}
+              aria-pressed={settings.ambientSound === s.id}
               className={`px-3 py-1.5 rounded-md text-[11px] border transition-all ${
                 settings.ambientSound === s.id
-                  ? "bg-primary/10 border-primary/30 text-primary font-medium"
-                  : "bg-background border-border text-muted-foreground hover:border-muted-foreground/30"
+                  ? "bg-primary border-primary text-primary-foreground font-medium"
+                  : "bg-background border-border text-muted-foreground hover:border-muted-foreground"
               }`}
             >
               {s.label}
@@ -132,7 +138,7 @@ export function SoundsSection() {
 
         {settings.ambientSound !== "none" && (
           <div className="flex items-center gap-4">
-            <span className="text-[10px] text-muted-foreground w-12">{t("settings.experience.volume", "Volume")}</span>
+            <span className="text-[11px] text-muted-foreground w-12">{t("settings.experience.volume", "Volume")}</span>
             <input
               type="range"
               min="0"
@@ -140,9 +146,11 @@ export function SoundsSection() {
               step="0.01"
               value={settings.ambientVolume}
               onChange={(e) => setAmbientVolume(parseFloat(e.target.value))}
+              aria-label={t("settings.experience.volume", "Volume")}
+              aria-valuetext={`${Math.round(settings.ambientVolume * 100)}%`}
               className="flex-1 h-1 bg-foreground/10 rounded-lg appearance-none cursor-pointer accent-primary"
             />
-            <span className="text-[10px] tabular-nums text-muted-foreground w-8 text-right">
+            <span className="text-[11px] tabular-nums text-muted-foreground w-8 text-right">
               {Math.round(settings.ambientVolume * 100)}%
             </span>
           </div>

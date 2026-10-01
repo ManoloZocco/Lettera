@@ -18,10 +18,10 @@ export function ConfigLocationChoice() {
   const setConfigLocation = useAppStore((s) => s.setConfigLocation);
 
   return (
-    <div className="space-y-2">
-      <label className="text-[11px] text-muted-foreground">
+    <fieldset className="space-y-2">
+      <legend className="mb-2 text-[11px] text-muted-foreground">
         {t("settings.configLocation.label")}
-      </label>
+      </legend>
       {(["app", "vault"] as const).map((option) => (
         <label
           key={option}
@@ -37,6 +37,7 @@ export function ConfigLocationChoice() {
             checked={configLocation === option}
             disabled={option === "vault" && !vaultFolder}
             onChange={() => setConfigLocation(option)}
+            aria-describedby="config-location-desc"
             className="accent-primary"
           />
           <span className="text-xs text-foreground">
@@ -44,11 +45,11 @@ export function ConfigLocationChoice() {
           </span>
         </label>
       ))}
-      <p className="text-[11px] text-muted-foreground/60">
+      <p id="config-location-desc" className="text-[11px] text-muted-foreground">
         {vaultFolder
           ? t("settings.configLocation.description")
           : t("settings.configLocation.needsVault")}
       </p>
-    </div>
+    </fieldset>
   );
 }

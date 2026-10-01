@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, motion } from "framer-motion";
 import { X, GripHorizontal } from "lucide-react";
 import { useAppStore } from "@/stores/app-store";
@@ -25,7 +26,6 @@ export function CompileDialog() {
   const setOpen = useAppStore((s) => s.setCompileDialogOpen);
   const activeProjectDir = useAppStore((s) => s.activeProjectDir);
   const projectManifest = useAppStore((s) => s.projectManifest);
-  const constraintsRef = useRef(null);
 
   // Local state
   const [allDocs, setAllDocs] = useState<CompileDocument[]>([]);
@@ -146,16 +146,6 @@ export function CompileDialog() {
     }
     setOpen(false);
   }, [activeProjectDir, projectManifest, config, selectedIds, docOrder, setOpen]);
-
-  // Escape key
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") handleClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, handleClose]);
 
   // Toggle single doc
   const handleToggle = useCallback((id: string) => {
@@ -296,108 +286,113 @@ export function CompileDialog() {
   );
 
   return (
-    <AnimatePresence>
-      {open && (
-        <div
-          ref={constraintsRef}
-          className="fixed inset-0 z-[110] flex items-center justify-center"
-          style={{ backgroundColor: "rgba(0,0,0,0.4)", backdropFilter: "blur(4px)" }}
-        >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            transition={{ type: "spring", stiffness: 400, damping: 30 }}
-            className="relative w-[95vw] max-w-[1200px] h-[85vh] max-h-[min(800px,90vh)] bg-background/95 backdrop-blur-xl rounded-xl overflow-hidden flex flex-col"
-            style={{
-              boxShadow: "var(--shadow-deep, 0 25px 50px rgba(0,0,0,0.3))",
-              border: "1px solid var(--border)",
-            }}
-          >
-            {/* Header */}
-            <div
-              className="flex items-center justify-between px-4 py-2 shrink-0"
-              style={{
-                borderBottom: "1px solid var(--border)",
-                backgroundColor: "rgba(0,0,0,0.02)",
-              }}
-            >
-              <div className="flex items-center gap-3 flex-1">
-                <GripHorizontal
-                  size={14}
-                  className="text-muted-foreground/50"
-                />
-                <h2 className="text-xs font-medium text-foreground uppercase tracking-wider select-none">
-                  {t("compile.title", "Compila Progetto")}
-                  {projectManifest?.title ? ` — ${projectManifest.title}` : ""}
-                </h2>
-              </div>
-              <button
-                onClick={handleClose}
-                className="p-1 rounded-md hover:bg-foreground/5 transition-colors text-muted-foreground hover:text-foreground"
-                aria-label={t("settings.close", "Close")}
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            {/* Body: three columns */}
-            {loading ? (
-              <div className="flex-1 flex items-center justify-center text-muted-foreground/40 text-xs">
-                {t("common.loading", "Loading...")}
-              </div>
-            ) : (
-              <div className="flex flex-1 min-h-0">
-                {/* Left: Document list */}
-                <div
-                  className="w-[280px] shrink-0"
-                  style={{ borderRight: "1px solid var(--border)" }}
-                >
-                  <CompileDocumentList
-                    documents={orderedDocs}
-                    selectedIds={selectedIds}
-                    onToggle={handleToggle}
-                    onToggleAll={handleToggleAll}
-                    onReorder={handleReorder}
-                  />
-                </div>
-
-                {/* Center: Preview */}
-                <div className="flex-1 min-w-0">
-                  <CompilePreview
-                    documents={previewDocs}
-                    config={config}
-                    pdfPath={pdfPath}
-                    compiling={compiling}
-                  />
-                </div>
-
-                {/* Right: Settings */}
-                <div
-                  className="w-[280px] shrink-0"
-                  style={{ borderLeft: "1px solid var(--border)" }}
-                >
-                  <CompileSettings config={config} onChange={setConfig} />
-                </div>
-              </div>
-            )}
-
-            {/* Footer: Export button */}
-            <div
-              className="flex items-center justify-end px-4 py-2 shrink-0"
-              style={{
-                borderTop: "1px solid var(--border)",
-                backgroundColor: "rgba(0,0,0,0.02)",
-              }}
-            >
-              <ExportButton
-                disabled={previewDocs.length === 0}
-                onExport={handleExport}
+    <Dialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) void handleClose();
+      }}
+    >
+      <AnimatePresence>
+        {open && (
+          <Dialog.Portal forceMount>
+            <Dialog.Overlay asChild forceMount>
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                className="fixed inset-0 z-[110]"
+                style={{ backgroundColor: "rgba(0,0,0,0.4)", backdropFilter: "blur(4px)" }}
               />
-            </div>
-          </motion.div>
-        </div>
-      )}
-    </AnimatePresence>
+            </Dialog.Overlay>
+            <Dialog.Content asChild forceMount aria-describedby={undefined}>
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                className="fixed left-1/2 top-1/2 z-[110] -translate-x-1/2 -translate-y-1/2 w-[95vw] max-w-[1200px] h-[85vh] max-h-[min(800px,90vh)] bg-background/95 backdrop-blur-xl rounded-xl overflow-hidden flex flex-col focus:outline-hidden"
+                style={{
+                  boxShadow: "var(--shadow-deep, 0 25px 50px rgba(0,0,0,0.3))",
+                  border: "1px solid var(--border)",
+                }}
+              >
+                {/* Header */}
+                <div
+                  className="flex items-center justify-between px-4 py-2 shrink-0"
+                  style={{
+                    borderBottom: "1px solid var(--border)",
+                    backgroundColor: "rgba(0,0,0,0.02)",
+                  }}
+                >
+                  <div className="flex items-center gap-3 flex-1">
+                    <GripHorizontal aria-hidden="true" size={14} className="text-muted-foreground" />
+                    <Dialog.Title className="text-xs font-medium text-foreground uppercase tracking-wider select-none">
+                      {t("compile.title", "Compila Progetto")}
+                      {projectManifest?.title ? ` — ${projectManifest.title}` : ""}
+                    </Dialog.Title>
+                  </div>
+                  <Dialog.Close
+                    className="p-1 rounded-md hover:bg-foreground/5 transition-colors text-muted-foreground hover:text-foreground"
+                    aria-label={t("settings.close", "Close")}
+                  >
+                    <X aria-hidden="true" size={16} />
+                  </Dialog.Close>
+                </div>
+
+                {/* Body: three columns */}
+                {loading ? (
+                  <div
+                    role="status"
+                    className="flex-1 flex items-center justify-center text-muted-foreground text-xs"
+                  >
+                    {t("common.loading", "Loading...")}
+                  </div>
+                ) : (
+                  <div className="flex flex-1 min-h-0">
+                    {/* Left: Document list */}
+                    <div className="w-[280px] shrink-0" style={{ borderRight: "1px solid var(--border)" }}>
+                      <CompileDocumentList
+                        documents={orderedDocs}
+                        selectedIds={selectedIds}
+                        onToggle={handleToggle}
+                        onToggleAll={handleToggleAll}
+                        onReorder={handleReorder}
+                      />
+                    </div>
+
+                    {/* Center: Preview */}
+                    <div className="flex-1 min-w-0">
+                      <CompilePreview
+                        documents={previewDocs}
+                        config={config}
+                        pdfPath={pdfPath}
+                        compiling={compiling}
+                      />
+                    </div>
+
+                    {/* Right: Settings */}
+                    <div className="w-[280px] shrink-0" style={{ borderLeft: "1px solid var(--border)" }}>
+                      <CompileSettings config={config} onChange={setConfig} />
+                    </div>
+                  </div>
+                )}
+
+                {/* Footer: Export button */}
+                <div
+                  className="flex items-center justify-end px-4 py-2 shrink-0"
+                  style={{
+                    borderTop: "1px solid var(--border)",
+                    backgroundColor: "rgba(0,0,0,0.02)",
+                  }}
+                >
+                  <ExportButton disabled={previewDocs.length === 0} onExport={handleExport} />
+                </div>
+              </motion.div>
+            </Dialog.Content>
+          </Dialog.Portal>
+        )}
+      </AnimatePresence>
+    </Dialog.Root>
   );
 }

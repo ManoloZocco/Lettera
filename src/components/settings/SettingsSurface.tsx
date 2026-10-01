@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { X, GripHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SettingsTabs } from "./SettingsTabs";
+import { SETTINGS_PANEL_ID, settingsTabId } from "./settings-tab-ids";
 import { getSettingsSections, type SettingsTabId } from "./settings-sections";
 import { useVisibleSettingsTabs } from "./settings-search";
 import {
@@ -61,9 +62,13 @@ export function SettingsSurface({
         <div className="flex items-center gap-3 h-full min-w-0 cursor-grab active:cursor-grabbing">
           <GripHorizontal
             size={14}
-            className="text-muted-foreground/50 group-hover:text-muted-foreground transition-colors shrink-0"
+            aria-hidden="true"
+            className="text-muted-foreground group-hover:text-muted-foreground transition-colors shrink-0"
           />
-          <h2 className="text-xs font-medium text-foreground uppercase tracking-wider select-none whitespace-nowrap truncate">
+          <h2
+            id="settings-heading"
+            className="text-xs font-medium text-foreground uppercase tracking-wider select-none whitespace-nowrap truncate"
+          >
             {t("settings.title", "Settings")}
             {activeTabDef && <> — {t(activeTabDef.labelKey)}</>}
           </h2>
@@ -73,12 +78,13 @@ export function SettingsSurface({
         </div>
         {showCloseButton && onClose && (
           <button
+            type="button"
             onClick={onClose}
             className="p-1.5 rounded-md border border-border/60 bg-background/70 hover:bg-foreground/5 transition-colors text-muted-foreground hover:text-foreground shrink-0"
             aria-label={t("settings.close")}
             title={t("settings.close")}
           >
-            <X size={16} />
+            <X size={16} aria-hidden="true" />
           </button>
         )}
       </div>
@@ -90,11 +96,20 @@ export function SettingsSurface({
             onTabChange={setActiveTab}
             visibleTabIds={visibleTabIds}
           />
-          <div className="flex-1 overflow-y-auto p-5 scrollbar-thin">
+          <div
+            role="tabpanel"
+            id={SETTINGS_PANEL_ID}
+            aria-labelledby={activeTabDef ? settingsTabId(activeTabDef.id) : undefined}
+            aria-label={activeTabDef ? undefined : t("settings.title", "Settings")}
+            // Focusable so a section with no controls can still be scrolled
+            // from the keyboard.
+            tabIndex={0}
+            className="flex-1 overflow-y-auto p-5 scrollbar-thin focus-visible:shadow-[inset_0_0_0_2px_var(--ring)]"
+          >
             {ActiveSection ? (
               <ActiveSection />
             ) : (
-              <p className="text-sm text-muted-foreground italic">
+              <p role="status" className="text-sm text-muted-foreground italic">
                 {t("settings.search.noResults", "No settings match your search")}
               </p>
             )}

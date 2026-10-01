@@ -9,11 +9,29 @@ export function SettingsDialog() {
   const settingsInitialTab = useAppStore((s) => s.settingsInitialTab);
   const setSettingsInitialTab = useAppStore((s) => s.setSettingsInitialTab);
   const constraintsRef = useRef(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // Not modal (the window can be dragged aside and the app stays usable), but
+  // it still takes focus on open and gives it back on close.
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const frame = requestAnimationFrame(() => {
+      dialogRef.current
+        ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+        ?.focus();
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      if (previous?.isConnected) previous.focus();
+    };
+  }, [settingsOpen]);
 
   useEffect(() => {
     if (!settingsOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSettingsOpen(false);
+      // A menu or popover inside the dialog has already used this Escape.
+      if (e.key === "Escape" && !e.defaultPrevented) setSettingsOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -38,6 +56,9 @@ export function SettingsDialog() {
           className="fixed inset-0 z-[110] pointer-events-none flex items-center justify-center"
         >
           <motion.div
+            ref={dialogRef}
+            role="dialog"
+            aria-labelledby="settings-heading"
             drag
             dragMomentum={false}
             dragConstraints={constraintsRef}

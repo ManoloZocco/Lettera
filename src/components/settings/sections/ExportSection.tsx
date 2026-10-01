@@ -59,10 +59,10 @@ export function ExportSection() {
 
           <SettingRow label={t("settings.export.fontSizePt")}>
             <div className="w-64 space-y-2">
-              <Slider value={exportPdfFontSizePt} min={10} max={14} step={1} onChange={setExportPdfFontSizePt} />
-              <div className="flex items-center justify-between text-[11px] text-muted-foreground/60">
+              <Slider label={t("settings.export.fontSizePt")} value={exportPdfFontSizePt} min={10} max={14} step={1} onChange={setExportPdfFontSizePt} />
+              <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                 <span>10pt</span>
-                <span className="text-foreground/80">{exportPdfFontSizePt}pt</span>
+                <span className="text-foreground">{exportPdfFontSizePt}pt</span>
                 <span>14pt</span>
               </div>
             </div>
@@ -84,7 +84,7 @@ export function ExportSection() {
         </SettingRow>
       </div>
 
-      <p className="text-[11px] text-muted-foreground/60">
+      <p className="text-[11px] text-muted-foreground">
         {t("settings.export.desc")}
       </p>
     </div>

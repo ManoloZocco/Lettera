@@ -23,13 +23,14 @@ export function SavingBlock() {
       <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
         {t("settings.saving.autoSave")}
       </h3>
-      <p className="text-[11px] text-muted-foreground/60">
+      <p className="text-[11px] text-muted-foreground">
         {t("settings.saving.autoSaveDesc")}
       </p>
       <Select
         value={autoSaveInterval}
         onChange={(val) => setAutoSaveInterval(Number(val))}
         options={autoSaveOptions}
+        label={t("settings.saving.autoSave")}
       />
     </div>
   );

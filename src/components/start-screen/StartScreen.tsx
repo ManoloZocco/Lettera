@@ -531,7 +531,7 @@ export function StartScreen() {
                 {action.shortcut && (
                   <kbd
                     aria-hidden="true"
-                    className="absolute top-5 right-3 inline-flex items-center gap-0.5 whitespace-nowrap text-[12px] sm:text-[13px] font-semibold font-mono tracking-[0.08em] text-foreground/65 bg-foreground/[0.05] border border-border/40 rounded-md px-2.5 py-1 leading-none opacity-95 transition-all group-hover:opacity-100 group-hover:bg-foreground/[0.08]"
+                    className="absolute top-5 right-3 inline-flex items-center gap-0.5 whitespace-nowrap text-[12px] sm:text-[13px] font-semibold font-mono tracking-[0.08em] text-muted-foreground bg-foreground/[0.05] border border-border/40 rounded-md px-2.5 py-1 leading-none transition-all group-hover:opacity-100 group-hover:bg-foreground/[0.08]"
                   >
                     {action.shortcut}
                   </kbd>

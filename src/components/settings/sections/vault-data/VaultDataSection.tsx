@@ -21,7 +21,7 @@ export function VaultDataSection() {
     <div className="space-y-6">
       {syncFolderMigrated && (
         <div className="flex items-start gap-2 p-3 rounded-lg border border-border bg-foreground/5">
-          <Info className="h-4 w-4 shrink-0 mt-0.5 text-muted-foreground" />
+          <Info aria-hidden="true" className="h-4 w-4 shrink-0 mt-0.5 text-muted-foreground" />
           <p className="text-[11px] text-muted-foreground">
             {t("settings.vaultData.legacySyncNotice")}
           </p>

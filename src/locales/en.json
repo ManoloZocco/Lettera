@@ -1190,5 +1190,15 @@
   "start.noResults": "No files found",
   "welcome.stepAnnouncement": "Step {{current}} of {{total}}: {{title}}",
   "welcome.previewRegion": "Page preview",
-  "welcome.stepContent": "Step content"
+  "welcome.stepContent": "Step content",
+  "common.opensInNewWindow": "(opens in a new window)",
+  "settings.shortcuts.unassigned": "Not assigned",
+  "updateBanner.installing": "Updating…",
+  "compile.chooseFormat": "Choose the export format",
+  "compile.previewTitle": "PDF preview",
+  "compile.movedTo": "{{title}}: position {{position}} of {{total}}",
+  "compile.missing": "file missing",
+  "compile.moveUp": "Move up",
+  "compile.moveDown": "Move down",
+  "compile.addVariable": "Add variable"
 }

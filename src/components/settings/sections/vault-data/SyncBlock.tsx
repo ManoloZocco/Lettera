@@ -71,12 +71,12 @@ export function SyncBlock() {
         <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
           {t("settings.sync.title")}
         </h3>
-        <p className="text-[11px] text-muted-foreground/60">
+        <p className="text-[11px] text-muted-foreground">
           {t("settings.sync.description")}
         </p>
         {!vaultFolder && (
-          <p className="flex items-start gap-1.5 text-[11px] text-amber-700 dark:text-amber-300">
-            <AlertTriangle size={12} className="mt-0.5 shrink-0" />
+          <p className="flex items-start gap-1.5 text-[11px] text-foreground">
+            <AlertTriangle aria-hidden="true" size={12} className="mt-0.5 shrink-0 text-destructive" />
             {t("settings.sync.noVault")}
           </p>
         )}
@@ -85,7 +85,8 @@ export function SyncBlock() {
       {!status.running ? (
         <div className="space-y-4">
           {/* Mode selector */}
-          <div className="space-y-2">
+          <fieldset className="space-y-2">
+            <legend className="sr-only">{t("settings.sync.title")}</legend>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="radio"
@@ -112,15 +113,16 @@ export function SyncBlock() {
                 {t("settings.sync.joinSpace")}
               </span>
             </label>
-          </div>
+          </fieldset>
 
           {/* Join input */}
           {mode === "join" && (
             <div className="space-y-2">
-              <label className="text-[11px] text-muted-foreground">
+              <label htmlFor="sync-space-id" className="block text-[11px] text-muted-foreground">
                 {t("settings.sync.spaceIdLabel")}
               </label>
               <input
+                id="sync-space-id"
                 type="text"
                 value={spaceId}
                 onChange={(e) => setSpaceId(e.target.value)}
@@ -143,18 +145,22 @@ export function SyncBlock() {
               : t("settings.sync.joinButton")}
           </button>
 
-          {error && <p className="text-xs text-red-500">{error}</p>}
+          {error && (
+            <p role="alert" className="text-xs text-destructive">
+              {error}
+            </p>
+          )}
         </div>
       ) : (
         <div className="space-y-4">
           {/* Status indicator */}
-          <div className="flex items-center gap-2 p-3 bg-green-50 dark:bg-green-950/20 rounded-lg border border-green-200 dark:border-green-900">
-            <Wifi className="h-4 w-4 text-green-600 dark:text-green-400" />
+          <div className="flex items-center gap-2 p-3 rounded-lg border border-border bg-foreground/5">
+            <Wifi aria-hidden="true" className="h-4 w-4 text-primary" />
             <div className="flex-1">
-              <p className="text-xs font-medium text-green-800 dark:text-green-200">
+              <p className="text-xs font-medium text-foreground">
                 {t("settings.sync.active")}
               </p>
-              <p className="text-[11px] text-green-700 dark:text-green-300">
+              <p className="text-[11px] text-muted-foreground">
                 {t("settings.sync.peerCount", { peers: status.peer_count })}
               </p>
             </div>
@@ -162,11 +168,14 @@ export function SyncBlock() {
 
           {/* Space ID display */}
           <div className="space-y-2">
-            <label className="text-[11px] text-muted-foreground">
+            <span id="sync-your-space-id" className="block text-[11px] text-muted-foreground">
               {t("settings.sync.yourSpaceId")}
-            </label>
+            </span>
             <div className="flex items-center gap-2">
-              <code className="flex-1 px-3 py-2 bg-muted rounded text-xs font-mono break-all max-h-24 overflow-y-auto">
+              <code
+                aria-labelledby="sync-your-space-id"
+                className="flex-1 px-3 py-2 bg-foreground/5 text-foreground rounded text-xs font-mono break-all max-h-24 overflow-y-auto"
+              >
                 {status.space_id}
               </code>
               <button
@@ -174,18 +183,18 @@ export function SyncBlock() {
                 className="h-8 w-8 shrink-0 flex items-center justify-center rounded-md border border-border bg-foreground/5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground transition-colors"
                 aria-label={t("common.copy")}
               >
-                {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                {copied ? <Check aria-hidden="true" className="h-3 w-3" /> : <Copy aria-hidden="true" className="h-3 w-3" />}
               </button>
             </div>
-            <p className="text-[11px] text-muted-foreground/60">
+            <p className="text-[11px] text-muted-foreground">
               {t("settings.sync.shareSpaceId")}
             </p>
           </div>
 
           {/* The ticket grants full read/write access — say so plainly. */}
-          <div className="flex items-start gap-2 p-3 rounded-lg border border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/20">
-            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
-            <p className="text-[11px] text-amber-800 dark:text-amber-200">
+          <div className="flex items-start gap-2 p-3 rounded-lg border border-destructive/50 bg-foreground/5">
+            <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0 mt-0.5 text-destructive" />
+            <p className="text-[11px] text-foreground">
               {t("settings.sync.securityWarning")}
             </p>
           </div>
@@ -197,14 +206,14 @@ export function SyncBlock() {
               disabled={loading}
               className="h-8 px-4 text-xs rounded-md border border-border bg-foreground/5 text-foreground hover:bg-foreground/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2"
             >
-              <KeyRound className="h-3 w-3" />
+              <KeyRound aria-hidden="true" className="h-3 w-3" />
               {loading
                 ? t("common.loading")
                 : confirmRotate
                 ? t("settings.sync.rotateConfirm")
                 : t("settings.sync.rotateButton")}
             </button>
-            <p className="text-[11px] text-muted-foreground/60">
+            <p className="text-[11px] text-muted-foreground">
               {t("settings.sync.rotateDescription")}
             </p>
           </div>
@@ -212,12 +221,16 @@ export function SyncBlock() {
           <button
             onClick={handleStop}
             disabled={loading}
-            className="h-8 px-4 text-xs rounded-md border border-border text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="h-8 px-4 text-xs rounded-md border border-destructive/40 text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? t("common.loading") : t("settings.sync.stopButton")}
           </button>
 
-          {error && <p className="text-xs text-red-500">{error}</p>}
+          {error && (
+            <p role="alert" className="text-xs text-destructive">
+              {error}
+            </p>
+          )}
         </div>
       )}
     </div>

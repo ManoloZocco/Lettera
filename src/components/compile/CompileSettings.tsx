@@ -11,7 +11,7 @@ interface CompileSettingsProps {
 function SettingGroup({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="mb-4">
-      <h4 className="text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-wider mb-2 px-1">
+      <h4 className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">
         {label}
       </h4>
       <div className="space-y-2">{children}</div>
@@ -19,12 +19,13 @@ function SettingGroup({ label, children }: { label: string; children: React.Reac
   );
 }
 
+/** The row is the label: wrapping the control names it without ids. */
 function SettingRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-2 px-1">
-      <label className="text-[11px] text-foreground/80">{label}</label>
+    <label className="flex items-center justify-between gap-2 px-1">
+      <span className="text-[11px] text-foreground">{label}</span>
       {children}
-    </div>
+    </label>
   );
 }
 
@@ -133,9 +134,10 @@ export function CompileSettings({ config, onChange }: CompileSettingsProps) {
                 step={1}
                 value={config.fontSizePt}
                 onChange={(e) => update("fontSizePt", Number(e.target.value))}
+                aria-valuetext={`${config.fontSizePt}pt`}
                 className="w-16 accent-primary"
               />
-              <span className="text-[10px] text-muted-foreground/60 tabular-nums w-6 text-right">
+              <span className="text-[11px] text-muted-foreground tabular-nums w-6 text-right">
                 {config.fontSizePt}pt
               </span>
             </div>
@@ -196,7 +198,7 @@ export function CompileSettings({ config, onChange }: CompileSettingsProps) {
           <div className="space-y-1.5 mt-1">
             {Object.entries(config.variables || {}).map(([key, val]) => (
               <div key={key} className="flex items-center gap-1.5 px-1 py-0.5 rounded-md hover:bg-foreground/5 group">
-                <span className="text-[10px] font-mono bg-muted text-muted-foreground px-1.5 py-0.5 rounded max-w-[90px] truncate select-all" title={key}>
+                <span className="text-[11px] font-mono bg-muted text-muted-foreground px-1.5 py-0.5 rounded max-w-[90px] truncate select-all" title={key}>
                   {key}
                 </span>
                 <input
@@ -207,18 +209,20 @@ export function CompileSettings({ config, onChange }: CompileSettingsProps) {
                     updated[key] = e.target.value;
                     update("variables", updated);
                   }}
+                  aria-label={key}
                   className="text-[11px] bg-transparent border-b border-transparent hover:border-border focus:border-primary flex-1 px-1 py-0.5 outline-none min-w-0"
                 />
                 <button
+                  type="button"
                   onClick={() => {
                     const updated = { ...(config.variables || {}) };
                     delete updated[key];
                     update("variables", updated);
                   }}
-                  className="p-1 text-muted-foreground/40 hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity rounded shrink-0"
-                  aria-label={t("common.delete", "Elimina")}
+                  className="flex h-6 w-6 items-center justify-center text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity rounded shrink-0"
+                  aria-label={`${t("common.delete", "Elimina")}: ${key}`}
                 >
-                  <X size={10} />
+                  <X aria-hidden="true" size={12} />
                 </button>
               </div>
             ))}
@@ -226,21 +230,25 @@ export function CompileSettings({ config, onChange }: CompileSettingsProps) {
             <div className="flex gap-1 items-center mt-3 pt-2 border-t border-dashed" style={{ borderColor: "var(--border)" }}>
               <input
                 type="text"
+                aria-label={t("compile.varKeyPlaceholder", "Nome...")}
                 placeholder={t("compile.varKeyPlaceholder", "Nome...")}
                 value={newVarKey}
                 onChange={(e) => setNewVarKey(e.target.value.replace(/[^a-zA-Z0-9_-]/g, ""))}
-                className="text-[10px] px-1.5 py-1 bg-transparent border rounded-md outline-none w-[75px] shrink-0"
+                className="text-[11px] px-1.5 py-1 bg-transparent border rounded-md outline-none w-[75px] shrink-0"
                 style={{ borderColor: "var(--border)" }}
               />
               <input
                 type="text"
+                aria-label={t("compile.varValuePlaceholder", "Valore...")}
                 placeholder={t("compile.varValuePlaceholder", "Valore...")}
                 value={newVarValue}
                 onChange={(e) => setNewVarValue(e.target.value)}
-                className="text-[10px] px-1.5 py-1 bg-transparent border rounded-md outline-none flex-1 min-w-0"
+                className="text-[11px] px-1.5 py-1 bg-transparent border rounded-md outline-none flex-1 min-w-0"
                 style={{ borderColor: "var(--border)" }}
               />
               <button
+                type="button"
+                aria-label={t("compile.addVariable", "Aggiungi variabile")}
                 onClick={() => {
                   if (!newVarKey) return;
                   const updated = { ...(config.variables || {}) };
@@ -250,7 +258,7 @@ export function CompileSettings({ config, onChange }: CompileSettingsProps) {
                   setNewVarValue("");
                 }}
                 disabled={!newVarKey}
-                className="px-2 py-1 bg-primary text-primary-foreground text-[10px] font-medium rounded-md hover:bg-primary/95 disabled:opacity-50 transition-colors shrink-0"
+                className="flex h-6 w-6 items-center justify-center bg-primary text-primary-foreground text-[11px] font-medium rounded-md hover:bg-primary/95 disabled:opacity-50 transition-colors shrink-0"
               >
                 +
               </button>

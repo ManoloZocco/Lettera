@@ -143,6 +143,18 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       },
       {
         tag: "improved",
+        title: "Impostazioni leggibili e usabili da tastiera",
+        description:
+          "Le sezioni delle impostazioni si scorrono con le frecce, e ogni interruttore, selettore e cursore ha ora un nome letto dagli screen reader. Le scelte attive (tema, colore d'accento, suoni, sfondo senza distrazioni) si vedono dal colore principale e non solo da una sfumatura. Le scritte di descrizione, prima troppo chiare, hanno un contrasto adeguato in ogni tema, e gli interruttori spenti si distinguono dal fondo. Il menu a tendina dei selettori si usa con le frecce, la digitazione ed Esc. Registrando una scorciatoia puoi confermare con Invio e raggiungere OK e Annulla con Tab.",
+      },
+      {
+        tag: "improved",
+        title: "Compilazione dei progetti accessibile",
+        description:
+          "La finestra Compila si chiude con Esc, tiene il cursore al suo interno e lo restituisce a chi l'ha aperta. I documenti si riordinano anche con i pulsanti Sposta su e Sposta giù, oltre al trascinamento, e il menu dei formati di esportazione si usa da tastiera. I campi hanno un'etichetta e l'anteprima si legge anche nei temi scuri.",
+      },
+      {
+        tag: "improved",
         title: "Lettori di schermo",
         description:
           "La lingua della pagina segue quella dell'interfaccia, le schede annunciano le modifiche non salvate, i risultati della ricerca e l'importazione vengono letti, e l'indicatore di sincronizzazione dice il suo stato a parole.",

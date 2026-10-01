@@ -48,7 +48,7 @@ export function getSettingsSections(): SettingsSection[] {
     {
       id: "general",
       labelKey: "settings.tabs.general",
-      icon: <SlidersHorizontal size={16} />,
+      icon: <SlidersHorizontal aria-hidden="true" size={16} />,
       Component: GeneralSection,
       searchKeys: [
         "settings.general.startup",
@@ -66,7 +66,7 @@ export function getSettingsSections(): SettingsSection[] {
     {
       id: "appearance",
       labelKey: "settings.tabs.appearance",
-      icon: <Palette size={16} />,
+      icon: <Palette aria-hidden="true" size={16} />,
       Component: AppearanceSection,
       searchKeys: [
         "settings.appearance.theme",
@@ -80,7 +80,7 @@ export function getSettingsSections(): SettingsSection[] {
     {
       id: "editor",
       labelKey: "settings.tabs.editor",
-      icon: <Type size={16} />,
+      icon: <Type aria-hidden="true" size={16} />,
       Component: EditorSection,
       searchKeys: [
         "settings.editor.fontFamily",
@@ -102,7 +102,7 @@ export function getSettingsSections(): SettingsSection[] {
     {
       id: "writingModes",
       labelKey: "settings.tabs.writingModes",
-      icon: <AlignCenter size={16} />,
+      icon: <AlignCenter aria-hidden="true" size={16} />,
       Component: WritingModesSection,
       searchKeys: [
         "settings.writingModes.focus",
@@ -123,7 +123,7 @@ export function getSettingsSections(): SettingsSection[] {
     {
       id: "sounds",
       labelKey: "settings.tabs.sounds",
-      icon: <Headphones size={16} />,
+      icon: <Headphones aria-hidden="true" size={16} />,
       Component: SoundsSection,
       searchKeys: [
         "settings.experience.typingSound",
@@ -138,7 +138,7 @@ export function getSettingsSections(): SettingsSection[] {
     {
       id: "vaultData",
       labelKey: "settings.tabs.vaultData",
-      icon: <Save size={16} />,
+      icon: <Save aria-hidden="true" size={16} />,
       Component: VaultDataSection,
       searchKeys: [
         "settings.vaultData.vault",
@@ -164,7 +164,7 @@ export function getSettingsSections(): SettingsSection[] {
     {
       id: "shortcuts",
       labelKey: "settings.tabs.shortcuts",
-      icon: <Keyboard size={16} />,
+      icon: <Keyboard aria-hidden="true" size={16} />,
       Component: ShortcutsSection,
       searchKeys: [
         "settings.tabs.shortcuts",
@@ -178,7 +178,7 @@ export function getSettingsSections(): SettingsSection[] {
     {
       id: "snippets",
       labelKey: "settings.tabs.snippets",
-      icon: <TextCursorInput size={16} />,
+      icon: <TextCursorInput aria-hidden="true" size={16} />,
       Component: SnippetsSection,
       searchKeys: [
         "settings.tabs.snippets",
@@ -190,7 +190,7 @@ export function getSettingsSections(): SettingsSection[] {
     {
       id: "dailyWriting",
       labelKey: "settings.tabs.dailyWriting",
-      icon: <BarChart3 size={16} />,
+      icon: <BarChart3 aria-hidden="true" size={16} />,
       Component: DailyWritingSection,
       searchKeys: [
         "settings.tabs.statistics",
@@ -207,7 +207,7 @@ export function getSettingsSections(): SettingsSection[] {
     {
       id: "language",
       labelKey: "settings.tabs.language",
-      icon: <Languages size={16} />,
+      icon: <Languages aria-hidden="true" size={16} />,
       Component: LanguageSection,
       searchKeys: [
         "settings.language.title",
@@ -218,7 +218,7 @@ export function getSettingsSections(): SettingsSection[] {
     {
       id: "export",
       labelKey: "settings.tabs.export",
-      icon: <FileOutput size={16} />,
+      icon: <FileOutput aria-hidden="true" size={16} />,
       Component: ExportSection,
       searchKeys: [
         "settings.tabs.export",
@@ -230,7 +230,7 @@ export function getSettingsSections(): SettingsSection[] {
     {
       id: "about",
       labelKey: "settings.tabs.about",
-      icon: <Info size={16} />,
+      icon: <Info aria-hidden="true" size={16} />,
       Component: AboutSection,
       searchKeys: [
         "app.version",

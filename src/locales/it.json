@@ -1190,5 +1190,15 @@
   "start.noResults": "Nessun file trovato",
   "welcome.stepAnnouncement": "Passo {{current}} di {{total}}: {{title}}",
   "welcome.previewRegion": "Anteprima della pagina",
-  "welcome.stepContent": "Contenuto del passo"
+  "welcome.stepContent": "Contenuto del passo",
+  "common.opensInNewWindow": "(si apre in una nuova finestra)",
+  "settings.shortcuts.unassigned": "Non assegnata",
+  "updateBanner.installing": "Aggiornamento in corso…",
+  "compile.chooseFormat": "Scegli il formato di esportazione",
+  "compile.previewTitle": "Anteprima del PDF",
+  "compile.movedTo": "{{title}}: posizione {{position}} di {{total}}",
+  "compile.missing": "file mancante",
+  "compile.moveUp": "Sposta su",
+  "compile.moveDown": "Sposta giù",
+  "compile.addVariable": "Aggiungi variabile"
 }

@@ -37,7 +37,7 @@ export function BackupBlock() {
       <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
         {t("settings.saving.backup")}
       </h3>
-      <p className="text-[11px] text-muted-foreground/60">
+      <p className="text-[11px] text-muted-foreground">
         {t("settings.saving.backupDesc")}
       </p>
 
@@ -46,15 +46,18 @@ export function BackupBlock() {
           <input
             type="text"
             value={backupFolder}
+            aria-label={t("settings.saving.backup")}
             placeholder={t("settings.saving.noBackupFolder")}
             className="flex-1 h-8 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-hidden focus:border-primary"
             readOnly
           />
           <button
+            type="button"
             onClick={handlePickFolder}
+            aria-label={`${t("common.browse")} — ${t("settings.saving.backup")}`}
             className="flex items-center gap-1 h-8 px-3 text-xs rounded-md border border-border bg-foreground/5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground transition-colors"
           >
-            <FolderOpen size={12} />
+            <FolderOpen aria-hidden="true" size={12} />
             {t("common.browse")}
           </button>
         </div>
@@ -62,20 +65,22 @@ export function BackupBlock() {
         {backupFolder && (
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2">
-              <span className="text-[11px] text-muted-foreground/60">
+              <span className="text-[11px] text-muted-foreground">
                 {t("settings.saving.interval")}
               </span>
               <Select
                 value={backupInterval}
                 onChange={(val) => setBackupInterval(Number(val))}
                 options={backupIntervalOptions}
+                label={t("settings.saving.interval")}
                 buttonClassName="h-7 w-32"
               />
             </div>
 
             <button
+              type="button"
               onClick={() => setBackupFolder("")}
-              className="text-[11px] text-muted-foreground/40 hover:text-muted-foreground transition-colors"
+              className="inline-flex h-6 items-center text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
             >
               {t("settings.saving.disableBackup")}
             </button>

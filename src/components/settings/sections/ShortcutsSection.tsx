@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
 import { usePlatform } from "@/hooks/usePlatform";
@@ -28,36 +28,6 @@ export function ShortcutsSection() {
   const [pendingCombo, setPendingCombo] = useState<string | null>(null);
   const [conflict, setConflict] = useState<ActionId | null>(null);
 
-  // Listen for key combo when editing
-  useEffect(() => {
-    if (!editingAction) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-
-      // Escape cancels editing
-      if (e.key === "Escape") {
-        setEditingAction(null);
-        setPendingCombo(null);
-        setConflict(null);
-        return;
-      }
-
-      const combo = eventToKeyCombo(e);
-      if (!combo) return;
-
-      setPendingCombo(combo);
-
-      // Check for conflicts
-      const conflictAction = findConflict(combo, resolved, editingAction);
-      setConflict(conflictAction);
-    };
-
-    window.addEventListener("keydown", handleKeyDown, true);
-    return () => window.removeEventListener("keydown", handleKeyDown, true);
-  }, [editingAction, resolved]);
-
   const confirmBinding = useCallback(() => {
     if (!editingAction || !pendingCombo) return;
 
@@ -78,6 +48,61 @@ export function ShortcutsSection() {
     setPendingCombo(null);
     setConflict(null);
   }, []);
+
+  // Listen for key combo when editing
+  useEffect(() => {
+    if (!editingAction) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const bare = !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
+      const onControl = (e.target as HTMLElement | null)?.closest?.("[data-shortcut-controls]");
+
+      // Tab has to keep moving focus to OK / Cancel, and Enter / Space have to
+      // press the button that has it; otherwise the keyboard cannot finish
+      // what it started. Neither is a usable shortcut on its own anyway.
+      if (bare && e.key === "Tab") return;
+      if (bare && onControl && (e.key === "Enter" || e.key === " ")) return;
+      if (bare && e.key === "Enter" && pendingCombo) {
+        e.preventDefault();
+        e.stopPropagation();
+        confirmBinding();
+        return;
+      }
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      // Escape cancels editing
+      if (e.key === "Escape") {
+        cancelEditing();
+        return;
+      }
+
+      const combo = eventToKeyCombo(e);
+      if (!combo) return;
+
+      setPendingCombo(combo);
+
+      // Check for conflicts
+      const conflictAction = findConflict(combo, resolved, editingAction);
+      setConflict(conflictAction);
+    };
+
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
+  }, [editingAction, pendingCombo, resolved, confirmBinding, cancelEditing]);
+
+  // Focus follows the editing state: into the capture box when it opens, back
+  // to the row's shortcut button when it closes.
+  const previousEditing = useRef<ActionId | null>(null);
+  useEffect(() => {
+    if (editingAction) {
+      document.getElementById("shortcut-capture")?.focus();
+    } else if (previousEditing.current) {
+      document.getElementById(`shortcut-trigger-${previousEditing.current}`)?.focus();
+    }
+    previousEditing.current = editingAction;
+  }, [editingAction]);
 
   return (
     <div className="space-y-5">
@@ -107,30 +132,46 @@ export function ShortcutsSection() {
 
                     <div className="flex items-center gap-1.5">
                       {isEditing ? (
-                        <div className="flex items-center gap-1.5">
-                          <kbd className="inline-block min-w-[60px] text-center text-[10px] px-2 py-1 rounded border-2 border-primary bg-primary/10 text-primary font-mono animate-pulse">
+                        <div data-shortcut-controls className="flex items-center gap-1.5">
+                          <kbd
+                            id="shortcut-capture"
+                            tabIndex={-1}
+                            aria-label={`${t(action.labelKey)}: ${t("settings.shortcuts.pressKey")}`}
+                            className="inline-block min-w-[60px] text-center text-[11px] px-2 py-1 rounded border-2 border-primary bg-primary/10 text-foreground font-mono motion-safe:animate-pulse"
+                          >
                             {pendingCombo
                               ? formatKeyCombo(pendingCombo, platform)
                               : t("settings.shortcuts.pressKey")}
                           </kbd>
+                          <span role="status" className="sr-only">
+                            {pendingCombo
+                              ? `${formatKeyCombo(pendingCombo, platform)}${
+                                  conflict
+                                    ? `. ${t("settings.shortcuts.swapConflict", { action: t(getAction(conflict)?.labelKey ?? "") })}`
+                                    : ""
+                                }`
+                              : ""}
+                          </span>
                           {pendingCombo && (
                             <>
                               {conflict && (
-                                <span className="text-[10px] text-orange-500">
+                                <span aria-hidden="true" className="text-[11px] text-destructive">
                                   {t("settings.shortcuts.swapConflict", { action: conflict ? t(getAction(conflict)?.labelKey ?? "") : "" })}
                                 </span>
                               )}
                               <button
+                                type="button"
                                 onClick={confirmBinding}
-                                className="text-[10px] px-1.5 py-0.5 rounded bg-primary text-primary-foreground hover:bg-primary/80"
+                                className="h-6 text-[11px] px-2 rounded bg-primary text-primary-foreground hover:bg-primary/80"
                               >
                                 {t("common.ok")}
                               </button>
                             </>
                           )}
                           <button
+                            type="button"
                             onClick={cancelEditing}
-                            className="text-[10px] px-1.5 py-0.5 rounded bg-foreground/10 text-muted-foreground hover:bg-foreground/20"
+                            className="h-6 text-[11px] px-2 rounded bg-foreground/10 text-muted-foreground hover:bg-foreground/20"
                           >
                             {t("common.cancel")}
                           </button>
@@ -138,12 +179,17 @@ export function ShortcutsSection() {
                       ) : (
                         <>
                           <button
+                            type="button"
+                            id={`shortcut-trigger-${action.id}`}
+                            aria-label={`${t(action.labelKey)}: ${
+                              currentCombo ? formatKeyCombo(currentCombo, platform) : t("settings.shortcuts.unassigned", "Not assigned")
+                            }`}
                             onClick={() => {
                               setEditingAction(action.id);
                               setPendingCombo(null);
                               setConflict(null);
                             }}
-                            className="inline-block min-w-[60px] text-center text-[10px] px-2 py-1 rounded border border-border bg-foreground/5 text-muted-foreground/60 font-mono hover:border-primary hover:text-foreground transition-colors cursor-pointer"
+                            className="inline-block min-w-[60px] text-center text-[11px] px-2 py-1 rounded border border-border bg-foreground/5 text-foreground font-mono hover:border-primary transition-colors cursor-pointer"
                           >
                             {currentCombo
                               ? formatKeyCombo(currentCombo, platform)
@@ -151,8 +197,10 @@ export function ShortcutsSection() {
                           </button>
                           {isCustom && (
                             <button
+                              type="button"
                               onClick={() => resetKeybinding(action.id)}
-                              className="text-[10px] text-muted-foreground/40 hover:text-muted-foreground transition-colors"
+                              className="inline-flex h-6 items-center text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
+                              aria-label={`${t("common.reset")}: ${t(action.labelKey)}`}
                               title={t("settings.shortcuts.resetToDefault", "Reset to default")}
                             >
                               {t("common.reset")}
@@ -173,8 +221,9 @@ export function ShortcutsSection() {
       {Object.keys(keybindings).length > 0 && (
         <div className="pt-2 border-t border-border">
           <button
+            type="button"
             onClick={resetAllKeybindings}
-            className="text-xs text-muted-foreground/50 hover:text-muted-foreground transition-colors"
+            className="inline-flex h-6 items-center text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
           >
             {t("settings.shortcuts.resetAll")}
           </button>

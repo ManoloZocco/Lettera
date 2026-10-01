@@ -102,9 +102,12 @@ export function EditorSection() {
       <SearchableBlock terms={[t("settings.editor.fontFamily")]}>
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-4">
-            <span className="text-sm text-foreground">{t("settings.editor.fontFamily")}</span>
+            <span id="editor-font-family-label" className="text-sm text-foreground">
+              {t("settings.editor.fontFamily")}
+            </span>
             <div className="w-64 max-w-[min(100%,20rem)]">
               <Select
+                labelledBy="editor-font-family-label"
                 value={fontFamily}
                 onChange={(val) => setFontFamily(val as FontFamily)}
                 options={fontSelectOptions}
@@ -112,7 +115,8 @@ export function EditorSection() {
             </div>
           </div>
           <div
-            className="mt-1 p-3 rounded-md border border-border bg-foreground/[0.02] text-sm text-foreground/80"
+            aria-hidden="true"
+            className="mt-1 p-3 rounded-md border border-border bg-foreground/[0.02] text-sm text-foreground"
             style={{
               fontFamily: resolveEditorFontCss(fontFamily),
               fontSize: `${Math.round(fontSize * editorZoom * 10) / 10}px`,
@@ -154,7 +158,7 @@ export function EditorSection() {
               <p className="text-sm text-foreground">
                 {t("settings.editor.editorZoom", "Editor zoom")}
               </p>
-              <p className="text-[11px] text-muted-foreground/70">
+              <p className="text-[11px] text-muted-foreground">
                 {t(
                   "settings.editor.editorZoomDesc",
                   "Only changes the size shown in the editor.",
@@ -162,16 +166,20 @@ export function EditorSection() {
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <span className="text-xs text-muted-foreground tabular-nums w-11 text-right">
+              <span
+                role="status"
+                className="text-xs text-muted-foreground tabular-nums w-11 text-right"
+              >
                 {Math.round(editorZoom * 100)}%
               </span>
               <button
+                type="button"
                 onClick={resetEditorZoom}
-                className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground"
+                className="flex h-6 w-6 items-center justify-center rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground"
                 aria-label={t("settings.editor.resetZoom", "Reset zoom")}
                 title={t("settings.editor.resetZoom", "Reset zoom")}
               >
-                <RotateCcw size={14} />
+                <RotateCcw size={14} aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -182,6 +190,8 @@ export function EditorSection() {
             step={5}
             value={Math.round(editorZoom * 100)}
             onChange={(e) => setEditorZoom(Number(e.target.value) / 100)}
+            aria-label={t("settings.editor.editorZoom", "Editor zoom")}
+            aria-valuetext={`${Math.round(editorZoom * 100)}%`}
             className="w-full accent-primary"
           />
         </div>

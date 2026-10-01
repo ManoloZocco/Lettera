@@ -88,16 +88,16 @@ export function AboutSection() {
       <div>
         <div className="flex items-baseline gap-2">
           <h3 className="text-base font-semibold text-foreground">Lettera</h3>
-          <span className="text-xs text-muted-foreground/70">
+          <span className="text-xs text-muted-foreground">
             {t("about.version", "Version")} {version}
           </span>
         </div>
         <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[11px]">
-          <dt className="text-muted-foreground/70">
+          <dt className="text-muted-foreground">
             {t("about.commit", "Commit")}
           </dt>
           <dd className="font-mono text-muted-foreground">{COMMIT_SHA}</dd>
-          <dt className="text-muted-foreground/70">{t("about.os", "OS")}</dt>
+          <dt className="text-muted-foreground">{t("about.os", "OS")}</dt>
           <dd className="text-muted-foreground">
             {osInfo.family}
             {osInfo.details ? ` · ${osInfo.details}` : ""}
@@ -122,42 +122,45 @@ export function AboutSection() {
         </SettingRow>
         <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={handleCheckForUpdates}
             className="inline-flex items-center gap-1.5 h-7 px-2.5 text-[11px] rounded-md border border-border text-muted-foreground hover:bg-foreground/5 hover:text-foreground transition-colors"
           >
-            <RefreshCw size={12} />
+            <RefreshCw aria-hidden="true" size={12} />
             {t("about.checkForUpdates", "Check for updates")}
           </button>
           <button
+            type="button"
             onClick={() => setWhatsNewOpen(true)}
             className="inline-flex items-center gap-1.5 h-7 px-2.5 text-[11px] rounded-md border border-border text-muted-foreground hover:bg-foreground/5 hover:text-foreground transition-colors"
           >
-            <Sparkles size={12} />
+            <Sparkles aria-hidden="true" size={12} />
             {t("about.whatsNew", "What's New")}
           </button>
         </div>
       </div>
 
       {/* Links */}
-      <div className="pt-4 border-t border-border space-y-2">
+      <div className="pt-4 border-t border-border flex flex-col items-start gap-1">
         <a
           href={RELEASES_URL}
           target="_blank"
           rel="noreferrer noopener"
-          className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+          className="inline-flex h-6 items-center gap-1.5 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
         >
           {t("about.links.releases", "Downloads and releases")}
-          <ExternalLink size={11} />
+          <ExternalLink aria-hidden="true" size={11} />
+          <span className="sr-only">{t("common.opensInNewWindow")}</span>
         </a>
-        <br />
         <a
           href={INSTALL_GUIDE_URL}
           target="_blank"
           rel="noreferrer noopener"
-          className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+          className="inline-flex h-6 items-center gap-1.5 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
         >
           {t("about.links.installGuide", "Installation guide")}
-          <ExternalLink size={11} />
+          <ExternalLink aria-hidden="true" size={11} />
+          <span className="sr-only">{t("common.opensInNewWindow")}</span>
         </a>
       </div>
 
@@ -171,11 +174,12 @@ export function AboutSection() {
           )}
         >
           <button
+            type="button"
             onClick={() => {
               useAppStore.getState().setWelcomeSeen(false);
               useAppStore.getState().setSettingsOpen(false);
             }}
-            className="px-3 py-1.5 rounded-md text-[11px] border border-border bg-background text-muted-foreground hover:border-muted-foreground/30 transition-all"
+            className="px-3 py-1.5 rounded-md text-[11px] border border-border bg-background text-muted-foreground hover:border-muted-foreground transition-all"
           >
             {t("settings.experience.replay", "Show again")}
           </button>
@@ -184,13 +188,13 @@ export function AboutSection() {
 
       {/* Credits */}
       <div className="pt-4 border-t border-border">
-        <p className="text-[11px] text-muted-foreground/70">
+        <p className="text-[11px] text-muted-foreground">
           {t("app.tagline")}
         </p>
-        <p className="mt-1 text-[10px] text-muted-foreground/50">
+        <p className="mt-1 text-[11px] text-muted-foreground">
           © Lettera · MIT License
         </p>
-        <p className="mt-1 text-[10px] text-muted-foreground/50">
+        <p className="mt-1 text-[11px] text-muted-foreground">
           {t(
             "about.soundCredit",
             "Cherry MX and Topre typing sounds from the Mechvibes sound packs (MIT License).",
