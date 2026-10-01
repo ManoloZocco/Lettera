@@ -120,13 +120,13 @@ export function TemplateSelector({ visible, onClose, onSelect }: TemplateSelecto
                 >
                   <template.icon
                     size={18}
-                    className="shrink-0 mt-0.5 text-muted-foreground/50 group-hover:text-primary transition-colors"
+                    className="shrink-0 mt-0.5 text-muted-foreground group-hover:text-primary transition-colors"
                   />
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-foreground truncate">
                       {template.label}
                     </p>
-                    <p className="text-[10px] text-muted-foreground/50 mt-0.5 line-clamp-2">
+                    <p className="text-[10px] text-muted-foreground mt-0.5 line-clamp-2">
                       {template.description}
                     </p>
                   </div>

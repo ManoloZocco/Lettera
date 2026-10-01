@@ -176,6 +176,8 @@ export function FindReplace({
     setResults([]);
     setCurrentIndex(-1);
     onClose();
+    // The text is where the user was: hand the focus back to it.
+    editor.commands.focus();
   }, [editor, onClose]);
 
   // Handle Escape to close
@@ -196,6 +198,8 @@ export function FindReplace({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -10, scale: 0.95 }}
           transition={{ type: "spring", stiffness: 400, damping: 30 }}
+          role="search"
+          aria-label={t("find.label")}
           className="absolute top-2 right-4 z-40 bg-background border border-border rounded-lg shadow-lg p-3 min-w-[340px]"
         >
           {/* Search row */}
@@ -227,38 +231,48 @@ export function FindReplace({
             />
             <span
               className="text-xs text-muted-foreground min-w-[50px] text-center"
+              role="status"
               aria-live="polite"
               aria-atomic="true"
             >
-              {results.length > 0
-                ? `${currentIndex + 1}/${results.length}`
-                : "0/0"}
+              <span aria-hidden="true">
+                {results.length > 0
+                  ? `${currentIndex + 1}/${results.length}`
+                  : "0/0"}
+              </span>
+              <span className="sr-only">
+                {results.length > 0
+                  ? t("find.resultOf", { current: currentIndex + 1, total: results.length })
+                  : searchTerm.trim()
+                    ? t("find.noMatches")
+                    : ""}
+              </span>
             </span>
             <button
               onClick={goToPrev}
               onMouseDown={(e) => e.preventDefault()}
               aria-label={t("findReplace.previousMatch", "Previous match")}
-              className="p-1 rounded hover:bg-foreground/10 text-muted-foreground"
+              className="p-1.5 rounded hover:bg-foreground/10 text-muted-foreground"
               title={t("find.previous")}
             >
-              <ChevronUp size={14} />
+              <ChevronUp size={14} aria-hidden="true" />
             </button>
             <button
               onClick={goToNext}
               onMouseDown={(e) => e.preventDefault()}
               aria-label={t("findReplace.nextMatch", "Next match")}
-              className="p-1 rounded hover:bg-foreground/10 text-muted-foreground"
+              className="p-1.5 rounded hover:bg-foreground/10 text-muted-foreground"
               title={t("find.next")}
             >
-              <ChevronDown size={14} />
+              <ChevronDown size={14} aria-hidden="true" />
             </button>
             <button
               onClick={handleClose}
               aria-label={t("findReplace.close", "Close")}
-              className="p-1 rounded hover:bg-foreground/10 text-muted-foreground"
+              className="p-1.5 rounded hover:bg-foreground/10 text-muted-foreground"
               title={t("find.close")}
             >
-              <X size={14} />
+              <X size={14} aria-hidden="true" />
             </button>
           </div>
 
@@ -287,7 +301,8 @@ export function FindReplace({
             />
             <button
               onClick={() => setShowReplace(!showReplace)}
-              className="ml-auto text-xs text-muted-foreground hover:text-foreground"
+              aria-expanded={showReplace}
+              className="ml-auto py-1 text-xs text-muted-foreground hover:text-foreground"
             >
               {showReplace ? t("find.hideReplace") : t("find.replace")}
             </button>
@@ -318,18 +333,18 @@ export function FindReplace({
                   <button
                     onClick={handleReplace}
                     aria-label={t("findReplace.replaceOne", "Replace one")}
-                    className="p-1 rounded hover:bg-foreground/10 text-muted-foreground"
+                    className="p-1.5 rounded hover:bg-foreground/10 text-muted-foreground"
                     title={t("find.replace")}
                   >
-                    <Replace size={14} />
+                    <Replace size={14} aria-hidden="true" />
                   </button>
                   <button
                     onClick={handleReplaceAll}
                     aria-label={t("findReplace.replaceAll", "Replace all")}
-                    className="p-1 rounded hover:bg-foreground/10 text-muted-foreground"
+                    className="p-1.5 rounded hover:bg-foreground/10 text-muted-foreground"
                     title={t("find.replaceAll")}
                   >
-                    <ReplaceAll size={14} />
+                    <ReplaceAll size={14} aria-hidden="true" />
                   </button>
                 </div>
               </motion.div>
@@ -451,7 +466,10 @@ function scrollToResult(editor: Editor, result: SearchResult) {
 
       if (isAbove || isBelow) {
         const scrollTarget = scrollContainer.scrollTop + (coords.top - containerRect.top) - containerRect.height / 3;
-        scrollContainer.scrollTo({ top: scrollTarget, behavior: "smooth" });
+        scrollContainer.scrollTo({
+          top: scrollTarget,
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        });
       }
     } catch {
       // coordsAtPos can fail for positions at doc boundaries

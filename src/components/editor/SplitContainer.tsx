@@ -1,4 +1,5 @@
 import { useCallback, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
 import { EditorPane } from "./EditorPane";
 import { StatusBar } from "./StatusBar";
@@ -8,7 +9,9 @@ function PaneDivider({
 }: {
   orientation: "vertical" | "horizontal";
 }) {
+  const { t } = useTranslation();
   const setSplitRatio = useAppStore((s) => s.setSplitRatio);
+  const splitRatio = useAppStore((s) => s.splitRatio);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const handlePointerDown = useCallback(
@@ -45,11 +48,36 @@ function PaneDivider({
     [orientation, setSplitRatio],
   );
 
+  // Keyboard route to what dragging does: arrows along the split, Shift for a
+  // bigger step, Home for an even split.
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    const [less, more] = orientation === "vertical" ? ["ArrowLeft", "ArrowRight"] : ["ArrowUp", "ArrowDown"];
+    const step = e.shiftKey ? 0.1 : 0.02;
+    if (e.key === less) {
+      e.preventDefault();
+      setSplitRatio(splitRatio - step);
+    } else if (e.key === more) {
+      e.preventDefault();
+      setSplitRatio(splitRatio + step);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      setSplitRatio(0.5);
+    }
+  };
+
   return (
     <div
       ref={containerRef}
+      role="separator"
+      aria-orientation={orientation}
+      aria-label={t("split.resize")}
+      aria-valuenow={Math.round(splitRatio * 100)}
+      aria-valuemin={10}
+      aria-valuemax={90}
+      tabIndex={0}
       className={`pane-divider pane-divider-${orientation}`}
       onPointerDown={handlePointerDown}
+      onKeyDown={handleKeyDown}
     />
   );
 }

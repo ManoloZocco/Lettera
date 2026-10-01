@@ -403,7 +403,7 @@ export function TableHandles({ editor, tableController }: TableHandlesProps) {
             <DropdownMenu.Trigger asChild>
               <button
                 type="button"
-                title={t("table.actions")}
+                aria-label={t("table.actions")}
                 className={`${buttonCls} -translate-x-1/2`}
                 style={{
                   top: `${(menuAnchor?.top ?? rect.top - 12)}px`,
@@ -411,7 +411,7 @@ export function TableHandles({ editor, tableController }: TableHandlesProps) {
                 }}
                 onMouseDown={(e) => e.preventDefault()}
               >
-                <Ellipsis className="mx-auto h-3.5 w-3.5" />
+                <Ellipsis aria-hidden="true" className="mx-auto h-3.5 w-3.5" />
               </button>
             </DropdownMenu.Trigger>
           </Tooltip.Trigger>
@@ -490,7 +490,7 @@ export function TableHandles({ editor, tableController }: TableHandlesProps) {
         <Tooltip.Trigger asChild>
           <button
             type="button"
-            title={t("table.addColumn")}
+            aria-label={t("table.addColumn")}
             className={buttonCls}
             style={{
               top: `${rect.top + rect.height / 2 - 12}px`,
@@ -504,7 +504,7 @@ export function TableHandles({ editor, tableController }: TableHandlesProps) {
             }}
             onMouseDownCapture={(e) => startDragAdd("column", e)}
           >
-            <Plus className="mx-auto h-3.5 w-3.5" strokeWidth={2.2} />
+            <Plus aria-hidden="true" className="mx-auto h-3.5 w-3.5" strokeWidth={2.2} />
           </button>
         </Tooltip.Trigger>
         <Tooltip.Portal>
@@ -522,7 +522,7 @@ export function TableHandles({ editor, tableController }: TableHandlesProps) {
         <Tooltip.Trigger asChild>
           <button
             type="button"
-            title={t("table.addRow")}
+            aria-label={t("table.addRow")}
             className={buttonCls}
             style={{
               top: `${rect.top + rect.height - 12}px`,
@@ -535,7 +535,7 @@ export function TableHandles({ editor, tableController }: TableHandlesProps) {
             }}
             onMouseDownCapture={(e) => startDragAdd("row", e)}
           >
-            <Plus className="mx-auto h-3.5 w-3.5" strokeWidth={2.2} />
+            <Plus aria-hidden="true" className="mx-auto h-3.5 w-3.5" strokeWidth={2.2} />
           </button>
         </Tooltip.Trigger>
         <Tooltip.Portal>
@@ -553,7 +553,7 @@ export function TableHandles({ editor, tableController }: TableHandlesProps) {
         <Tooltip.Trigger asChild>
           <button
             type="button"
-            title={t("table.expandBoth")}
+            aria-label={t("table.expandBoth")}
             className={buttonCls}
             style={{
               top: `${rect.top + rect.height - 12}px`,
@@ -566,7 +566,7 @@ export function TableHandles({ editor, tableController }: TableHandlesProps) {
               editor.chain().focus().addRowAfter().run();
             }}
           >
-            <Plus className="mx-auto h-3.5 w-3.5" strokeWidth={2.2} />
+            <Plus aria-hidden="true" className="mx-auto h-3.5 w-3.5" strokeWidth={2.2} />
           </button>
         </Tooltip.Trigger>
         <Tooltip.Portal>

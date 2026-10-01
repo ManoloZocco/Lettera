@@ -128,6 +128,38 @@ describe("secondary text keeps 4.5:1 on the page and the sidebar", () => {
   }
 });
 
+describe("the editor content keeps its contrast", () => {
+  const SYNTAX = ["keyword", "string", "number", "builtin", "function", "variable", "meta", "comment"];
+
+  for (const themeId of ACCENT_THEMES) {
+    it(`syntax colors on ${themeId}`, () => {
+      const tokens = themeTokens(themeId);
+      const page = parseColor(tokens.background!);
+      const codeBackground = over(parseColor(tokens.secondary!), page);
+      for (const name of SYNTAX) {
+        const value = tokens[`syn-${name}`];
+        expect(value, `--syn-${name} defined`).toBeDefined();
+        const color = parseColor(value!);
+        expect(contrast(color, codeBackground), `${name} on code block`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(color, page), `${name} on page`).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  }
+
+  for (const themeId of ALL_THEMES) {
+    it(`highlighted and found text on ${themeId}`, () => {
+      const tokens = themeTokens(themeId);
+      const page = parseColor(tokens.background!);
+      for (const name of ["highlight-bg", "highlight-current-bg"]) {
+        expect(tokens[name], `--${name} defined`).toBeDefined();
+        const background = over(parseColor(tokens[name]!), page);
+        const text = over(parseColor(tokens.foreground!), background);
+        expect(contrast(text, background), name).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  }
+});
+
 describe("applyTheme", () => {
   afterEach(() => {
     const root = document.documentElement;

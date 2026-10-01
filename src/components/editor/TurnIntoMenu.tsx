@@ -95,28 +95,35 @@ export function TurnIntoMenu({
           // Radix calls preventDefault for us on item activation, so the
           // editor selection survives the dropdown round-trip.
         >
-          <DropdownMenu.Label className="px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground/60">
+          <DropdownMenu.Label className="px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
             {t("turnInto.label", "Turn into")}
           </DropdownMenu.Label>
 
-          {TARGETS.map((entry) => {
-            const isCurrent = isSameBlockType(current, entry.target);
-            return (
-              <DropdownMenu.Item
+          <DropdownMenu.RadioGroup
+            value={TARGETS.find((entry) => isSameBlockType(current, entry.target))?.labelKey}
+            onValueChange={(key) => {
+              const entry = TARGETS.find((e) => e.labelKey === key);
+              if (entry) handleSelect(entry.target);
+            }}
+          >
+            {TARGETS.map((entry) => (
+              <DropdownMenu.RadioItem
                 key={entry.labelKey}
-                onSelect={() => handleSelect(entry.target)}
+                value={entry.labelKey}
                 className={cn(
                   "flex items-center gap-2 px-3 py-1.5 text-xs cursor-pointer outline-hidden",
-                  "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
-                  isCurrent && "text-foreground",
+                  "text-muted-foreground data-[highlighted]:bg-foreground/5 data-[highlighted]:text-foreground",
+                  "data-[state=checked]:text-foreground",
                 )}
               >
-                <entry.Icon size={14} className="shrink-0" />
+                <entry.Icon size={14} aria-hidden="true" className="shrink-0" />
                 <span className="flex-1">{t(entry.labelKey, entry.fallback)}</span>
-                {isCurrent && <Check size={12} className="shrink-0 text-primary" />}
-              </DropdownMenu.Item>
-            );
-          })}
+                <DropdownMenu.ItemIndicator>
+                  <Check size={12} aria-hidden="true" className="shrink-0 text-primary" />
+                </DropdownMenu.ItemIndicator>
+              </DropdownMenu.RadioItem>
+            ))}
+          </DropdownMenu.RadioGroup>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>

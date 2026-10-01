@@ -79,7 +79,7 @@ describe("TableHandles table settings entry point", () => {
 
   function openActionsMenu() {
     const trigger = Array.from(container?.querySelectorAll("button") ?? []).find(
-      (b) => b.title === "table.actions",
+      (b) => b.getAttribute("aria-label") === "table.actions",
     ) as HTMLButtonElement;
     expect(trigger).toBeTruthy();
     act(() => {

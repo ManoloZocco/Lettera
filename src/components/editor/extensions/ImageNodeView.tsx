@@ -149,6 +149,36 @@ export function ImageNodeView({ node, updateAttributes, deleteNode, selected }: 
     [updateAttributes]
   );
 
+  // Keyboard route to the resize handles: arrows change the width in steps of
+  // 5% of the text width (20% with Shift), Home goes back to the natural width.
+  const handleResizeKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      const container = containerRef.current;
+      const editorEl = container?.closest(".ProseMirror");
+      if (!container || !editorEl) return;
+      const current = Math.round((container.offsetWidth / editorEl.clientWidth) * 100);
+      const step = e.shiftKey ? 20 : 5;
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        e.stopPropagation();
+        const next = Math.min(150, Math.max(10, current + (e.key === "ArrowRight" ? step : -step)));
+        updateAttributes({ width: next, widthPreset: null });
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        e.stopPropagation();
+        updateAttributes({ width: null, widthPreset: null });
+      }
+    },
+    [updateAttributes],
+  );
+
+  const widthPercent = (() => {
+    if (typeof width === "number") return width;
+    if (widthPreset === "full") return 100;
+    if (widthPreset === "wide") return 120;
+    return 100;
+  })();
+
   // --- Crop logic ---
   const handleStartCrop = useCallback(() => {
     setCropping(true);
@@ -244,15 +274,16 @@ export function ImageNodeView({ node, updateAttributes, deleteNode, selected }: 
                 className="flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border bg-muted/40 text-muted-foreground w-full"
                 style={{ aspectRatio: phWidth && phHeight ? `${phWidth} / ${phHeight}` : "16 / 9" }}
               >
-                <ImageIcon className="w-8 h-8" />
+                <ImageIcon className="w-8 h-8" aria-hidden="true" />
                 {phWidth && phHeight && (
                   <span className="text-xs">{phWidth} × {phHeight}</span>
                 )}
-                {alt && <span className="text-xs opacity-70">{alt}</span>}
+                {alt && <span className="text-xs">{alt}</span>}
               </div>
             ) : imageError ? (
-              <div className="flex items-center justify-center bg-muted rounded-lg min-h-[120px] w-full">
-                <ImageOff className="w-10 h-10 text-muted-foreground" />
+              <div role="img" aria-label={`${t("image.loadFailed")}${alt ? `: ${alt}` : ""}`} className="flex flex-col items-center justify-center gap-2 bg-muted rounded-lg min-h-[120px] w-full">
+                <ImageOff className="w-10 h-10 text-muted-foreground" aria-hidden="true" />
+                <span className="text-xs text-muted-foreground">{t("image.loadFailed")}</span>
               </div>
             ) : (
               <img
@@ -268,16 +299,26 @@ export function ImageNodeView({ node, updateAttributes, deleteNode, selected }: 
         {/* Selection controls — only when node is selected */}
         {showControls && !imageError && (
           <>
-            {/* Resize handle left */}
+            {/* Resize handle left: mouse only; the right one carries the keyboard and screen reader route */}
             <div
+              aria-hidden="true"
               className="absolute left-1.5 top-1/2 -translate-y-1/2 w-1.5 h-12 bg-primary/70 hover:bg-primary rounded-full cursor-col-resize transition-colors"
               onMouseDown={(e) => handleResizeStart("left", e)}
             />
 
             {/* Resize handle right */}
             <div
+              role="slider"
+              tabIndex={0}
+              aria-label={t("image.widthSlider")}
+              aria-orientation="horizontal"
+              aria-valuemin={10}
+              aria-valuemax={150}
+              aria-valuenow={widthPercent}
+              aria-valuetext={t("image.widthValue", { percent: widthPercent })}
               className="absolute right-1.5 top-1/2 -translate-y-1/2 w-1.5 h-12 bg-primary/70 hover:bg-primary rounded-full cursor-col-resize transition-colors"
               onMouseDown={(e) => handleResizeStart("right", e)}
+              onKeyDown={handleResizeKeyDown}
             />
           </>
         )}
@@ -288,10 +329,12 @@ export function ImageNodeView({ node, updateAttributes, deleteNode, selected }: 
             <DropdownMenu.Root open={menuOpen} onOpenChange={setMenuOpen}>
               <DropdownMenu.Trigger asChild>
                 <button
-                  className="flex items-center justify-center w-8 h-8 rounded-md bg-black/60 hover:bg-black/80 text-white backdrop-blur-sm transition-colors"
+                  aria-label={t("image.menu")}
+                  title={t("image.menu")}
+                  className="flex items-center justify-center w-8 h-8 rounded-md bg-black/70 hover:bg-black/85 text-white backdrop-blur-sm transition-colors"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <MoreHorizontal className="w-4 h-4" />
+                  <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
                 </button>
               </DropdownMenu.Trigger>
 
@@ -304,13 +347,13 @@ export function ImageNodeView({ node, updateAttributes, deleteNode, selected }: 
                   {isPlaceholder ? (
                     <>
                       <DropdownMenu.Item
-                        className="px-4 py-2.5 text-sm cursor-pointer hover:bg-accent outline-none"
+                        className="px-4 py-2.5 text-sm cursor-pointer hover:bg-accent data-[highlighted]:bg-accent outline-none"
                         onSelect={handleReplaceFromFile}
                       >
                         {t("image.replaceFromFile", "Replace from file…")}
                       </DropdownMenu.Item>
                       <DropdownMenu.Item
-                        className="px-4 py-2.5 text-sm cursor-pointer hover:bg-accent outline-none"
+                        className="px-4 py-2.5 text-sm cursor-pointer hover:bg-accent data-[highlighted]:bg-accent outline-none"
                         onSelect={handleReplaceFromUrl}
                       >
                         {t("image.replaceFromUrl", "Replace from URL…")}
@@ -319,7 +362,7 @@ export function ImageNodeView({ node, updateAttributes, deleteNode, selected }: 
                     </>
                   ) : (
                     <DropdownMenu.Item
-                      className="px-4 py-2.5 text-sm cursor-pointer hover:bg-accent outline-none"
+                      className="px-4 py-2.5 text-sm cursor-pointer hover:bg-accent data-[highlighted]:bg-accent outline-none"
                       onSelect={handleStartCrop}
                     >
                       {t("image.editImage", "Edit image")}
@@ -327,14 +370,14 @@ export function ImageNodeView({ node, updateAttributes, deleteNode, selected }: 
                   )}
 
                   <DropdownMenu.Item
-                    className="px-4 py-2.5 text-sm cursor-pointer hover:bg-accent outline-none"
+                    className="px-4 py-2.5 text-sm cursor-pointer hover:bg-accent data-[highlighted]:bg-accent outline-none"
                     onSelect={handleEditCaption}
                   >
                     {t("image.editCaption", "Edit caption")}
                   </DropdownMenu.Item>
 
                   <DropdownMenu.Item
-                    className="px-4 py-2.5 text-sm cursor-pointer hover:bg-accent outline-none"
+                    className="px-4 py-2.5 text-sm cursor-pointer hover:bg-accent data-[highlighted]:bg-accent outline-none"
                     onSelect={handleEditAlt}
                   >
                     {t("image.editAlt", "Edit alt text")}
@@ -342,32 +385,30 @@ export function ImageNodeView({ node, updateAttributes, deleteNode, selected }: 
 
                   <DropdownMenu.Separator className="h-px bg-border my-1" />
 
-                  <DropdownMenu.Item
-                    className={`px-4 py-2.5 text-sm cursor-pointer hover:bg-accent outline-none ${
-                      widthPreset === "wide" ? "font-semibold" : ""
-                    }`}
+                  <DropdownMenu.CheckboxItem
+                    checked={widthPreset === "wide"}
+                    className="px-4 py-2.5 text-sm cursor-pointer hover:bg-accent data-[highlighted]:bg-accent outline-none data-[state=checked]:font-semibold"
                     onSelect={() =>
                       handleSetWidth(widthPreset === "wide" ? null : "wide")
                     }
                   >
                     {t("image.wideWidth", "Wide width")}
-                  </DropdownMenu.Item>
+                  </DropdownMenu.CheckboxItem>
 
-                  <DropdownMenu.Item
-                    className={`px-4 py-2.5 text-sm cursor-pointer hover:bg-accent outline-none ${
-                      widthPreset === "full" ? "font-semibold" : ""
-                    }`}
+                  <DropdownMenu.CheckboxItem
+                    checked={widthPreset === "full"}
+                    className="px-4 py-2.5 text-sm cursor-pointer hover:bg-accent data-[highlighted]:bg-accent outline-none data-[state=checked]:font-semibold"
                     onSelect={() =>
                       handleSetWidth(widthPreset === "full" ? null : "full")
                     }
                   >
                     {t("image.fullWidth", "Full width")}
-                  </DropdownMenu.Item>
+                  </DropdownMenu.CheckboxItem>
 
                   <DropdownMenu.Separator className="h-px bg-border my-1" />
 
                   <DropdownMenu.Item
-                    className="px-4 py-2.5 text-sm cursor-pointer hover:bg-destructive/10 text-destructive outline-none"
+                    className="px-4 py-2.5 text-sm cursor-pointer hover:bg-destructive/10 data-[highlighted]:bg-destructive/10 text-destructive outline-none"
                     onSelect={handleDelete}
                   >
                     {t("image.delete", "Delete image")}
@@ -390,6 +431,7 @@ export function ImageNodeView({ node, updateAttributes, deleteNode, selected }: 
             onBlur={handleAltBlur}
             onKeyDown={handleAltKeyDown}
             placeholder={t("image.altPlaceholder", "Describe this image...")}
+            aria-label={t("image.altLabel")}
             className="w-full px-3 py-1.5 text-sm border border-border rounded-md bg-background text-foreground outline-none focus:ring-1 focus:ring-ring"
           />
         </div>
@@ -405,8 +447,9 @@ export function ImageNodeView({ node, updateAttributes, deleteNode, selected }: 
           onBlur={handleCaptionBlur}
           onKeyDown={handleCaptionKeyDown}
           placeholder={t("image.captionPlaceholder", "Add a caption...")}
+          aria-label={t("image.captionLabel")}
           rows={1}
-          className="mt-2 w-full text-center text-sm text-muted-foreground bg-transparent border-none outline-none resize-none overflow-hidden placeholder:text-muted-foreground/50"
+          className="mt-2 w-full text-center text-sm text-muted-foreground bg-transparent border-none outline-none resize-none overflow-hidden placeholder:text-muted-foreground"
         />
       )}
         </>

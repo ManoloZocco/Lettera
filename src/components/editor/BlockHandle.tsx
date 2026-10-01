@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import type { Editor } from "@tiptap/react";
 import type { Node } from "@tiptap/pm/model";
 import {
@@ -153,6 +154,8 @@ function moveBlock(editor: Editor, nodeStart: number, nodeEnd: number, insertPos
 }
 
 export function BlockHandle({ editor }: BlockHandleProps) {
+  const { t } = useTranslation();
+  const [announcement, setAnnouncement] = useState("");
   const [handlePos, setHandlePos] = useState<HandlePos | null>(null);
   const [hoveredBlock, setHoveredBlock] = useState<BlockInfo | null>(null);
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
@@ -482,6 +485,46 @@ export function BlockHandle({ editor }: BlockHandleProps) {
     };
   }, [editor, hideHandle]);
 
+  // Keyboard route to what the grip does with the mouse: Mod+Alt+Up/Down moves
+  // the block that holds the cursor one place, and says where it landed.
+  useEffect(() => {
+    if (!editor || !isEditorViewReady(editor)) return;
+    const dom = editor.view.dom;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
+      const isMod = isMac ? e.metaKey : e.ctrlKey;
+      if (!isMod || !e.altKey || e.shiftKey) return;
+      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+      const { doc, selection } = editor.state;
+      const $from = selection.$from;
+      if ($from.depth === 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      const index = $from.index(0);
+      const nodeStart = $from.before(1);
+      const nodeEnd = $from.after(1);
+      const down = e.key === "ArrowDown";
+      const neighborIndex = index + (down ? 1 : -1);
+      if (neighborIndex < 0 || neighborIndex >= doc.childCount) {
+        setAnnouncement(t("blockHandle.cannotMove"));
+        return;
+      }
+      const neighbor = doc.child(neighborIndex);
+      const insertPos = down ? nodeEnd + neighbor.nodeSize : nodeStart - neighbor.nodeSize;
+      moveBlock(editor, nodeStart, nodeEnd, insertPos);
+
+      // The block now starts where the neighbor's edge was.
+      const newStart = down ? nodeStart + neighbor.nodeSize : nodeStart - neighbor.nodeSize;
+      editor.chain().focus().setTextSelection(Math.min(newStart + 1, editor.state.doc.content.size)).run();
+      setAnnouncement(
+        t("blockHandle.moved", { position: neighborIndex + 1, total: doc.childCount }),
+      );
+    };
+    dom.addEventListener("keydown", onKeyDown, true);
+    return () => dom.removeEventListener("keydown", onKeyDown, true);
+  }, [editor, t]);
+
   if (!isEditorViewReady(editor)) return null;
 
   // Derive block meta for the label/icon
@@ -494,6 +537,7 @@ export function BlockHandle({ editor }: BlockHandleProps) {
 
   return (
     <>
+      <div role="status" className="sr-only">{announcement}</div>
       {/* Block handle — type icon (Turn-into trigger) + grip */}
       {handlePos && !draggingRef.current && (
         <div
@@ -550,11 +594,11 @@ export function BlockHandle({ editor }: BlockHandleProps) {
             trigger={
               <button
                 type="button"
-                aria-label={`Turn into · current: ${nodeType}`}
-                title={nodeType}
+                aria-label={t("turnInto.label", "Turn into")}
+                title={t("turnInto.label", "Turn into")}
                 className={cn(
                   "flex items-center justify-center rounded transition-colors cursor-pointer select-none",
-                  "text-muted-foreground/35 hover:text-foreground hover:bg-foreground/5",
+                  "text-muted-foreground hover:text-foreground hover:bg-foreground/5",
                   "data-[state=open]:text-foreground data-[state=open]:bg-foreground/8",
                 )}
                 style={{ width: HANDLE_ICON_SIZE, height: HANDLE_ICON_SIZE, fontSize: 13, fontWeight: 600 }}
@@ -566,12 +610,13 @@ export function BlockHandle({ editor }: BlockHandleProps) {
 
           {/* Drag grip */}
           <div
-            className="flex items-center justify-center rounded cursor-grab active:cursor-grabbing text-muted-foreground/20 hover:text-muted-foreground/50 hover:bg-foreground/4 transition-colors select-none"
+            className="flex items-center justify-center rounded cursor-grab active:cursor-grabbing text-muted-foreground hover:text-muted-foreground hover:bg-foreground/4 transition-colors select-none"
             style={{ width: HANDLE_GRIP_SIZE, height: HANDLE_GRIP_SIZE }} // larger hit area
-            title="Trascina per riordinare"
+            title={t("blockHandle.dragTitle")}
+            aria-hidden="true"
             onMouseDown={handleGripMouseDown}
           >
-            <GripVertical size={14} />
+            <GripVertical size={14} aria-hidden="true" />
           </div>
         </div>
       )}
@@ -604,7 +649,7 @@ export function BlockHandle({ editor }: BlockHandleProps) {
             left: ghostStyle.left,
             width: ghostStyle.width,
             height: ghostStyle.height,
-            background: "hsl(var(--muted))",
+            background: "var(--muted)",
             opacity: 0.5,
             borderRadius: 4,
             pointerEvents: "none",

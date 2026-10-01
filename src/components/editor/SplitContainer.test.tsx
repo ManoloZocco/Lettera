@@ -97,4 +97,39 @@ describe("SplitContainer — mount stability across split toggle", () => {
     });
     expect(mountCounts.get("pane-0")).toBe(1);
   });
+
+  it("gives the divider a keyboard route and names the panes", () => {
+    const tab = makeTab({ id: "t1", path: "/a.md" });
+    useAppStore.setState({
+      splitMode: "horizontal",
+      panes: [
+        { tabs: [tab], activeTabId: tab.id },
+        { tabs: [], activeTabId: null },
+      ],
+      activePaneIndex: 0,
+      splitRatio: 0.5,
+    });
+    act(() => {
+      root!.render(<SplitContainer />);
+    });
+
+    const divider = container!.querySelector<HTMLElement>('[role="separator"]')!;
+    expect(divider.tabIndex).toBe(0);
+    expect(divider.getAttribute("aria-valuenow")).toBe("50");
+
+    act(() => {
+      divider.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    });
+    expect(useAppStore.getState().splitRatio).toBeCloseTo(0.52);
+
+    act(() => {
+      divider.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true }));
+    });
+    expect(useAppStore.getState().splitRatio).toBeCloseTo(0.5);
+
+    const regions = Array.from(container!.querySelectorAll('[role="region"]')).map((e) =>
+      e.getAttribute("aria-label"),
+    );
+    expect(regions).toHaveLength(2);
+  });
 });

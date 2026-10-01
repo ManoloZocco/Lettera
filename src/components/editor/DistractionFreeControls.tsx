@@ -31,6 +31,8 @@ export function DistractionFreeControls() {
   useEffect(() => {
     if (!distractionFree) return;
     const handler = (e: KeyboardEvent) => {
+      // Esc belongs to an open menu or dialog first; only a bare Esc leaves the mode.
+      if (e.defaultPrevented || document.querySelector('[role="menu"], [role="dialog"]')) return;
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
@@ -47,7 +49,7 @@ export function DistractionFreeControls() {
     <div className={cn("df-controls", intro && "df-controls--intro")}>
       <div className="df-controls-inner">
         <div className="df-control-row">
-          <Type size={14} />
+          <Type size={14} aria-hidden="true" />
           <input
             type="range"
             min={14}
@@ -55,12 +57,14 @@ export function DistractionFreeControls() {
             step={1}
             value={dfFontSize}
             onChange={(e) => setDfFontSize(Number(e.target.value))}
+            aria-label={t("df.fontSize")}
+            aria-valuetext={`${dfFontSize}px`}
             title={t("df.fontSize")}
           />
           <span className="df-control-value">{dfFontSize}px</span>
         </div>
         <div className="df-control-row">
-          <ArrowLeftRight size={14} />
+          <ArrowLeftRight size={14} aria-hidden="true" />
           <input
             type="range"
             min={500}
@@ -68,6 +72,8 @@ export function DistractionFreeControls() {
             step={20}
             value={dfWidth}
             onChange={(e) => setDfWidth(Number(e.target.value))}
+            aria-label={t("df.width")}
+            aria-valuetext={`${dfWidth}px`}
             title={t("df.width")}
           />
           <span className="df-control-value">{dfWidth}px</span>
@@ -77,7 +83,7 @@ export function DistractionFreeControls() {
           onClick={toggleDistractionFree}
           title={t("df.exit")}
         >
-          <Minimize2 size={14} />
+          <Minimize2 size={14} aria-hidden="true" />
           <span>{t("df.exit")}</span>
         </button>
       </div>

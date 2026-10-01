@@ -315,6 +315,46 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       )) ||
       ((e.metaKey || e.ctrlKey) && e.key === "a");
 
+    // Keyboard routes to what the mouse does here: Alt+F10 moves the focus into
+    // the toolbar, Mod+Enter follows the link under the cursor, Mod+Shift+K
+    // opens the link field. Capture phase, so ProseMirror's own Mod+Enter
+    // (a hard break) never sees them.
+    const onShortcut = (e: KeyboardEvent) => {
+      const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
+      const isMod = isMac ? e.metaKey : e.ctrlKey;
+      if (e.altKey && e.key === "F10") {
+        const first = toolbarRef.current?.querySelector<HTMLElement>("[data-toolbar-item]");
+        if (first) {
+          e.preventDefault();
+          e.stopPropagation();
+          first.focus();
+        }
+        return;
+      }
+      if (isMod && !e.shiftKey && !e.altKey && e.key === "Enter" && editor.isActive("link")) {
+        const href = editor.getAttributes("link").href as string | undefined;
+        if (href) {
+          e.preventDefault();
+          e.stopPropagation();
+          import("@tauri-apps/api/core").then(({ invoke }) => {
+            invoke("open_external_url", { url: href }).catch((err) => {
+              console.error("Failed to open URL:", err);
+            });
+          });
+        }
+        return;
+      }
+      if (isMod && e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        e.stopPropagation();
+        selectionSource.current = "keyboard";
+        updatePositionKeyboard();
+        setLinkUrl((editor.getAttributes("link").href as string | undefined) ?? "");
+        setShowLinkInputSync(true);
+        setVisible(true);
+      }
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (isSelectionKey(e)) {
         selectionSource.current = "keyboard";
@@ -339,6 +379,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       dom.removeEventListener("mousedown", onMouseDown);
       dom.removeEventListener("mouseup", onMouseUp);
       dom.removeEventListener("keydown", onKeyDown);
+      dom.removeEventListener("keydown", onShortcut, true);
       dom.removeEventListener("mousemove", onMouseMove);
       dom.removeEventListener("mouseleave", onMouseLeave);
       dom.removeEventListener("click", onClick);
@@ -355,6 +396,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       dom.addEventListener("mousedown", onMouseDown);
       dom.addEventListener("mouseup", onMouseUp);
       dom.addEventListener("keydown", onKeyDown);
+      dom.addEventListener("keydown", onShortcut, true);
       dom.addEventListener("mousemove", onMouseMove);
       dom.addEventListener("mouseleave", onMouseLeave);
       dom.addEventListener("click", onClick);
@@ -441,6 +483,27 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
     }
     setShowLinkInputSync(false);
     setLinkUrl("");
+  };
+
+  // Arrow keys move between the toolbar's controls; Esc gives the focus back to the text.
+  const handleToolbarKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      editor.commands.focus();
+      return;
+    }
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[data-toolbar-item]"));
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    if (index === -1) return;
+    e.preventDefault();
+    const next =
+      e.key === "Home"
+        ? 0
+        : e.key === "End"
+          ? items.length - 1
+          : (index + (e.key === "ArrowRight" ? 1 : -1) + items.length) % items.length;
+    items[next]?.focus();
   };
 
   const buttons = [
@@ -533,10 +596,8 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
   ];
 
   const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
-  const helperText = isMac
-    ? "Premi Command + Click per navigare"
-    : "Premi Control + Click per navigare";
-  const tooltipText = modifierPressed ? "Clicca per navigare" : helperText;
+  const helperText = isMac ? t("toolbar.link.hintMac") : t("toolbar.link.hintOther");
+  const tooltipText = modifierPressed ? t("toolbar.link.hintActive") : helperText;
 
   return (
     <>
@@ -572,6 +633,9 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
           {visible && (
             <motion.div
               ref={setToolbarRef}
+              role="toolbar"
+              aria-label={t("toolbar.label")}
+              onKeyDown={handleToolbarKeyDown}
               initial={{ opacity: 0, y: 4, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 4, scale: 0.95 }}
@@ -601,6 +665,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
                       }
                     }}
                     placeholder="https://..."
+                    aria-label={t("toolbar.linkUrl")}
                     className="h-6 w-48 px-2 text-xs rounded border border-border bg-secondary text-foreground outline-hidden focus:border-primary"
                     autoFocus
                   />
@@ -639,10 +704,14 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
                   return (
                     <button
                       key={b.title}
-                      onMouseDown={(e) => {
-                        e.preventDefault(); // Prevent stealing focus from editor
-                        b.action();
-                      }}
+                      type="button"
+                      data-toolbar-item
+                      tabIndex={-1}
+                      // Keeps the selection: pressing the button must not take the focus from the text.
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={b.action}
+                      aria-pressed={b.isActive}
+                      aria-label={b.title}
                       title={b.title}
                       className={cn(
                         "p-1.5 rounded-md transition-colors",
@@ -651,7 +720,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
                           : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
                       )}
                     >
-                      <b.icon size={14} />
+                      <b.icon size={14} aria-hidden="true" />
                     </button>
                   );
                 })
@@ -699,6 +768,9 @@ function TurnIntoTrigger({
       trigger={
         <button
           type="button"
+          data-toolbar-item
+          tabIndex={-1}
+          aria-label={t("turnInto.label", "Turn into")}
           onMouseDown={(e) => e.preventDefault()}
           title={t("turnInto.label", "Turn into")}
           className={cn(
@@ -707,8 +779,8 @@ function TurnIntoTrigger({
             "data-[state=open]:bg-foreground/8 data-[state=open]:text-foreground",
           )}
         >
-          <Icon size={14} />
-          <ChevronDown size={10} />
+          <Icon size={14} aria-hidden="true" />
+          <ChevronDown size={10} aria-hidden="true" />
         </button>
       }
     />

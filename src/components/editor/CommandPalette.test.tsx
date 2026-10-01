@@ -1,0 +1,87 @@
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { CommandPalette } from "./CommandPalette";
+
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({
+    t: (key: string, opts?: unknown) =>
+      opts && typeof opts === "object" && "count" in opts ? `${key}:${(opts as { count: number }).count}` : key,
+  }),
+  initReactI18next: { type: "3rdParty", init: () => {} },
+}));
+
+beforeAll(() => {
+  // jsdom has no scrollIntoView, which the palette uses to follow the selection.
+  Element.prototype.scrollIntoView ??= () => {};
+});
+
+describe("CommandPalette semantics", () => {
+  let root: Root | null = null;
+  let container: HTMLDivElement | null = null;
+
+  afterEach(() => {
+    act(() => root?.unmount());
+    container?.remove();
+    root = null;
+    container = null;
+  });
+
+  function render(onClose = vi.fn()) {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    act(() => {
+      root?.render(<CommandPalette visible onClose={onClose} editor={null} />);
+    });
+    return onClose;
+  }
+
+  const input = () => document.querySelector<HTMLInputElement>('input[role="combobox"]')!;
+  const key = (el: Element, k: string) =>
+    act(() => {
+      el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+    });
+
+  it("is a modal dialog around a combobox that controls a listbox of options", () => {
+    render();
+    const dialog = document.querySelector('[role="dialog"]')!;
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
+    const listbox = document.querySelector('[role="listbox"]')!;
+    expect(input().getAttribute("aria-controls")).toBe(listbox.id);
+    expect(input().getAttribute("aria-expanded")).toBe("true");
+    expect(listbox.querySelectorAll('[role="option"]').length).toBeGreaterThan(0);
+  });
+
+  it("tells the screen reader which option the arrow keys selected", () => {
+    render();
+    const options = () => Array.from(document.querySelectorAll('[role="option"]'));
+    const first = options()[0]!;
+    expect(first.getAttribute("aria-selected")).toBe("true");
+    expect(input().getAttribute("aria-activedescendant")).toBe(first.id);
+
+    key(input(), "ArrowDown");
+    const second = options()[1]!;
+    expect(second.getAttribute("aria-selected")).toBe("true");
+    expect(first.getAttribute("aria-selected")).toBe("false");
+    expect(input().getAttribute("aria-activedescendant")).toBe(second.id);
+  });
+
+  it("announces the number of results", () => {
+    render();
+    const count = options();
+    expect(document.querySelector('[role="dialog"] [role="status"]')?.textContent).toBe(
+      `command.resultsCount:${count}`,
+    );
+
+    function options() {
+      return document.querySelectorAll('[role="option"]').length;
+    }
+  });
+
+  it("closes on Escape", () => {
+    const onClose = render();
+    key(input(), "Escape");
+    expect(onClose).toHaveBeenCalled();
+  });
+});

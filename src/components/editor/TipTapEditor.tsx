@@ -982,6 +982,23 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     editor.view.dispatch(editor.state.tr);
   }, [editor, viewReady, spellcheck, spellcheckLanguage]);
 
+  // The writing surface is a bare contenteditable: give it the role and the
+  // name a text field would have, named after the document when it has one.
+  const activeTitle = useAppStore((st) => {
+    const pane = st.panes[paneIndex ?? st.activePaneIndex];
+    return pane.tabs.find((tab) => tab.id === pane.activeTabId)?.title ?? "";
+  });
+  useEffect(() => {
+    if (!editor || !viewReady) return;
+    const dom = editor.view.dom;
+    dom.setAttribute("role", "textbox");
+    dom.setAttribute("aria-multiline", "true");
+    dom.setAttribute(
+      "aria-label",
+      activeTitle ? t("editor.surfaceLabelNamed", { title: activeTitle }) : t("editor.surfaceLabel"),
+    );
+  }, [editor, viewReady, activeTitle, t]);
+
   // Reflect focus-mode scope on the editor root so CSS can branch, and nudge
   // the FocusScope plugin to recompute its decorations (it reads the scope via
   // a live getter, so an empty transaction is enough to re-run `apply`).

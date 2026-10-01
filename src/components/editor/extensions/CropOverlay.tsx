@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 interface CropRect {
   x: number;
@@ -18,6 +19,7 @@ type HandleId = "tl" | "t" | "tr" | "r" | "br" | "b" | "bl" | "l";
 const MIN_SIZE = 20;
 
 export function CropOverlay({ imgSrc, onApply, onCancel }: CropOverlayProps) {
+  const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const [imgLoaded, setImgLoaded] = useState(false);
@@ -160,11 +162,35 @@ export function CropOverlay({ imgSrc, onApply, onCancel }: CropOverlayProps) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onCancel();
-      if (e.key === "Enter") handleApply();
+      // Enter on a button presses that button; only elsewhere does it apply.
+      if (e.key === "Enter" && !(e.target as HTMLElement | null)?.closest("button")) handleApply();
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [onCancel, handleApply]);
+
+  // Keyboard route to the drag: arrows move the area (10 px, 1 px with Alt),
+  // Shift plus arrows resize it from the bottom-right corner.
+  const handleAreaKeyDown = (e: React.KeyboardEvent) => {
+    const keys: Record<string, [number, number]> = {
+      ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
+    };
+    const dir = keys[e.key];
+    if (!dir) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const step = e.altKey ? 1 : 10;
+    if (e.shiftKey) {
+      setCrop((c) => clamp({ ...c, w: c.w + dir[0] * step, h: c.h + dir[1] * step }));
+    } else {
+      setCrop((c) => {
+        const next = { ...c, x: c.x + dir[0] * step, y: c.y + dir[1] * step };
+        next.x = Math.max(0, Math.min(next.x, displaySize.w - c.w));
+        next.y = Math.max(0, Math.min(next.y, displaySize.h - c.h));
+        return next;
+      });
+    }
+  };
 
   const handles: { id: HandleId; cursor: string; style: React.CSSProperties }[] = [
     { id: "tl", cursor: "nwse-resize", style: { left: crop.x - 4, top: crop.y - 4 } },
@@ -183,6 +209,7 @@ export function CropOverlay({ imgSrc, onApply, onCancel }: CropOverlayProps) {
       <img
         ref={imgRef}
         src={imgSrc}
+        alt={t("image.crop.image")}
         className="block w-full rounded-lg"
         draggable={false}
         onLoad={handleImgLoad}
@@ -221,6 +248,11 @@ export function CropOverlay({ imgSrc, onApply, onCancel }: CropOverlayProps) {
 
           {/* Crop area border */}
           <div
+            role="group"
+            tabIndex={0}
+            aria-label={t("image.crop.area")}
+            aria-describedby="crop-help"
+            onKeyDown={handleAreaKeyDown}
             className="absolute border-2 border-white/80 cursor-move"
             style={{
               left: crop.x,
@@ -235,6 +267,7 @@ export function CropOverlay({ imgSrc, onApply, onCancel }: CropOverlayProps) {
           {handles.map(({ id, cursor, style }) => (
             <div
               key={id}
+              aria-hidden="true"
               className="absolute w-2 h-2 bg-background border border-border rounded-sm z-10"
               style={{ ...style, cursor }}
               onMouseDown={(e) => startDrag(id, e)}
@@ -243,6 +276,8 @@ export function CropOverlay({ imgSrc, onApply, onCancel }: CropOverlayProps) {
         </>
       )}
 
+      <p id="crop-help" className="sr-only">{t("image.crop.help")}</p>
+
       {/* Apply / Cancel buttons */}
       {imgLoaded && (
         <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2 z-20">
@@ -250,13 +285,13 @@ export function CropOverlay({ imgSrc, onApply, onCancel }: CropOverlayProps) {
             className="px-4 py-1.5 text-sm font-medium rounded-md bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
             onClick={handleApply}
           >
-            Apply
+            {t("image.crop.apply")}
           </button>
           <button
             className="px-4 py-1.5 text-sm font-medium rounded-md bg-secondary text-secondary-foreground hover:bg-secondary/90 transition-colors"
             onClick={onCancel}
           >
-            Cancel
+            {t("image.crop.cancel")}
           </button>
         </div>
       )}

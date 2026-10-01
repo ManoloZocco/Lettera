@@ -5,6 +5,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
 import { useSessionStats } from "@/hooks/useSessionStats";
 import { markManualLanguageOverride } from "@/lib/language-detect";
+import { usePlatform } from "@/hooks/usePlatform";
+import { revealLabelKey } from "@/lib/platform";
 import { revealPath } from "@/lib/tauri";
 import { NEW_FILE } from "@/lib/path-utils";
 import { getTodayRecord } from "@/lib/writing-stats";
@@ -52,6 +54,7 @@ function formatMmSs(totalSeconds: number): string {
 
 export function StatusBar({ editor, paneIndex }: StatusBarProps) {
   const { t } = useTranslation();
+  const platform = usePlatform();
   // Force re-render on every editor update so word/char counts and cursor
   // position stay in sync.
   const [, rerender] = useReducer((x: number) => x + 1, 0);
@@ -123,6 +126,19 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, [pomodoroPopoverOpen]);
+  // Esc closes the popover and hands the focus back to its button.
+  useEffect(() => {
+    if (!pomodoroPopoverOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setPomodoroPopoverOpen(false);
+        pomodoroButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, [pomodoroPopoverOpen]);
   const [showGoalInput, setShowGoalInput] = useState(false);
   const [goalInput, setGoalInput] = useState("");
   const { getStats } = useSessionStats();
@@ -182,29 +198,37 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
       initial={{ opacity: 0, y: 5 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.2, type: "spring", stiffness: 300, damping: 30 }}
-      className="statusbar-container flex items-center justify-between px-4 py-1.5 text-[11px] text-muted-foreground/60 select-none shrink-0 overflow-x-auto"
+      role="group"
+      aria-label={t("statusBar.label")}
+      className="statusbar-container flex items-center justify-between px-4 py-1.5 text-[11px] text-muted-foreground select-none shrink-0 overflow-x-auto"
       style={{ backgroundColor: "rgba(0, 0, 0, 0.02)" }}
     >
       <div className="flex items-center gap-3 shrink-0">
         <div className="flex items-center gap-1">
           <span>{words.toLocaleString()} {t("common.words")}</span>
           {!empty && selectedWords > 0 && (
-            <span className="text-primary font-medium">({selectedWords})</span>
+            <>
+              <span aria-hidden="true" className="text-primary font-medium">({selectedWords})</span>
+              <span className="sr-only">{t("statusBar.selectedWords", { count: selectedWords })}</span>
+            </>
           )}
         </div>
         <div className="flex items-center gap-1">
           <span>{chars.toLocaleString()} {t("common.chars")}</span>
           {!empty && (
-            <span className="text-primary font-medium">({selectedChars})</span>
+            <>
+              <span aria-hidden="true" className="text-primary font-medium">({selectedChars})</span>
+              <span className="sr-only">{t("statusBar.selectedChars", { count: selectedChars })}</span>
+            </>
           )}
         </div>
         <span>{readingTime} {t("status.minRead")}</span>
 
         {/* Cursor position */}
-        <span className="text-muted-foreground/20">|</span>
+        <span aria-hidden="true" className="text-muted-foreground">|</span>
         <button
           onClick={() => requestGoToLine()}
-          className="tabular-nums text-muted-foreground/50 hover:text-muted-foreground transition-colors"
+          className="tabular-nums text-muted-foreground hover:text-foreground transition-colors"
           title={t("statusBar.cursorPosition", "Go to line")}
         >
           {t("statusBar.ln", "Ln")} {line} · {t("statusBar.col", "Col")} {col}
@@ -213,9 +237,9 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
         {/* Session stats */}
         {sessionDisplay.wordsWritten > 0 && (
           <>
-            <span className="text-muted-foreground/20">|</span>
+            <span aria-hidden="true" className="text-muted-foreground">|</span>
             <span className="flex items-center gap-1" title={t("status.sessionWords")}>
-              <Pen size={9} />
+              <Pen size={9} aria-hidden="true" />
               +{sessionDisplay.wordsWritten}
             </span>
             {sessionDisplay.activeMinutes > 0 && (
@@ -225,26 +249,28 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
         )}
 
         {/* Pomodoro */}
-        <span className="text-muted-foreground/20">|</span>
+        <span aria-hidden="true" className="text-muted-foreground">|</span>
         <div className="relative">
           <button
             ref={pomodoroButtonRef}
             onClick={() => setPomodoroPopoverOpen((v) => !v)}
+            aria-haspopup="dialog"
+            aria-expanded={pomodoroPopoverOpen}
             className={cn(
               "flex items-center gap-1.5 px-1.5 py-0.5 rounded transition-colors group",
-              pomodoroPhase === "work" && !pomodoroPaused && "text-orange-500 bg-orange-500/5 hover:bg-orange-500/10",
-              pomodoroPhase === "work" && pomodoroPaused && "text-orange-400/60 bg-orange-500/5 hover:bg-orange-500/10",
-              (pomodoroPhase === "break" || pomodoroPhase === "longBreak") && "text-teal-500 bg-teal-500/5 hover:bg-teal-500/10",
-              pomodoroPhase === "idle" && "text-muted-foreground/40 hover:text-muted-foreground hover:bg-foreground/5"
+              pomodoroPhase === "work" && !pomodoroPaused && "text-orange-700 dark:text-orange-400 bg-orange-500/5 hover:bg-orange-500/10",
+              pomodoroPhase === "work" && pomodoroPaused && "text-orange-700 dark:text-orange-400 bg-orange-500/5 hover:bg-orange-500/10",
+              (pomodoroPhase === "break" || pomodoroPhase === "longBreak") && "text-teal-700 dark:text-teal-400 bg-teal-500/5 hover:bg-teal-500/10",
+              pomodoroPhase === "idle" && "text-muted-foreground hover:text-foreground hover:bg-foreground/5"
             )}
           >
-            <Timer size={10} className={cn(pomodoroPhase !== "idle" && !pomodoroPaused && "animate-pulse")} />
+            <Timer size={10} className={cn(pomodoroPhase !== "idle" && !pomodoroPaused && "animate-pulse")} aria-hidden="true" />
             <div className="flex items-center gap-1.5 tabular-nums">
               <span className="font-medium">
                 {pomodoroPhase === "idle" ? t("status.pomodoro") : formatMmSs(pomodoroTimeLeftSec)}
               </span>
               {pomodoroPhase !== "idle" && (
-                <span className="opacity-40 text-[9px] font-normal border-l border-current pl-1.5">
+                <span className="text-[10px] font-normal border-l border-current pl-1.5">
                   {workSessionsInCycle + (pomodoroPhase === "work" ? 1 : 0)}/{pomodoroSessionsUntilLongBreak}
                 </span>
               )}
@@ -256,6 +282,8 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
             {pomodoroPopoverOpen && (
               <motion.div
                 ref={pomodoroPopoverRef}
+                role="dialog"
+                aria-label={t("pomodoro.title")}
                 initial={{ opacity: 0, y: 4, scale: 0.97 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 4, scale: 0.97 }}
@@ -265,10 +293,9 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
                 {/* Timer display */}
                 <div className={cn(
                   "text-center text-2xl font-mono font-semibold mb-2 tabular-nums",
-                  pomodoroPhase === "work" && !pomodoroPaused && "text-orange-500",
-                  pomodoroPhase === "work" && pomodoroPaused && "text-orange-400/60",
-                  (pomodoroPhase === "break" || pomodoroPhase === "longBreak") && "text-teal-500",
-                  pomodoroPhase === "idle" && "text-muted-foreground/40",
+                  pomodoroPhase === "work" && "text-orange-700 dark:text-orange-400",
+                  (pomodoroPhase === "break" || pomodoroPhase === "longBreak") && "text-teal-700 dark:text-teal-400",
+                  pomodoroPhase === "idle" && "text-muted-foreground",
                 )}>
                   {pomodoroPhase === "idle"
                     ? formatMmSs(pomodoroWorkDuration * 60)
@@ -276,12 +303,12 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
                 </div>
 
                 {/* Phase label */}
-                <div className="text-center text-muted-foreground/50 mb-3 text-[10px]">
-                  {pomodoroPhase === "idle" && "Pronto"}
-                  {pomodoroPhase === "work" && !pomodoroPaused && `Sessione ${workSessionsInCycle + 1}/${pomodoroSessionsUntilLongBreak}`}
-                  {pomodoroPhase === "work" && pomodoroPaused && "In pausa"}
-                  {pomodoroPhase === "break" && "Pausa breve"}
-                  {pomodoroPhase === "longBreak" && "Pausa lunga"}
+                <div role="status" className="text-center text-muted-foreground mb-3 text-[10px]">
+                  {pomodoroPhase === "idle" && t("pomodoro.ready")}
+                  {pomodoroPhase === "work" && !pomodoroPaused && t("pomodoro.session", { current: workSessionsInCycle + 1, total: pomodoroSessionsUntilLongBreak })}
+                  {pomodoroPhase === "work" && pomodoroPaused && t("pomodoro.paused")}
+                  {pomodoroPhase === "break" && t("pomodoro.shortBreak")}
+                  {pomodoroPhase === "longBreak" && t("pomodoro.longBreak")}
                 </div>
 
                 {/* Controls */}
@@ -289,26 +316,28 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
                   {pomodoroPhase === "idle" ? (
                     <button
                       onClick={pomodoroStart}
-                      className="flex items-center gap-1 px-3 py-1 rounded bg-orange-500 text-white hover:bg-orange-600 transition-colors text-[11px] font-medium"
+                      className="flex items-center gap-1 px-3 py-1.5 rounded bg-orange-700 text-white hover:bg-orange-800 transition-colors text-[11px] font-medium"
                     >
-                      <Play size={10} />
-                      Avvia
+                      <Play size={10} aria-hidden="true" />
+                      {t("pomodoro.start")}
                     </button>
                   ) : (
                     <>
                       <button
                         onClick={pomodoroPause}
-                        className="flex items-center gap-1 px-2 py-1 rounded bg-foreground/8 hover:bg-foreground/15 transition-colors text-foreground/70"
-                        title={pomodoroPaused ? "Riprendi" : "Pausa"}
+                        className="flex items-center gap-1 px-2.5 py-1.5 rounded bg-foreground/8 hover:bg-foreground/15 transition-colors text-foreground"
+                        aria-label={pomodoroPaused ? t("pomodoro.resume") : t("pomodoro.pause")}
+                        title={pomodoroPaused ? t("pomodoro.resume") : t("pomodoro.pause")}
                       >
-                        {pomodoroPaused ? <Play size={10} /> : <Pause size={10} />}
+                        {pomodoroPaused ? <Play size={10} aria-hidden="true" /> : <Pause size={10} aria-hidden="true" />}
                       </button>
                       <button
                         onClick={pomodoroStop}
-                        className="flex items-center gap-1 px-2 py-1 rounded bg-foreground/8 hover:bg-foreground/15 transition-colors text-foreground/70"
-                        title="Stop"
+                        className="flex items-center gap-1 px-2.5 py-1.5 rounded bg-foreground/8 hover:bg-foreground/15 transition-colors text-foreground"
+                        aria-label={t("pomodoro.stop")}
+                        title={t("pomodoro.stop")}
                       >
-                        <Square size={10} />
+                        <Square size={10} aria-hidden="true" />
                       </button>
                     </>
                   )}
@@ -317,25 +346,25 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
                 {/* Settings */}
                 <div className="border-t border-border pt-2 space-y-1.5">
                   <PomodoroSetting
-                    label="Sessione (min)"
+                    label={t("pomodoro.workMinutes")}
                     value={pomodoroWorkDuration}
                     min={1} max={90}
                     onChange={setPomodoroWorkDuration}
                   />
                   <PomodoroSetting
-                    label="Pausa breve (min)"
+                    label={t("pomodoro.shortBreakMinutes")}
                     value={pomodoroShortBreakDuration}
                     min={1} max={30}
                     onChange={setPomodoroShortBreakDuration}
                   />
                   <PomodoroSetting
-                    label="Pausa lunga (min)"
+                    label={t("pomodoro.longBreakMinutes")}
                     value={pomodoroLongBreakDuration}
                     min={1} max={60}
                     onChange={setPomodoroLongBreakDuration}
                   />
                   <PomodoroSetting
-                    label="Sessioni per ciclo"
+                    label={t("pomodoro.sessionsPerCycle")}
                     value={pomodoroSessionsUntilLongBreak}
                     min={1} max={10}
                     onChange={setPomodoroSessionsUntilLongBreak}
@@ -356,13 +385,20 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
               exit={{ opacity: 0, width: 0 }}
               className="flex items-center gap-1.5 overflow-hidden"
             >
-              <span className="text-muted-foreground/40">|</span>
+              <span aria-hidden="true" className="text-muted-foreground">|</span>
               <div className="flex items-center gap-1.5">
-                <div className="w-16 h-1.5 rounded-full bg-foreground/5 overflow-hidden">
+                <div
+                  role="progressbar"
+                  aria-label={t("stats.goalProgress")}
+                  aria-valuemin={0}
+                  aria-valuemax={dailyWordGoal}
+                  aria-valuenow={Math.min(wordsToday, dailyWordGoal)}
+                  className="w-16 h-1.5 rounded-full bg-foreground/10 overflow-hidden"
+                >
                   <motion.div
                     className={`h-full rounded-full ${
                       goalReached
-                        ? "bg-green-500"
+                        ? "bg-green-700 dark:bg-green-500"
                         : "bg-primary"
                     }`}
                     initial={{ width: 0 }}
@@ -370,18 +406,19 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
                     transition={{ type: "spring", stiffness: 300, damping: 30 }}
                   />
                 </div>
-                <span className={goalReached ? "text-green-500" : ""}>
+                <span className={goalReached ? "text-green-700 dark:text-green-400" : ""}>
                   {progressPercent}%
                 </span>
-                <span className="text-muted-foreground/40">
+                <span className="text-muted-foreground">
                   ({wordsToday.toLocaleString()}/{dailyWordGoal.toLocaleString()})
                 </span>
                 <button
                   onClick={() => setDailyWordGoal(0)}
-                  className="p-0.5 rounded hover:bg-foreground/10 text-muted-foreground/40 hover:text-muted-foreground"
+                  aria-label={t("status.clearGoal")}
+                  className="p-1.5 rounded hover:bg-foreground/10 text-muted-foreground hover:text-foreground"
                   title={t("status.clearGoal")}
                 >
-                  <X size={10} />
+                  <X size={12} aria-hidden="true" />
                 </button>
               </div>
             </motion.div>
@@ -401,21 +438,21 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
                 "flex items-center gap-1 px-1.5 py-0.5 rounded transition-colors data-[state=open]:text-foreground",
                 writingMode !== "normal" || typewriterMode
                   ? "text-primary bg-primary/5 hover:bg-primary/10"
-                  : "text-muted-foreground/40 hover:text-muted-foreground hover:bg-foreground/5"
+                  : "text-muted-foreground hover:text-foreground hover:bg-foreground/5"
               )}
               title={t("status.writingMode", "Writing mode")}
             >
-              {writingMode === "focus" && <Eye size={11} />}
-              {writingMode === "distraction" && <Maximize size={11} />}
-              {writingMode === "dialogue" && <MessageSquareQuote size={11} />}
-              {writingMode === "normal" && <Pen size={11} />}
+              {writingMode === "focus" && <Eye size={11} aria-hidden="true" />}
+              {writingMode === "distraction" && <Maximize size={11} aria-hidden="true" />}
+              {writingMode === "dialogue" && <MessageSquareQuote size={11} aria-hidden="true" />}
+              {writingMode === "normal" && <Pen size={11} aria-hidden="true" />}
               <span className="text-[10px]">
                 {writingMode === "focus" && t("status.mode.short.focus", "Focus")}
                 {writingMode === "distraction" && t("status.mode.short.distraction", "Distraction-free")}
                 {writingMode === "dialogue" && t("status.mode.short.dialogue", "Dialogue")}
                 {writingMode === "normal" && t("status.mode.short.normal", "Normal")}
               </span>
-              {typewriterMode && <AlignCenter size={9} />}
+              {typewriterMode && <AlignCenter size={9} aria-hidden="true" />}
             </button>
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
@@ -425,46 +462,52 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
               sideOffset={6}
               className="z-50 min-w-[190px] rounded-lg border border-border bg-popover py-1 shadow-lg"
             >
-              {(
-                [
-                  { mode: "normal", icon: <Pen size={12} />, label: t("status.normal", "Normal") },
-                  { mode: "focus", icon: <Eye size={12} />, label: t("status.focus") },
-                  { mode: "dialogue", icon: <MessageSquareQuote size={12} />, label: t("status.dialogueFocus") },
-                  { mode: "distraction", icon: <Maximize size={12} />, label: t("status.distractionFree") },
-                ] as const
-              ).map((opt) => (
-                <DropdownMenu.Item
-                  key={opt.mode}
-                  onSelect={() => setWritingMode(opt.mode)}
-                  className={cn(
-                    "flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground hover:bg-foreground/5 hover:text-foreground cursor-pointer outline-hidden",
-                    writingMode === opt.mode && "text-foreground"
-                  )}
-                >
-                  <span className="w-3 shrink-0">
-                    {writingMode === opt.mode ? <Check size={12} /> : null}
-                  </span>
-                  {opt.icon}
-                  {opt.label}
-                </DropdownMenu.Item>
-              ))}
+              <DropdownMenu.RadioGroup
+                value={writingMode}
+                onValueChange={(value) => setWritingMode(value as typeof writingMode)}
+              >
+                {(
+                  [
+                    { mode: "normal", icon: <Pen size={12} aria-hidden="true" />, label: t("status.normal", "Normal") },
+                    { mode: "focus", icon: <Eye size={12} aria-hidden="true" />, label: t("status.focus") },
+                    { mode: "dialogue", icon: <MessageSquareQuote size={12} aria-hidden="true" />, label: t("status.dialogueFocus") },
+                    { mode: "distraction", icon: <Maximize size={12} aria-hidden="true" />, label: t("status.distractionFree") },
+                  ] as const
+                ).map((opt) => (
+                  <DropdownMenu.RadioItem
+                    key={opt.mode}
+                    value={opt.mode}
+                    className={cn(
+                      "flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground data-[highlighted]:bg-foreground/5 data-[highlighted]:text-foreground cursor-pointer outline-hidden",
+                      writingMode === opt.mode && "text-foreground"
+                    )}
+                  >
+                    <span className="w-3 shrink-0">
+                      <DropdownMenu.ItemIndicator><Check size={12} aria-hidden="true" /></DropdownMenu.ItemIndicator>
+                    </span>
+                    {opt.icon}
+                    {opt.label}
+                  </DropdownMenu.RadioItem>
+                ))}
+              </DropdownMenu.RadioGroup>
               <DropdownMenu.Separator className="my-1 h-px bg-border" />
-              <DropdownMenu.Item
+              <DropdownMenu.CheckboxItem
+                checked={typewriterMode}
                 onSelect={(e) => {
                   e.preventDefault();
                   useAppStore.getState().toggleTypewriterMode();
                 }}
                 className={cn(
-                  "flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground hover:bg-foreground/5 hover:text-foreground cursor-pointer outline-hidden",
+                  "flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground data-[highlighted]:bg-foreground/5 data-[highlighted]:text-foreground cursor-pointer outline-hidden",
                   typewriterMode && "text-foreground"
                 )}
               >
                 <span className="w-3 shrink-0">
-                  {typewriterMode ? <Check size={12} /> : null}
+                  <DropdownMenu.ItemIndicator><Check size={12} aria-hidden="true" /></DropdownMenu.ItemIndicator>
                 </span>
-                <AlignCenter size={12} />
+                <AlignCenter size={12} aria-hidden="true" />
                 {t("status.typewriter")}
-              </DropdownMenu.Item>
+              </DropdownMenu.CheckboxItem>
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
@@ -472,24 +515,27 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
         <div className="flex items-center gap-0.5 rounded bg-foreground/5 p-0.5">
           <button
             onClick={() => setEditorZoom(useAppStore.getState().settings.editorZoom - 0.1)}
-            className="p-0.5 rounded text-muted-foreground/40 hover:text-muted-foreground transition-colors"
+            className="p-1.5 rounded text-muted-foreground hover:text-foreground transition-colors"
+            aria-label={t("statusBar.zoomOut", "Zoom out")}
             title={t("statusBar.zoomOut", "Zoom out")}
           >
-            <Minus size={11} />
+            <Minus size={12} aria-hidden="true" />
           </button>
           <button
             onClick={resetEditorZoom}
-            className="px-1 rounded text-[10px] tabular-nums text-muted-foreground/50 hover:text-muted-foreground transition-colors"
+            className="px-1.5 py-1 rounded text-[10px] tabular-nums text-muted-foreground hover:text-foreground transition-colors"
+            aria-label={t("statusBar.zoomReset", "Reset zoom")}
             title={t("statusBar.zoomReset", "Reset zoom")}
           >
             {Math.round(editorZoom * 100)}%
           </button>
           <button
             onClick={() => setEditorZoom(useAppStore.getState().settings.editorZoom + 0.1)}
-            className="p-0.5 rounded text-muted-foreground/40 hover:text-muted-foreground transition-colors"
+            className="p-1.5 rounded text-muted-foreground hover:text-foreground transition-colors"
+            aria-label={t("statusBar.zoomIn", "Zoom in")}
             title={t("statusBar.zoomIn", "Zoom in")}
           >
-            <Plus size={11} />
+            <Plus size={12} aria-hidden="true" />
           </button>
         </div>
 
@@ -500,12 +546,12 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
               className={cn(
                 "flex items-center gap-1 p-0.5 rounded transition-colors data-[state=open]:text-foreground",
                 spellcheckLanguage === "disabled"
-                  ? "text-muted-foreground/30 hover:text-muted-foreground"
-                  : "text-muted-foreground/40 hover:text-muted-foreground"
+                  ? "text-muted-foreground hover:text-foreground"
+                  : "text-muted-foreground hover:text-foreground"
               )}
               title={t("statusBar.spellcheck", "Spellcheck")}
             >
-              <SpellCheck size={12} />
+              <SpellCheck size={12} aria-hidden="true" />
               <span className="text-[10px] uppercase tabular-nums">
                 {spellcheckLanguage === "disabled"
                   ? t("statusBar.spellcheck.short.off", "Off")
@@ -520,21 +566,29 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
               sideOffset={6}
               className="z-50 min-w-[140px] rounded-lg border border-border bg-popover py-1 shadow-lg"
             >
-              {SPELLCHECK_OPTIONS.map((opt) => (
-                <DropdownMenu.Item
-                  key={opt.value}
-                  onSelect={() => { markManualLanguageOverride(); setSpellcheckLanguage(opt.value); }}
-                  className={cn(
-                    "flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground hover:bg-foreground/5 hover:text-foreground cursor-pointer outline-hidden",
-                    spellcheckLanguage === opt.value && "text-foreground"
-                  )}
-                >
-                  <span className="w-3 shrink-0">
-                    {spellcheckLanguage === opt.value ? <Check size={12} /> : null}
-                  </span>
-                  {t(opt.labelKey, opt.fallback)}
-                </DropdownMenu.Item>
-              ))}
+              <DropdownMenu.RadioGroup
+                value={spellcheckLanguage}
+                onValueChange={(value) => {
+                  markManualLanguageOverride();
+                  setSpellcheckLanguage(value as SpellcheckLanguage);
+                }}
+              >
+                {SPELLCHECK_OPTIONS.map((opt) => (
+                  <DropdownMenu.RadioItem
+                    key={opt.value}
+                    value={opt.value}
+                    className={cn(
+                      "flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground data-[highlighted]:bg-foreground/5 data-[highlighted]:text-foreground cursor-pointer outline-hidden",
+                      spellcheckLanguage === opt.value && "text-foreground"
+                    )}
+                  >
+                    <span className="w-3 shrink-0">
+                      <DropdownMenu.ItemIndicator><Check size={12} aria-hidden="true" /></DropdownMenu.ItemIndicator>
+                    </span>
+                    {t(opt.labelKey, opt.fallback)}
+                  </DropdownMenu.RadioItem>
+                ))}
+              </DropdownMenu.RadioGroup>
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
@@ -542,14 +596,14 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
         {/* Card Mode toggle */}
         {!isCardMode && (
           <>
-            <span className="text-muted-foreground/20">|</span>
+            <span aria-hidden="true" className="text-muted-foreground">|</span>
             <button
               onClick={handleToggleCardMode}
-              className="flex items-center gap-1 px-1 py-0.5 rounded text-muted-foreground/40 hover:text-muted-foreground transition-colors"
+              className="flex items-center gap-1 px-1 py-0.5 rounded text-muted-foreground hover:text-foreground transition-colors"
               title={t("cardMode.enter", "Card Mode")}
               data-onboard="card-mode"
             >
-              <LayoutTemplate size={11} />
+              <LayoutTemplate size={11} aria-hidden="true" />
               <span className="text-[10px]">{t("cardMode.cardMode", "Card")}</span>
             </button>
           </>
@@ -557,18 +611,19 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
 
         {currentFile && currentFile !== NEW_FILE && (
           <>
-            <span className="text-muted-foreground/20">|</span>
+            <span aria-hidden="true" className="text-muted-foreground">|</span>
             <button
               onClick={() => void revealPath(currentFile)}
-              className="p-0.5 rounded text-muted-foreground/40 hover:text-muted-foreground transition-colors"
-              title={t("sidebar.contextMenu.reveal", "Mostra nel Finder")}
+              className="p-1.5 rounded text-muted-foreground hover:text-foreground transition-colors"
+              aria-label={t(revealLabelKey(platform))}
+              title={t(revealLabelKey(platform))}
             >
-              <FolderOpen size={11} />
+              <FolderOpen size={11} aria-hidden="true" />
             </button>
           </>
         )}
 
-        <span className="text-muted-foreground/20">|</span>
+        <span aria-hidden="true" className="text-muted-foreground">|</span>
 
         {/* Goal setter */}
         <AnimatePresence mode="wait">
@@ -592,7 +647,8 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
                   }
                 }}
                 placeholder={t("status.goalPlaceholder")}
-                className="w-16 h-4 px-1 text-[10px] rounded border border-border bg-secondary text-foreground outline-hidden focus:border-primary"
+                aria-label={t("status.setGoal")}
+                className="w-16 h-6 px-1 text-[11px] rounded border border-border bg-secondary text-foreground outline-hidden focus:border-primary"
                 autoFocus
               />
               <button
@@ -609,16 +665,17 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setShowGoalInput(true)}
-              className="flex items-center gap-1 text-muted-foreground/40 hover:text-muted-foreground transition-colors"
+              className="flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
               title={t("status.setGoal")}
             >
-              <Target size={10} />
+              <Target size={10} aria-hidden="true" />
               <span>{t("status.goal")}</span>
             </motion.button>
           )}
         </AnimatePresence>
 
-        {/* Save state indicator */}
+        {/* Save state indicator: announced as it changes */}
+        <span role="status" className="flex items-center">
         <AnimatePresence mode="wait">
           {saveState === "saving" && (
             <motion.span
@@ -626,9 +683,9 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="flex items-center gap-1 text-muted-foreground/50"
+              className="flex items-center gap-1 text-muted-foreground"
             >
-              <Loader2 size={10} className="animate-spin" />
+              <Loader2 size={10} className="animate-spin" aria-hidden="true" />
               {t("editor.saving")}
             </motion.span>
           )}
@@ -638,9 +695,9 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="flex items-center gap-1 text-green-500/70"
+              className="flex items-center gap-1 text-green-700 dark:text-green-400"
             >
-              <Check size={10} />
+              <Check size={10} aria-hidden="true" />
               {t("editor.saved")}
             </motion.span>
           )}
@@ -650,12 +707,13 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="text-muted-foreground/40"
+              className="text-muted-foreground"
             >
               {t("editor.unsaved")}
             </motion.span>
           )}
         </AnimatePresence>
+        </span>
       </div>
     </motion.div>
   );
@@ -671,19 +729,22 @@ function PomodoroSetting({
   max: number;
   onChange: (v: number) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="flex items-center justify-between gap-2">
-      <span className="text-muted-foreground/60 flex-1">{label}</span>
+      <span className="text-muted-foreground flex-1">{label}</span>
       <div className="flex items-center gap-1">
         <button
           onClick={() => onChange(Math.max(min, value - 1))}
-          className="w-4 h-4 flex items-center justify-center rounded hover:bg-foreground/10 text-muted-foreground/60 hover:text-foreground transition-colors text-base leading-none"
-        >−</button>
-        <span className="w-6 text-center tabular-nums text-foreground/80">{value}</span>
+          aria-label={t("pomodoro.decrease", { label })}
+          className="w-6 h-6 flex items-center justify-center rounded hover:bg-foreground/10 text-muted-foreground hover:text-foreground transition-colors text-base leading-none"
+        ><span aria-hidden="true">−</span></button>
+        <span className="w-6 text-center tabular-nums text-foreground" aria-live="polite">{value}</span>
         <button
           onClick={() => onChange(Math.min(max, value + 1))}
-          className="w-4 h-4 flex items-center justify-center rounded hover:bg-foreground/10 text-muted-foreground/60 hover:text-foreground transition-colors text-base leading-none"
-        >+</button>
+          aria-label={t("pomodoro.increase", { label })}
+          className="w-6 h-6 flex items-center justify-center rounded hover:bg-foreground/10 text-muted-foreground hover:text-foreground transition-colors text-base leading-none"
+        ><span aria-hidden="true">+</span></button>
       </div>
     </div>
   );

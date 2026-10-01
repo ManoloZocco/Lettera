@@ -5,6 +5,9 @@ import { FileText, X, Plus, Columns2, ArrowRightLeft, FolderOpen } from "lucide-
 import { NEW_FILE, getFolderPath, joinPath, stripExtension } from "@/lib/path-utils";
 import { renamePath, revealPath } from "@/lib/tauri";
 import { cn } from "@/lib/utils";
+import { usePlatform } from "@/hooks/usePlatform";
+import { revealLabelKey } from "@/lib/platform";
+import { PointContextMenu } from "@/components/ui/PointContextMenu";
 import { toast } from "sonner";
 import { isGuestFile } from "@/lib/vault-selectors";
 import { useCaseInsensitiveFs } from "@/hooks/useCaseInsensitiveFs";
@@ -27,6 +30,7 @@ interface PaneTabBarProps {
  */
 export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
   const { t } = useTranslation();
+  const platform = usePlatform();
   const pane = useAppStore((s) => s.panes[paneIndex]);
   const tabs = useMemo(
     () =>
@@ -57,17 +61,7 @@ export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
 
   // Context menu
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; tabId: string } | null>(null);
-  const ctxRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ index: number } | null>(null);
-
-  useEffect(() => {
-    if (!ctxMenu) return;
-    const handler = (e: MouseEvent) => {
-      if (!ctxRef.current?.contains(e.target as Node)) setCtxMenu(null);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [ctxMenu]);
 
   const handleTabClick = useCallback(
     (tabId: string) => {
@@ -108,6 +102,9 @@ export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
       );
     } catch (err) {
       console.error("Rename from split tab bar failed:", err);
+      toast.error(t("fileMenu.renameFailed", { name: newName.trim() }), {
+        description: err instanceof Error ? err.message : String(err),
+      });
     }
 
     setRenamingTabId(null);
@@ -184,90 +181,182 @@ export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
     [activePaneIndex, newFile, openFileInPane, otherPaneIdx, pane.tabs, setActivePaneIndex, t],
   );
 
+  // Same keyboard model as the title bar tabs: arrows and Home/End move, Enter
+  // and Space open, F2 renames, Delete closes, Alt+arrows reorder.
+  const focusTab = useCallback((tabId: string) => {
+    requestAnimationFrame(() => {
+      document
+        .querySelector<HTMLElement>(`[data-pane-tab="${paneIndex}:${CSS.escape(tabId)}"]`)
+        ?.focus();
+    });
+  }, [paneIndex]);
+
+  const handleTabKeyDown = (
+    e: React.KeyboardEvent<HTMLDivElement>,
+    tab: { id: string; title: string; path: string },
+    index: number,
+  ) => {
+    const last = tabs.length - 1;
+    switch (e.key) {
+      case "ArrowLeft":
+      case "ArrowRight": {
+        e.preventDefault();
+        const delta = e.key === "ArrowRight" ? 1 : -1;
+        if (e.altKey) {
+          const to = index + delta;
+          if (to < 0 || to > last) return;
+          reorderTabsInPane(index, to, paneIndex);
+          focusTab(tab.id);
+          return;
+        }
+        const next = tabs[(index + delta + tabs.length) % tabs.length];
+        if (next) focusTab(next.id);
+        return;
+      }
+      case "Home":
+        e.preventDefault();
+        if (tabs[0]) focusTab(tabs[0].id);
+        return;
+      case "End":
+        e.preventDefault();
+        if (tabs[last]) focusTab(tabs[last].id);
+        return;
+      case "Enter":
+      case " ":
+        e.preventDefault();
+        handleTabClick(tab.id);
+        return;
+      case "F2":
+        e.preventDefault();
+        if (tab.path !== NEW_FILE) {
+          handleTabClick(tab.id);
+          setRenamingTabId(tab.id);
+          setNewName(tab.title);
+        }
+        return;
+      case "Delete":
+        e.preventDefault();
+        if (activePaneIndex !== paneIndex) setActivePaneIndex(paneIndex);
+        closeTab(tab.id);
+        return;
+    }
+  };
+
   if (pane.tabs.length === 0) return null;
 
   return (
     <div className="pane-tab-bar">
-      {tabs.map((tab, index) => {
-        const isActive = tab.id === pane.activeTabId;
-        const isNew = tab.path === NEW_FILE;
+      <div
+        role="tablist"
+        aria-label={t("tabs.listPane", { pane: paneIndex + 1 })}
+        className="flex items-center gap-0.5 min-w-0"
+      >
+        {tabs.map((tab, index) => {
+          const isActive = tab.id === pane.activeTabId;
+          const isNew = tab.path === NEW_FILE;
+          const title = isNew ? t("editor.untitled") : tab.title;
+          const isRenaming = renamingTabId === tab.id;
 
-        return (
-          <div
-            key={tab.id}
-            draggable
-            onDragStart={(e) => handleDragStart(e, index)}
-            onDragOver={(e) => handleDragOver(e, index)}
-            onDragEnd={handleDragEnd}
-            onMouseDown={(e) => handleMiddleClick(e, tab.id)}
-            onClick={() => {
-              if (isActive && !isNew) {
-                if (activePaneIndex !== paneIndex) setActivePaneIndex(paneIndex);
-                setRenamingTabId(tab.id);
-                setNewName(tab.title);
-              } else {
-                handleTabClick(tab.id);
-              }
-            }}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              setCtxMenu({ x: e.clientX, y: e.clientY, tabId: tab.id });
-            }}
-            className={cn(
-              "pane-tab group",
-              isActive && "pane-tab-active",
-            )}
-            title={isNew ? t("editor.untitled") : tab.title}
-          >
-            <FileText
-              size={12}
-              className={cn(
-                "shrink-0 opacity-50",
-                isActive && "text-primary opacity-70",
-              )}
-            />
-            {renamingTabId === tab.id ? (
-              <input
-                ref={inputRef}
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                onBlur={() => void handleRenameSubmit(tab)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") void handleRenameSubmit(tab);
-                  if (e.key === "Escape") setRenamingTabId(null);
-                }}
-                className="bg-background border border-primary/30 rounded px-1 py-0 w-full outline-hidden"
-                onClick={(e) => e.stopPropagation()}
-              />
-            ) : (
-              <span className="truncate">{isNew ? t("editor.untitled") : tab.title}</span>
-            )}
-            {caseInsensitiveFs !== null &&
-              isGuestFile(vaultFolder, tab.path, caseInsensitiveFs) && (
-                <span
-                  className="w-1.5 h-1.5 rounded-full shrink-0 border border-foreground-secondary/40"
-                  role="img"
-                  title={t("settings.vaultData.guestFile")}
-                  aria-label={t("settings.vaultData.guestFile")}
-                />
-              )}
-            {tab.isUnsaved && (
-              <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-foreground-secondary/30" />
-            )}
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                if (activePaneIndex !== paneIndex) setActivePaneIndex(paneIndex);
-                closeTab(tab.id);
+          return (
+            <div
+              key={tab.id}
+              draggable={!isRenaming}
+              onDragStart={(e) => handleDragStart(e, index)}
+              onDragOver={(e) => handleDragOver(e, index)}
+              onDragEnd={handleDragEnd}
+              onMouseDown={(e) => handleMiddleClick(e, tab.id)}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setCtxMenu({ x: e.clientX, y: e.clientY, tabId: tab.id });
               }}
-              className="pane-tab-close"
-              aria-label={t("tabs.closeTab", { title: tab.title })}
+              className={cn(
+                "pane-tab group",
+                isActive && "pane-tab-active",
+              )}
+              title={title}
             >
-              <X size={12} />
-            </button>
-          </div>
-        );
-      })}
+              {isRenaming ? (
+                <>
+                  <FileText size={12} aria-hidden="true" className="shrink-0 opacity-50" />
+                  <input
+                    ref={inputRef}
+                    value={newName}
+                    aria-label={t("tabs.renameLabel")}
+                    onChange={(e) => setNewName(e.target.value)}
+                    onBlur={() => void handleRenameSubmit(tab)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") void handleRenameSubmit(tab);
+                      if (e.key === "Escape") {
+                        setRenamingTabId(null);
+                        focusTab(tab.id);
+                      }
+                    }}
+                    className="bg-background border border-primary/30 rounded px-1 py-0 w-full outline-hidden"
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                </>
+              ) : (
+                <div
+                  role="tab"
+                  data-pane-tab={`${paneIndex}:${tab.id}`}
+                  aria-selected={isActive}
+                  tabIndex={isActive ? 0 : -1}
+                  onClick={() => {
+                    if (isActive && !isNew) {
+                      if (activePaneIndex !== paneIndex) setActivePaneIndex(paneIndex);
+                      setRenamingTabId(tab.id);
+                      setNewName(tab.title);
+                    } else {
+                      handleTabClick(tab.id);
+                    }
+                  }}
+                  onKeyDown={(e) => handleTabKeyDown(e, tab, index)}
+                  className="flex items-center gap-2 min-w-0"
+                >
+                  <FileText
+                    size={12}
+                    aria-hidden="true"
+                    className={cn(
+                      "shrink-0 opacity-50",
+                      isActive && "text-primary opacity-70",
+                    )}
+                  />
+                  <span className="truncate">{title}</span>
+                  {caseInsensitiveFs !== null &&
+                    isGuestFile(vaultFolder, tab.path, caseInsensitiveFs) && (
+                      <span
+                        className="w-1.5 h-1.5 rounded-full shrink-0 border border-foreground-secondary/40"
+                        role="img"
+                        title={t("settings.vaultData.guestFile")}
+                        aria-label={t("settings.vaultData.guestFile")}
+                      />
+                    )}
+                  {tab.isUnsaved && (
+                    <>
+                      <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full shrink-0 bg-foreground-secondary/30" />
+                      <span className="sr-only">{t("tabs.unsaved")}</span>
+                    </>
+                  )}
+                </div>
+              )}
+              {/* A mouse affordance only: out of the tablist's tree and tab order; a tab
+                  closes with Delete, Mod+W or its context menu. */}
+              <button
+                tabIndex={-1}
+                aria-hidden="true"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (activePaneIndex !== paneIndex) setActivePaneIndex(paneIndex);
+                  closeTab(tab.id);
+                }}
+                className="pane-tab-close"
+              >
+                <X size={12} aria-hidden="true" />
+              </button>
+            </div>
+          );
+        })}
+      </div>
 
       {/* New tab in this pane */}
       <button
@@ -280,66 +369,67 @@ export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
         aria-label={t("tabs.newTab")}
         title={t("tabs.newTab")}
       >
-        <Plus size={14} />
+        <Plus size={14} aria-hidden="true" />
       </button>
 
       {/* Pane tab context menu */}
-      {ctxMenu && (
-        <div
-          ref={ctxRef}
-          className="fixed z-[100] min-w-[170px] rounded-lg border border-border bg-background shadow-xl py-1 text-xs text-foreground"
-          style={{ top: ctxMenu.y, left: ctxMenu.x }}
-        >
-          {(() => {
-            const ctxTab = tabs.find((t) => t.id === ctxMenu.tabId);
-            return ctxTab && ctxTab.path !== NEW_FILE ? (
-              <button
-                className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors"
-                onClick={() => {
-                  void revealPath(ctxTab.path);
+      {ctxMenu && (() => {
+        const ctxTab = tabs.find((tb) => tb.id === ctxMenu.tabId);
+        return (
+          <PointContextMenu
+            x={ctxMenu.x}
+            y={ctxMenu.y}
+            label={t("tabs.menuLabel")}
+            onClose={() => setCtxMenu(null)}
+            items={[
+              ...(ctxTab && ctxTab.path !== NEW_FILE
+                ? [
+                    {
+                      key: "reveal",
+                      label: t(revealLabelKey(platform)),
+                      icon: <FolderOpen size={13} aria-hidden="true" className="text-muted-foreground/60" />,
+                      onSelect: () => {
+                        void revealPath(ctxTab.path);
+                        setCtxMenu(null);
+                      },
+                    },
+                  ]
+                : []),
+              {
+                key: "other-pane",
+                label: t("split.openInOtherPane"),
+                icon: <Columns2 size={13} aria-hidden="true" className="text-muted-foreground/60" />,
+                onSelect: () => {
+                  handleOpenInOtherPane(ctxMenu.tabId);
                   setCtxMenu(null);
-                }}
-              >
-                <FolderOpen size={13} className="text-muted-foreground/60" />
-                {t("sidebar.contextMenu.reveal", "Mostra nel Finder")}
-              </button>
-            ) : null;
-          })()}
-          <button
-            className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors"
-            onClick={() => {
-              handleOpenInOtherPane(ctxMenu.tabId);
-              setCtxMenu(null);
-            }}
-          >
-            <Columns2 size={13} className="text-muted-foreground/60" />
-            {t("split.openInOtherPane")}
-          </button>
-          <button
-            className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors"
-            onClick={() => {
-              if (activePaneIndex !== paneIndex) setActivePaneIndex(paneIndex);
-              moveTabToOtherPane(ctxMenu.tabId);
-              setCtxMenu(null);
-            }}
-          >
-            <ArrowRightLeft size={13} className="text-muted-foreground/60" />
-            {t("split.moveToOtherPane")}
-          </button>
-          <div className="h-px bg-border my-1" />
-          <button
-            className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors text-red-400"
-            onClick={() => {
-              if (activePaneIndex !== paneIndex) setActivePaneIndex(paneIndex);
-              closeTab(ctxMenu.tabId);
-              setCtxMenu(null);
-            }}
-          >
-            <X size={13} />
-            {t("tabs.close", "Chiudi tab")}
-          </button>
-        </div>
-      )}
+                },
+              },
+              {
+                key: "move",
+                label: t("split.moveToOtherPane"),
+                icon: <ArrowRightLeft size={13} aria-hidden="true" className="text-muted-foreground/60" />,
+                onSelect: () => {
+                  if (activePaneIndex !== paneIndex) setActivePaneIndex(paneIndex);
+                  moveTabToOtherPane(ctxMenu.tabId);
+                  setCtxMenu(null);
+                },
+              },
+              {
+                key: "close",
+                label: t("tabs.close"),
+                icon: <X size={13} aria-hidden="true" />,
+                danger: true,
+                separatorBefore: true,
+                onSelect: () => {
+                  if (activePaneIndex !== paneIndex) setActivePaneIndex(paneIndex);
+                  closeTab(ctxMenu.tabId);
+                  setCtxMenu(null);
+                },
+              },
+            ]}
+          />
+        );
+      })()}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useCallback, lazy, Suspense } from "react";
+import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
 import { NEW_FILE } from "@/lib/path-utils";
 import { TipTapEditor } from "./TipTapEditor";
@@ -14,6 +15,7 @@ interface EditorPaneProps {
 }
 
 export function EditorPane({ paneIndex }: EditorPaneProps) {
+  const { t } = useTranslation();
   const pane = useAppStore((s) => s.panes[paneIndex]);
   const activePaneIndex = useAppStore((s) => s.activePaneIndex);
   const setActivePaneIndex = useAppStore((s) => s.setActivePaneIndex);
@@ -37,10 +39,12 @@ export function EditorPane({ paneIndex }: EditorPaneProps) {
   if (!activeTab) {
     return (
       <div
+        role={isSplit ? "region" : undefined}
+        aria-label={isSplit ? t("split.paneLabel", { n: paneIndex + 1 }) : undefined}
         className={cn("editor-pane editor-pane-empty", isActive && isSplit && "editor-pane-active")}
         onClick={handleClick}
       >
-        <span className="text-muted-foreground/40 text-sm">Nessun file aperto</span>
+        <span className="text-muted-foreground text-sm">{t("editor.noFileOpen")}</span>
       </div>
     );
   }
@@ -57,14 +61,18 @@ export function EditorPane({ paneIndex }: EditorPaneProps) {
 
   return (
     <div
+      role={isSplit ? "region" : undefined}
+      aria-label={isSplit ? t("split.paneLabel", { n: paneIndex + 1 }) : undefined}
       className={cn("editor-pane", isActive && isSplit && "editor-pane-active")}
+      // Focus entering a pane (Tab, a tab switch) makes it the active one, as a click does.
+      onFocusCapture={handleClick}
       onClick={handleClick}
     >
       {isSplit && <PaneTabBar paneIndex={paneIndex} />}
       {isImage ? (
         <ImageViewer key={mediaKey} content={content} filePath={activeTab.path} />
       ) : activeTab.isCardMode ? (
-        <Suspense fallback={<div className="flex-1 flex items-center justify-center text-muted-foreground/60 text-sm">Caricamento...</div>}>
+        <Suspense fallback={<div role="status" className="flex-1 flex items-center justify-center text-muted-foreground text-sm">{t("common.loading")}</div>}>
           <CardModeView key={mediaKey} content={content} filePath={activeTab.path} />
         </Suspense>
       ) : (

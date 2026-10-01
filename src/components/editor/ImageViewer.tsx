@@ -49,7 +49,7 @@ export function ImageViewer({ content, filePath }: ImageViewerProps) {
   if (isError) {
     return (
       <div className="flex-1 flex items-center justify-center text-muted-foreground">
-        <p className="text-sm opacity-60">Cannot display image</p>
+        <p className="text-sm">Cannot display image</p>
       </div>
     );
   }
@@ -73,7 +73,7 @@ export function ImageViewer({ content, filePath }: ImageViewerProps) {
       </div>
 
       {/* Metadata row */}
-      <div className="flex items-center gap-4 text-xs text-muted-foreground/60">
+      <div className="flex items-center gap-4 text-xs text-muted-foreground">
         {dimensions && (
           <span>{dimensions.w} × {dimensions.h}</span>
         )}

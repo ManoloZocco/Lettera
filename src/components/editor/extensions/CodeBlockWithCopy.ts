@@ -1,4 +1,5 @@
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
+import i18n from "@/i18n";
 
 export const CodeBlockWithCopy = CodeBlockLowlight.extend({
   addNodeView() {
@@ -11,10 +12,18 @@ export const CodeBlockWithCopy = CodeBlockLowlight.extend({
       button.className = "copy-code-button";
       button.type = "button";
       button.setAttribute("contenteditable", "false");
+      button.setAttribute("aria-label", i18n.t("code.copy"));
+      button.title = i18n.t("code.copy");
+
+      // Announces the copy to a screen reader; the icon swap alone says nothing.
+      const status = document.createElement("span");
+      status.className = "sr-only";
+      status.setAttribute("role", "status");
+      status.setAttribute("contenteditable", "false");
       
       // Default icon: copy
       button.innerHTML = `
-        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-copy"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-copy" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
       `;
 
       button.addEventListener("click", async () => {
@@ -24,15 +33,17 @@ export const CodeBlockWithCopy = CodeBlockLowlight.extend({
           
           // Check icon
           button.innerHTML = `
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check" style="color: var(--success, #22c55e)"><path d="M20 6 9 17l-5-5"/></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
           `;
           button.classList.add("copied");
+          status.textContent = i18n.t("code.copied");
           
           setTimeout(() => {
             button.innerHTML = `
-              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-copy"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-copy" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
             `;
             button.classList.remove("copied");
+            status.textContent = "";
           }, 2000);
         } catch (err) {
           console.error("Failed to copy code block content: ", err);
@@ -52,6 +63,7 @@ export const CodeBlockWithCopy = CodeBlockLowlight.extend({
 
       pre.appendChild(code);
       container.appendChild(button);
+      container.appendChild(status);
       container.appendChild(pre);
 
       return {

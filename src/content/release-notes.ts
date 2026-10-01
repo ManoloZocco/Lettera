@@ -113,6 +113,24 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       },
       {
         tag: "improved",
+        title: "Barra di formattazione, palette e ricerca da tastiera",
+        description:
+          "I pulsanti della barra che compare sul testo selezionato ora rispondono a Invio e Spazio e si raggiungono con Alt più F10, con le frecce per spostarsi. La palette dei comandi e la ricerca restituiscono il cursore al testo quando le chiudi. Mod più Maiusc più K apre il campo del collegamento, Mod più Invio apre il collegamento sotto il cursore, Mod più Alt più freccia su o giù sposta il blocco. Per la dimensione della tabella nella palette ci sono ora due campi numerici.",
+      },
+      {
+        tag: "improved",
+        title: "Codice, evidenziato e barra di stato più leggibili",
+        description:
+          "I colori del codice sono ora scelti per ogni tema perché i commenti, le stringhe e le parole chiave si leggano bene, e il testo evidenziato non è più nero su sfondo scuro. La barra di stato non usa più scritte sbiadite, i pulsanti di zoom sono più grandi e il timer Pomodoro si chiude con Esc ed è tradotto.",
+      },
+      {
+        tag: "improved",
+        title: "Immagini e pannelli divisi con la tastiera",
+        description:
+          "La larghezza dell'immagine selezionata si cambia con le frecce, il ritaglio si fa con le frecce e Invio, e le proporzioni dei due pannelli affiancati si regolano con le frecce quando il divisore ha il focus. Anche le schede dei pannelli e i loro menu funzionano come quelle in alto.",
+      },
+      {
+        tag: "improved",
         title: "Lettori di schermo",
         description:
           "La lingua della pagina segue quella dell'interfaccia, le schede annunciano le modifiche non salvate, i risultati della ricerca e l'importazione vengono letti, e l'indicatore di sincronizzazione dice il suo stato a parole.",

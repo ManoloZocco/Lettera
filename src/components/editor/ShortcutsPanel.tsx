@@ -14,8 +14,8 @@ function Kbd({ children }: { children: string }) {
     <span className="flex items-center gap-0.5">
       {parts.map((part, i) => (
         <span key={i}>
-          {i > 0 && <span className="text-muted-foreground/20 mx-0.5">+</span>}
-          <kbd className="inline-block min-w-[20px] text-center text-[10px] px-1.5 py-0.5 rounded border border-border bg-foreground/5 text-muted-foreground/60 font-mono">
+          {i > 0 && <span aria-hidden="true" className="text-muted-foreground mx-0.5">+</span>}
+          <kbd className="inline-block min-w-[20px] text-center text-[10px] px-1.5 py-0.5 rounded border border-border bg-foreground/5 text-muted-foreground font-mono">
             {part}
           </kbd>
         </span>
@@ -123,7 +123,7 @@ export function ShortcutsPanel() {
                 className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-foreground"
                 aria-label={t("common.close")}
               >
-                <X size={16} />
+                <X size={16} aria-hidden="true" />
               </button>
             </div>
 
@@ -155,11 +155,11 @@ export function ShortcutsPanel() {
                             {isEditing ? (
                               <div className="flex items-center gap-2">
                                 {conflict ? (
-                                  <span className="text-[10px] text-destructive truncate max-w-[140px]">
+                                  <span role="alert" className="text-[10px] text-destructive truncate max-w-[140px]">
                                     {t("shortcuts.conflict", "Conflict: {{name}}", { name: conflict })}
                                   </span>
                                 ) : (
-                                  <span className="text-[10px] text-primary animate-pulse">
+                                  <span role="status" className="text-[10px] text-primary animate-pulse">
                                     {t("settings.shortcuts.pressKey")}
                                   </span>
                                 )}
@@ -175,6 +175,7 @@ export function ShortcutsPanel() {
                                 <button
                                   onClick={() => startEditing(action.id)}
                                   className="flex items-center gap-1 rounded px-1 py-0.5 hover:bg-foreground/8 transition-colors"
+                                  aria-label={`${t(action.labelKey)}: ${formatKeyCombo(resolved[action.id], platform)}. ${t("shortcuts.clickToRebind", "Clicca per cambiare scorciatoia")}`}
                                   title={t("shortcuts.clickToRebind", "Clicca per cambiare scorciatoia")}
                                 >
                                   <Kbd>{formatKeyCombo(resolved[action.id], platform)}</Kbd>
@@ -182,10 +183,11 @@ export function ShortcutsPanel() {
                                 {isCustom && (
                                   <button
                                     onClick={() => resetKeybinding(action.id)}
-                                    className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded hover:bg-foreground/8 text-muted-foreground/50 hover:text-muted-foreground"
+                                    className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 group-focus-within:opacity-100 transition-opacity p-1.5 rounded hover:bg-foreground/8 text-muted-foreground hover:text-foreground"
+                                    aria-label={`${t("settings.shortcuts.resetToDefault")}: ${t(action.labelKey)}`}
                                     title={t("settings.shortcuts.resetToDefault")}
                                   >
-                                    <RotateCcw size={10} />
+                                    <RotateCcw size={10} aria-hidden="true" />
                                   </button>
                                 )}
                               </div>
@@ -222,6 +224,28 @@ export function ShortcutsPanel() {
                     </span>
                     <Kbd>{formatKeyCombo("Mod+Shift+Alt+Backspace", platform)}</Kbd>
                   </div>
+                </div>
+              </div>
+
+              {/* Fixed editor shortcuts (not rebindable) */}
+              <div>
+                <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+                  {t("keybindings.group.fixedEditor")}
+                </h3>
+                <div className="space-y-0.5">
+                  {(
+                    [
+                      ["shortcuts.fixed.toolbar", "Alt+F10"],
+                      ["shortcuts.fixed.moveBlock", "Mod+Alt+Up"],
+                      ["shortcuts.fixed.editLink", "Mod+Shift+K"],
+                      ["shortcuts.fixed.openLink", "Mod+Enter"],
+                    ] as const
+                  ).map(([labelKey, combo]) => (
+                    <div key={labelKey} className="flex items-center justify-between py-1.5 px-2">
+                      <span className="text-xs text-muted-foreground">{t(labelKey)}</span>
+                      <Kbd>{formatKeyCombo(combo, platform)}</Kbd>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
