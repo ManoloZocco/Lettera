@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useAppStore } from "@/stores/app-store";
-import type { ThemeMode, ResolvedTheme } from "@/hooks/useTheme";
+import { applyTheme, type ThemeMode, type ResolvedTheme } from "@/hooks/useTheme";
+import { isDarkThemeId } from "@/lib/themes";
 
 /**
  * Parse "HH:MM" -> minutes since midnight. Returns null for invalid strings.
@@ -39,30 +40,38 @@ function resolveUserTheme(mode: ThemeMode): ResolvedTheme {
   return systemDark ? "dark" : "light";
 }
 
-function setDataTheme(value: ResolvedTheme): void {
-  if (typeof document === "undefined") return;
-  document.documentElement.setAttribute("data-theme", value);
+/**
+ * The theme to show inside the dark window: the user's own theme when it is
+ * already dark, the high-contrast pair of a high-contrast theme, plain dark
+ * otherwise. Outside the window the user's own theme applies untouched.
+ */
+export function darkCounterpart(theme: ResolvedTheme): ResolvedTheme {
+  if (isDarkThemeId(theme)) return theme;
+  if (theme === "high-contrast-light") return "high-contrast-dark";
+  return "dark";
 }
 
 /**
- * When `settings.themeSchedule.enabled` is true, override the applied theme
- * (`<html data-theme>`) based on the current time. When the schedule is off,
- * restore the user's explicit `themeMode` choice so we don't leave the DOM
- * stuck in a scheduled state.
+ * When `settings.themeSchedule.enabled` is true, show a dark theme during the
+ * dark window and the user's own `themeMode` choice the rest of the day. The
+ * choice is never overridden outside the window, so picking Sepia or Paper
+ * works with the schedule on. The accent is applied again with every switch,
+ * because its shade differs between light and dark themes.
  *
  * Must be mounted AFTER `useTheme()` in App.tsx so the scheduler wins the
- * last write per tick. Accent color is untouched (it's applied as inline
- * CSS vars by `useTheme`, independent of the resolved theme).
+ * last write per tick.
  *
  * The hook ticks every 30 s and on visibility-change to correct for sleep.
  */
 export function useThemeScheduler(): void {
   const schedule = useAppStore((s) => s.settings.themeSchedule);
   const themeMode = useAppStore((s) => s.settings.themeMode);
+  const accentColor = useAppStore((s) => s.settings.accentColor);
 
   useEffect(() => {
+    const own = resolveUserTheme(themeMode);
     if (!schedule?.enabled) {
-      setDataTheme(resolveUserTheme(themeMode));
+      applyTheme(own, accentColor);
       return;
     }
 
@@ -75,7 +84,7 @@ export function useThemeScheduler(): void {
       const now = new Date();
       const nowMinutes = now.getHours() * 60 + now.getMinutes();
       const dark = isWithinDarkWindow(nowMinutes, from, to);
-      setDataTheme(dark ? "dark" : "light");
+      applyTheme(dark ? darkCounterpart(own) : own, accentColor);
     };
     tick();
 
@@ -89,5 +98,5 @@ export function useThemeScheduler(): void {
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [schedule?.enabled, schedule?.darkFrom, schedule?.darkTo, themeMode]);
+  }, [schedule?.enabled, schedule?.darkFrom, schedule?.darkTo, themeMode, accentColor]);
 }

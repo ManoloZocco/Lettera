@@ -166,6 +166,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
           "Se qualcosa si rompe durante la visualizzazione, la schermata con il pulsante per copiare il rapporto ora parla la lingua dell'app ed è annunciata dagli screen reader. L'immagine aperta come file ha il nome del file come descrizione.",
       },
       {
+        tag: "fixed",
+        title: "Tema e pianificazione della modalità scura",
+        description:
+          "Con la pianificazione attiva non riuscivi a scegliere Chiaro, Carta o Seppia: il tema tornava sempre quello pianificato. Ora il tema scelto vale fuori dalle ore scure, e dentro quelle ore si usa la sua versione scura (Nord, Dracula e simili restano come sono, i temi ad alto contrasto passano alla loro versione scura). Il colore d'accento seguiva la tonalità sbagliata quando la pianificazione cambiava tema. Con un tema ad alto contrasto i colori d'accento sono ora disabilitati, con la spiegazione: quei temi hanno una tavolozza fissa.",
+      },
+      {
         tag: "improved",
         title: "Lettori di schermo",
         description:

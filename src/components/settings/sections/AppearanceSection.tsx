@@ -29,6 +29,9 @@ export function AppearanceSection() {
 
   const themeLabels = ALL_THEME_OPTIONS.map((th) => t(th.labelKey)).join(" ");
   const accentLabels = PRIMARY_COLORS.map((c) => t(c.labelKey)).join(" ");
+  // The high-contrast themes keep a fixed palette and ignore the accent, so
+  // the swatches say so instead of looking like they do nothing.
+  const accentFixed = themeMode === "high-contrast-light" || themeMode === "high-contrast-dark";
 
   return (
     <div className="space-y-6">
@@ -78,7 +81,11 @@ export function AppearanceSection() {
                 onClick={() => setAccentColor(color.id)}
                 aria-pressed={accentColor === color.id}
                 aria-label={t(color.labelKey)}
+                disabled={accentFixed}
+                aria-describedby={accentFixed ? "accent-fixed-note" : undefined}
                 className={`w-7 h-7 rounded-full border-2 transition-all ${
+                  accentFixed ? "opacity-40 grayscale cursor-not-allowed " : ""
+                }${
                   accentColor === color.id
                     ? "border-foreground scale-110"
                     : "border-transparent hover:scale-105"
@@ -88,6 +95,11 @@ export function AppearanceSection() {
               />
             ))}
           </div>
+          {accentFixed && (
+            <p id="accent-fixed-note" className="mt-2 text-[11px] text-muted-foreground">
+              {t("settings.appearance.accentColorFixed")}
+            </p>
+          )}
         </div>
       </SearchableBlock>
 
@@ -107,6 +119,11 @@ export function AppearanceSection() {
               <p className="mt-1 text-[11px] text-muted-foreground">
                 {t("settings.appearance.themeSchedule.description")}
               </p>
+              {themeSchedule.enabled && (
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  {t("settings.appearance.themeSchedule.note")}
+                </p>
+              )}
             </div>
             <Toggle
               label={t("settings.appearance.themeSchedule.title")}
