@@ -273,15 +273,15 @@ export function WorkspaceSearch() {
   if (!currentFolder) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center px-4 gap-3">
-        <SearchIcon size={32} strokeWidth={1.5} className="opacity-40" />
-        <p className="text-xs text-center text-muted-foreground opacity-70">
+        <SearchIcon size={32} strokeWidth={1.5} className="opacity-40" aria-hidden="true" />
+        <p className="text-xs text-center text-muted-foreground">
           {t("workspaceSearch.noFolder")}
         </p>
         <button
           onClick={handleOpenFolder}
           className="flex items-center gap-2 px-3 py-1.5 rounded-md text-[11px] text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors"
         >
-          <FolderOpen size={13} />
+          <FolderOpen size={13} aria-hidden="true" />
           {t("sidebar.openFolder")}
         </button>
       </div>
@@ -295,77 +295,88 @@ export function WorkspaceSearch() {
     !searching && query.trim() && totalHits > 0
       ? t("workspaceSearch.matches", { count: totalHits, files: fileCount })
       : null;
+  const noResultsText =
+    query.trim() && !searching && !indexing && grouped.length === 0
+      ? t("workspaceSearch.noResults")
+      : null;
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-2 pt-2 pb-1">
+      <div role="search" className="px-2 pt-2 pb-1">
         <div className="relative">
           <SearchIcon
             size={14}
-            className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground/50"
+            aria-hidden="true"
+            className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground"
           />
           <input
             type="text"
+            aria-label={t("workspaceSearch.label")}
             placeholder={t("workspaceSearch.placeholder")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full h-7 pl-7 pr-2 text-xs rounded-md bg-foreground/5 border border-transparent focus:border-primary/30 focus:bg-foreground/[0.03] text-foreground placeholder:text-muted-foreground/40 outline-hidden transition-colors"
+            className="w-full h-7 pl-7 pr-2 text-xs rounded-md bg-foreground/5 border border-transparent focus:border-primary/30 focus:bg-foreground/[0.03] text-foreground placeholder:text-muted-foreground outline-hidden transition-colors"
           />
         </div>
       </div>
 
-      <div className="flex items-center gap-3 px-3 pb-1 text-[10px] text-muted-foreground/70">
-        <label className="flex items-center gap-1 cursor-pointer hover:text-foreground transition-colors">
+      <div className="flex items-center gap-3 px-3 pb-1 text-[10px] text-muted-foreground">
+        <label className="flex items-center gap-1.5 min-h-6 cursor-pointer hover:text-foreground transition-colors">
           <input
             type="checkbox"
             checked={options.caseSensitive}
             onChange={(e) =>
               setOptions({ caseSensitive: e.target.checked })
             }
-            className="h-3 w-3 accent-primary"
+            className="h-4 w-4 accent-primary"
           />
           {t("workspaceSearch.options.caseSensitive")}
         </label>
-        <label className="flex items-center gap-1 cursor-pointer hover:text-foreground transition-colors">
+        <label className="flex items-center gap-1.5 min-h-6 cursor-pointer hover:text-foreground transition-colors">
           <input
             type="checkbox"
             checked={options.wholeWord}
             onChange={(e) => setOptions({ wholeWord: e.target.checked })}
-            className="h-3 w-3 accent-primary"
+            className="h-4 w-4 accent-primary"
           />
           {t("workspaceSearch.options.wholeWord")}
         </label>
-        <label className="flex items-center gap-1 cursor-pointer hover:text-foreground transition-colors">
+        <label className="flex items-center gap-1.5 min-h-6 cursor-pointer hover:text-foreground transition-colors">
           <input
             type="checkbox"
             checked={options.regex}
             onChange={(e) => setOptions({ regex: e.target.checked })}
-            className="h-3 w-3 accent-primary"
+            className="h-4 w-4 accent-primary"
           />
           {t("workspaceSearch.options.regex")}
         </label>
       </div>
 
-      {(progressText || summaryText) && (
-        <div className="px-3 pb-1 text-[10px] text-muted-foreground/60 tabular-nums truncate">
-          {progressText ?? summaryText}
-        </div>
-      )}
+      {/* Always in the tree, so a screen reader announces what lands in it. */}
+      <div role="status" className="px-3 pb-1 text-[10px] text-muted-foreground tabular-nums truncate empty:hidden">
+        {progressText ?? summaryText ?? noResultsText}
+      </div>
 
       <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2">
         {query.trim() &&
           !searching &&
           !indexing &&
           grouped.length === 0 && (
-            <div className="px-3 py-4 text-[11px] text-muted-foreground/60 text-center">
+            <div aria-hidden="true" className="px-3 py-4 text-[11px] text-muted-foreground text-center">
               {t("workspaceSearch.noResults")}
             </div>
           )}
 
         {grouped.map((bucket) => (
-          <div key={bucket.path} className="mb-2">
+          <div
+            key={bucket.path}
+            role="group"
+            aria-label={stripExtension(getFileName(bucket.path))}
+            className="mb-2"
+          >
             <div
-              className="px-2 py-1 text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wide truncate"
+              aria-hidden="true"
+              className="px-2 py-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wide truncate"
               title={bucket.path}
             >
               {stripExtension(getFileName(bucket.path))}
@@ -381,7 +392,7 @@ export function WorkspaceSearch() {
                   )}
                   title={`${hit.path}:${hit.line}`}
                 >
-                  <span className="tabular-nums text-muted-foreground/50 shrink-0 w-8 text-right">
+                  <span className="tabular-nums text-muted-foreground shrink-0 w-8 text-right">
                     {hit.line}
                   </span>
                   <Highlight hit={hit} />

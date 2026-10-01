@@ -49,6 +49,7 @@ const WelcomeWindow = lazy(() =>
 import { CURRENT_VERSION } from "@/content/release-notes";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Toaster } from "sonner";
+import { useTranslation } from "react-i18next";
 import { perfMonitor } from "@/lib/debug/perf-monitor";
 
 function isTauriDesktop(): boolean {
@@ -80,6 +81,7 @@ export default function App() {
 }
 
 function MainApp({ configLoaded }: { configLoaded: boolean }) {
+  const { t } = useTranslation();
   perfMonitor.mark("lettera:app-mount-start");
   const [isMounted, setIsMounted] = useState(false);
   useEffect(() => {
@@ -419,7 +421,7 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
         </Suspense>
       )}
       <DeferredServices configLoaded={configLoaded} />
-      <Toaster position="bottom-center" richColors closeButton />
+      <Toaster position="bottom-center" richColors closeButton containerAriaLabel={t("toast.regionLabel")} />
     </div>
   );
 }

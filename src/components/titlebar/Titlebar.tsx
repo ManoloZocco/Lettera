@@ -11,6 +11,8 @@ import { cn } from "@/lib/utils";
 import { NEW_FILE, getFolderPath, joinPath, stripExtension } from "@/lib/path-utils";
 import { renamePath, revealPath } from "@/lib/tauri";
 import { openSettingsWindow } from "@/lib/settings-window";
+import { revealLabelKey } from "@/lib/platform";
+import { PointContextMenu } from "@/components/ui/PointContextMenu";
 import { toast } from "sonner";
 
 /** Transparent 1×1 GIF used as drag image */
@@ -77,16 +79,6 @@ export function Titlebar() {
 
   // ── Context menu state ─────────────────────────────────
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; tabId: string } | null>(null);
-  const ctxRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!contextMenu) return;
-    const handler = (e: MouseEvent) => {
-      if (!ctxRef.current?.contains(e.target as Node)) setContextMenu(null);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [contextMenu]);
 
   const handleContextMenu = useCallback((e: React.MouseEvent, tabId: string) => {
     e.preventDefault();
@@ -116,6 +108,9 @@ export function Titlebar() {
       useAppStore.getState().renameTabPath(tab.path, newPath);
     } catch (err) {
       console.error("Rename from titlebar failed:", err);
+      toast.error(t("fileMenu.renameFailed", { name: newName }), {
+        description: err instanceof Error ? err.message : String(err),
+      });
     }
     setRenamingTabId(null);
   };
@@ -162,6 +157,67 @@ export function Titlebar() {
     dragRef.current = null;
   }, []);
 
+  // ── Tab keyboard ───────────────────────────────────────
+  // Roving focus over the tabs: arrows and Home/End move, Enter and Space open,
+  // F2 renames, Delete closes, Alt+arrows reorder (the keyboard route to what
+  // dragging does with the mouse).
+  const focusTab = useCallback((tabId: string) => {
+    requestAnimationFrame(() => {
+      document
+        .querySelector<HTMLElement>(`[data-titlebar-tab="${CSS.escape(tabId)}"]`)
+        ?.focus();
+    });
+  }, []);
+
+  const handleTabKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>, tab: { id: string; title: string; path: string }, index: number) => {
+      const last = tabs.length - 1;
+      switch (e.key) {
+        case "ArrowLeft":
+        case "ArrowRight": {
+          e.preventDefault();
+          const delta = e.key === "ArrowRight" ? 1 : -1;
+          if (e.altKey) {
+            const to = index + delta;
+            if (to < 0 || to > last) return;
+            reorderTabs(index, to);
+            focusTab(tab.id);
+            return;
+          }
+          const next = tabs[(index + delta + tabs.length) % tabs.length];
+          if (next) focusTab(next.id);
+          return;
+        }
+        case "Home":
+          e.preventDefault();
+          if (tabs[0]) focusTab(tabs[0].id);
+          return;
+        case "End":
+          e.preventDefault();
+          if (tabs[last]) focusTab(tabs[last].id);
+          return;
+        case "Enter":
+        case " ":
+          e.preventDefault();
+          switchTab(tab.id);
+          return;
+        case "F2":
+          e.preventDefault();
+          if (tab.path !== NEW_FILE) {
+            switchTab(tab.id);
+            setRenamingTabId(tab.id);
+            setNewName(tab.title);
+          }
+          return;
+        case "Delete":
+          e.preventDefault();
+          closeTab(tab.id);
+          return;
+      }
+    },
+    [tabs, reorderTabs, focusTab, switchTab, closeTab],
+  );
+
   // ── Window dragging ────────────────────────────────────
   const handleMouseDown = useCallback(
     async (e: React.MouseEvent<HTMLDivElement>) => {
@@ -186,7 +242,7 @@ export function Titlebar() {
 
   // ── Unified titlebar with fixed slots ────────────────────
   return (
-    <div
+    <header
       className="titlebar-container flex items-center h-titlebar border-b border-border/30 select-none shrink-0"
       data-onboard="palette"
       style={{
@@ -210,86 +266,117 @@ export function Titlebar() {
           <>
             {/* SLOT CENTER — tab bar grows to fill remaining space, starts from left */}
             <div className="flex-1 flex items-center gap-0.5 min-w-0 overflow-x-auto scrollbar-none">
-              {tabs.map((tab, index) => {
-                const isActive = tab.id === activeTabId;
-                const isNew = tab.path === NEW_FILE;
+              <div
+                role="tablist"
+                aria-label={t("tabs.list")}
+                className="flex items-center gap-0.5 min-w-0"
+              >
+                {tabs.map((tab, index) => {
+                  const isActive = tab.id === activeTabId;
+                  const isNew = tab.path === NEW_FILE;
+                  const title = isNew ? t("editor.untitled") : tab.title;
+                  const isRenaming = renamingTabId === tab.id;
 
-                return (
-                  <div
-                    key={tab.id}
-                    draggable
-                    onDragStart={(e) => handleDragStart(e, tab.id, index)}
-                    onDragOver={(e) => handleDragOver(e, index)}
-                    onDragEnd={handleDragEnd}
-                    onMouseDown={(e) => handleMiddleClick(e, tab.id)}
-                    onContextMenu={(e) => handleContextMenu(e, tab.id)}
-                    onClick={() => {
-                      if (isActive && !isNew) {
-                        setRenamingTabId(tab.id);
-                        setNewName(tab.title);
-                      } else {
-                        switchTab(tab.id);
-                      }
-                    }}
-                    className={cn(
-                      "group flex items-center gap-2 px-3 py-1.5 rounded-md text-xs cursor-pointer transition-colors min-w-0 max-w-[200px]",
-                      isActive
-                        ? "bg-foreground/[0.05] text-foreground"
-                        : "text-muted-foreground hover:bg-foreground/[0.04]",
-                    )}
-                  >
-                    <FileText
-                      size={12}
+                  return (
+                    <div
+                      key={tab.id}
+                      draggable={!isRenaming}
+                      onDragStart={(e) => handleDragStart(e, tab.id, index)}
+                      onDragOver={(e) => handleDragOver(e, index)}
+                      onDragEnd={handleDragEnd}
+                      onMouseDown={(e) => handleMiddleClick(e, tab.id)}
+                      onContextMenu={(e) => handleContextMenu(e, tab.id)}
                       className={cn(
-                        "shrink-0 opacity-50",
-                        isActive && "text-primary opacity-70",
+                        "group flex items-center gap-1 pl-3 pr-1 rounded-md text-xs transition-colors min-w-0 max-w-[200px]",
+                        isActive
+                          ? "bg-foreground/[0.05] text-foreground"
+                          : "text-muted-foreground hover:bg-foreground/[0.04]",
                       )}
-                    />
-                    {renamingTabId === tab.id ? (
-                      <input
-                        ref={inputRef}
-                        value={newName}
-                        onChange={(e) => setNewName(e.target.value)}
-                        onBlur={() => handleRenameSubmit(tab)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") handleRenameSubmit(tab);
-                          if (e.key === "Escape") setRenamingTabId(null);
-                        }}
-                        className="bg-background border border-primary/30 rounded px-1 py-0 w-full outline-hidden"
-                        onClick={(e) => e.stopPropagation()}
-                      />
-                    ) : (
-                      <span className="truncate max-w-[120px]">
-                        {isNew ? t("editor.untitled") : tab.title}
-                      </span>
-                    )}
-                    {tab.isUnsaved && (
-                      <span
-                        className={cn(
-                          "w-1.5 h-1.5 rounded-full shrink-0",
-                          isActive
-                            ? "bg-foreground-secondary/50"
-                            : "bg-foreground-secondary/30",
-                        )}
-                      />
-                    )}
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        closeTab(tab.id);
-                      }}
-                      className={cn(
-                        "p-0.5 rounded-sm shrink-0 transition-all",
-                        "opacity-0 group-hover:opacity-100",
-                        "hover:bg-foreground/10 text-muted-foreground/50 hover:text-foreground",
-                      )}
-                      aria-label={t("tabs.closeTab", { title: tab.title })}
                     >
-                      <X size={12} />
-                    </button>
-                  </div>
-                );
-              })}
+                      {isRenaming ? (
+                        <>
+                          <FileText size={12} aria-hidden="true" className="shrink-0 opacity-50" />
+                          <input
+                            ref={inputRef}
+                            value={newName}
+                            aria-label={t("tabs.renameLabel")}
+                            onChange={(e) => setNewName(e.target.value)}
+                            onBlur={() => handleRenameSubmit(tab)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") handleRenameSubmit(tab);
+                              if (e.key === "Escape") {
+                                setRenamingTabId(null);
+                                focusTab(tab.id);
+                              }
+                            }}
+                            className="bg-background border border-primary/30 rounded px-1 py-0 my-1.5 w-full outline-hidden"
+                            onClick={(e) => e.stopPropagation()}
+                          />
+                        </>
+                      ) : (
+                        <div
+                          role="tab"
+                          data-titlebar-tab={tab.id}
+                          aria-selected={isActive}
+                          tabIndex={isActive ? 0 : -1}
+                          onClick={() => {
+                            if (isActive && !isNew) {
+                              setRenamingTabId(tab.id);
+                              setNewName(tab.title);
+                            } else {
+                              switchTab(tab.id);
+                            }
+                          }}
+                          onKeyDown={(e) => handleTabKeyDown(e, tab, index)}
+                          className="flex items-center gap-2 py-1.5 min-w-0 cursor-pointer"
+                        >
+                          <FileText
+                            size={12}
+                            aria-hidden="true"
+                            className={cn(
+                              "shrink-0 opacity-50",
+                              isActive && "text-primary opacity-70",
+                            )}
+                          />
+                          <span className="truncate max-w-[120px]">{title}</span>
+                          {tab.isUnsaved && (
+                            <>
+                              <span
+                                aria-hidden="true"
+                                className={cn(
+                                  "w-1.5 h-1.5 rounded-full shrink-0",
+                                  isActive
+                                    ? "bg-foreground-secondary/50"
+                                    : "bg-foreground-secondary/30",
+                                )}
+                              />
+                              <span className="sr-only">{t("tabs.unsaved")}</span>
+                            </>
+                          )}
+                        </div>
+                      )}
+                      {/* A mouse affordance only. A tablist may own nothing but tabs, so the
+                          button stays out of the accessibility tree; for the keyboard and
+                          screen readers a tab closes with Delete, Mod+W or its context menu. */}
+                      <button
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          closeTab(tab.id);
+                        }}
+                        className={cn(
+                          "p-1.5 rounded-sm shrink-0 transition-all",
+                          "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 group-focus-within:opacity-100",
+                          "hover:bg-foreground/10 text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        <X size={12} aria-hidden="true" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
 
               {/* New tab button */}
               <button
@@ -297,11 +384,11 @@ export function Titlebar() {
                   e.currentTarget.blur();
                   newFile();
                 }}
-                className="p-1.5 rounded-md text-muted-foreground/50 hover:text-muted-foreground hover:bg-foreground/[0.04] transition-colors shrink-0"
+                className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04] transition-colors shrink-0"
                 aria-label={t("tabs.newTab")}
                 title={t("tabs.newTab")}
               >
-                <Plus size={14} />
+                <Plus size={14} aria-hidden="true" />
               </button>
             </div>
 
@@ -309,45 +396,47 @@ export function Titlebar() {
             {contextMenu && (() => {
               const ctxTab = rawTabs.find((t) => t.id === contextMenu.tabId);
               return (
-                <div
-                  ref={ctxRef}
-                  className="fixed z-[100] min-w-[180px] rounded-lg border border-border bg-background shadow-xl py-1 text-xs text-foreground"
-                  style={{ top: contextMenu.y, left: contextMenu.x }}
-                >
-                  {ctxTab && ctxTab.path !== NEW_FILE && (
-                    <button
-                      className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors"
-                      onClick={() => {
-                        void revealPath(ctxTab.path);
+                <PointContextMenu
+                  x={contextMenu.x}
+                  y={contextMenu.y}
+                  label={t("tabs.menuLabel")}
+                  onClose={() => setContextMenu(null)}
+                  items={[
+                    ...(ctxTab && ctxTab.path !== NEW_FILE
+                      ? [
+                          {
+                            key: "reveal",
+                            label: t(revealLabelKey(platform)),
+                            icon: <FolderOpen size={13} aria-hidden="true" className="text-muted-foreground/60" />,
+                            onSelect: () => {
+                              void revealPath(ctxTab.path);
+                              setContextMenu(null);
+                            },
+                          },
+                        ]
+                      : []),
+                    {
+                      key: "other-pane",
+                      label: t("split.openInOtherPane"),
+                      icon: <Columns2 size={13} aria-hidden="true" className="text-muted-foreground/60" />,
+                      onSelect: () => {
+                        handleOpenInOtherPane(contextMenu.tabId);
                         setContextMenu(null);
-                      }}
-                    >
-                      <FolderOpen size={13} className="text-muted-foreground/60" />
-                      {t("sidebar.contextMenu.reveal", "Mostra nel Finder")}
-                    </button>
-                  )}
-                  <button
-                    className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors"
-                    onClick={() => {
-                      handleOpenInOtherPane(contextMenu.tabId);
-                      setContextMenu(null);
-                    }}
-                  >
-                    <Columns2 size={13} className="text-muted-foreground/60" />
-                    {t("split.openInOtherPane")}
-                  </button>
-                  <div className="h-px bg-border my-1" />
-                  <button
-                    className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-foreground/5 transition-colors text-red-400"
-                    onClick={() => {
-                      closeTab(contextMenu.tabId);
-                      setContextMenu(null);
-                    }}
-                  >
-                    <X size={13} />
-                    {t("tabs.close", "Chiudi tab")}
-                  </button>
-                </div>
+                      },
+                    },
+                    {
+                      key: "close",
+                      label: t("tabs.close"),
+                      icon: <X size={13} aria-hidden="true" />,
+                      danger: true,
+                      separatorBefore: true,
+                      onSelect: () => {
+                        closeTab(contextMenu.tabId);
+                        setContextMenu(null);
+                      },
+                    },
+                  ]}
+                />
               );
             })()}
           </>
@@ -372,12 +461,12 @@ export function Titlebar() {
             aria-label={t("titlebar.settings")}
             data-onboard="settings"
           >
-            <Settings size={16} />
+            <Settings size={16} aria-hidden="true" />
           </button>
         </div>
       </div>
 
       {!isMac && <WindowControls />}
-    </div>
+    </header>
   );
 }

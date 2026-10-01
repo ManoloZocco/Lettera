@@ -10,6 +10,7 @@ interface TitlebarActionsProps {
 export function TitlebarActions({ side }: TitlebarActionsProps) {
   const { t } = useTranslation();
   const toggleSidebar = useAppStore((s) => s.toggleSidebar);
+  const sidebarOpen = useAppStore((s) => s.sidebarOpen);
   const toggleSplit = useAppStore((s) => s.toggleSplit);
   const splitMode = useAppStore((s) => s.splitMode);
   const hasOpenTabs = useAppStore((s) => s.tabs.length > 0);
@@ -22,14 +23,16 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
     >
       <button
         onClick={toggleSidebar}
+        aria-expanded={sidebarOpen}
         className="p-1.5 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-foreground"
         aria-label={t("titlebar.toggleSidebar")}
       >
-        <PanelLeft size={16} />
+        <PanelLeft size={16} aria-hidden="true" />
       </button>
       {hasOpenTabs && (
         <button
           onClick={toggleSplit}
+          aria-pressed={isSplit}
           className={cn(
             "p-1.5 rounded-md transition-colors",
             isSplit
@@ -39,7 +42,7 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
           aria-label={t("keybindings.action.view.splitToggle")}
           title={t("keybindings.action.view.splitToggle")}
         >
-          <Columns2 size={16} />
+          <Columns2 size={16} aria-hidden="true" />
         </button>
       )}
     </div>

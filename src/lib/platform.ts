@@ -6,6 +6,16 @@ export function platformFromFamily(family: string): Platform {
   return "linux";
 }
 
+/**
+ * Translation key for the "show this file in the system file manager" action.
+ * The macOS wording names Finder, which does not exist elsewhere.
+ */
+export function revealLabelKey(platform: Platform): string {
+  if (platform === "windows") return "sidebar.contextMenu.revealWindows";
+  if (platform === "linux") return "sidebar.contextMenu.revealLinux";
+  return "sidebar.contextMenu.reveal";
+}
+
 export async function getDesktopPlatform(): Promise<Platform> {
   try {
     const { platform } = await import("@tauri-apps/plugin-os");

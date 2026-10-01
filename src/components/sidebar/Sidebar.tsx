@@ -1,6 +1,6 @@
-import { useState, useMemo, useEffect, useRef, useCallback } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
 import { FileTree, FileCardList } from "./FileTree";
 import { SearchFilter } from "./SearchFilter";
@@ -33,15 +33,16 @@ function PinnedSection() {
 
   return (
     <div className="px-2 mb-4 shrink-0">
-      <h3 className="flex items-center gap-1.5 px-2 mb-1.5 text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-wider">
-        <Pin size={10} className="rotate-45" />
+      <h2 className="flex items-center gap-1.5 px-2 mb-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+        <Pin size={10} aria-hidden="true" className="rotate-45" />
         {t("sidebar.pinned", "Pinned")}
-      </h3>
+      </h2>
       <div className="space-y-0.5">
         {pinnedFiles.map((path) => (
           <button
             key={path}
             onClick={() => openFile(path)}
+            aria-current={currentFile === path ? "true" : undefined}
             className={cn(
               "w-full px-2 py-1 rounded-md text-[11px] transition-colors text-left truncate block",
               currentFile === path
@@ -94,7 +95,29 @@ export function Sidebar() {
   const fileView = useAppStore((s) => s.settings.sidebarFileView);
   const setSidebarFileView = useAppStore((s) => s.setSidebarFileView);
   const DEFAULT_SIDEBAR_WIDTH = 260;
+  const MIN_SIDEBAR_WIDTH = 160;
   const isResizing = useRef(false);
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  // A closed sidebar is only clipped to zero width, so its controls would stay
+  // in the tab order and in the accessibility tree: `inert` takes them out.
+  useEffect(() => {
+    const el = contentRef.current;
+    if (el) el.inert = !sidebarOpen;
+  }, [sidebarOpen]);
+
+  const maxSidebarWidth = () => Math.max(MIN_SIDEBAR_WIDTH, window.innerWidth * 0.3);
+  const reduceMotion = useReducedMotion();
+
+  // The stored width is a preference, not a promise: on a narrow window (the
+  // minimum is 420 px) a 260 px sidebar would leave the document 160 px.
+  const [windowWidth, setWindowWidth] = useState(() => window.innerWidth);
+  useEffect(() => {
+    const onResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  const shownWidth = Math.min(sidebarWidth, Math.max(MIN_SIDEBAR_WIDTH, windowWidth * 0.4));
 
   const handleResizeStart = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
@@ -102,8 +125,7 @@ export function Sidebar() {
 
     const onMouseMove = (e: MouseEvent) => {
       if (!isResizing.current) return;
-      const maxWidth = window.innerWidth * 0.3;
-      const newWidth = Math.max(160, Math.min(maxWidth, e.clientX));
+      const newWidth = Math.max(MIN_SIDEBAR_WIDTH, Math.min(maxSidebarWidth(), e.clientX));
       setSidebarWidth(newWidth);
     };
 
@@ -120,6 +142,40 @@ export function Sidebar() {
   const handleResizeDoubleClick = useCallback(() => {
     setSidebarWidth(DEFAULT_SIDEBAR_WIDTH);
   }, [setSidebarWidth]);
+
+  // Keyboard route to what the drag handle does: arrows resize (Shift for a
+  // bigger step), Home restores the default width.
+  const handleResizeKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const step = e.shiftKey ? 48 : 16;
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      setSidebarWidth(Math.max(MIN_SIDEBAR_WIDTH, sidebarWidth - step));
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      setSidebarWidth(Math.min(maxSidebarWidth(), sidebarWidth + step));
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      setSidebarWidth(DEFAULT_SIDEBAR_WIDTH);
+    }
+  };
+
+  // Tabs: arrows and Home/End move focus between them, Enter and Space open.
+  const handleTabListKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    const tabs = Array.from(
+      e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]'),
+    );
+    const index = tabs.indexOf(document.activeElement as HTMLElement);
+    if (index === -1) return;
+    e.preventDefault();
+    const next =
+      e.key === "Home"
+        ? 0
+        : e.key === "End"
+          ? tabs.length - 1
+          : (index + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+    tabs[next]?.focus();
+  };
 
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
@@ -217,7 +273,7 @@ export function Sidebar() {
     const folder = useAppStore.getState().currentFolder;
     if (!folder) return;
     try {
-      const base = "New Folder";
+      const base = t("sidebar.defaultFolderName");
       let name = base;
       let counter = 1;
       let target = joinPath(folder, name);
@@ -322,168 +378,188 @@ export function Sidebar() {
   }, [isCardMode, isCursorInTable, hasVaultDocument]);
 
   return (
-    <motion.div
+    <motion.aside
+      aria-label={t("sidebar.landmark")}
+      aria-hidden={!sidebarOpen}
       initial={false}
-      animate={{ width: sidebarOpen ? sidebarWidth : 0 }}
-      transition={{ type: "spring", stiffness: 300, damping: 30 }}
+      animate={{ width: sidebarOpen ? shownWidth : 0 }}
+      transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 300, damping: 30 }}
       className="sidebar-container relative shrink-0 overflow-hidden"
       style={{
-        width: sidebarOpen ? sidebarWidth : 0,
+        width: sidebarOpen ? shownWidth : 0,
         backgroundColor: "var(--sidebar)",
         boxShadow: "1px 0 0 var(--border)",
       }}
     >
-      <div className="flex flex-col h-full" style={{ width: `${sidebarWidth}px` }}>
+      <div ref={contentRef} className="flex flex-col h-full" style={{ width: `${shownWidth}px` }}>
         {/* Tab switcher */}
         {(currentFolder || hasOpenTabs) && (
-          <div className="flex flex-wrap items-center gap-1 px-2 pt-2 pb-1">
-            {tabsToRender.map(({ key, labelKey, icon: Icon }) => (
-              <button
-                key={key}
-                onClick={() => setActiveTab(key)}
-                className={cn(
-                  "flex items-center gap-1 px-2 py-1 rounded-md text-[11px] transition-colors shrink-0",
-                  activeTab === key
-                    ? "bg-foreground/5 text-foreground"
-                    : "text-muted-foreground/50 hover:text-muted-foreground"
-                )}
-              >
-                <Icon size={12} />
-                {t(labelKey, key === "card" ? { defaultValue: "Card Mode" } : undefined)}
-              </button>
-            ))}
+          <div className="flex items-start gap-1 px-2 pt-2 pb-1">
+            <div
+              role="tablist"
+              aria-label={t("sidebar.tabsLabel")}
+              onKeyDown={handleTabListKeyDown}
+              className="flex flex-1 min-w-0 flex-wrap items-center gap-1"
+            >
+              {tabsToRender.map(({ key, labelKey, icon: Icon }) => (
+                <button
+                  key={key}
+                  role="tab"
+                  id={`sidebar-tab-${key}`}
+                  aria-selected={activeTab === key}
+                  tabIndex={activeTab === key ? 0 : -1}
+                  onClick={() => setActiveTab(key)}
+                  className={cn(
+                    "flex items-center gap-1 px-2 py-1 rounded-md text-[11px] transition-colors shrink-0",
+                    activeTab === key
+                      ? "bg-foreground/5 text-foreground font-medium"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <Icon size={12} aria-hidden="true" />
+                  {t(labelKey, key === "card" ? { defaultValue: "Card Mode" } : undefined)}
+                </button>
+              ))}
+            </div>
 
             {/* Card/Tree view toggle — only in Files tab with a folder open */}
             {activeTab === "files" && currentFolder && (
               <button
                 onClick={() => setSidebarFileView(fileView === "tree" ? "card" : "tree")}
-                className="ml-auto p-1 rounded-md text-muted-foreground/50 hover:text-muted-foreground hover:bg-foreground/5 transition-colors shrink-0"
+                className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors shrink-0"
+                aria-label={t(fileView === "tree" ? "sidebar.cardView" : "sidebar.treeView")}
                 title={t(fileView === "tree" ? "sidebar.cardView" : "sidebar.treeView")}
               >
-                {fileView === "tree" ? <LayoutList size={13} /> : <List size={13} />}
+                {fileView === "tree" ? <LayoutList size={13} aria-hidden="true" /> : <List size={13} aria-hidden="true" />}
               </button>
             )}
           </div>
         )}
 
         {/* Content */}
-        {!currentFolder && !hasOpenTabs ? (
-          <div className="flex-1 flex flex-col min-h-0">
-            <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2 pt-2">
-              <PinnedSection />
-              <RecentSection />
-            </div>
-            <div className="px-2 py-3 flex justify-center shrink-0">
-              <button
-                onClick={handleOpenFolder}
-                className="flex flex-col items-center gap-2 px-4 py-3 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors cursor-pointer"
-              >
-                <FolderOpen size={28} strokeWidth={1.5} className="opacity-50" />
-                <span className="text-xs text-center opacity-70">
-                  {t("sidebar.openFolder")}
-                </span>
-              </button>
-            </div>
-          </div>
-        ) : activeTab === "search" ? (
-          <WorkspaceSearch />
-        ) : activeTab === "stats" ? (
-          <StatsPanel />
-        ) : activeTab === "versions" ? (
-          <VersionHistoryPanel />
-        ) : activeTab === "tableSettings" && isCursorInTable ? (
-          <TableSettingsPanel />
-        ) : activeTab === "card" && isCardMode ? (
-          <div className="flex-1 overflow-y-auto scrollbar-auto-hide">
-            {activeCardSettings ? (
-              <CardSettingsPanel
-                settings={activeCardSettings}
-                onChange={setActiveCardSettings}
-              />
-            ) : (
-              <div className="flex items-center justify-center h-full text-xs text-muted-foreground opacity-50">
-                {t("common.loading", "Loading...")}
+        <div
+          role={currentFolder || hasOpenTabs ? "tabpanel" : undefined}
+          aria-labelledby={currentFolder || hasOpenTabs ? `sidebar-tab-${activeTab}` : undefined}
+          className="flex-1 flex flex-col min-h-0"
+        >
+          {!currentFolder && !hasOpenTabs ? (
+            <div className="flex-1 flex flex-col min-h-0">
+              <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2 pt-2">
+                <PinnedSection />
+                <RecentSection />
               </div>
-            )}
-          </div>
-        ) : activeTab === "outline" ? (
-          showOutline ? (
-            <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2">
-              <DocumentOutline editor={editor} />
+              <div className="px-2 py-3 flex justify-center shrink-0">
+                <button
+                  onClick={handleOpenFolder}
+                  className="flex flex-col items-center gap-2 px-4 py-3 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors cursor-pointer"
+                >
+                  <FolderOpen size={28} strokeWidth={1.5} className="opacity-50" aria-hidden="true" />
+                  <span className="text-xs text-center">
+                    {t("sidebar.openFolder")}
+                  </span>
+                </button>
+              </div>
             </div>
-          ) : (
-            <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-2 px-4">
-              <ListTree size={32} strokeWidth={1.5} className="opacity-40" />
-              <p className="text-xs text-center opacity-60">
-                {t("sidebar.noOutline")}
-              </p>
-            </div>
-          )
-        ) : activeTab === "files" && currentFolder ? (
-          <div className="flex-1 flex flex-col min-h-0">
-            <SearchFilter value={searchQuery} onChange={setSearchQuery} />
-            <SidebarToolbar
-              sortMode={sortMode}
-              onSortChange={setSortMode}
-              onNewFile={toolbarNewFile}
-              onNewFolder={toolbarNewFolder}
-              onCollapseAll={fileView === "tree" ? toolbarCollapseAll : undefined}
-            />
-            <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2 relative">
-              {importState === "importing" && (
-                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-background/70 backdrop-blur-sm">
-                  <Loader2 size={20} className="animate-spin text-muted-foreground" />
-                  <span className="text-xs text-muted-foreground">{t("import.importing", "Importazione…")}</span>
-                </div>
-              )}
-              <PinnedSection />
-              <RecentSection />
-              {fileView === "card" ? (
-                <FileCardList entries={sortEntries(filteredTree, sortMode)} depth={0} />
+          ) : activeTab === "search" ? (
+            <WorkspaceSearch />
+          ) : activeTab === "stats" ? (
+            <StatsPanel />
+          ) : activeTab === "versions" ? (
+            <VersionHistoryPanel />
+          ) : activeTab === "tableSettings" && isCursorInTable ? (
+            <TableSettingsPanel />
+          ) : activeTab === "card" && isCardMode ? (
+            <div className="flex-1 overflow-y-auto scrollbar-auto-hide">
+              {activeCardSettings ? (
+                <CardSettingsPanel
+                  settings={activeCardSettings}
+                  onChange={setActiveCardSettings}
+                />
               ) : (
-                <FileTreeContext.Provider value={fileTreeCtxValue}>
-                  <FileTree entries={filteredTree} depth={0} />
-                </FileTreeContext.Provider>
-              )}
-              {filteredTree.length === 0 && fileTree.length === 0 && (
-                <div className="flex flex-col items-center justify-center py-8 px-4 gap-3 text-muted-foreground/60">
-                  <FolderOpen size={32} strokeWidth={1.2} className="opacity-40" />
-                  <p className="text-xs text-center">{t("sidebar.emptyFolder", "Cartella vuota")}</p>
-                  <button
-                    onClick={toolbarNewFile}
-                    className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg hover:bg-foreground/5 hover:text-foreground transition-colors"
-                  >
-                    <FilePlus size={13} />
-                    {t("sidebar.newFile", "Nuovo file")}
-                  </button>
+                <div role="status" className="flex items-center justify-center h-full text-xs text-muted-foreground">
+                  {t("common.loading", "Loading...")}
                 </div>
               )}
-              {filteredTree.length === 0 && fileTree.length > 0 && debouncedSearchQuery && (
-                <p className="text-xs text-center text-muted-foreground/50 py-6 px-4">
-                  {t("sidebar.noResults", "Nessun risultato")}
+            </div>
+          ) : activeTab === "outline" ? (
+            showOutline ? (
+              <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2">
+                <DocumentOutline editor={editor} />
+              </div>
+            ) : (
+              <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-2 px-4">
+                <ListTree size={32} strokeWidth={1.5} className="opacity-40" aria-hidden="true" />
+                <p className="text-xs text-center">
+                  {t("sidebar.noOutline")}
                 </p>
-              )}
+              </div>
+            )
+          ) : activeTab === "files" && currentFolder ? (
+            <div className="flex-1 flex flex-col min-h-0">
+              <SearchFilter value={searchQuery} onChange={setSearchQuery} />
+              <SidebarToolbar
+                sortMode={sortMode}
+                onSortChange={setSortMode}
+                onNewFile={toolbarNewFile}
+                onNewFolder={toolbarNewFolder}
+                onCollapseAll={fileView === "tree" ? toolbarCollapseAll : undefined}
+              />
+              <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2 relative">
+                {importState === "importing" && (
+                  <div role="status" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-background/70 backdrop-blur-sm">
+                    <Loader2 size={20} aria-hidden="true" className="animate-spin text-muted-foreground" />
+                    <span className="text-xs text-muted-foreground">{t("import.importing", "Importazione…")}</span>
+                  </div>
+                )}
+                <PinnedSection />
+                <RecentSection />
+                {fileView === "card" ? (
+                  <FileCardList entries={sortEntries(filteredTree, sortMode)} depth={0} />
+                ) : (
+                  <FileTreeContext.Provider value={fileTreeCtxValue}>
+                    <FileTree entries={filteredTree} depth={0} />
+                  </FileTreeContext.Provider>
+                )}
+                {filteredTree.length === 0 && fileTree.length === 0 && (
+                  <div className="flex flex-col items-center justify-center py-8 px-4 gap-3 text-muted-foreground">
+                    <FolderOpen size={32} strokeWidth={1.2} className="opacity-40" aria-hidden="true" />
+                    <p className="text-xs text-center">{t("sidebar.emptyFolder", "Cartella vuota")}</p>
+                    <button
+                      onClick={toolbarNewFile}
+                      className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg hover:bg-foreground/5 hover:text-foreground transition-colors"
+                    >
+                      <FilePlus size={13} aria-hidden="true" />
+                      {t("sidebar.newFile", "Nuovo file")}
+                    </button>
+                  </div>
+                )}
+                {filteredTree.length === 0 && fileTree.length > 0 && debouncedSearchQuery && (
+                  <p role="status" className="text-xs text-center text-muted-foreground py-6 px-4">
+                    {t("sidebar.noResults", "Nessun risultato")}
+                  </p>
+                )}
+              </div>
             </div>
-          </div>
-        ) : activeTab === "files" && !currentFolder ? (
-          <div className="flex-1 flex flex-col min-h-0">
-            <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2 pt-2">
-              <PinnedSection />
-              <RecentSection />
+          ) : activeTab === "files" && !currentFolder ? (
+            <div className="flex-1 flex flex-col min-h-0">
+              <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2 pt-2">
+                <PinnedSection />
+                <RecentSection />
+              </div>
+              <div className="px-2 py-3 flex justify-center shrink-0">
+                <button
+                  onClick={handleOpenFolder}
+                  className="flex flex-col items-center gap-2 px-4 py-3 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors cursor-pointer"
+                >
+                  <FolderOpen size={28} strokeWidth={1.5} className="opacity-50" aria-hidden="true" />
+                  <span className="text-xs text-center">
+                    {t("sidebar.openFolder")}
+                  </span>
+                </button>
+              </div>
             </div>
-            <div className="px-2 py-3 flex justify-center shrink-0">
-              <button
-                onClick={handleOpenFolder}
-                className="flex flex-col items-center gap-2 px-4 py-3 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors cursor-pointer"
-              >
-                <FolderOpen size={28} strokeWidth={1.5} className="opacity-50" />
-                <span className="text-xs text-center opacity-70">
-                  {t("sidebar.openFolder")}
-                </span>
-              </button>
-            </div>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
 
         {/* Compile button — or project creation when a workspace is open without one */}
         {activeProjectDir ? (
@@ -492,7 +568,7 @@ export function Sidebar() {
               onClick={() => useAppStore.getState().setCompileDialogOpen(true)}
               className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors"
             >
-              <BookOpen size={14} className="opacity-60" />
+              <BookOpen size={14} className="opacity-60" aria-hidden="true" />
               {t("compile.title", "Compila Progetto")}
             </button>
           </div>
@@ -507,7 +583,7 @@ export function Sidebar() {
               title={t("project.create.hint", "Raggruppa i documenti della cartella per compilarli in un unico manoscritto")}
               className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors"
             >
-              <BookOpen size={14} className="opacity-60" />
+              <BookOpen size={14} className="opacity-60" aria-hidden="true" />
               {t("project.create.action", "Crea progetto")}
             </button>
           </div>
@@ -517,12 +593,20 @@ export function Sidebar() {
       {/* Resize handle */}
       {sidebarOpen && (
         <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={t("sidebar.resize")}
+          aria-valuenow={Math.round(sidebarWidth)}
+          aria-valuemin={MIN_SIDEBAR_WIDTH}
+          aria-valuemax={Math.round(maxSidebarWidth())}
+          tabIndex={0}
           className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-primary/20 transition-colors z-10"
           onMouseDown={handleResizeStart}
           onDoubleClick={handleResizeDoubleClick}
+          onKeyDown={handleResizeKeyDown}
         />
       )}
-    </motion.div>
+    </motion.aside>
   );
 }
 

@@ -87,6 +87,36 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         description:
           "Il colore d'accento ha ora una tonalità per i temi chiari e una per quelli scuri, scelte perché il testo colorato, come il file attivo nella barra laterale, resti leggibile. Le tonalità cambiano un po': l'arancione, per esempio, è più scuro sui temi chiari. I temi ad alto contrasto tengono la loro palette e non usano più l'accento.",
       },
+      {
+        tag: "improved",
+        title: "Schede e menu si usano anche da tastiera",
+        description:
+          "Le schede in alto si scorrono con le frecce, si aprono con Invio, si rinominano con F2, si chiudono con Canc e si spostano con Alt più freccia. I menu del tasto destro si aprono, si scorrono con le frecce e si chiudono con Esc. Nei file c'è la nuova voce «Sposta in…», alternativa al trascinamento, e la barra laterale si allarga con le frecce quando la maniglia ha il focus.",
+      },
+      {
+        tag: "improved",
+        title: "Testi più leggibili nella barra laterale",
+        description:
+          "Le scritte secondarie, come le schede inattive, i titoli di sezione e le statistiche, erano troppo chiare su sfondo chiaro. Ora hanno un contrasto adeguato in tutti i temi, compreso Seppia. La barra dell'obiettivo giornaliero, che quasi non si vedeva, ha un colore proprio.",
+      },
+      {
+        tag: "fixed",
+        title: "Barra laterale chiusa e modalità senza distrazioni",
+        description:
+          "Con la barra laterale chiusa, Tab entrava comunque nei suoi pulsanti invisibili. Ora li salta. Nella modalità senza distrazioni, spostandoti con Tab compaiono la barra del titolo, la barra laterale e quella di stato che prima restavano nascoste.",
+      },
+      {
+        tag: "fixed",
+        title: "Errori sui file spiegati",
+        description:
+          "Se rinominare, creare, duplicare o spostare un file non riesce, ora compare un messaggio con il motivo e il campo resta aperto per correggere il nome. Prima non succedeva niente. In finestre strette, inoltre, la barra laterale lascia più spazio al documento.",
+      },
+      {
+        tag: "improved",
+        title: "Lettori di schermo",
+        description:
+          "La lingua della pagina segue quella dell'interfaccia, le schede annunciano le modifiche non salvate, i risultati della ricerca e l'importazione vengono letti, e l'indicatore di sincronizzazione dice il suo stato a parole.",
+      },
     ],
   },
   {

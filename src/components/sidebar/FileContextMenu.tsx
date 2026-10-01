@@ -1,10 +1,13 @@
 import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
-import { FilePlus, FolderPlus, Pencil, Trash2, Pin, PinOff, Copy, ExternalLink } from "lucide-react";
+import { FilePlus, FolderPlus, FolderInput, Pencil, Trash2, Pin, PinOff, Copy, ExternalLink } from "lucide-react";
 import { getFileName, getFolderPath, joinPath, stripExtension } from "@/lib/path-utils";
-import { readFile, writeFile, fileExists, createDirectory, renamePath, deletePath, readDirectory } from "@/lib/tauri";
+import { readFile, writeFile, fileExists, createDirectory, renamePath, deletePath, readDirectory, registerTrustedScope } from "@/lib/tauri";
+import { moveIntoFolder } from "./move-into-folder";
 import { useAppStore } from "@/stores/app-store";
+import { usePlatform } from "@/hooks/usePlatform";
+import { revealLabelKey } from "@/lib/platform";
+import { PointContextMenu, type PointContextMenuItem } from "@/components/ui/PointContextMenu";
 
 interface ContextMenuProps {
   x: number;
@@ -24,12 +27,12 @@ async function refreshTree() {
   }
 }
 
-async function notSupportedToast(label: string) {
+async function errorToast(title: string, err: unknown) {
   try {
     const { toast } = await import("sonner");
-    toast.message("Not yet supported", { description: label });
+    toast.error(title, { description: err instanceof Error ? err.message : String(err) });
   } catch {
-    // sonner not available — no-op
+    // sonner not available: nothing else to tell the user with
   }
 }
 
@@ -37,7 +40,7 @@ async function notSupportedToast(label: string) {
 function InlineInput({
   x, y, value, label, onChange, onSubmit, onClose,
 }: {
-  x: number; y: number; value: string; label?: string;
+  x: number; y: number; value: string; label: string;
   onChange: (v: string) => void; onSubmit: () => void; onClose: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -49,16 +52,17 @@ function InlineInput({
   return (
     <div className="fixed inset-0 z-[70]" onClick={onClose}>
       <div
+        role="dialog"
+        aria-label={label}
         className="absolute bg-background border border-border rounded-lg shadow-lg p-2"
         style={{ left: x, top: y }}
         onClick={(e) => e.stopPropagation()}
       >
-        {label && (
-          <p className="text-[10px] text-muted-foreground mb-1">{label}</p>
-        )}
+        <p aria-hidden="true" className="text-[10px] text-muted-foreground mb-1">{label}</p>
         <input
           ref={inputRef}
           value={value}
+          aria-label={label}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") onSubmit();
@@ -80,6 +84,7 @@ export function FileContextMenu({
   multiPaths,
 }: ContextMenuProps) {
   const { t } = useTranslation();
+  const revealKey = revealLabelKey(usePlatform());
   const [renaming, setRenaming] = useState(false);
   const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState<"file" | "folder" | null>(null);
@@ -92,12 +97,12 @@ export function FileContextMenu({
 
   const handleNewFile = () => {
     setCreating("file");
-    setCreateName("untitled.md");
+    setCreateName(t("sidebar.defaultFileName"));
   };
 
   const handleNewFolder = () => {
     setCreating("folder");
-    setCreateName("New Folder");
+    setCreateName(t("sidebar.defaultFolderName"));
   };
 
   const handleRename = () => {
@@ -141,8 +146,30 @@ export function FileContextMenu({
       await refreshTree();
     } catch (err) {
       console.error("Duplicate failed:", err);
+      void errorToast(t("fileMenu.duplicateFailed"), err);
     }
     onClose();
+  };
+
+  // The keyboard (and no-drag) route to what dropping a row on a folder does.
+  const handleMoveTo = async () => {
+    onClose();
+    try {
+      const { open } = await import("@tauri-apps/plugin-dialog");
+      const destination = await open({
+        directory: true,
+        defaultPath: useAppStore.getState().currentFolder ?? undefined,
+        title: t("sidebar.contextMenu.moveToTitle", { name: fileName }),
+      });
+      if (typeof destination !== "string") return;
+      // Already there, or into itself: nothing to move.
+      if (destination === getFolderPath(targetPath) || destination === targetPath) return;
+      await registerTrustedScope(destination);
+      await moveIntoFolder(targetPath, destination);
+    } catch (err) {
+      console.error("Move failed:", err);
+      void errorToast(t("fileMenu.moveFailed"), err);
+    }
   };
 
   const handleReveal = async () => {
@@ -151,6 +178,7 @@ export function FileContextMenu({
       await invoke("reveal_path", { path: targetPath });
     } catch (err) {
       console.error("Reveal failed:", err);
+      void errorToast(t("fileMenu.revealFailed"), err);
     }
     onClose();
   };
@@ -175,6 +203,7 @@ export function FileContextMenu({
       toast.success(t("fileMenu.movedToTrash", "Moved to Trash"), { description: fileName });
     } catch (err) {
       console.error("Delete failed:", err);
+      void errorToast(t("fileMenu.deleteFailed"), err);
     }
   };
 
@@ -193,18 +222,27 @@ export function FileContextMenu({
         },
       );
       if (!confirmed) return;
+      const failed: string[] = [];
       for (const p of multiPaths) {
         try {
           await deletePath(p);
         } catch (err) {
           console.error("Delete failed for", p, err);
+          failed.push(getFileName(p));
         }
       }
       await refreshTree();
       const { toast } = await import("sonner");
-      toast.success(t("fileMenu.movedToTrash", "Moved to Trash"));
+      if (failed.length === 0) {
+        toast.success(t("fileMenu.movedToTrash", "Moved to Trash"));
+      } else {
+        toast.error(t("fileMenu.deleteSomeFailed", { count: failed.length }), {
+          description: failed.join(", "),
+        });
+      }
     } catch (err) {
       console.error("Delete failed:", err);
+      void errorToast(t("fileMenu.deleteFailed"), err);
     }
   };
 
@@ -220,7 +258,10 @@ export function FileContextMenu({
       await refreshTree();
       useAppStore.getState().renameTabPath(targetPath, newPath);
     } catch (err) {
+      // Keep the field open so the name can be fixed.
       console.error("Rename failed:", err);
+      void errorToast(t("fileMenu.renameFailed", { name: newName }), err);
+      return;
     }
     onClose();
   };
@@ -240,7 +281,10 @@ export function FileContextMenu({
       }
       await refreshTree();
     } catch (err) {
+      // Keep the field open so the name can be fixed.
       console.error("Create failed:", err);
+      void errorToast(t("fileMenu.createFailed", { name: createName }), err);
+      return;
     }
     onClose();
   };
@@ -250,6 +294,7 @@ export function FileContextMenu({
       <InlineInput
         x={x} y={y}
         value={newName}
+        label={t("sidebar.contextMenu.renameLabel")}
         onChange={setNewName}
         onSubmit={submitRename}
         onClose={onClose}
@@ -272,93 +317,56 @@ export function FileContextMenu({
 
   const isPinned = useAppStore.getState().settings.pinnedFiles.includes(targetPath);
 
-  type MenuItem = {
-    label: string;
-    icon: React.ReactNode;
-    onClick: () => void;
-    danger?: boolean;
-  };
-
-  let items: MenuItem[];
+  let items: PointContextMenuItem[];
 
   if (isMulti) {
     // Only operations with straightforward per-path semantics.
     items = [
       {
+        key: "delete",
         label: `${t("sidebar.contextMenu.delete")} (${multiPaths!.length})`,
-        icon: <Trash2 size={13} />,
-        onClick: handleDeleteMulti,
+        icon: <Trash2 size={13} aria-hidden="true" />,
+        onSelect: () => void handleDeleteMulti(),
         danger: true,
       },
       {
+        key: "pin",
         label: t("sidebar.contextMenu.pin"),
-        icon: <Pin size={13} />,
-        onClick: handleTogglePinMulti,
-      },
-      {
-        label: t("sidebar.contextMenu.duplicate"),
-        icon: <Copy size={13} />,
-        onClick: () => {
-          notSupportedToast(t("sidebar.contextMenu.duplicate"));
-          onClose();
-        },
-      },
-      {
-        label: t("sidebar.contextMenu.rename"),
-        icon: <Pencil size={13} />,
-        onClick: () => {
-          notSupportedToast(t("sidebar.contextMenu.rename"));
-          onClose();
-        },
+        icon: <Pin size={13} aria-hidden="true" />,
+        onSelect: handleTogglePinMulti,
       },
     ];
   } else {
     items = [
-      { label: t("sidebar.contextMenu.newFile"), icon: <FilePlus size={13} />, onClick: handleNewFile },
-      { label: t("sidebar.contextMenu.newFolder"), icon: <FolderPlus size={13} />, onClick: handleNewFolder },
+      { key: "new-file", label: t("sidebar.contextMenu.newFile"), icon: <FilePlus size={13} aria-hidden="true" />, onSelect: handleNewFile },
+      { key: "new-folder", label: t("sidebar.contextMenu.newFolder"), icon: <FolderPlus size={13} aria-hidden="true" />, onSelect: handleNewFolder },
       ...(!isDirectory
-        ? [{ label: t("sidebar.contextMenu.duplicate"), icon: <Copy size={13} />, onClick: handleDuplicate }]
+        ? [{ key: "duplicate", label: t("sidebar.contextMenu.duplicate"), icon: <Copy size={13} aria-hidden="true" />, onSelect: () => void handleDuplicate() }]
         : []),
-      { label: t("sidebar.contextMenu.reveal"), icon: <ExternalLink size={13} />, onClick: handleReveal },
+      { key: "reveal", label: t(revealKey), icon: <ExternalLink size={13} aria-hidden="true" />, onSelect: () => void handleReveal() },
       ...(!isDirectory
         ? [
             {
+              key: "pin",
               label: isPinned ? t("sidebar.contextMenu.unpin") : t("sidebar.contextMenu.pin"),
-              icon: isPinned ? <PinOff size={13} /> : <Pin size={13} />,
-              onClick: handleTogglePin,
+              icon: isPinned ? <PinOff size={13} aria-hidden="true" /> : <Pin size={13} aria-hidden="true" />,
+              onSelect: handleTogglePin,
             },
           ]
         : []),
-      { label: t("sidebar.contextMenu.rename"), icon: <Pencil size={13} />, onClick: handleRename },
-      { label: t("sidebar.contextMenu.delete"), icon: <Trash2 size={13} />, onClick: handleDelete, danger: true },
+      { key: "move", label: t("sidebar.contextMenu.moveTo"), icon: <FolderInput size={13} aria-hidden="true" />, onSelect: () => void handleMoveTo() },
+      { key: "rename", label: t("sidebar.contextMenu.rename"), icon: <Pencil size={13} aria-hidden="true" />, onSelect: handleRename },
+      { key: "delete", label: t("sidebar.contextMenu.delete"), icon: <Trash2 size={13} aria-hidden="true" />, onSelect: () => void handleDelete(), danger: true, separatorBefore: true },
     ];
   }
 
   return (
-    <div className="fixed inset-0 z-[70]" onClick={onClose}>
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.1 }}
-        className="absolute min-w-[150px] bg-background border border-border rounded-lg shadow-lg py-1"
-        style={{ left: x, top: y }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {items.map((item) => (
-          <button
-            key={item.label}
-            onClick={item.onClick}
-            className={`w-full flex items-center gap-2 px-3 py-1.5 text-xs transition-colors text-left ${
-              item.danger
-                ? "text-destructive hover:bg-destructive/10"
-                : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
-            }`}
-          >
-            {item.icon}
-            {item.label}
-          </button>
-        ))}
-      </motion.div>
-    </div>
+    <PointContextMenu
+      x={x}
+      y={y}
+      items={items}
+      label={t("sidebar.contextMenu.label")}
+      onClose={onClose}
+    />
   );
 }

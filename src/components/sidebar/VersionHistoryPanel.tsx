@@ -112,8 +112,8 @@ export function VersionHistoryPanel() {
   if (!vaultFolder || !versionHistory) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-2 px-4">
-        <History size={32} strokeWidth={1.5} className="opacity-40" />
-        <p className="text-xs text-center opacity-60">
+        <History size={32} strokeWidth={1.5} className="opacity-40" aria-hidden="true" />
+        <p className="text-xs text-center">
           {vaultFolder ? t("versions.disabled") : t("versions.needsVault")}
         </p>
       </div>
@@ -123,15 +123,15 @@ export function VersionHistoryPanel() {
   if (!loading && versions.length === 0) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-2 px-4">
-        <History size={32} strokeWidth={1.5} className="opacity-40" />
-        <p className="text-xs text-center opacity-60">{t("versions.empty")}</p>
+        <History size={32} strokeWidth={1.5} className="opacity-40" aria-hidden="true" />
+        <p className="text-xs text-center">{t("versions.empty")}</p>
       </div>
     );
   }
 
   return (
     <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-2 pb-3">
-      <p className="px-1 pt-1 pb-2 text-[10px] uppercase tracking-wider text-muted-foreground/60">
+      <p className="px-1 pt-1 pb-2 text-[10px] uppercase tracking-wider text-muted-foreground">
         {t("versions.title")}
       </p>
 
@@ -141,6 +141,7 @@ export function VersionHistoryPanel() {
             <div className="flex items-center gap-1">
               <button
                 onClick={() => void handleToggle(version)}
+                aria-expanded={openVersion === version.name}
                 className="flex-1 text-left px-2 py-1 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors"
               >
                 {version.date.toLocaleString(i18n.language, {
@@ -154,16 +155,16 @@ export function VersionHistoryPanel() {
                 onClick={() => void handleRestore(version)}
                 aria-label={t("versions.restore")}
                 title={t("versions.restore")}
-                className="p-1 rounded-md text-muted-foreground/50 hover:text-foreground hover:bg-foreground/5 transition-colors"
+                className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors"
               >
-                <RotateCcw size={12} />
+                <RotateCcw size={12} aria-hidden="true" />
               </button>
             </div>
 
             {openVersion === version.name && comparison && (
               <div className="mx-2 mb-2 mt-1 rounded-md border border-border/60 p-2 space-y-1">
                 {comparison.removed.length === 0 && comparison.added.length === 0 ? (
-                  <p className="text-[11px] text-muted-foreground/60">{t("versions.identical")}</p>
+                  <p className="text-[11px] text-muted-foreground">{t("versions.identical")}</p>
                 ) : (
                   <>
                     {comparison.removed.map((line, index) => (

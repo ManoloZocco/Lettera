@@ -117,6 +117,17 @@ describe("the focus ring keeps 3:1 against the surfaces", () => {
   }
 });
 
+describe("secondary text keeps 4.5:1 on the page and the sidebar", () => {
+  for (const themeId of ALL_THEMES) {
+    it(themeId, () => {
+      const muted = parseColor(themeTokens(themeId)["muted-foreground"]!);
+      const { page, sidebar } = surfaces(themeId);
+      expect(contrast(muted, page), "on page").toBeGreaterThanOrEqual(4.5);
+      expect(contrast(muted, sidebar), "on sidebar").toBeGreaterThanOrEqual(4.5);
+    });
+  }
+});
+
 describe("applyTheme", () => {
   afterEach(() => {
     const root = document.documentElement;

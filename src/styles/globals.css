@@ -103,7 +103,7 @@
   --secondary: #ede6d9;
   --secondary-foreground: #3d3229;
   --muted: #e8e0d0;
-  --muted-foreground: #7c6f5e;
+  --muted-foreground: #6b5f50;
   --accent: #ede6d9;
   --accent-foreground: #3d3229;
   --destructive: #c0392b;
@@ -1696,6 +1696,16 @@ body.lettera-dragging-block * {
   transition: opacity 300ms ease;
 }
 
+/* Keyboard focus reveals the same chrome the mouse does at the edges: without
+   this, Tab would land on controls that are on screen but invisible. */
+.distraction-free .titlebar-container:focus-within,
+.distraction-free .sidebar-container:focus-within,
+.distraction-free .statusbar-container:focus-within,
+.distraction-free .pane-tab-bar:focus-within {
+  opacity: 1 !important;
+  pointer-events: auto;
+}
+
 /* Edge-threshold reveal driven by mousemove in App.tsx.
    `:hover` can't trigger here because `pointer-events: none` blocks it. */
 .distraction-free.df-reveal-top .titlebar-container {
@@ -1908,7 +1918,6 @@ body.lettera-dragging-block * {
 .file-card-ext {
   font-size: 10px;
   color: var(--muted-foreground);
-  opacity: 0.6;
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
@@ -1916,7 +1925,6 @@ body.lettera-dragging-block * {
 .file-card-date {
   font-size: 10px;
   color: var(--muted-foreground);
-  opacity: 0.6;
 }
 
 .file-card-title {

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 /**
@@ -6,6 +7,34 @@ import { useTranslation } from "react-i18next";
  */
 export function WindowControls() {
   const { t } = useTranslation();
+  const [maximized, setMaximized] = useState(false);
+
+  // The middle button reads "Restore" while the window is maximized.
+  useEffect(() => {
+    let cancelled = false;
+    let unlisten: (() => void) | undefined;
+    (async () => {
+      try {
+        const { getCurrentWindow } = await import("@tauri-apps/api/window");
+        const win = getCurrentWindow();
+        const sync = async () => {
+          const value = await win.isMaximized();
+          if (!cancelled) setMaximized(value);
+        };
+        await sync();
+        const off = await win.onResized(() => void sync());
+        if (cancelled) off();
+        else unlisten = off;
+      } catch {
+        // Dev mode fallback
+      }
+    })();
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
+  }, []);
+
   const handleAction = async (action: "close" | "minimize" | "maximize") => {
     try {
       const { getCurrentWindow } = await import("@tauri-apps/api/window");
@@ -40,7 +69,7 @@ export function WindowControls() {
       <button
         onClick={() => handleAction("maximize")}
         className="h-full w-[46px] flex items-center justify-center hover:bg-foreground/10 transition-colors"
-        aria-label={t("window.maximize")}
+        aria-label={maximized ? t("window.restore") : t("window.maximize")}
       >
         <svg width="10" height="10" viewBox="0 0 10 10">
           <rect

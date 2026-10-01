@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
 
 function stripExtension(name: string): string {
@@ -6,6 +7,7 @@ function stripExtension(name: string): string {
 }
 
 export function DocumentTitle() {
+  const { t } = useTranslation();
   // The store proxies panes[activePaneIndex] onto top-level `tabs`/`activeTabId`,
   // so this single selector is the correct source of truth in both split and
   // non-split modes.
@@ -27,7 +29,7 @@ export function DocumentTitle() {
 
   const fromPath = activeTab.path ? activeTab.path.split("/").pop() ?? "" : "";
   const rawName = activeTab.title?.trim() || fromPath;
-  const displayName = stripExtension(rawName) || "Untitled";
+  const displayName = stripExtension(rawName) || t("editor.untitled");
 
   return (
     <span
@@ -37,6 +39,7 @@ export function DocumentTitle() {
     >
       {activeTab.isUnsaved && <span aria-hidden="true">• </span>}
       {displayName}
+      {activeTab.isUnsaved && <span className="sr-only"> ({t("tabs.unsaved")})</span>}
     </span>
   );
 }

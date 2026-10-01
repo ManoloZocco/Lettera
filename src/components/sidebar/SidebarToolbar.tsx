@@ -36,7 +36,7 @@ function ToolbarButton({
           type="button"
           onClick={onClick}
           aria-label={label}
-          className="p-1 rounded-md text-muted-foreground/60 hover:text-foreground hover:bg-foreground/5 transition-colors shrink-0"
+          className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors shrink-0"
         >
           {children}
         </button>
@@ -87,14 +87,14 @@ export function SidebarToolbar({
           label={t("sidebar.toolbar.newFile", "New file")}
           onClick={onNewFile}
         >
-          <FilePlus size={14} />
+          <FilePlus size={14} aria-hidden="true" />
         </ToolbarButton>
 
         <ToolbarButton
           label={t("sidebar.toolbar.newFolder", "New folder")}
           onClick={onNewFolder}
         >
-          <FolderPlus size={14} />
+          <FolderPlus size={14} aria-hidden="true" />
         </ToolbarButton>
 
         <DropdownMenu.Root>
@@ -104,9 +104,9 @@ export function SidebarToolbar({
                 <button
                   type="button"
                   aria-label={t("sidebar.toolbar.sort", "Sort")}
-                  className="p-1 rounded-md text-muted-foreground/60 hover:text-foreground hover:bg-foreground/5 transition-colors shrink-0 data-[state=open]:text-foreground data-[state=open]:bg-foreground/5"
+                  className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors shrink-0 data-[state=open]:text-foreground data-[state=open]:bg-foreground/5"
                 >
-                  <ArrowDownUp size={14} />
+                  <ArrowDownUp size={14} aria-hidden="true" />
                 </button>
               </DropdownMenu.Trigger>
             </Tooltip.Trigger>
@@ -137,7 +137,7 @@ export function SidebarToolbar({
                   )}
                 >
                   <span className="w-3 shrink-0">
-                    {sortMode === opt.value ? <Check size={12} /> : null}
+                    {sortMode === opt.value ? <Check size={12} aria-hidden="true" /> : null}
                   </span>
                   {t(opt.labelKey, opt.fallback)}
                 </DropdownMenu.Item>
@@ -151,7 +151,7 @@ export function SidebarToolbar({
             label={t("sidebar.toolbar.collapseAll", "Collapse all")}
             onClick={onCollapseAll}
           >
-            <ChevronsDownUp size={14} />
+            <ChevronsDownUp size={14} aria-hidden="true" />
           </ToolbarButton>
         )}
       </div>

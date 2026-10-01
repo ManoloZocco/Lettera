@@ -1,11 +1,12 @@
-import { useState, useRef, useCallback, useEffect, useMemo } from "react";
+import { useState, useRef, useCallback, useEffect, useLayoutEffect, useMemo, useId } from "react";
+import { useTranslation } from "react-i18next";
 import { useAppStore, type FileEntry as FileEntryType } from "@/stores/app-store";
 import { ChevronRight, Folder } from "lucide-react";
 import { getFileIcon, isOpenable } from "@/lib/file-icons";
 import { cn } from "@/lib/utils";
 import { FileContextMenu } from "./FileContextMenu";
-import { renamePath, readDirectory } from "@/lib/tauri";
-import { getFileName, getFolderPath, joinPath } from "@/lib/path-utils";
+import { renamePath } from "@/lib/tauri";
+import { getFolderPath, joinPath } from "@/lib/path-utils";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { useFileTreeCtx, sortEntries } from "./FileTreeContext";
 
@@ -13,56 +14,34 @@ interface FileTreeProps {
   entries: FileEntryType[];
   depth: number;
   parentPath?: string | null;
+  /** Id of the `role="group"` element, so the folder row can own it. */
+  groupId?: string;
 }
 
-async function refreshTree() {
-  const { currentFolder, setFileTree } = useAppStore.getState();
-  if (currentFolder) {
-    const tree = await readDirectory(currentFolder);
-    setFileTree(tree);
-  }
-}
+import { moveIntoFolder, refreshTree } from "./move-into-folder";
 
 /**
- * Physically moves a file/folder into a directory, with an "Undo" toast —
- * a stray drag & drop should never be a one-way operation.
+ * One tab stop for the whole tree, as the APG tree pattern asks: the row that
+ * last had focus, else the selected one, else the first. Rows are reached with
+ * the arrow keys from there. Done on the DOM because rows render at any depth,
+ * in any order, and each nested tree mounts after its parent.
  */
-async function moveIntoFolder(sourcePath: string, targetDirPath: string) {
-  const fileName = getFileName(sourcePath);
-  const newPath = joinPath(targetDirPath, fileName);
-  try {
-    await renamePath(sourcePath, newPath);
-    useAppStore.getState().renameTabPath(sourcePath, newPath);
-    await refreshTree();
-    const [{ toast }, { default: i18n }] = await Promise.all([
-      import("sonner"),
-      import("@/i18n"),
-    ]);
-    toast.success(
-      i18n.t("fileMenu.moved", { defaultValue: "Moved \u201c{{name}}\u201d", name: fileName }),
-      {
-        description: getFileName(targetDirPath),
-        action: {
-          label: i18n.t("common.undo", "Undo"),
-          onClick: async () => {
-            try {
-              await renamePath(newPath, sourcePath);
-              useAppStore.getState().renameTabPath(newPath, sourcePath);
-              await refreshTree();
-            } catch (err) {
-              console.error("Undo move failed:", err);
-            }
-          },
-        },
-        duration: 8000,
-      },
-    );
-  } catch (err) {
-    console.error("Move failed:", err);
-  }
+function normalizeTabStop(tree: Element | null) {
+  if (!tree) return;
+  const items = Array.from(tree.querySelectorAll<HTMLElement>('[role="treeitem"]'));
+  if (items.length === 0) return;
+  const stop =
+    items.find((i) => i.dataset.rovingStop === "true") ??
+    items.find((i) => i.getAttribute("aria-selected") === "true") ??
+    items[0]!;
+  // `data-roving-stop` is only written when a row takes focus, so until then
+  // the stop follows the selection as it changes.
+  for (const item of items) item.tabIndex = item === stop ? 0 : -1;
 }
 
-export function FileTree({ entries, depth, parentPath = null }: FileTreeProps) {
+export function FileTree({ entries, depth, parentPath = null, groupId }: FileTreeProps) {
+  const { t } = useTranslation();
+  const rootRef = useRef<HTMLDivElement>(null);
   const activeProjectDir = useAppStore((s) => s.activeProjectDir);
   const projectManifest = useAppStore((s) => s.projectManifest);
   const reorderFileTree = useAppStore((s) => s.reorderFileTree);
@@ -74,6 +53,21 @@ export function FileTree({ entries, depth, parentPath = null }: FileTreeProps) {
     () => (ctx ? sortEntries(entries, ctx.sortMode) : entries),
     [entries, ctx],
   );
+
+  useLayoutEffect(() => {
+    normalizeTabStop(rootRef.current?.closest('[role="tree"]') ?? rootRef.current);
+  });
+
+  const handleFocusCapture = useCallback((e: React.FocusEvent<HTMLDivElement>) => {
+    const row = (e.target as HTMLElement).closest<HTMLElement>('[role="treeitem"]');
+    const tree = e.currentTarget.closest('[role="tree"]') ?? e.currentTarget;
+    if (!row || row !== e.target) return;
+    for (const other of tree.querySelectorAll<HTMLElement>('[data-roving-stop="true"]')) {
+      delete other.dataset.rovingStop;
+    }
+    row.dataset.rovingStop = "true";
+    normalizeTabStop(tree);
+  }, []);
 
   const handleDragStart = useCallback((index: number, path: string) => {
     dragState.current = { index, path };
@@ -116,9 +110,9 @@ export function FileTree({ entries, depth, parentPath = null }: FileTreeProps) {
     return (
       <div className="binder-project-view">
         <div className="project-title font-medium p-2 text-primary">{projectManifest.title}</div>
-        <div className="px-2 text-xs text-muted-foreground italic tracking-wide mb-2 opacity-50">BINDER PROJECT</div>
+        <div className="px-2 text-xs text-muted-foreground italic tracking-wide mb-2">{t("sidebar.binderProject")}</div>
         {/* Render the regular file tree below the binder header */}
-        <div role="tree" aria-label="File explorer">
+        <div ref={rootRef} role="tree" aria-label={t("sidebar.treeLabel")} onFocusCapture={handleFocusCapture}>
           {sortedEntries.map((entry, index) => (
             <FileTreeItem
               key={entry.path}
@@ -139,7 +133,13 @@ export function FileTree({ entries, depth, parentPath = null }: FileTreeProps) {
 
   const isRoot = depth === 0;
   return (
-    <div role={isRoot ? "tree" : "group"} aria-label={isRoot ? "File explorer" : undefined}>
+    <div
+      ref={rootRef}
+      id={groupId}
+      role={isRoot ? "tree" : "group"}
+      aria-label={isRoot ? t("sidebar.treeLabel") : undefined}
+      onFocusCapture={isRoot ? handleFocusCapture : undefined}
+    >
       {sortedEntries.map((entry, index) => (
         <FileTreeItem
           key={entry.path}
@@ -180,6 +180,8 @@ function FileTreeItem({
   entry, depth, index,
   isDragOver, onDragStart, onDragOver, onDrop, onDragEnd,
 }: FileTreeItemProps) {
+  const { t } = useTranslation();
+  const groupId = useId();
   const [expanded, setExpanded] = useState(depth < 1);
   const currentFile = useAppStore((s) => s.currentFile);
   const openFile = useAppStore((s) => s.openFile);
@@ -296,6 +298,16 @@ function FileTreeItem({
         }
         break;
       }
+      case "Home": {
+        e.preventDefault();
+        items[0]?.focus();
+        break;
+      }
+      case "End": {
+        e.preventDefault();
+        items[items.length - 1]?.focus();
+        break;
+      }
       case "F2": {
         e.preventDefault();
         ctx?.setEditingPath(entry.path);
@@ -352,18 +364,28 @@ function FileTreeItem({
       await refreshTree();
     } catch (err) {
       console.error("Rename failed:", err);
+      const { toast } = await import("sonner");
+      toast.error(t("fileMenu.renameFailed", { name: trimmed }), {
+        description: err instanceof Error ? err.message : String(err),
+      });
     }
     ctx?.setEditingPath(null);
-  }, [draftName, entry.name, entry.path, ctx]);
+  }, [draftName, entry.name, entry.path, ctx, t]);
+
+  // The rename field is an <input>, which cannot live inside a <button>: while
+  // editing, the row is a plain element with the same role.
+  const Row = (isEditing ? "div" : "button") as "button";
+  const ownsGroup = entry.isDirectory && expanded && Boolean(entry.children);
 
   return (
     <Tooltip.Provider delayDuration={600}>
       <Tooltip.Root>
         <div>
           <Tooltip.Trigger asChild>
-            <button
+            <Row
               role="treeitem"
               aria-level={currentLevel}
+              aria-owns={ownsGroup ? groupId : undefined}
               aria-expanded={entry.isDirectory ? expanded : undefined}
               aria-selected={
                 isSelected || (!entry.isDirectory && isActive) ? true : undefined
@@ -380,7 +402,7 @@ function FileTreeItem({
               onContextMenu={handleContextMenu}
               onKeyDown={handleKeyDown}
               className={cn(
-                "flex items-center gap-1 w-full px-1.5 py-[3px] rounded-md text-xs transition-colors text-left",
+                "flex items-center gap-1 w-full px-1.5 py-1 rounded-md text-xs transition-colors text-left",
                 isActive
                   ? "bg-primary/10 text-primary"
                   : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
@@ -396,16 +418,15 @@ function FileTreeItem({
                     className={cn(
                       "shrink-0 transition-transform duration-150",
                       expanded && "rotate-90"
-                    )}
-                  />
-                  <Folder size={14} className="shrink-0" />
+                    )} aria-hidden="true" />
+                  <Folder size={14} className="shrink-0" aria-hidden="true" />
                 </>
               ) : (
                 <>
                   <span className="w-3 shrink-0" />
                   {(() => {
                     const Icon = getFileIcon(entry.name);
-                    return <Icon size={14} className={cn("shrink-0", !openable && "opacity-50")} />;
+                    return <Icon size={14} aria-hidden="true" className={cn("shrink-0", !openable && "opacity-50")} />;
                   })()}
                 </>
               )}
@@ -419,6 +440,7 @@ function FileTreeItem({
                 <input
                   ref={renameInputRef}
                   value={draftName}
+                  aria-label={t("sidebar.contextMenu.renameLabel")}
                   onChange={(e) => setDraftName(e.target.value)}
                   onClick={(e) => e.stopPropagation()}
                   onKeyDown={(e) => {
@@ -437,7 +459,8 @@ function FileTreeItem({
               ) : (
                 <span className="truncate">{entry.name}</span>
               )}
-            </button>
+              {isUnsaved && <span className="sr-only">{t("tabs.unsaved")}</span>}
+            </Row>
           </Tooltip.Trigger>
 
           {!isEditing && (
@@ -464,7 +487,7 @@ function FileTreeItem({
           )}
 
           {entry.isDirectory && expanded && entry.children && (
-            <FileTree entries={entry.children} depth={depth + 1} parentPath={entry.path} />
+            <FileTree entries={entry.children} depth={depth + 1} parentPath={entry.path} groupId={groupId} />
           )}
         </div>
       </Tooltip.Root>
@@ -619,6 +642,7 @@ function FileCard({
         onDragEnd={onDragEnd}
         onClick={() => openFile(entry.path)}
         onContextMenu={handleContextMenu}
+        aria-current={isActive ? "true" : undefined}
         className={cn(
           "file-card",
           isActive && "is-active",
@@ -684,6 +708,7 @@ function CardFolder({
         onDragEnd={onDragEnd}
         onClick={() => setExpanded(!expanded)}
         onContextMenu={handleContextMenu}
+        aria-expanded={expanded}
         className={cn(
           "flex items-center gap-1 w-full px-3 py-[5px] text-xs transition-colors text-left text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
           isDragOver && "ring-1 ring-primary/40 bg-primary/5",
@@ -694,9 +719,8 @@ function CardFolder({
           className={cn(
             "shrink-0 transition-transform duration-150",
             expanded && "rotate-90",
-          )}
-        />
-        <Folder size={14} className="shrink-0" />
+          )} aria-hidden="true" />
+        <Folder size={14} className="shrink-0" aria-hidden="true" />
         <span className="truncate font-medium">{entry.name}</span>
       </button>
 

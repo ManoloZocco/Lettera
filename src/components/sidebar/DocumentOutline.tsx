@@ -24,7 +24,7 @@ function extractHeadings(editor: Editor): HeadingItem[] {
       headings.push({
         id: `heading-${pos}`,
         level: node.attrs.level as number,
-        text: node.textContent || "Untitled",
+        text: node.textContent,
         pos,
         wordCount: 0,
       });
@@ -133,7 +133,8 @@ export function DocumentOutline({ editor }: DocumentOutlineProps) {
     if (editorEl) {
       const rect = editorEl.getBoundingClientRect();
       const scrollTop = coords.top - rect.top - 80;
-      editorEl.scrollBy({ top: scrollTop, behavior: "smooth" });
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      editorEl.scrollBy({ top: scrollTop, behavior: reduceMotion ? "auto" : "smooth" });
     }
   };
 
@@ -148,8 +149,8 @@ export function DocumentOutline({ editor }: DocumentOutlineProps) {
 
   if (headings.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-8 text-muted-foreground/50">
-        <List size={20} strokeWidth={1.5} className="mb-2 opacity-50" />
+      <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
+        <List size={20} strokeWidth={1.5} aria-hidden="true" className="mb-2 opacity-50" />
         <p className="text-xs text-center px-4">
           {t("sidebar.outlineEmpty")}
         </p>
@@ -158,15 +159,18 @@ export function DocumentOutline({ editor }: DocumentOutlineProps) {
   }
 
   return (
-    <div className="py-1">
+    <nav aria-label={t("sidebar.outline")} className="py-1">
+      <ul>
       {headings.map((heading) => {
         if (hiddenIds.has(heading.id)) return null;
         const isActive = heading.id === activeHeadingId;
         const isCollapsible = heading.level === 2 && h2HasChildren.get(heading.id) === true;
         const isCollapsed = collapsed.has(heading.id);
+        const headingLabel = heading.text || t("editor.untitled");
         return (
-          <div
+          <li
             key={heading.id}
+            aria-level={heading.level}
             className="flex items-stretch"
             style={{ paddingLeft: `${(heading.level - 1) * 12 + 4}px` }}
           >
@@ -177,12 +181,13 @@ export function DocumentOutline({ editor }: DocumentOutlineProps) {
                   e.stopPropagation();
                   toggleCollapsed(heading.id);
                 }}
-                aria-label={isCollapsed ? "Expand" : "Collapse"}
+                aria-label={t(isCollapsed ? "sidebar.outlineExpand" : "sidebar.outlineCollapse", { title: headingLabel })}
                 aria-expanded={!isCollapsed}
-                className="flex items-center justify-center w-4 shrink-0 text-muted-foreground/40 hover:text-foreground"
+                className="flex items-center justify-center w-6 shrink-0 text-muted-foreground hover:text-foreground"
               >
                 <ChevronRight
                   size={10}
+                  aria-hidden="true"
                   className={cn(
                     "transition-transform",
                     !isCollapsed && "rotate-90"
@@ -190,12 +195,13 @@ export function DocumentOutline({ editor }: DocumentOutlineProps) {
                 />
               </button>
             ) : (
-              <span className="flex items-center justify-center w-4 shrink-0">
-                <ChevronRight size={10} className="opacity-40" />
+              <span aria-hidden="true" className="flex items-center justify-center w-6 shrink-0">
+                <ChevronRight size={10} className="opacity-40" aria-hidden="true" />
               </span>
             )}
             <button
               onClick={() => scrollToHeading(heading.pos)}
+              aria-current={isActive ? "true" : undefined}
               className={cn(
                 "flex-1 flex items-center gap-1.5 px-2 py-1 rounded-md text-left text-xs transition-colors group",
                 isActive
@@ -203,21 +209,16 @@ export function DocumentOutline({ editor }: DocumentOutlineProps) {
                   : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
               )}
             >
-              <span className="flex-1 truncate">{heading.text}</span>
-              <span
-                className={cn(
-                  "text-[10px] tabular-nums",
-                  isActive
-                    ? "text-muted-foreground/70"
-                    : "text-muted-foreground/30 group-hover:text-muted-foreground/50"
-                )}
-              >
+              <span className="flex-1 truncate">{headingLabel}</span>
+              <span aria-hidden="true" className="text-[10px] tabular-nums text-muted-foreground">
                 {heading.wordCount}w
               </span>
+              <span className="sr-only">{`, ${heading.wordCount} ${t("common.words")}`}</span>
             </button>
-          </div>
+          </li>
         );
       })}
-    </div>
+      </ul>
+    </nav>
   );
 }

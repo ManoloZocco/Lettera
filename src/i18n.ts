@@ -15,4 +15,12 @@ i18n.use(initReactI18next).init({
   },
 });
 
+// Keep <html lang> in step with the interface language: screen readers pick
+// the voice from it, and index.html can only ship one fixed value.
+function syncDocumentLanguage(lng: string) {
+  if (typeof document !== "undefined") document.documentElement.lang = lng;
+}
+syncDocumentLanguage(i18n.language);
+i18n.on("languageChanged", syncDocumentLanguage);
+
 export default i18n;

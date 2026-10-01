@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
 import {
@@ -51,6 +51,7 @@ function capitalize(value: string): string {
 
 export function TableSettingsPanel() {
   const { t } = useTranslation();
+  const uid = useId();
   const editor = useAppStore((s) => s.editor);
   const [appearance, setAppearance] = useState<TableAppearance>(TABLE_DEFAULTS);
 
@@ -90,10 +91,10 @@ export function TableSettingsPanel() {
   return (
     <div className="flex flex-col h-full px-3 py-3 space-y-4 overflow-y-auto">
       <div className="space-y-1.5">
-        <label className="text-[10px] uppercase tracking-wider text-muted-foreground/50">
+        <label htmlFor={`${uid}-padding`} className="text-[10px] uppercase tracking-wider text-muted-foreground">
           {t("table.settings.padding")}
         </label>
-        <input
+        <input id={`${uid}-padding`}
           type="number"
           min={PADDING_MIN}
           max={PADDING_MAX}
@@ -106,10 +107,10 @@ export function TableSettingsPanel() {
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-[10px] uppercase tracking-wider text-muted-foreground/50">
+        <label htmlFor={`${uid}-lineHeight`} className="text-[10px] uppercase tracking-wider text-muted-foreground">
           {t("table.settings.lineHeight")}
         </label>
-        <input
+        <input id={`${uid}-lineHeight`}
           type="number"
           step={0.1}
           min={LINE_HEIGHT_MIN}
@@ -123,19 +124,20 @@ export function TableSettingsPanel() {
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-[10px] uppercase tracking-wider text-muted-foreground/50">
+        <span id={`${uid}-borderStyle`} className="block text-[10px] uppercase tracking-wider text-muted-foreground">
           {t("table.settings.borderStyle")}
-        </label>
-        <div className="flex gap-1">
+        </span>
+        <div role="group" aria-labelledby={`${uid}-borderStyle`} className="flex gap-1">
           {(["all", "horizontal", "none"] as const).map((value) => (
             <button
               key={value}
               type="button"
               onClick={() => patch({ borderStyle: value })}
+              aria-pressed={appearance.borderStyle === value}
               className={`flex-1 px-2 py-1 rounded-md text-[11px] transition-colors ${
                 appearance.borderStyle === value
                   ? "bg-foreground/5 text-foreground font-medium"
-                  : "text-muted-foreground/50 hover:text-muted-foreground"
+                  : "text-muted-foreground hover:text-muted-foreground"
               }`}
             >
               {t(`table.borders${capitalize(value)}`)}
@@ -145,10 +147,10 @@ export function TableSettingsPanel() {
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-[10px] uppercase tracking-wider text-muted-foreground/50">
+        <label htmlFor={`${uid}-borderColor`} className="text-[10px] uppercase tracking-wider text-muted-foreground">
           {t("table.settings.borderColor")}
         </label>
-        <input
+        <input id={`${uid}-borderColor`}
           type="color"
           value={appearance.borderColor}
           disabled={borderControlsDisabled}
@@ -158,10 +160,10 @@ export function TableSettingsPanel() {
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-[10px] uppercase tracking-wider text-muted-foreground/50">
+        <label htmlFor={`${uid}-borderWidth`} className="text-[10px] uppercase tracking-wider text-muted-foreground">
           {t("table.settings.borderWidth")}
         </label>
-        <input
+        <input id={`${uid}-borderWidth`}
           type="number"
           min={BORDER_WIDTH_MIN}
           max={BORDER_WIDTH_MAX}
@@ -175,46 +177,50 @@ export function TableSettingsPanel() {
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-[10px] uppercase tracking-wider text-muted-foreground/50">
+        <span id={`${uid}-align`} className="block text-[10px] uppercase tracking-wider text-muted-foreground">
           {t("table.settings.align")}
-        </label>
-        <div className="flex gap-1">
+        </span>
+        <div role="group" aria-labelledby={`${uid}-align`} className="flex gap-1">
           {HORIZONTAL_ALIGN.map(({ value, Icon }) => (
             <button
               key={value}
               type="button"
               onClick={() => patch({ align: value })}
+              aria-pressed={appearance.align === value}
+              aria-label={t(`table.settings.align${capitalize(value)}`)}
               title={t(`table.settings.align${capitalize(value)}`)}
               className={`flex-1 flex items-center justify-center py-1 rounded-md transition-colors ${
                 appearance.align === value
                   ? "bg-foreground/5 text-foreground"
-                  : "text-muted-foreground/50 hover:text-muted-foreground"
+                  : "text-muted-foreground hover:text-muted-foreground"
               }`}
             >
-              <Icon size={13} />
+              <Icon size={13} aria-hidden="true" />
             </button>
           ))}
         </div>
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-[10px] uppercase tracking-wider text-muted-foreground/50">
+        <span id={`${uid}-valign`} className="block text-[10px] uppercase tracking-wider text-muted-foreground">
           {t("table.settings.valign")}
-        </label>
-        <div className="flex gap-1">
+        </span>
+        <div role="group" aria-labelledby={`${uid}-valign`} className="flex gap-1">
           {VERTICAL_ALIGN.map(({ value, Icon }) => (
             <button
               key={value}
               type="button"
               onClick={() => patch({ valign: value })}
+              aria-pressed={appearance.valign === value}
+              aria-label={t(`table.settings.valign${capitalize(value)}`)}
               title={t(`table.settings.valign${capitalize(value)}`)}
               className={`flex-1 flex items-center justify-center py-1 rounded-md transition-colors ${
                 appearance.valign === value
                   ? "bg-foreground/5 text-foreground"
-                  : "text-muted-foreground/50 hover:text-muted-foreground"
+                  : "text-muted-foreground hover:text-muted-foreground"
               }`}
             >
-              <Icon size={13} />
+              <Icon size={13} aria-hidden="true" />
             </button>
           ))}
         </div>
