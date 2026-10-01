@@ -1184,5 +1184,11 @@
   "shortcuts.fixed.cardCopy": "Card: copia l’immagine",
   "cardMode.presenter.timer": "Cronometro",
   "cardMode.presenter.previous": "Card precedente",
-  "cardMode.presenter.next": "Card successiva"
+  "cardMode.presenter.next": "Card successiva",
+  "start.searchLabel": "Cerca nei file recenti",
+  "start.resultsCount": "{{count}} file trovati",
+  "start.noResults": "Nessun file trovato",
+  "welcome.stepAnnouncement": "Passo {{current}} di {{total}}: {{title}}",
+  "welcome.previewRegion": "Anteprima della pagina",
+  "welcome.stepContent": "Contenuto del passo"
 }

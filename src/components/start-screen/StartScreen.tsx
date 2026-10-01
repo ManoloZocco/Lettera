@@ -272,15 +272,29 @@ export function StartScreen() {
   const continueFile = recentFiles[0];
 
   // Morphing title — style objects update, CSS transitions handle the rest
-  const [letterStyles, setLetterStyles] = useState<LetterStyles>(() => generateTargetStyles());
+  // The title plays for five seconds and then settles on the plain word: moving
+  // content that starts by itself has to stop (WCAG 2.2.2), and with reduced
+  // motion requested it never starts.
+  const reducedMotion =
+    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const [letterStyles, setLetterStyles] = useState<LetterStyles>(() =>
+    reducedMotion ? LETTERS.map(() => neutralStyle()) : generateTargetStyles(),
+  );
 
   useEffect(() => {
+    if (reducedMotion) return;
     const interval = setInterval(() => {
       setLetterStyles(generateTargetStyles());
     }, 2500); // Longer interval to let the 500ms morph play out
-    return () => clearInterval(interval);
-     
-  }, []);
+    const stop = setTimeout(() => {
+      clearInterval(interval);
+      setLetterStyles(LETTERS.map(() => neutralStyle()));
+    }, 5000);
+    return () => {
+      clearInterval(interval);
+      clearTimeout(stop);
+    };
+  }, [reducedMotion]);
 
   // Detect project names for recent files (async, non-blocking)
   const [projectNames, setProjectNames] = useState<Record<string, string>>({});
@@ -434,11 +448,12 @@ export function StartScreen() {
             className="mb-12"
           >
             <h1
+              aria-label={TITLE}
               className="mb-1 text-center text-foreground"
               style={{ fontSize: "48px", fontFamily: "Literata, Georgia, serif", lineHeight: "1.2", height: "58px", overflow: "visible" }}
             >
               {LETTERS.map((letter, i) => (
-                <span key={i} style={letterStyles[i]}>
+                <span key={i} aria-hidden="true" style={letterStyles[i]}>
                   {letter}
                 </span>
               ))}
@@ -458,20 +473,20 @@ export function StartScreen() {
               className="group w-full mb-6 flex items-center gap-4 p-5 rounded-xl border border-border/70 hover:border-border hover:bg-foreground/[0.03] transition-all text-left cursor-pointer"
             >
               <div className="flex items-center justify-center size-10 rounded-lg bg-foreground/[0.04] shrink-0">
-                <Clock size={18} strokeWidth={1.5} className="text-muted-foreground group-hover:text-foreground transition-colors" />
+                <Clock size={18} strokeWidth={1.5} className="text-muted-foreground group-hover:text-foreground transition-colors" aria-hidden="true" />
               </div>
               <div className="flex-1 min-w-0">
-                <span className="text-[11px] uppercase tracking-wider text-muted-foreground/70 block">
+                <span className="text-[11px] uppercase tracking-wider text-muted-foreground block">
                   {t("start.continueWhereLeftOff")}
                 </span>
                 <span className="text-sm font-medium text-foreground truncate block mt-0.5">
                   {continueFile.name.replace(/\.[^.]+$/, "")}
                 </span>
               </div>
-              <span className="text-xs text-muted-foreground/60 shrink-0 whitespace-nowrap">
+              <span className="text-xs text-muted-foreground shrink-0 whitespace-nowrap">
                 {formatTimeAgo(continueFile.lastOpened, t)}
               </span>
-              <ArrowRight size={16} className="text-muted-foreground/40 group-hover:text-foreground group-hover:translate-x-0.5 transition-all shrink-0" />
+              <ArrowRight size={16} className="text-muted-foreground group-hover:text-foreground group-hover:translate-x-0.5 transition-all shrink-0" aria-hidden="true" />
             </motion.button>
           )}
 
@@ -496,6 +511,7 @@ export function StartScreen() {
                 )}
               >
                 <action.icon
+                  aria-hidden="true"
                   size={20}
                   strokeWidth={1.5}
                   className={cn(
@@ -532,10 +548,10 @@ export function StartScreen() {
               transition={{ delay: 0.25 }}
               className="mb-10"
             >
-              <div className="flex items-center gap-2 text-muted-foreground mb-3">
-                <Pin size={14} />
+              <h2 className="flex items-center gap-2 text-muted-foreground mb-3">
+                <Pin size={14} aria-hidden="true" />
                 <span className="text-sm">{t("start.pinned")}</span>
-              </div>
+              </h2>
               <div className="flex flex-wrap gap-2">
                 {pinnedFiles.map((path) => {
                   const name = getFileName(path).replace(/\.[^.]+$/, "");
@@ -546,7 +562,7 @@ export function StartScreen() {
                       title={path}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border/50 bg-foreground/[0.02] hover:bg-foreground/[0.05] hover:border-border text-xs text-foreground transition-colors cursor-pointer max-w-[220px]"
                     >
-                      <Pin size={12} className="text-muted-foreground shrink-0" />
+                      <Pin size={12} className="text-muted-foreground shrink-0" aria-hidden="true" />
                       <span className="truncate">{name}</span>
                     </button>
                   );
@@ -564,71 +580,79 @@ export function StartScreen() {
             >
               {/* Recent header + search */}
               <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <Clock size={16} />
+                <h2 className="flex items-center gap-2 text-muted-foreground">
+                  <Clock size={16} aria-hidden="true" />
                   <span className="text-sm">{t("start.recent")}</span>
-                </div>
-                <div className="relative">
+                </h2>
+                <div role="search" className="relative">
                   <Search
                     size={16}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-                  />
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={t("start.searchPlaceholder")}
-                    className="pl-9 pr-4 py-2 rounded-lg bg-foreground/[0.03] border border-border/30 text-sm w-48 focus:outline-none focus:border-primary/30 placeholder:text-muted-foreground/50 transition-all"
+                    aria-label={t("start.searchLabel")}
+                    className="pl-9 pr-4 py-2 rounded-lg bg-foreground/[0.03] border border-border/30 text-sm w-48 focus:outline-none focus:border-primary/30 placeholder:text-muted-foreground transition-all"
                   />
                 </div>
               </div>
 
+              <p role="status" className="sr-only">
+                {searchQuery.trim()
+                  ? filteredFiles.length === 0
+                    ? t("start.noResults")
+                    : t("start.resultsCount", { count: filteredFiles.length })
+                  : ""}
+              </p>
+
               {/* File list — divide-y style */}
-              <div className="flex flex-col divide-y divide-border/40">
+              <ul className="flex flex-col divide-y divide-border/40">
                 {filteredFiles.map((file) => {
                   const ext = getExtension(file.path).toUpperCase();
                   return (
+                    <li key={file.path}>
                     <button
-                      key={file.path}
                       onClick={() => openFile(file.path)}
                       className="flex items-center gap-4 py-4 px-2 hover:bg-foreground/[0.03] rounded-lg cursor-pointer transition-colors -mx-2 text-left w-[calc(100%+16px)]"
                     >
                       <FileText
                         size={20}
-                        className="text-muted-foreground/60 shrink-0"
-                      />
+                        className="text-muted-foreground shrink-0" aria-hidden="true" />
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-foreground truncate">
                           {projectNames[file.folderPath] && (
-                            <span className="text-[10px] text-muted-foreground/40 font-medium mr-1.5 tracking-wide uppercase">
+                            <span className="text-[11px] text-muted-foreground font-medium mr-1.5 tracking-wide uppercase">
                               {projectNames[file.folderPath]} ›
                             </span>
                           )}
                           {file.name.replace(/\.[^.]+$/, "")}
                         </p>
-                        <p className="text-xs text-muted-foreground/60 truncate mt-0.5">
+                        <p className="text-xs text-muted-foreground truncate mt-0.5">
                           {file.folderPath}
                         </p>
                       </div>
                       <div className="flex items-center gap-3 shrink-0">
                         {ext && (
-                          <span className="text-[10px] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded uppercase tracking-wider">
+                          <span className="text-[11px] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded uppercase tracking-wider">
                             .{ext}
                           </span>
                         )}
-                        <span className="text-xs text-muted-foreground/60 w-16 text-right whitespace-nowrap">
+                        <span className="text-xs text-muted-foreground w-16 text-right whitespace-nowrap">
                           {formatTimeAgo(file.lastOpened, t)}
                         </span>
                       </div>
                     </button>
+                    </li>
                   );
                 })}
                 {filteredFiles.length === 0 && searchQuery && (
-                  <p className="text-xs text-muted-foreground/40 text-center py-4">
-                    —
-                  </p>
+                  <li className="text-xs text-muted-foreground text-center py-4" aria-hidden="true">
+                    {t("start.noResults")}
+                  </li>
                 )}
-              </div>
+              </ul>
             </motion.div>
           )}
         </div>
@@ -645,25 +669,25 @@ export function StartScreen() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.5 }}
-        className="flex items-center justify-between gap-4 py-5 px-5 text-xs text-muted-foreground/50 border-t border-border/30"
+        className="flex items-center justify-between gap-4 py-5 px-5 text-xs text-muted-foreground border-t border-border/30"
       >
         <div className="flex-1">
           {!vaultFolder && !syncPromptDismissed && (
             <span className="inline-flex items-center gap-1 group">
               <button
                 onClick={handlePickVault}
-                className="inline-flex items-center gap-2 hover:text-muted-foreground transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 hover:text-foreground transition-colors cursor-pointer"
               >
-                <FolderIcon size={14} />
+                <FolderIcon size={14} aria-hidden="true" />
                 <span>{t("start.vaultPrompt")}</span>
               </button>
               <button
                 onClick={() => setSyncPromptDismissed(true)}
                 aria-label={t("start.vaultPromptDismiss", "Don't ask again")}
                 title={t("start.vaultPromptDismiss", "Don't ask again")}
-                className="p-0.5 rounded opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-muted-foreground hover:bg-foreground/5 transition-all cursor-pointer"
+                className="p-1.5 rounded opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-muted-foreground hover:bg-foreground/5 transition-all cursor-pointer"
               >
-                <X size={12} />
+                <X size={12} aria-hidden="true" />
               </button>
             </span>
           )}
@@ -671,13 +695,13 @@ export function StartScreen() {
         <div className="flex items-center gap-4 shrink-0">
           <button
             onClick={() => void openSettingsWindow()}
-            className="text-sm hover:text-muted-foreground transition-colors cursor-pointer"
+            className="text-sm hover:text-foreground transition-colors cursor-pointer"
           >
             {t("start.settings")}
           </button>
           <button
             onClick={() => setShortcutsOpen(true)}
-            className="text-sm hover:text-muted-foreground transition-colors cursor-pointer"
+            className="text-sm hover:text-foreground transition-colors cursor-pointer"
           >
             {t("start.shortcuts")}
           </button>

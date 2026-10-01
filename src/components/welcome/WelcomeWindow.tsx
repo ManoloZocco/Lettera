@@ -77,11 +77,38 @@ function Segmented<T extends string | number>({
   label?: string;
   disabled?: boolean;
 }) {
+  // A radio group answers to the arrows: they move the choice and the focus, and
+  // only the chosen option is a tab stop.
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
+    if (disabled || !keys.includes(e.key)) return;
+    e.preventDefault();
+    const index = options.findIndex((o) => o.value === value);
+    const last = options.length - 1;
+    const next =
+      e.key === "Home"
+        ? 0
+        : e.key === "End"
+          ? last
+          : e.key === "ArrowLeft" || e.key === "ArrowUp"
+            ? (index <= 0 ? last : index - 1)
+            : (index >= last ? 0 : index + 1);
+    const option = options[next];
+    if (!option) return;
+    onChange(option.value);
+    const group = e.currentTarget;
+    requestAnimationFrame(() => {
+      const radios = group.querySelectorAll<HTMLElement>('[role="radio"]');
+      radios[next]?.focus();
+    });
+  };
+
   return (
     <div
       className={`wc-segment${disabled ? " wc-segment--disabled" : ""}`}
       role="radiogroup"
       aria-label={label}
+      onKeyDown={handleKeyDown}
     >
       {options.map((option) => {
         const active = option.value === value;
@@ -91,6 +118,7 @@ function Segmented<T extends string | number>({
             type="button"
             role="radio"
             aria-checked={active}
+            tabIndex={active ? 0 : -1}
             disabled={disabled}
             onClick={() => onChange(option.value)}
             className={`wc-segment__btn${active ? " wc-segment__btn--active" : ""}`}
@@ -476,17 +504,17 @@ export function WelcomeWindow() {
     { value: DemoWritingMode; label: string; icon: React.ReactNode }[]
   >(
     () => [
-      { value: "normal", label: t("welcome.modes.normalShort", "Normale"), icon: <Pen size={11} /> },
-      { value: "focus", label: t("welcome.modes.focusShort", "Focus"), icon: <Eye size={11} /> },
+      { value: "normal", label: t("welcome.modes.normalShort", "Normale"), icon: <Pen size={11} aria-hidden="true" /> },
+      { value: "focus", label: t("welcome.modes.focusShort", "Focus"), icon: <Eye size={11} aria-hidden="true" /> },
       {
         value: "dialogue",
         label: t("welcome.modes.dialogueShort", "Dialoghi"),
-        icon: <MessageSquareQuote size={11} />,
+        icon: <MessageSquareQuote size={11} aria-hidden="true" />,
       },
       {
         value: "distraction",
         label: t("welcome.modes.distractionShort", "Zen"),
-        icon: <Maximize size={11} />,
+        icon: <Maximize size={11} aria-hidden="true" />,
       },
     ],
     [t],
@@ -524,12 +552,12 @@ export function WelcomeWindow() {
 
             <div className="wc-features">
               <Feature
-                icon={<PenLine size={14} />}
+                icon={<PenLine size={14} aria-hidden="true" />}
                 title={t("welcome.hello.point1.title")}
                 body={t("welcome.hello.point1.body")}
               />
               <Feature
-                icon={<Wand2 size={14} />}
+                icon={<Wand2 size={14} aria-hidden="true" />}
                 title={t("welcome.hello.point2.title")}
                 body={t("welcome.hello.point2.body")}
               />
@@ -560,7 +588,7 @@ export function WelcomeWindow() {
                         <span className="wc-theme__swatch wc-theme__swatch--auto">
                           <span className="wc-theme__half" data-theme="light" />
                           <span className="wc-theme__half" data-theme="dark">
-                            <Monitor size={11} />
+                            <Monitor size={11} aria-hidden="true" />
                           </span>
                         </span>
                       ) : (
@@ -600,7 +628,7 @@ export function WelcomeWindow() {
                             style={{ color: color.value }}
                             transition={SPRING}
                           />
-                          <Check size={13} strokeWidth={3} />
+                          <Check size={13} strokeWidth={3} aria-hidden="true" />
                         </>
                       )}
                     </button>
@@ -627,7 +655,7 @@ export function WelcomeWindow() {
                       className={`wc-btn${active ? " wc-btn--primary" : ""}`}
                       style={{ justifyContent: "flex-start" }}
                     >
-                      {active && <Check size={12} strokeWidth={3} />}
+                      {active && <Check size={12} strokeWidth={3} aria-hidden="true" />}
                       <span style={{ fontFamily: font.css }}>
                         {font.labelKey ? t(font.labelKey) : font.label}
                       </span>
@@ -694,7 +722,7 @@ export function WelcomeWindow() {
                   {vaultFolder || t("welcome.study.noFolder")}
                 </span>
                 <button type="button" className="wc-btn" onClick={handlePickVault}>
-                  <FolderOpen size={13} />
+                  <FolderOpen size={13} aria-hidden="true" />
                   {vaultFolder ? t("welcome.study.change") : t("welcome.study.choose")}
                 </button>
               </div>
@@ -740,7 +768,7 @@ export function WelcomeWindow() {
 
             <div className="wc-modes">
               <ModeSwitch
-                icon={<AlignCenter size={14} />}
+                icon={<AlignCenter size={14} aria-hidden="true" />}
                 title={t("welcome.modes.typewriter.title")}
                 body={t("welcome.modes.typewriter.body")}
                 shortcut={keys(modKey, altKey, "T")}
@@ -749,7 +777,7 @@ export function WelcomeWindow() {
                 disabled={demoCard}
               />
               <ModeSwitch
-                icon={<LayoutTemplate size={14} />}
+                icon={<LayoutTemplate size={14} aria-hidden="true" />}
                 title={t("welcome.modes.cards.title")}
                 body={t("welcome.modes.cards.body")}
                 checked={demoCard}
@@ -767,34 +795,34 @@ export function WelcomeWindow() {
         return (
           <div className="wc-features">
             <Feature
-              icon={<Command size={14} />}
+              icon={<Command size={14} aria-hidden="true" />}
               title={t("welcome.ready.palette.title")}
               body={t("welcome.ready.palette.body")}
               shortcut={keys(modKey, "K")}
             />
             <Feature
-              icon={<Columns2 size={14} />}
+              icon={<Columns2 size={14} aria-hidden="true" />}
               title={t("welcome.ready.split.title")}
               body={t("welcome.ready.split.body")}
               shortcut={keys(modKey, "Shift", "\\")}
             />
             <Feature
-              icon={<Timer size={14} />}
+              icon={<Timer size={14} aria-hidden="true" />}
               title={t("welcome.ready.pomodoro.title")}
               body={t("welcome.ready.pomodoro.body")}
             />
             <Feature
-              icon={<Search size={14} />}
+              icon={<Search size={14} aria-hidden="true" />}
               title={t("welcome.ready.search.title")}
               body={t("welcome.ready.search.body")}
             />
             <Feature
-              icon={<FileDown size={14} />}
+              icon={<FileDown size={14} aria-hidden="true" />}
               title={t("welcome.ready.export.title")}
               body={t("welcome.ready.export.body")}
             />
             <Feature
-              icon={<Keyboard size={14} />}
+              icon={<Keyboard size={14} aria-hidden="true" />}
               title={t("welcome.ready.shortcuts.title")}
               body={t("welcome.ready.shortcuts.body", { shortcut: keys(modKey, ",") })}
               shortcut={keys(modKey, "/")}
@@ -873,13 +901,29 @@ export function WelcomeWindow() {
                   <p className="welcome-head__subtitle">{t(`welcome.${stepId}.subtitle`)}</p>
                 </header>
 
-                <div className="welcome-body">{renderStep()}</div>
+                <div
+                  role="region"
+                  aria-label={t("welcome.stepContent")}
+                  tabIndex={0}
+                  className="welcome-body"
+                >
+                  {renderStep()}
+                </div>
               </motion.div>
+
+              {/* The step swaps in place while the focus stays on "Next": say where we are. */}
+              <div role="status" className="sr-only">
+                {t("welcome.stepAnnouncement", {
+                  current: index + 1,
+                  total,
+                  title: t(`welcome.${stepId}.title`),
+                })}
+              </div>
 
               <nav className="welcome-nav">
                 <div className="welcome-steps" role="group" aria-label={t("welcome.stepsLabel")}>
                   {STEP_IDS.map((id, i) => (
-                    <motion.button
+                    <button
                       key={id}
                       type="button"
                       aria-current={i === index ? "step" : undefined}
@@ -896,8 +940,6 @@ export function WelcomeWindow() {
                             ? " welcome-steps__dot--done"
                             : ""
                       }`}
-                      animate={{ width: i === index ? 20 : 6 }}
-                      transition={SPRING}
                     />
                   ))}
                 </div>
@@ -905,7 +947,7 @@ export function WelcomeWindow() {
                 <div className="welcome-nav__actions">
                   {index > 0 && (
                     <button type="button" className="wc-btn wc-btn--ghost" onClick={goBack}>
-                      <ArrowLeft size={13} />
+                      <ArrowLeft size={13} aria-hidden="true" />
                       {t("welcome.back")}
                     </button>
                   )}
@@ -916,7 +958,7 @@ export function WelcomeWindow() {
                     onClick={advance}
                   >
                     {isLast ? t("welcome.start") : t("welcome.next")}
-                    {!isLast && <ArrowRight size={13} />}
+                    {!isLast && <ArrowRight size={13} aria-hidden="true" />}
                   </button>
                 </div>
               </nav>
@@ -940,7 +982,7 @@ export function WelcomeWindow() {
                   <span />
                 </span>
                 <span className="welcome-stage__filename">
-                  <FileText size={11} />
+                  <FileText size={11} aria-hidden="true" />
                   {t("welcome.preview.filename")}
                 </span>
               </div>
@@ -959,7 +1001,12 @@ export function WelcomeWindow() {
                 </motion.div>
               )}
 
-              <div className="welcome-stage__scroll">
+              <div
+                className="welcome-stage__scroll"
+                role="region"
+                aria-label={t("welcome.previewRegion")}
+                tabIndex={0}
+              >
                 <div
                   className={`welcome-paper${sheetFocused ? " welcome-paper--focused" : ""}`}
                   style={paperStyle}
@@ -1003,7 +1050,7 @@ export function WelcomeWindow() {
                   <b>{counts.minutes}</b> {t("welcome.preview.minutes")}
                 </span>
                 <span className="welcome-stage__hint">
-                  <PenLine size={11} />
+                  <PenLine size={11} aria-hidden="true" />
                   {t("welcome.preview.hint")}
                 </span>
               </div>

@@ -1184,5 +1184,11 @@
   "shortcuts.fixed.cardCopy": "Cards: copy the image",
   "cardMode.presenter.timer": "Timer",
   "cardMode.presenter.previous": "Previous card",
-  "cardMode.presenter.next": "Next card"
+  "cardMode.presenter.next": "Next card",
+  "start.searchLabel": "Search recent files",
+  "start.resultsCount": "{{count}} files found",
+  "start.noResults": "No files found",
+  "welcome.stepAnnouncement": "Step {{current}} of {{total}}: {{title}}",
+  "welcome.previewRegion": "Page preview",
+  "welcome.stepContent": "Step content"
 }

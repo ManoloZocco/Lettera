@@ -95,7 +95,6 @@
 .welcome-brand__skip {
   font-size: 11px;
   color: var(--muted-foreground);
-  opacity: 0.6;
   background: transparent;
   border: none;
   padding: 4px 6px;
@@ -137,7 +136,6 @@
 
 .welcome-head__index {
   font-variant-numeric: tabular-nums;
-  opacity: 0.55;
 }
 
 .welcome-head__title {
@@ -205,7 +203,6 @@
   font-size: 11px;
   line-height: 1.55;
   color: var(--muted-foreground);
-  opacity: 0.75;
   margin: 7px 0 0;
 }
 
@@ -593,7 +590,6 @@
 
 .wc-folder__path--empty {
   color: var(--muted-foreground);
-  opacity: 0.65;
   direction: ltr;
 }
 
@@ -664,29 +660,47 @@
 .welcome-steps {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 0;
 }
 
+/* A step dot is a 24 px target (WCAG 2.5.8) whose bar is drawn by ::after, so the
+   bar can stay slim without making the control tiny. */
 .welcome-steps__dot {
-  height: 5px;
-  border-radius: 999px;
+  position: relative;
+  width: 24px;
+  height: 24px;
   border: none;
   padding: 0;
-  background: var(--border);
+  background: none;
   cursor: pointer;
-  transition: background-color 160ms ease;
+  --dot-color: color-mix(in srgb, var(--foreground) 50%, transparent);
+  --dot-width: 6px;
+}
+
+.welcome-steps__dot::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--dot-width);
+  height: 5px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: var(--dot-color);
+  transition: background-color 160ms ease, width 160ms ease;
 }
 
 .welcome-steps__dot:hover {
-  background: color-mix(in srgb, var(--foreground) 30%, transparent);
+  --dot-color: var(--foreground);
 }
 
 .welcome-steps__dot--done {
-  background: color-mix(in srgb, var(--primary) 45%, transparent);
+  --dot-color: color-mix(in srgb, var(--primary) 65%, transparent);
 }
 
 .welcome-steps__dot--active {
-  background: var(--primary);
+  --dot-color: var(--primary);
+  --dot-width: 20px;
 }
 
 .welcome-nav__actions {
@@ -738,7 +752,6 @@
 .welcome-stage__filename {
   font-size: 10.5px;
   color: var(--muted-foreground);
-  opacity: 0.7;
   margin: 0 auto;
   display: inline-flex;
   align-items: center;
@@ -863,7 +876,6 @@
   margin-top: 0.35em;
   font-size: 0.8em;
   font-style: normal;
-  opacity: 0.75;
 }
 
 .welcome-sheet ul {
@@ -1049,7 +1061,6 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  opacity: 0.7;
 }
 
 /* ── Compact layouts ──────────────────────────────────────────────── */

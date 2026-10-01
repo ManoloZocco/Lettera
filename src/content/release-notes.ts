@@ -137,6 +137,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       },
       {
         tag: "improved",
+        title: "Schermata iniziale e benvenuto più accessibili",
+        description:
+          "Il titolo animato della schermata iniziale si ferma dopo cinque secondi e non parte affatto se hai chiesto meno movimento nel sistema. La ricerca nei file recenti ha un nome e annuncia i risultati. Nel benvenuto le scelte a segmenti si cambiano con le frecce, i puntini dei passi sono più grandi e ogni passo viene annunciato.",
+      },
+      {
+        tag: "improved",
         title: "Lettori di schermo",
         description:
           "La lingua della pagina segue quella dell'interfaccia, le schede annunciano le modifiche non salvate, i risultati della ricerca e l'importazione vengono letti, e l'indicatore di sincronizzazione dice il suo stato a parole.",
