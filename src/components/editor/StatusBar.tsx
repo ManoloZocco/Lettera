@@ -649,6 +649,7 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
                 placeholder={t("status.goalPlaceholder")}
                 aria-label={t("status.setGoal")}
                 className="w-16 h-6 px-1 text-[11px] rounded border border-control bg-secondary text-foreground outline-hidden focus:border-primary"
+                // eslint-disable-next-line jsx-a11y/no-autofocus -- the field opens on the user's own action
                 autoFocus
               />
               <button

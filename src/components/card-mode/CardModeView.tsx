@@ -799,6 +799,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
   // ── Render ─────────────────────────────────────────────
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- container-level shortcuts for the card view
     <div
       ref={containerRef}
       className="card-mode-view"

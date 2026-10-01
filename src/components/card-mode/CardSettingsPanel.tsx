@@ -1135,6 +1135,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
             placeholder={t("cardSettings.presetName", "Preset name...")}
             aria-label={t("cardSettings.presetName", "Preset name...")}
             className="flex-1 text-xs bg-foreground/5 border border-control rounded px-2 py-1 text-foreground placeholder:text-muted-foreground"
+            // eslint-disable-next-line jsx-a11y/no-autofocus -- the field opens on the user's own action
             autoFocus
           />
           <button

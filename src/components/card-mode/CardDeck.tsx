@@ -330,6 +330,7 @@ export function CardDeck({
   }
 
   const overlay = (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- the deck is the keyboard target for its own shortcuts
     <div
       ref={rootRef}
       tabIndex={0}

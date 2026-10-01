@@ -48,6 +48,7 @@ export function SettingsSurface({
 
   return (
     <div className={cn("flex h-full min-h-0 flex-col bg-background", className)}>
+      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- header starts a window drag */}
       <div
         onMouseDown={onHeaderMouseDown}
         className={cn(

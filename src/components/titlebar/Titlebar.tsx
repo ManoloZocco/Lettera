@@ -252,6 +252,7 @@ export function Titlebar() {
     >
       {isMac && <div className="w-[74px] shrink-0" />}
 
+      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- empty titlebar area starts a window drag */}
       <div
         onMouseDown={handleMouseDown}
         className="flex-1 flex items-center"
@@ -278,6 +279,7 @@ export function Titlebar() {
                   const isRenaming = renamingTabId === tab.id;
 
                   return (
+                    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- drag is the pointer path; Alt+arrows are the keyboard one
                     <div
                       key={tab.id}
                       draggable={!isRenaming}

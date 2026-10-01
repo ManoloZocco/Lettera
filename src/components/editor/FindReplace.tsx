@@ -227,6 +227,7 @@ export function FindReplace({
               placeholder={t("find.placeholder")}
               aria-label={t("findReplace.searchInput", "Find")}
               className="flex-1 h-7 px-2 text-sm rounded border border-control bg-secondary text-foreground outline-hidden focus:border-primary"
+              // eslint-disable-next-line jsx-a11y/no-autofocus -- the search field opens on the user's own action
               autoFocus
             />
             <span

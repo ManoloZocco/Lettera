@@ -118,7 +118,7 @@ export function ImageInsertDialog({ editor }: ImageInsertDialogProps) {
           transition={{ duration: 0.1 }}
           className="fixed inset-0 z-[130] flex items-start justify-center pt-[20vh]"
         >
-          <div className="absolute inset-0 bg-black/20 backdrop-blur-sm" onClick={close} />
+          <div aria-hidden="true" className="absolute inset-0 bg-black/20 backdrop-blur-sm" onClick={close} />
 
           <motion.div
             initial={{ opacity: 0, y: -8, scale: 0.98 }}

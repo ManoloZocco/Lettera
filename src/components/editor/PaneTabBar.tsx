@@ -258,6 +258,7 @@ export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
           const isRenaming = renamingTabId === tab.id;
 
           return (
+            // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- drag is the pointer path; Alt+arrows and the menu are the keyboard ones
             <div
               key={tab.id}
               draggable={!isRenaming}

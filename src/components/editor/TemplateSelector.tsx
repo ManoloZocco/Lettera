@@ -86,6 +86,7 @@ export function TemplateSelector({ visible, onClose, onSelect }: TemplateSelecto
         >
           {/* Backdrop */}
           <div
+            aria-hidden="true"
             className="absolute inset-0 bg-black/30 backdrop-blur-sm"
             onClick={onClose}
           />

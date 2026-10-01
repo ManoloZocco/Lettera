@@ -50,7 +50,8 @@ function InlineInput({
   }, []);
 
   return (
-    <div className="fixed inset-0 z-[70]" onClick={onClose}>
+    <div role="presentation" className="fixed inset-0 z-[70]" onClick={onClose}>
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events -- only stops the click-away of the wrapper */}
       <div
         role="dialog"
         aria-label={label}

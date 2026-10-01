@@ -180,6 +180,7 @@ export function SnippetsSection() {
                 placeholder={t("settings.snippets.triggerPlaceholder")}
                 className="w-full text-xs px-2 py-1.5 rounded-md border border-control bg-background text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-primary"
                 maxLength={20}
+                // eslint-disable-next-line jsx-a11y/no-autofocus -- the form opens on the user's own action
                 autoFocus
               />
             </div>

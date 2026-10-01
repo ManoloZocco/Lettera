@@ -101,6 +101,7 @@ export function ShortcutsPanel() {
         >
           {/* Backdrop */}
           <div
+            aria-hidden="true"
             className="absolute inset-0 bg-black/30 backdrop-blur-sm"
             onClick={() => { cancelEditing(); setShortcutsOpen(false); }}
           />

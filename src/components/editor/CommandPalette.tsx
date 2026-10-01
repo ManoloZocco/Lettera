@@ -572,7 +572,7 @@ export function CommandPalette({
           className={isSlashMode ? "fixed inset-0 z-[120] pointer-events-none" : "fixed inset-0 z-[120] flex items-start justify-center pt-[20vh]"}
         >
           {!isSlashMode && (
-            <div className="absolute inset-0 bg-black/20 backdrop-blur-sm" onClick={closePalette} />
+            <div aria-hidden="true" className="absolute inset-0 bg-black/20 backdrop-blur-sm" onClick={closePalette} />
           )}
 
           {/* Palette */}
@@ -630,6 +630,7 @@ export function CommandPalette({
                 </div>
               ) : (
                 filtered.map((cmd, i) => (
+                  // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- options are chosen from the combobox input with arrows and Enter
                   <div
                     key={cmd.id}
                     id={`${listId}-${i}`}

@@ -38,6 +38,7 @@ export function EditorPane({ paneIndex }: EditorPaneProps) {
 
   if (!activeTab) {
     return (
+      // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- focus entering the pane activates it through onFocusCapture
       <div
         role={isSplit ? "region" : undefined}
         aria-label={isSplit ? t("split.paneLabel", { n: paneIndex + 1 }) : undefined}
@@ -60,6 +61,7 @@ export function EditorPane({ paneIndex }: EditorPaneProps) {
   const tiptapKey = `tiptap-pane-${paneIndex}`;
 
   return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- focus entering the pane activates it through onFocusCapture
     <div
       role={isSplit ? "region" : undefined}
       aria-label={isSplit ? t("split.paneLabel", { n: paneIndex + 1 }) : undefined}

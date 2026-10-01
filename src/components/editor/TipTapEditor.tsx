@@ -1103,12 +1103,14 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
         />
       </Suspense>
       {viewReady && <BlockHandle editor={editor} />}
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a click on the empty page area focuses the editor; the editor itself is the keyboard target */}
       <div
         ref={scrollRef}
         className="flex-1 overflow-y-auto scrollbar-auto-hide cursor-text relative"
         onClick={handleEditorClick}
       >
         {htmlPreview !== null && (
+          // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- only stops the click reaching the editor surface
           <div
             className="absolute top-0 left-0 right-0 z-10 bg-background"
             onClick={(e) => e.stopPropagation()}
