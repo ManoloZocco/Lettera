@@ -91,7 +91,7 @@ export function TableSettingsPanel() {
   return (
     <div className="flex flex-col h-full px-3 py-3 space-y-4 overflow-y-auto">
       <div className="space-y-1.5">
-        <label htmlFor={`${uid}-padding`} className="text-[10px] uppercase tracking-wider text-muted-foreground">
+        <label htmlFor={`${uid}-padding`} className="text-[11px] uppercase tracking-wider text-muted-foreground">
           {t("table.settings.padding")}
         </label>
         <input id={`${uid}-padding`}
@@ -102,12 +102,12 @@ export function TableSettingsPanel() {
           onChange={(e) =>
             patch({ padding: Math.min(PADDING_MAX, Math.max(PADDING_MIN, Number(e.target.value))) })
           }
-          className="w-full rounded-md border border-border bg-background px-2 py-1 text-xs"
+          className="w-full rounded-md border border-control bg-background px-2 py-1 text-xs"
         />
       </div>
 
       <div className="space-y-1.5">
-        <label htmlFor={`${uid}-lineHeight`} className="text-[10px] uppercase tracking-wider text-muted-foreground">
+        <label htmlFor={`${uid}-lineHeight`} className="text-[11px] uppercase tracking-wider text-muted-foreground">
           {t("table.settings.lineHeight")}
         </label>
         <input id={`${uid}-lineHeight`}
@@ -119,12 +119,12 @@ export function TableSettingsPanel() {
           onChange={(e) =>
             patch({ lineHeight: Math.min(LINE_HEIGHT_MAX, Math.max(LINE_HEIGHT_MIN, Number(e.target.value))) })
           }
-          className="w-full rounded-md border border-border bg-background px-2 py-1 text-xs"
+          className="w-full rounded-md border border-control bg-background px-2 py-1 text-xs"
         />
       </div>
 
       <div className="space-y-1.5">
-        <span id={`${uid}-borderStyle`} className="block text-[10px] uppercase tracking-wider text-muted-foreground">
+        <span id={`${uid}-borderStyle`} className="block text-[11px] uppercase tracking-wider text-muted-foreground">
           {t("table.settings.borderStyle")}
         </span>
         <div role="group" aria-labelledby={`${uid}-borderStyle`} className="flex gap-1">
@@ -147,7 +147,7 @@ export function TableSettingsPanel() {
       </div>
 
       <div className="space-y-1.5">
-        <label htmlFor={`${uid}-borderColor`} className="text-[10px] uppercase tracking-wider text-muted-foreground">
+        <label htmlFor={`${uid}-borderColor`} className="text-[11px] uppercase tracking-wider text-muted-foreground">
           {t("table.settings.borderColor")}
         </label>
         <input id={`${uid}-borderColor`}
@@ -160,7 +160,7 @@ export function TableSettingsPanel() {
       </div>
 
       <div className="space-y-1.5">
-        <label htmlFor={`${uid}-borderWidth`} className="text-[10px] uppercase tracking-wider text-muted-foreground">
+        <label htmlFor={`${uid}-borderWidth`} className="text-[11px] uppercase tracking-wider text-muted-foreground">
           {t("table.settings.borderWidth")}
         </label>
         <input id={`${uid}-borderWidth`}
@@ -172,12 +172,12 @@ export function TableSettingsPanel() {
           onChange={(e) =>
             patch({ borderWidth: Math.min(BORDER_WIDTH_MAX, Math.max(BORDER_WIDTH_MIN, Number(e.target.value))) })
           }
-          className="w-full rounded-md border border-border bg-background px-2 py-1 text-xs disabled:opacity-40"
+          className="w-full rounded-md border border-control bg-background px-2 py-1 text-xs disabled:opacity-40"
         />
       </div>
 
       <div className="space-y-1.5">
-        <span id={`${uid}-align`} className="block text-[10px] uppercase tracking-wider text-muted-foreground">
+        <span id={`${uid}-align`} className="block text-[11px] uppercase tracking-wider text-muted-foreground">
           {t("table.settings.align")}
         </span>
         <div role="group" aria-labelledby={`${uid}-align`} className="flex gap-1">
@@ -202,7 +202,7 @@ export function TableSettingsPanel() {
       </div>
 
       <div className="space-y-1.5">
-        <span id={`${uid}-valign`} className="block text-[10px] uppercase tracking-wider text-muted-foreground">
+        <span id={`${uid}-valign`} className="block text-[11px] uppercase tracking-wider text-muted-foreground">
           {t("table.settings.valign")}
         </span>
         <div role="group" aria-labelledby={`${uid}-valign`} className="flex gap-1">

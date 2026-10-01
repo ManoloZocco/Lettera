@@ -610,7 +610,7 @@ export function CommandPalette({
                 placeholder={t("command.placeholder")}
                 className="flex-1 bg-transparent text-sm text-foreground outline-hidden placeholder:text-muted-foreground"
               />
-              <kbd className="text-[10px] text-muted-foreground bg-foreground/5 px-1.5 py-0.5 rounded border border-border">
+              <kbd className="text-[11px] text-muted-foreground bg-foreground/5 px-1.5 py-0.5 rounded border border-border">
                 {t("command.esc")}
               </kbd>
             </div>
@@ -647,9 +647,9 @@ export function CommandPalette({
                   >
                     <span aria-hidden="true" className="shrink-0">{cmd.icon}</span>
                     <span className="flex-1 text-xs">{cmd.label}</span>
-                    <span className="text-[10px] text-muted-foreground">{cmd.category}</span>
+                    <span className="text-[11px] text-muted-foreground">{cmd.category}</span>
                     {cmd.shortcut && (
-                      <kbd className="text-[10px] text-muted-foreground bg-foreground/5 px-1.5 py-0.5 rounded border border-border">
+                      <kbd className="text-[11px] text-muted-foreground bg-foreground/5 px-1.5 py-0.5 rounded border border-border">
                         {cmd.shortcut}
                       </kbd>
                     )}
@@ -682,7 +682,7 @@ export function CommandPalette({
                             executeCommand(selectedCommand, { rows: tableRows, cols: tableCols });
                           }
                         }}
-                        className="w-12 h-6 px-1 text-[11px] rounded border border-border bg-secondary text-foreground outline-hidden focus:border-primary"
+                        className="w-12 h-6 px-1 text-[11px] rounded border border-control bg-secondary text-foreground outline-hidden focus:border-primary"
                       />
                     </label>
                   ))}

@@ -32,7 +32,7 @@ export function StatisticsSection() {
               const val = parseInt(e.target.value, 10);
               if (!isNaN(val) && val >= 0) setDailyWordGoal(val);
             }}
-            className="w-24 h-8 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-hidden focus:border-primary tabular-nums"
+            className="w-24 h-8 px-2 text-xs rounded-md border border-control bg-background text-foreground outline-hidden focus:border-primary tabular-nums"
           />
           <span className="text-[11px] text-muted-foreground">{t("settings.statistics.wordsPerDay")}</span>
         </div>

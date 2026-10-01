@@ -432,7 +432,7 @@ export function ImageNodeView({ node, updateAttributes, deleteNode, selected }: 
             onKeyDown={handleAltKeyDown}
             placeholder={t("image.altPlaceholder", "Describe this image...")}
             aria-label={t("image.altLabel")}
-            className="w-full px-3 py-1.5 text-sm border border-border rounded-md bg-background text-foreground outline-none focus:ring-1 focus:ring-ring"
+            className="w-full px-3 py-1.5 text-sm border border-control rounded-md bg-background text-foreground outline-none focus:ring-1 focus:ring-ring"
           />
         </div>
       )}

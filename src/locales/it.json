@@ -1200,5 +1200,12 @@
   "compile.missing": "file mancante",
   "compile.moveUp": "Sposta su",
   "compile.moveDown": "Sposta giù",
-  "compile.addVariable": "Aggiungi variabile"
+  "compile.addVariable": "Aggiungi variabile",
+  "errorBoundary.title": "Errore di visualizzazione",
+  "errorBoundary.retry": "Riprova",
+  "errorBoundary.collecting": "Raccolta in corso…",
+  "errorBoundary.copied": "Copiato!",
+  "errorBoundary.copy": "Copia il rapporto dell’errore",
+  "errorBoundary.help": "Con «Copia il rapporto dell’errore» copi negli appunti i dettagli diagnostici. Incollali nella chat con lo sviluppatore per aiutarlo a risolvere il problema.",
+  "imageViewer.cannotDisplay": "Impossibile mostrare l’immagine"
 }

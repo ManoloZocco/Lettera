@@ -210,7 +210,7 @@ export function DocumentOutline({ editor }: DocumentOutlineProps) {
               )}
             >
               <span className="flex-1 truncate">{headingLabel}</span>
-              <span aria-hidden="true" className="text-[10px] tabular-nums text-muted-foreground">
+              <span aria-hidden="true" className="text-[11px] tabular-nums text-muted-foreground">
                 {heading.wordCount}w
               </span>
               <span className="sr-only">{`, ${heading.wordCount} ${t("common.words")}`}</span>

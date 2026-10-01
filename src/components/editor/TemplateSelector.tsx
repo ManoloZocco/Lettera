@@ -126,7 +126,7 @@ export function TemplateSelector({ visible, onClose, onSelect }: TemplateSelecto
                     <p className="text-xs font-medium text-foreground truncate">
                       {template.label}
                     </p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5 line-clamp-2">
+                    <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2">
                       {template.description}
                     </p>
                   </div>

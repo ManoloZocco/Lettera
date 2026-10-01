@@ -131,7 +131,7 @@ export function VersionHistoryPanel() {
 
   return (
     <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-2 pb-3">
-      <p className="px-1 pt-1 pb-2 text-[10px] uppercase tracking-wider text-muted-foreground">
+      <p className="px-1 pt-1 pb-2 text-[11px] uppercase tracking-wider text-muted-foreground">
         {t("versions.title")}
       </p>
 

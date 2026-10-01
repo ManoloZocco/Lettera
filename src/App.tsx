@@ -322,6 +322,14 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
   // (Removed skipStartScreen async tab creation as tabs are pre-populated synchronously in store initialization)
 
   const showEditor = tabCount > 0;
+  const activeTabTitle = useAppStore(
+    (s) => s.tabs.find((tab) => tab.id === s.activeTabId)?.title ?? null,
+  );
+
+  // The page title is what a screen reader says when the window is focused.
+  useEffect(() => {
+    document.title = activeTabTitle ? `${activeTabTitle} — Lettera` : "Lettera";
+  }, [activeTabTitle]);
 
   // Edge-threshold reveal of chrome (titlebar / statusbar / sidebar) in distraction-free mode.
   // A mousemove listener toggles body-state classes when the cursor is within EDGE_THRESHOLD
@@ -388,6 +396,8 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
         <Sidebar />
 
         <main className="flex-1 flex flex-col min-w-0" style={{ backgroundColor: "var(--background)" }}>
+          {/* A document need not start with a heading; the page still gets a level one. */}
+          {showEditor && <h1 className="sr-only">{activeTabTitle ?? "Lettera"}</h1>}
           <ErrorBoundary>
             {/* While the previous session is loading, render nothing instead of
                 flashing the Start Screen for users who will land in the editor. */}

@@ -666,7 +666,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
                     }}
                     placeholder="https://..."
                     aria-label={t("toolbar.linkUrl")}
-                    className="h-6 w-48 px-2 text-xs rounded border border-border bg-secondary text-foreground outline-hidden focus:border-primary"
+                    className="h-6 w-48 px-2 text-xs rounded border border-control bg-secondary text-foreground outline-hidden focus:border-primary"
                     autoFocus
                   />
                   <button

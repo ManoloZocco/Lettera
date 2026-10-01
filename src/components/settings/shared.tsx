@@ -140,7 +140,7 @@ export function SettingsSearchInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={t("settings.search.placeholder", "Search settings…")}
-        className="w-full h-7 pl-7 pr-2 text-xs rounded-md border border-border bg-background text-foreground outline-hidden focus:border-primary placeholder:text-muted-foreground"
+        className="w-full h-7 pl-7 pr-2 text-xs rounded-md border border-control bg-background text-foreground outline-hidden focus:border-primary placeholder:text-muted-foreground"
         aria-label={t("settings.search.placeholder", "Search settings…")}
       />
     </div>

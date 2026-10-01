@@ -45,7 +45,7 @@ export function SyncIndicator() {
         title={text}
       >
         <Wifi className="h-3 w-3" aria-hidden="true" />
-        <span aria-hidden="true" className="text-[10px]">{status.peer_count}</span>
+        <span aria-hidden="true" className="text-[11px]">{status.peer_count}</span>
         <span className="sr-only">{text}</span>
       </div>
     );

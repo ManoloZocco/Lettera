@@ -33,7 +33,7 @@ export function VaultBlock() {
           value={vaultFolder}
           aria-label={t("settings.vaultData.vault")}
           placeholder={t("settings.vaultData.noVault")}
-          className="flex-1 h-8 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-hidden focus:border-primary"
+          className="flex-1 h-8 px-2 text-xs rounded-md border border-control bg-background text-foreground outline-hidden focus:border-primary"
           readOnly
         />
         <button

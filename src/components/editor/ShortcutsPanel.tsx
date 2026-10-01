@@ -15,7 +15,7 @@ function Kbd({ children }: { children: string }) {
       {parts.map((part, i) => (
         <span key={i}>
           {i > 0 && <span aria-hidden="true" className="text-muted-foreground mx-0.5">+</span>}
-          <kbd className="inline-block min-w-[20px] text-center text-[10px] px-1.5 py-0.5 rounded border border-border bg-foreground/5 text-muted-foreground font-mono">
+          <kbd className="inline-block min-w-[20px] text-center text-[11px] px-1.5 py-0.5 rounded border border-border bg-foreground/5 text-muted-foreground font-mono">
             {part}
           </kbd>
         </span>
@@ -155,17 +155,17 @@ export function ShortcutsPanel() {
                             {isEditing ? (
                               <div className="flex items-center gap-2">
                                 {conflict ? (
-                                  <span role="alert" className="text-[10px] text-destructive truncate max-w-[140px]">
+                                  <span role="alert" className="text-[11px] text-destructive truncate max-w-[140px]">
                                     {t("shortcuts.conflict", "Conflict: {{name}}", { name: conflict })}
                                   </span>
                                 ) : (
-                                  <span role="status" className="text-[10px] text-primary animate-pulse">
+                                  <span role="status" className="text-[11px] text-primary animate-pulse">
                                     {t("settings.shortcuts.pressKey")}
                                   </span>
                                 )}
                                 <button
                                   onClick={cancelEditing}
-                                  className="text-[10px] px-1.5 py-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-foreground/8 transition-colors"
+                                  className="text-[11px] px-1.5 py-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-foreground/8 transition-colors"
                                 >
                                   {t("common.cancel", "Cancel")}
                                 </button>

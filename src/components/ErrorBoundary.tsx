@@ -5,6 +5,7 @@ import {
   formatCrashReportForClipboard,
 } from "@/lib/crash-reporter";
 import { writeClipboardText } from "@/lib/tauri";
+import i18n from "@/i18n";
 
 interface Props {
   children: ReactNode;
@@ -64,9 +65,13 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex flex-col h-full overflow-auto p-8 bg-background text-foreground font-mono text-sm">
+        <div
+          role="alert"
+          className="flex flex-col h-full overflow-auto p-8 bg-background text-foreground font-mono text-sm"
+        >
           <h2 className="text-destructive font-semibold mb-2">
-            ⚠️ Rendering Error
+            <span aria-hidden="true">⚠️ </span>
+            {i18n.t("errorBoundary.title")}
           </h2>
           <p className="text-destructive mb-4 font-medium">
             {this.state.error?.message}
@@ -88,7 +93,7 @@ export class ErrorBoundary extends Component<Props, State> {
               }
               className="px-4 py-2 bg-secondary text-secondary-foreground border border-border rounded-md cursor-pointer text-sm hover:bg-secondary/80 transition-colors"
             >
-              Try Again
+              {i18n.t("errorBoundary.retry")}
             </button>
 
             <button
@@ -103,17 +108,15 @@ export class ErrorBoundary extends Component<Props, State> {
               }`}
             >
               {this.state.copyingReport
-                ? "Collecting..."
+                ? i18n.t("errorBoundary.collecting")
                 : this.state.reportCopied
-                  ? "✓ Copied!"
-                  : "📋 Copy Crash Report"}
+                  ? i18n.t("errorBoundary.copied")
+                  : i18n.t("errorBoundary.copy")}
             </button>
           </div>
 
-          <p className="mt-3 text-xs text-muted-foreground/70 leading-relaxed max-w-lg">
-            Click &quot;Copy Crash Report&quot; to copy detailed diagnostic
-            info to your clipboard. Paste it in chat with the developer to help
-            fix this issue.
+          <p className="mt-3 text-xs text-muted-foreground leading-relaxed max-w-lg">
+            {i18n.t("errorBoundary.help")}
           </p>
         </div>
       );

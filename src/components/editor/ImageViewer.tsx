@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { getFileSize } from "@/lib/tauri";
-import { getExtension } from "@/lib/path-utils";
+import { useTranslation } from "react-i18next";
+import { getExtension, getFileName } from "@/lib/path-utils";
 
 const TRANSPARENCY_FORMATS = new Set(["png", "webp", "avif", "gif", "svg"]);
 
@@ -21,6 +22,7 @@ interface ImageViewerProps {
 }
 
 export function ImageViewer({ content, filePath }: ImageViewerProps) {
+  const { t } = useTranslation();
   const [dimensions, setDimensions] = useState<{ w: number; h: number } | null>(null);
   const [fileSize, setFileSize] = useState<string | null>(null);
 
@@ -49,7 +51,9 @@ export function ImageViewer({ content, filePath }: ImageViewerProps) {
   if (isError) {
     return (
       <div className="flex-1 flex items-center justify-center text-muted-foreground">
-        <p className="text-sm">Cannot display image</p>
+        <p role="alert" className="text-sm">
+          {t("imageViewer.cannotDisplay")}
+        </p>
       </div>
     );
   }
@@ -67,7 +71,7 @@ export function ImageViewer({ content, filePath }: ImageViewerProps) {
       >
         <img
           src={dataUri}
-          alt=""
+          alt={getFileName(filePath)}
           className="max-w-full max-h-[calc(100vh-200px)] object-contain"
         />
       </div>

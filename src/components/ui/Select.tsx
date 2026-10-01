@@ -44,7 +44,7 @@ export function Select({
             aria-label={label}
             aria-labelledby={label ? undefined : labelledBy}
             className={cn(
-              "w-full flex items-center justify-between text-xs bg-background border border-border rounded-md px-2 py-1.5 text-foreground hover:border-primary transition-colors focus:outline-none focus:border-primary focus:ring-1 focus:ring-ring",
+              "w-full flex items-center justify-between text-xs bg-background border border-control rounded-md px-2 py-1.5 text-foreground hover:border-primary transition-colors focus:outline-none focus:border-primary focus:ring-1 focus:ring-ring",
               buttonClassName,
             )}
           >

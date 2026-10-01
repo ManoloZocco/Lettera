@@ -320,7 +320,7 @@ export function WorkspaceSearch() {
         </div>
       </div>
 
-      <div className="flex items-center gap-3 px-3 pb-1 text-[10px] text-muted-foreground">
+      <div className="flex items-center gap-3 px-3 pb-1 text-[11px] text-muted-foreground">
         <label className="flex items-center gap-1.5 min-h-6 cursor-pointer hover:text-foreground transition-colors">
           <input
             type="checkbox"
@@ -353,7 +353,7 @@ export function WorkspaceSearch() {
       </div>
 
       {/* Always in the tree, so a screen reader announces what lands in it. */}
-      <div role="status" className="px-3 pb-1 text-[10px] text-muted-foreground tabular-nums truncate empty:hidden">
+      <div role="status" className="px-3 pb-1 text-[11px] text-muted-foreground tabular-nums truncate empty:hidden">
         {progressText ?? summaryText ?? noResultsText}
       </div>
 
@@ -376,7 +376,7 @@ export function WorkspaceSearch() {
           >
             <div
               aria-hidden="true"
-              className="px-2 py-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wide truncate"
+              className="px-2 py-1 text-[11px] font-semibold text-muted-foreground uppercase tracking-wide truncate"
               title={bucket.path}
             >
               {stripExtension(getFileName(bucket.path))}

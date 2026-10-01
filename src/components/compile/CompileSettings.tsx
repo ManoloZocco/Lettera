@@ -43,7 +43,7 @@ function SmallSelect<T extends string>({
       value={value}
       onChange={(e) => onChange(e.target.value as T)}
       className="text-[11px] bg-transparent border rounded-md px-2 py-1 text-foreground outline-none"
-      style={{ borderColor: "var(--border)" }}
+      style={{ borderColor: "var(--control-border)" }}
     >
       {options.map((opt) => (
         <option key={opt.value} value={opt.value}>
@@ -210,7 +210,7 @@ export function CompileSettings({ config, onChange }: CompileSettingsProps) {
                     update("variables", updated);
                   }}
                   aria-label={key}
-                  className="text-[11px] bg-transparent border-b border-transparent hover:border-border focus:border-primary flex-1 px-1 py-0.5 outline-none min-w-0"
+                  className="text-[11px] bg-transparent border-b border-transparent hover:border-control focus:border-primary flex-1 px-1 py-0.5 outline-none min-w-0"
                 />
                 <button
                   type="button"
@@ -235,7 +235,7 @@ export function CompileSettings({ config, onChange }: CompileSettingsProps) {
                 value={newVarKey}
                 onChange={(e) => setNewVarKey(e.target.value.replace(/[^a-zA-Z0-9_-]/g, ""))}
                 className="text-[11px] px-1.5 py-1 bg-transparent border rounded-md outline-none w-[75px] shrink-0"
-                style={{ borderColor: "var(--border)" }}
+                style={{ borderColor: "var(--control-border)" }}
               />
               <input
                 type="text"
@@ -244,7 +244,7 @@ export function CompileSettings({ config, onChange }: CompileSettingsProps) {
                 value={newVarValue}
                 onChange={(e) => setNewVarValue(e.target.value)}
                 className="text-[11px] px-1.5 py-1 bg-transparent border rounded-md outline-none flex-1 min-w-0"
-                style={{ borderColor: "var(--border)" }}
+                style={{ borderColor: "var(--control-border)" }}
               />
               <button
                 type="button"

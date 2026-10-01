@@ -28,6 +28,9 @@
   --destructive: #d4183d;
   --destructive-foreground: #ffffff;
   --border: rgba(0, 0, 0, 0.1);
+  /* Edge of a text field: 3:1 against every surface (WCAG 1.4.11), unlike the
+     hairline --border that only separates areas. */
+  --control-border: #8b8b8b;
   --input: transparent;
   --input-background: #f6f5f4;
   --switch-background: #a39e98;
@@ -68,9 +71,12 @@
   --muted-foreground: #a39e98;
   --accent: #2a2927;
   --accent-foreground: rgba(255, 255, 245, 0.92);
-  --destructive: #ff4d6a;
-  --destructive-foreground: rgba(255, 255, 245, 0.92);
+  --destructive: #ff536f;
+  --destructive-foreground: #000000;
   --border: rgba(255, 255, 255, 0.12);
+  /* Edge of a text field: 3:1 against every surface (WCAG 1.4.11), unlike the
+     hairline --border that only separates areas. */
+  --control-border: #767571;
   --input: transparent;
   --input-background: #2a2927;
   --switch-background: #615d59;
@@ -103,12 +109,15 @@
   --secondary: #ede6d9;
   --secondary-foreground: #3d3229;
   --muted: #e8e0d0;
-  --muted-foreground: #6b5f50;
+  --muted-foreground: #665b4d;
   --accent: #ede6d9;
   --accent-foreground: #3d3229;
-  --destructive: #c0392b;
+  --destructive: #b33528;
   --destructive-foreground: #ffffff;
   --border: #d4c9b8;
+  /* Edge of a text field: 3:1 against every surface (WCAG 1.4.11), unlike the
+     hairline --border that only separates areas. */
+  --control-border: #857c73;
   --input: transparent;
   --input-background: #ede6d9;
   --switch-background: rgba(232, 224, 208, 0.8);
@@ -154,6 +163,9 @@
   --destructive: #b30000;
   --destructive-foreground: #ffffff;
   --border: #666666;
+  /* Edge of a text field: 3:1 against every surface (WCAG 1.4.11), unlike the
+     hairline --border that only separates areas. */
+  --control-border: #828282;
   --input: transparent;
   --input-background: #f0f0f0;
   --switch-background: #666666;
@@ -195,6 +207,9 @@
   --destructive: #ff4d4d;
   --destructive-foreground: #000000;
   --border: #999999;
+  /* Edge of a text field: 3:1 against every surface (WCAG 1.4.11), unlike the
+     hairline --border that only separates areas. */
+  --control-border: #696969;
   --input: transparent;
   --input-background: #1a1a1a;
   --switch-background: #999999;
@@ -226,12 +241,15 @@
   --secondary: #3b4252;
   --secondary-foreground: #eceff4;
   --muted: #3b4252;
-  --muted-foreground: #a3adc2;
+  --muted-foreground: #b5bdce;
   --accent: #3b4252;
   --accent-foreground: #eceff4;
-  --destructive: #bf616a;
-  --destructive-foreground: #eceff4;
+  --destructive: #d9a2a8;
+  --destructive-foreground: #000000;
   --border: rgba(236, 239, 244, 0.12);
+  /* Edge of a text field: 3:1 against every surface (WCAG 1.4.11), unlike the
+     hairline --border that only separates areas. */
+  --control-border: #8b9098;
   --input: transparent;
   --input-background: #3b4252;
   --switch-background: #4c566a;
@@ -263,12 +281,15 @@
   --secondary: #343746;
   --secondary-foreground: #f8f8f2;
   --muted: #343746;
-  --muted-foreground: #9ca3c2;
+  --muted-foreground: #a9afca;
   --accent: #343746;
   --accent-foreground: #f8f8f2;
-  --destructive: #ff5555;
-  --destructive-foreground: #282a36;
+  --destructive: #ff7a7a;
+  --destructive-foreground: #000000;
   --border: rgba(248, 248, 242, 0.12);
+  /* Edge of a text field: 3:1 against every surface (WCAG 1.4.11), unlike the
+     hairline --border that only separates areas. */
+  --control-border: #818387;
   --input: transparent;
   --input-background: #343746;
   --switch-background: #44475a;
@@ -300,12 +321,15 @@
   --secondary: #f0f0f0;
   --secondary-foreground: #383a42;
   --muted: #f0f0f0;
-  --muted-foreground: #696c77;
+  --muted-foreground: #62656f;
   --accent: #f0f0f0;
   --accent-foreground: #383a42;
-  --destructive: #e45649;
+  --destructive: #cb2d1e;
   --destructive-foreground: #ffffff;
   --border: rgba(56, 58, 66, 0.12);
+  /* Edge of a text field: 3:1 against every surface (WCAG 1.4.11), unlike the
+     hairline --border that only separates areas. */
+  --control-border: #86878c;
   --input: transparent;
   --input-background: #f0f0f0;
   --switch-background: #a0a1a7;
@@ -337,12 +361,15 @@
   --secondary: #073642;
   --secondary-foreground: #a7b8b8;
   --muted: #073642;
-  --muted-foreground: #7e9498;
+  --muted-foreground: #93a6a9;
   --accent: #073642;
   --accent-foreground: #a7b8b8;
-  --destructive: #dc322f;
-  --destructive-foreground: #fdf6e3;
+  --destructive: #e87a78;
+  --destructive-foreground: #000000;
   --border: rgba(147, 161, 161, 0.16);
+  /* Edge of a text field: 3:1 against every surface (WCAG 1.4.11), unlike the
+     hairline --border that only separates areas. */
+  --control-border: #668185;
   --input: transparent;
   --input-background: #073642;
   --switch-background: #586e75;
@@ -398,6 +425,7 @@
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
+  --color-control: var(--control-border);
   --color-input: var(--input);
   --color-input-background: var(--input-background);
   --color-switch-background: var(--switch-background);
@@ -1954,14 +1982,14 @@ body.lettera-dragging-block * {
 }
 
 .file-card-ext {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--muted-foreground);
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
 
 .file-card-date {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--muted-foreground);
 }
 

@@ -33,7 +33,7 @@ function PinnedSection() {
 
   return (
     <div className="px-2 mb-4 shrink-0">
-      <h2 className="flex items-center gap-1.5 px-2 mb-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+      <h2 className="flex items-center gap-1.5 px-2 mb-1.5 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
         <Pin size={10} aria-hidden="true" className="rotate-45" />
         {t("sidebar.pinned", "Pinned")}
       </h2>

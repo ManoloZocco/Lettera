@@ -178,7 +178,7 @@ export function SnippetsSection() {
                 value={trigger}
                 onChange={(e) => setTrigger(e.target.value)}
                 placeholder={t("settings.snippets.triggerPlaceholder")}
-                className="w-full text-xs px-2 py-1.5 rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-primary"
+                className="w-full text-xs px-2 py-1.5 rounded-md border border-control bg-background text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-primary"
                 maxLength={20}
                 autoFocus
               />
@@ -194,7 +194,7 @@ export function SnippetsSection() {
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
                 placeholder={t("settings.snippets.labelPlaceholder")}
-                className="w-full text-xs px-2 py-1.5 rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-primary"
+                className="w-full text-xs px-2 py-1.5 rounded-md border border-control bg-background text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-primary"
               />
             </div>
 
@@ -208,7 +208,7 @@ export function SnippetsSection() {
                 onChange={(e) => setContent(e.target.value)}
                 placeholder={t("settings.snippets.contentPlaceholder")}
                 rows={3}
-                className="w-full text-xs px-2 py-1.5 rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-primary resize-none font-mono"
+                className="w-full text-xs px-2 py-1.5 rounded-md border border-control bg-background text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-primary resize-none font-mono"
               />
             </div>
           </div>

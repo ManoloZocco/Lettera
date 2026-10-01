@@ -1200,5 +1200,12 @@
   "compile.missing": "file missing",
   "compile.moveUp": "Move up",
   "compile.moveDown": "Move down",
-  "compile.addVariable": "Add variable"
+  "compile.addVariable": "Add variable",
+  "errorBoundary.title": "Rendering error",
+  "errorBoundary.retry": "Try again",
+  "errorBoundary.collecting": "Collecting…",
+  "errorBoundary.copied": "Copied!",
+  "errorBoundary.copy": "Copy crash report",
+  "errorBoundary.help": "Use “Copy crash report” to copy detailed diagnostic info to your clipboard. Paste it in chat with the developer to help fix this issue.",
+  "imageViewer.cannotDisplay": "Cannot display image"
 }

@@ -58,7 +58,7 @@ function InlineInput({
         style={{ left: x, top: y }}
         onClick={(e) => e.stopPropagation()}
       >
-        <p aria-hidden="true" className="text-[10px] text-muted-foreground mb-1">{label}</p>
+        <p aria-hidden="true" className="text-[11px] text-muted-foreground mb-1">{label}</p>
         <input
           ref={inputRef}
           value={value}
@@ -68,7 +68,7 @@ function InlineInput({
             if (e.key === "Enter") onSubmit();
             if (e.key === "Escape") onClose();
           }}
-          className="w-40 px-2 py-1 text-xs rounded border border-border bg-secondary text-foreground outline-hidden focus:border-primary"
+          className="w-40 px-2 py-1 text-xs rounded border border-control bg-secondary text-foreground outline-hidden focus:border-primary"
         />
       </div>
     </div>

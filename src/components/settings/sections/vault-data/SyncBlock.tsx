@@ -127,7 +127,7 @@ export function SyncBlock() {
                 value={spaceId}
                 onChange={(e) => setSpaceId(e.target.value)}
                 placeholder={t("settings.sync.spaceIdPlaceholder")}
-                className="w-full h-8 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-hidden focus:border-primary"
+                className="w-full h-8 px-2 text-xs rounded-md border border-control bg-background text-foreground outline-hidden focus:border-primary"
               />
             </div>
           )}

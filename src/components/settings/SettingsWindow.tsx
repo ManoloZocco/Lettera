@@ -96,7 +96,7 @@ export function SettingsWindow() {
         onHeaderMouseDown={handleHeaderMouseDown}
         initialTab={activeTab ?? "general"}
       />
-      <Toaster position="bottom-center" richColors closeButton />
+      <Toaster position="bottom-center" richColors closeButton containerAriaLabel={t("toast.regionLabel")} />
     </main>
   );
 }

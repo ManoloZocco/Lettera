@@ -128,6 +128,55 @@ describe("secondary text keeps 4.5:1 on the page and the sidebar", () => {
   }
 });
 
+/** Every fill a piece of text can sit on: page, sidebar, and the neutral panels. */
+function allSurfaces(id: string): Array<[string, Rgba]> {
+  const tokens = themeTokens(id);
+  const page = parseColor(tokens.background!);
+  return ["background", "secondary", "muted", "card", "popover", "sidebar"]
+    .filter((name) => tokens[name])
+    .map((name) => [name, over(parseColor(tokens[name]!), page)] as [string, Rgba]);
+}
+
+describe("secondary text keeps 4.5:1 on every surface", () => {
+  for (const themeId of ALL_THEMES) {
+    it(themeId, () => {
+      const muted = parseColor(themeTokens(themeId)["muted-foreground"]!);
+      const foreground = parseColor(themeTokens(themeId).foreground!);
+      for (const [name, surface] of allSurfaces(themeId)) {
+        expect(contrast(muted, surface), `on ${name}`).toBeGreaterThanOrEqual(4.5);
+        // A hovered row (the usual `hover:bg-foreground/5`) tints the surface with the text colour.
+        const hovered = over([foreground[0], foreground[1], foreground[2], 0.05 * foreground[3]], surface);
+        expect(contrast(muted, hovered), `on ${name}, hovered`).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  }
+});
+
+describe("the error red is readable as text and carries its label as a button", () => {
+  for (const themeId of ALL_THEMES) {
+    it(themeId, () => {
+      const tokens = themeTokens(themeId);
+      const destructive = parseColor(tokens.destructive!);
+      for (const [name, surface] of allSurfaces(themeId)) {
+        expect(contrast(destructive, surface), `text on ${name}`).toBeGreaterThanOrEqual(4.5);
+      }
+      const label = parseColor(tokens["destructive-foreground"]!);
+      expect(contrast(label, destructive), "label on the red button").toBeGreaterThanOrEqual(4.5);
+    });
+  }
+});
+
+describe("the edge of a text field keeps 3:1 against every surface", () => {
+  for (const themeId of ALL_THEMES) {
+    it(themeId, () => {
+      const edge = parseColor(themeTokens(themeId)["control-border"]!);
+      for (const [name, surface] of allSurfaces(themeId)) {
+        expect(contrast(edge, surface), `on ${name}`).toBeGreaterThanOrEqual(3);
+      }
+    });
+  }
+});
+
 describe("the editor content keeps its contrast", () => {
   const SYNTAX = ["keyword", "string", "number", "builtin", "function", "variable", "meta", "comment"];
 

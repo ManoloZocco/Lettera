@@ -48,7 +48,7 @@ export function BackupBlock() {
             value={backupFolder}
             aria-label={t("settings.saving.backup")}
             placeholder={t("settings.saving.noBackupFolder")}
-            className="flex-1 h-8 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-hidden focus:border-primary"
+            className="flex-1 h-8 px-2 text-xs rounded-md border border-control bg-background text-foreground outline-hidden focus:border-primary"
             readOnly
           />
           <button

@@ -226,7 +226,7 @@ export function FindReplace({
               }}
               placeholder={t("find.placeholder")}
               aria-label={t("findReplace.searchInput", "Find")}
-              className="flex-1 h-7 px-2 text-sm rounded border border-border bg-secondary text-foreground outline-hidden focus:border-primary"
+              className="flex-1 h-7 px-2 text-sm rounded border border-control bg-secondary text-foreground outline-hidden focus:border-primary"
               autoFocus
             />
             <span
@@ -328,7 +328,7 @@ export function FindReplace({
                     }}
                     placeholder={t("find.replacePlaceholder")}
                     aria-label={t("findReplace.replaceInput", "Replace with")}
-                    className="flex-1 h-7 px-2 text-sm rounded border border-border bg-secondary text-foreground outline-hidden focus:border-primary"
+                    className="flex-1 h-7 px-2 text-sm rounded border border-control bg-secondary text-foreground outline-hidden focus:border-primary"
                   />
                   <button
                     onClick={handleReplace}

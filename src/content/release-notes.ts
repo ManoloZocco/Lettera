@@ -155,6 +155,18 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       },
       {
         tag: "improved",
+        title: "Campi e messaggi di errore più visibili in ogni tema",
+        description:
+          "I campi di testo hanno ora un bordo ben visibile, prima quasi invisibile, e il rosso dei messaggi di errore e dei pulsanti di eliminazione è stato ritarato per i temi Carta, Nord, Dracula e Solarized Scuro, dove era troppo chiaro o troppo spento. Anche il testo secondario di Seppia, Carta, Nord, Dracula e Solarized Scuro è più leggibile, in particolare quando passi il mouse su una riga. Le scritte più piccole (10 px) sono state portate a 11 px.",
+      },
+      {
+        tag: "fixed",
+        title: "Schermata di errore in italiano",
+        description:
+          "Se qualcosa si rompe durante la visualizzazione, la schermata con il pulsante per copiare il rapporto ora parla la lingua dell'app ed è annunciata dagli screen reader. L'immagine aperta come file ha il nome del file come descrizione.",
+      },
+      {
+        tag: "improved",
         title: "Lettori di schermo",
         description:
           "La lingua della pagina segue quella dell'interfaccia, le schede annunciano le modifiche non salvate, i risultati della ricerca e l'importazione vengono letti, e l'indicatore di sincronizzazione dice il suo stato a parole.",

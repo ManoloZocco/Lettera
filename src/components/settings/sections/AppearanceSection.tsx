@@ -123,7 +123,7 @@ export function AppearanceSection() {
                   type="time"
                   value={themeSchedule.darkFrom}
                   onChange={(e) => setThemeSchedule({ darkFrom: e.target.value })}
-                  className="h-7 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-hidden focus:border-primary tabular-nums"
+                  className="h-7 px-2 text-xs rounded-md border border-control bg-background text-foreground outline-hidden focus:border-primary tabular-nums"
                 />
               </label>
               <label className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -132,7 +132,7 @@ export function AppearanceSection() {
                   type="time"
                   value={themeSchedule.darkTo}
                   onChange={(e) => setThemeSchedule({ darkTo: e.target.value })}
-                  className="h-7 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-hidden focus:border-primary tabular-nums"
+                  className="h-7 px-2 text-xs rounded-md border border-control bg-background text-foreground outline-hidden focus:border-primary tabular-nums"
                 />
               </label>
             </div>

@@ -142,7 +142,7 @@ export function StatsPanel() {
             {/* Words today */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
                   {t("stats.wordsToday")}
                 </span>
                 <span className="text-sm font-medium text-foreground tabular-nums">
@@ -173,7 +173,7 @@ export function StatsPanel() {
                       transition={spring}
                     />
                   </div>
-                  <div className="flex justify-between text-[10px] text-muted-foreground">
+                  <div className="flex justify-between text-[11px] text-muted-foreground">
                     <span>0</span>
                     <span>{t("stats.goalLabel", { count: dailyWordGoal.toLocaleString(language) })}</span>
                   </div>
@@ -183,7 +183,7 @@ export function StatsPanel() {
 
             {/* Active time */}
             <div className="flex items-center justify-between">
-              <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+              <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
                 {t("stats.activeTime")}
               </span>
               <span className="text-xs text-muted-foreground">
@@ -194,14 +194,14 @@ export function StatsPanel() {
             {/* Files worked on */}
             {todayRecord && todayRecord.filesWorkedOn.length > 0 && (
               <div className="space-y-1">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
                   {t("stats.files")}
                 </span>
                 <div className="space-y-0.5">
                   {todayRecord.filesWorkedOn.map((f) => (
                     <div
                       key={f}
-                      className="text-[10px] text-muted-foreground truncate"
+                      className="text-[11px] text-muted-foreground truncate"
                       title={f}
                     >
                       {getFileName(f)}
@@ -217,7 +217,7 @@ export function StatsPanel() {
         {viewMode === "weekly" && (
           <>
             <div className="flex items-center justify-between">
-              <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+              <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
                 {t("stats.thisWeek")}
               </span>
               <span className="text-sm font-medium text-foreground tabular-nums">
@@ -240,7 +240,7 @@ export function StatsPanel() {
                     className="flex-1 flex flex-col items-center gap-0.5"
                     title={t("stats.wordsOnDay", { day: dayLabel, count: words.toLocaleString(language) })}
                   >
-                    <span aria-hidden="true" className="text-[10px] text-muted-foreground tabular-nums">
+                    <span aria-hidden="true" className="text-[11px] text-muted-foreground tabular-nums">
                       {words > 0 ? words.toLocaleString(language) : ""}
                     </span>
                     <div className="w-full flex items-end" style={{ height: "60px" }}>
@@ -251,7 +251,7 @@ export function StatsPanel() {
                         transition={{ ...spring, delay: reduceMotion ? 0 : 0.05 }}
                       />
                     </div>
-                    <span aria-hidden="true" className="text-[10px] text-muted-foreground">
+                    <span aria-hidden="true" className="text-[11px] text-muted-foreground">
                       {dayLabel.slice(0, 2)}
                     </span>
                   </div>
@@ -265,7 +265,7 @@ export function StatsPanel() {
         {viewMode === "monthly" && (
           <>
             <div className="flex items-center justify-between">
-              <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+              <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
                 {t("stats.last30Days")}
               </span>
               <span className="text-sm font-medium text-foreground tabular-nums">
@@ -295,14 +295,14 @@ export function StatsPanel() {
 
             {/* Legend */}
             <div aria-hidden="true" className="flex items-center gap-1 justify-end">
-              <span className="text-[10px] text-muted-foreground">{t("stats.less")}</span>
+              <span className="text-[11px] text-muted-foreground">{t("stats.less")}</span>
               {INTENSITY_CLASSES.map((cls, i) => (
                 <div
                   key={i}
                   className={`w-2.5 h-2.5 rounded-sm ${cls}`}
                 />
               ))}
-              <span className="text-[10px] text-muted-foreground">{t("stats.more")}</span>
+              <span className="text-[11px] text-muted-foreground">{t("stats.more")}</span>
             </div>
           </>
         )}
@@ -316,19 +316,19 @@ export function StatsPanel() {
                 <span className="text-sm font-medium text-foreground tabular-nums">
                   {wordFrequency.totalWords.toLocaleString(language)}
                 </span>
-                <span className="text-[10px] text-muted-foreground">{t("stats.freqTotal")}</span>
+                <span className="text-[11px] text-muted-foreground">{t("stats.freqTotal")}</span>
               </div>
               <div className="flex flex-col items-center p-2 rounded-lg bg-foreground/5">
                 <span className="text-sm font-medium text-foreground tabular-nums">
                   {wordFrequency.uniqueWords.toLocaleString(language)}
                 </span>
-                <span className="text-[10px] text-muted-foreground">{t("stats.freqUnique")}</span>
+                <span className="text-[11px] text-muted-foreground">{t("stats.freqUnique")}</span>
               </div>
               <div className="flex flex-col items-center p-2 rounded-lg bg-foreground/5">
                 <span className="text-sm font-medium text-foreground tabular-nums">
                   {wordFrequency.totalAnalyzed.toLocaleString(language)}
                 </span>
-                <span className="text-[10px] text-muted-foreground">{t("stats.freqAnalyzed")}</span>
+                <span className="text-[11px] text-muted-foreground">{t("stats.freqAnalyzed")}</span>
               </div>
             </div>
 
@@ -336,7 +336,7 @@ export function StatsPanel() {
             <div className="space-y-0.5">
               <div className="flex items-center gap-1.5 mb-2">
                 <BarChart3 size={12} className="text-primary" aria-hidden="true" />
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
                   {t("stats.freqTopWords")}
                 </span>
               </div>
@@ -348,7 +348,7 @@ export function StatsPanel() {
                     key={entry.word}
                     className="flex items-center gap-2 py-0.5 group"
                   >
-                    <span className="text-[10px] text-muted-foreground w-4 text-right tabular-nums">
+                    <span className="text-[11px] text-muted-foreground w-4 text-right tabular-nums">
                       {i + 1}
                     </span>
                     <span className="text-[11px] text-foreground font-medium w-24 truncate" title={entry.word}>
@@ -362,10 +362,10 @@ export function StatsPanel() {
                         transition={{ ...spring, delay: reduceMotion ? 0 : i * 0.01 }}
                       />
                     </div>
-                    <span className="text-[10px] text-muted-foreground tabular-nums w-8 text-right">
+                    <span className="text-[11px] text-muted-foreground tabular-nums w-8 text-right">
                       {entry.count}
                     </span>
-                    <span className="text-[10px] text-muted-foreground tabular-nums w-10 text-right">
+                    <span className="text-[11px] text-muted-foreground tabular-nums w-10 text-right">
                       {entry.percent.toFixed(1)}%
                     </span>
                   </div>
@@ -385,7 +385,7 @@ export function StatsPanel() {
           <div className="pt-3 space-y-2" style={{ borderTop: "1px solid var(--border)" }}>
             <div className="flex items-center gap-1.5">
               <Flame size={12} className="text-orange-500" aria-hidden="true" />
-              <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+              <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
                 {t("stats.streaks")}
               </span>
             </div>
@@ -394,13 +394,13 @@ export function StatsPanel() {
                 <span className="text-lg font-medium text-foreground tabular-nums">
                   {currentStreak}
                 </span>
-                <span className="text-[10px] text-muted-foreground">{t("stats.current")}</span>
+                <span className="text-[11px] text-muted-foreground">{t("stats.current")}</span>
               </div>
               <div className="flex flex-col items-center p-2 rounded-lg bg-foreground/5">
                 <span className="text-lg font-medium text-foreground tabular-nums">
                   {writingStats.longestStreak}
                 </span>
-                <span className="text-[10px] text-muted-foreground">{t("stats.longest")}</span>
+                <span className="text-[11px] text-muted-foreground">{t("stats.longest")}</span>
               </div>
             </div>
           </div>
@@ -409,20 +409,20 @@ export function StatsPanel() {
         {/* ── Quick stats summary ────────────────── */}
         <div className="pt-3 space-y-1.5" style={{ borderTop: "1px solid var(--border)" }}>
           <div className="flex items-center justify-between">
-            <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+            <span className="text-[11px] text-muted-foreground flex items-center gap-1">
               <Calendar size={10} aria-hidden="true" />
               {t("stats.daysTracked")}
             </span>
-            <span className="text-[10px] text-muted-foreground tabular-nums">
+            <span className="text-[11px] text-muted-foreground tabular-nums">
               {writingStats.daily.length}
             </span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+            <span className="text-[11px] text-muted-foreground flex items-center gap-1">
               <TrendingUp size={10} aria-hidden="true" />
               {t("stats.allTimeWords")}
             </span>
-            <span className="text-[10px] text-muted-foreground tabular-nums">
+            <span className="text-[11px] text-muted-foreground tabular-nums">
               {allTimeWords.toLocaleString(language)}
             </span>
           </div>

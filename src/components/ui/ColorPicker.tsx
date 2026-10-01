@@ -100,7 +100,7 @@ export function ColorPicker({ value, onChange, className, label }: ColorPickerPr
                 value={hexInput}
                 onChange={handleHexChange}
                 aria-label={t("colorPicker.hex")}
-                className="flex-1 bg-foreground/5 border border-border rounded-md px-2 py-1 text-xs font-mono text-foreground focus:outline-none focus:border-primary"
+                className="flex-1 bg-foreground/5 border border-control rounded-md px-2 py-1 text-xs font-mono text-foreground focus:outline-none focus:border-primary"
                 spellCheck={false}
               />
             </div>

@@ -95,7 +95,7 @@ export function TurnIntoMenu({
           // Radix calls preventDefault for us on item activation, so the
           // editor selection survives the dropdown round-trip.
         >
-          <DropdownMenu.Label className="px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+          <DropdownMenu.Label className="px-3 py-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
             {t("turnInto.label", "Turn into")}
           </DropdownMenu.Label>
 

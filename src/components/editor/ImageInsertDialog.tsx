@@ -153,7 +153,7 @@ export function ImageInsertDialog({ editor }: ImageInsertDialogProps) {
                       }
                     }}
                     placeholder={t("imageInsert.urlPlaceholder", "https://example.com/image.png")}
-                    className="w-full px-3 py-2 text-sm border border-border rounded-md bg-background text-foreground outline-none focus:ring-1 focus:ring-ring"
+                    className="w-full px-3 py-2 text-sm border border-control rounded-md bg-background text-foreground outline-none focus:ring-1 focus:ring-ring"
                   />
 
                   <div className="space-y-1.5">
@@ -246,7 +246,7 @@ export function ImageInsertDialog({ editor }: ImageInsertDialogProps) {
                         max={MAX_PH_DIMENSION}
                         value={phWidth}
                         onChange={(e) => setPhWidth(Number(e.target.value))}
-                        className="w-full px-3 py-1.5 text-sm border border-border rounded-md bg-background text-foreground outline-none focus:ring-1 focus:ring-ring"
+                        className="w-full px-3 py-1.5 text-sm border border-control rounded-md bg-background text-foreground outline-none focus:ring-1 focus:ring-ring"
                       />
                     </label>
                     <span className="text-muted-foreground mt-4">×</span>
@@ -266,7 +266,7 @@ export function ImageInsertDialog({ editor }: ImageInsertDialogProps) {
                             handlePlaceholderConfirm();
                           }
                         }}
-                        className="w-full px-3 py-1.5 text-sm border border-border rounded-md bg-background text-foreground outline-none focus:ring-1 focus:ring-ring"
+                        className="w-full px-3 py-1.5 text-sm border border-control rounded-md bg-background text-foreground outline-none focus:ring-1 focus:ring-ring"
                       />
                     </label>
                   </div>

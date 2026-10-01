@@ -594,7 +594,7 @@ export function StartScreen() {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={t("start.searchPlaceholder")}
                     aria-label={t("start.searchLabel")}
-                    className="pl-9 pr-4 py-2 rounded-lg bg-foreground/[0.03] border border-border/30 text-sm w-48 focus:outline-none focus:border-primary/30 placeholder:text-muted-foreground transition-all"
+                    className="pl-9 pr-4 py-2 rounded-lg bg-foreground/[0.03] border border-control text-sm w-48 focus:outline-none focus:border-primary/30 placeholder:text-muted-foreground transition-all"
                   />
                 </div>
               </div>

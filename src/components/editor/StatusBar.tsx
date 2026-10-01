@@ -270,7 +270,7 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
                 {pomodoroPhase === "idle" ? t("status.pomodoro") : formatMmSs(pomodoroTimeLeftSec)}
               </span>
               {pomodoroPhase !== "idle" && (
-                <span className="text-[10px] font-normal border-l border-current pl-1.5">
+                <span className="text-[11px] font-normal border-l border-current pl-1.5">
                   {workSessionsInCycle + (pomodoroPhase === "work" ? 1 : 0)}/{pomodoroSessionsUntilLongBreak}
                 </span>
               )}
@@ -303,7 +303,7 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
                 </div>
 
                 {/* Phase label */}
-                <div role="status" className="text-center text-muted-foreground mb-3 text-[10px]">
+                <div role="status" className="text-center text-muted-foreground mb-3 text-[11px]">
                   {pomodoroPhase === "idle" && t("pomodoro.ready")}
                   {pomodoroPhase === "work" && !pomodoroPaused && t("pomodoro.session", { current: workSessionsInCycle + 1, total: pomodoroSessionsUntilLongBreak })}
                   {pomodoroPhase === "work" && pomodoroPaused && t("pomodoro.paused")}
@@ -446,7 +446,7 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
               {writingMode === "distraction" && <Maximize size={11} aria-hidden="true" />}
               {writingMode === "dialogue" && <MessageSquareQuote size={11} aria-hidden="true" />}
               {writingMode === "normal" && <Pen size={11} aria-hidden="true" />}
-              <span className="text-[10px]">
+              <span className="text-[11px]">
                 {writingMode === "focus" && t("status.mode.short.focus", "Focus")}
                 {writingMode === "distraction" && t("status.mode.short.distraction", "Distraction-free")}
                 {writingMode === "dialogue" && t("status.mode.short.dialogue", "Dialogue")}
@@ -523,7 +523,7 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
           </button>
           <button
             onClick={resetEditorZoom}
-            className="px-1.5 py-1 rounded text-[10px] tabular-nums text-muted-foreground hover:text-foreground transition-colors"
+            className="px-1.5 py-1 rounded text-[11px] tabular-nums text-muted-foreground hover:text-foreground transition-colors"
             aria-label={t("statusBar.zoomReset", "Reset zoom")}
             title={t("statusBar.zoomReset", "Reset zoom")}
           >
@@ -552,7 +552,7 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
               title={t("statusBar.spellcheck", "Spellcheck")}
             >
               <SpellCheck size={12} aria-hidden="true" />
-              <span className="text-[10px] uppercase tabular-nums">
+              <span className="text-[11px] uppercase tabular-nums">
                 {spellcheckLanguage === "disabled"
                   ? t("statusBar.spellcheck.short.off", "Off")
                   : spellcheckLanguage}
@@ -604,7 +604,7 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
               data-onboard="card-mode"
             >
               <LayoutTemplate size={11} aria-hidden="true" />
-              <span className="text-[10px]">{t("cardMode.cardMode", "Card")}</span>
+              <span className="text-[11px]">{t("cardMode.cardMode", "Card")}</span>
             </button>
           </>
         )}
@@ -648,12 +648,12 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
                 }}
                 placeholder={t("status.goalPlaceholder")}
                 aria-label={t("status.setGoal")}
-                className="w-16 h-6 px-1 text-[11px] rounded border border-border bg-secondary text-foreground outline-hidden focus:border-primary"
+                className="w-16 h-6 px-1 text-[11px] rounded border border-control bg-secondary text-foreground outline-hidden focus:border-primary"
                 autoFocus
               />
               <button
                 onClick={handleSetGoal}
-                className="text-[10px] text-primary hover:text-primary/80"
+                className="text-[11px] text-primary hover:text-primary/80"
               >
                 {t("common.set")}
               </button>

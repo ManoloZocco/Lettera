@@ -284,7 +284,7 @@ function NumberStepper({
           const n = parseInt(e.target.value);
           if (!isNaN(n)) onChange(Math.max(min, Math.min(max, n)));
         }}
-        className="w-10 text-center text-xs bg-foreground/5 border border-border rounded px-1 py-1 text-foreground tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="w-10 text-center text-xs bg-foreground/5 border border-control rounded px-1 py-1 text-foreground tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
       <button
         onClick={() => onChange(Math.min(max, value + step))}
@@ -676,7 +676,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
                         },
                       });
                   }}
-                  className="w-full text-xs bg-foreground/5 border border-border rounded px-2 py-0.5 text-foreground tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                  className="w-full text-xs bg-foreground/5 border border-control rounded px-2 py-0.5 text-foreground tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 />
               </div>
             ))}
@@ -823,7 +823,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
             }
             placeholder={t("cardSettings.headerPlaceholder", "Header text...")}
             aria-label={t("cardSettings.headerText")}
-            className="w-full text-xs bg-foreground/5 border border-border rounded px-2 py-1 text-foreground placeholder:text-muted-foreground"
+            className="w-full text-xs bg-foreground/5 border border-control rounded px-2 py-1 text-foreground placeholder:text-muted-foreground"
           />
           <Label text={t("cardSettings.headerFont", "Font")}>
             <span className="text-[11px] text-muted-foreground" style={{ fontFamily: settings.header.font }}>
@@ -863,7 +863,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
             }
             placeholder={t("cardSettings.footerPlaceholder", "Footer text...")}
             aria-label={t("cardSettings.footerText")}
-            className="w-full text-xs bg-foreground/5 border border-border rounded px-2 py-1 text-foreground placeholder:text-muted-foreground"
+            className="w-full text-xs bg-foreground/5 border border-control rounded px-2 py-1 text-foreground placeholder:text-muted-foreground"
           />
           <FontSelect
             label={t("cardSettings.footer", "Footer")}
@@ -1031,7 +1031,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
               onChange={(e) => patchWatermark({ text: e.target.value })}
               placeholder={t("app.name", "Lettera")}
               aria-label={t("cardMode.watermark.text", "Text")}
-              className="w-full text-xs bg-foreground/5 border border-border rounded px-2 py-1 text-foreground placeholder:text-muted-foreground"
+              className="w-full text-xs bg-foreground/5 border border-control rounded px-2 py-1 text-foreground placeholder:text-muted-foreground"
             />
 
             <Label text={t("cardMode.watermark.position", "Position")} />
@@ -1134,7 +1134,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
             }}
             placeholder={t("cardSettings.presetName", "Preset name...")}
             aria-label={t("cardSettings.presetName", "Preset name...")}
-            className="flex-1 text-xs bg-foreground/5 border border-border rounded px-2 py-1 text-foreground placeholder:text-muted-foreground"
+            className="flex-1 text-xs bg-foreground/5 border border-control rounded px-2 py-1 text-foreground placeholder:text-muted-foreground"
             autoFocus
           />
           <button
