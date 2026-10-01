@@ -123,6 +123,13 @@ export function CardSlide({
   const editor = useEditor({
     extensions,
     content: slide.content,
+    editorProps: {
+      attributes: {
+        role: "textbox",
+        "aria-multiline": "true",
+        "aria-label": t("cardMode.cardText", { n: index + 1 }),
+      },
+    },
     onUpdate: ({ editor: ed }) => {
       onContentChange(slide.id, ed.getHTML());
     },
@@ -140,6 +147,16 @@ export function CardSlide({
       }
     },
   });
+
+  // The card moves when the deck is reordered: keep the field's name in step.
+  useEffect(() => {
+    if (!editor) return;
+    try {
+      editor.view.dom.setAttribute("aria-label", t("cardMode.cardText", { n: index + 1 }));
+    } catch {
+      // The view is not mounted yet: the name set at creation applies.
+    }
+  }, [editor, index, t]);
 
   // ---- Derived styles ----
 
@@ -194,15 +211,20 @@ export function CardSlide({
   };
 
   return (
-    <div className="card-slide-wrapper">
-      {/* Card number label (top-left, outside card) */}
+    <div
+      role="group"
+      aria-label={t("cardMode.cardLabel", { n: index + 1, total: totalSlides })}
+      className="card-slide-wrapper"
+    >
+      {/* Card number label (top-left, outside card): the group already carries it */}
       <div
+        aria-hidden="true"
+        className="text-muted-foreground"
         style={{
           position: "absolute",
           top: -18,
           left: 0,
-          fontSize: 10,
-          color: "rgba(255, 255, 255, 0.35)",
+          fontSize: 11,
           fontVariantNumeric: "tabular-nums",
           pointerEvents: "none",
           userSelect: "none",
@@ -213,36 +235,36 @@ export function CardSlide({
 
       {/* Font size badge (outside card, right side) */}
       <div
-        className="card-font-badge"
+        className="card-font-badge text-muted-foreground bg-foreground/10"
+        aria-hidden="true"
         style={{
           position: "absolute",
           top: 4,
-          right: -40,
-          fontSize: 9,
+          right: -44,
+          fontSize: 11,
           padding: "1px 5px",
           borderRadius: 3,
-          background: "rgba(255,255,255,0.08)",
-          color: "rgba(255,255,255,0.5)",
           pointerEvents: "none",
         }}
       >
         {Math.round(currentFontSize)}px
       </div>
 
-      {/* Drag handle (outside card, left side) */}
+      {/* Drag handle (outside card, left side): dnd-kit adds the role and the keyboard sensor */}
       <div
-        className="card-drag-handle"
+        className="card-drag-handle text-muted-foreground"
         {...dragHandleProps}
+        aria-label={t("cardMode.dragHandle", { n: index + 1 })}
+        title={t("cardMode.dragHandle", { n: index + 1 })}
         style={{
           position: "absolute",
           top: "50%",
-          left: -28,
+          left: -30,
           transform: "translateY(-50%)",
           cursor: "grab",
-          color: "rgba(255,255,255,0.6)",
         }}
       >
-        <GripVertical size={16} />
+        <GripVertical size={16} aria-hidden="true" />
       </div>
 
       {/* Delete button (outside card, top-right) */}
@@ -257,7 +279,7 @@ export function CardSlide({
             onDelete(slide.id);
           }}
         >
-          <Trash2 size={14} />
+          <Trash2 size={14} aria-hidden="true" />
         </button>
       )}
 
@@ -265,8 +287,8 @@ export function CardSlide({
       <div
         id={`card-slide-${slide.id}`}
         className={cn(
-          "card-slide", 
-          isOverflowing && "ring-2 ring-red-500/60 shadow-[0_0_15px_rgba(239,68,68,0.3)] transition-all duration-300"
+          "card-slide",
+          isOverflowing && "ring-2 ring-red-600 shadow-[0_0_15px_rgba(239,68,68,0.3)] transition-all duration-300"
         )}
         style={{
           aspectRatio,
@@ -337,11 +359,12 @@ export function CardSlide({
       {/* Overflow: the text is already at the minimum size and still does not
           fit — offer to redistribute. Rendered outside the (clipped) card. */}
       {isOverflowing && (
-        <div className="absolute -bottom-7 left-0 right-0 flex justify-center z-10">
+        <div className="absolute -bottom-8 left-0 right-0 flex justify-center z-10">
+          <span role="status" className="sr-only">{t("cardMode.overflowWarning")}</span>
           <button
             type="button"
             onClick={onRequestRepaginate}
-            className="bg-red-500/90 hover:bg-red-600 text-white text-[10px] uppercase font-medium px-3 py-0.5 rounded shadow-sm cursor-pointer transition-colors"
+            className="bg-red-700 hover:bg-red-800 text-white text-[11px] uppercase font-medium px-3 py-1 rounded shadow-sm cursor-pointer transition-colors"
           >
             {t("cardMode.redistribute", "Redistribuisci")}
           </button>

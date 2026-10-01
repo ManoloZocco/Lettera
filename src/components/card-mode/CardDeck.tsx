@@ -389,7 +389,7 @@ export function CardDeck({
         </div>
         <div className="card-deck-chrome-center">
           {timerVisible && (
-            <span className="card-deck-timer" aria-label="timer">
+            <span className="card-deck-timer" aria-label={t("cardMode.presenter.timer", "Timer")}>
               {formatElapsed(elapsed)}
             </span>
           )}
@@ -399,7 +399,7 @@ export function CardDeck({
             type="button"
             className="card-deck-btn"
             onClick={() => go(-1)}
-            aria-label="previous"
+            aria-label={t("cardMode.presenter.previous", "Previous card")}
             disabled={current === 0}
           >
             <ChevronLeft size={16} />
@@ -408,7 +408,7 @@ export function CardDeck({
             type="button"
             className="card-deck-btn"
             onClick={() => go(1)}
-            aria-label="next"
+            aria-label={t("cardMode.presenter.next", "Next card")}
             disabled={current === slides.length - 1}
           >
             <ChevronRight size={16} />

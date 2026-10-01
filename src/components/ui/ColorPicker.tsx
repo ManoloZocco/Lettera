@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -15,10 +16,14 @@ interface ColorPickerProps {
   value: string;
   onChange: (color: string) => void;
   className?: string;
+  /** What the color is for ("Background", "From"): becomes part of the button's name. */
+  label?: string;
 }
 
-export function ColorPicker({ value, onChange, className }: ColorPickerProps) {
+export function ColorPicker({ value, onChange, className, label }: ColorPickerProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const [hexInput, setHexInput] = useState(value);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -34,8 +39,20 @@ export function ColorPicker({ value, onChange, className }: ColorPickerProps) {
         setOpen(false);
       }
     }
+    // Esc closes the picker and gives the focus back to its button.
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    }
     document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
+    document.addEventListener("keydown", handleKey, true);
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("keydown", handleKey, true);
+    };
   }, [open, value]);
 
   const handleHexChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -51,8 +68,12 @@ export function ColorPicker({ value, onChange, className }: ColorPickerProps) {
   return (
     <div ref={ref} className="relative">
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => setOpen(!open)}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={`${t("colorPicker.open", { label: label ?? t("colorPicker.label") })} (${t("colorPicker.current", { color: value })})`}
         className={cn(
           "w-6 h-6 rounded-md cursor-pointer border border-border shrink-0 shadow-sm transition-transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1 focus:ring-offset-background",
           className
@@ -67,6 +88,8 @@ export function ColorPicker({ value, onChange, className }: ColorPickerProps) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.98 }}
             transition={{ duration: 0.15, ease: "easeOut" }}
+            role="dialog"
+            aria-label={label ?? t("colorPicker.label")}
             className="absolute z-50 left-0 mt-2 p-3 bg-background border border-border rounded-lg shadow-xl w-[220px]"
           >
             {/* Hex Input */}
@@ -76,6 +99,7 @@ export function ColorPicker({ value, onChange, className }: ColorPickerProps) {
                 type="text"
                 value={hexInput}
                 onChange={handleHexChange}
+                aria-label={t("colorPicker.hex")}
                 className="flex-1 bg-foreground/5 border border-border rounded-md px-2 py-1 text-xs font-mono text-foreground focus:outline-none focus:border-primary"
                 spellCheck={false}
               />
@@ -87,6 +111,8 @@ export function ColorPicker({ value, onChange, className }: ColorPickerProps) {
                 <button
                   key={color}
                   type="button"
+                  aria-label={t("colorPicker.swatch", { color })}
+                  aria-pressed={value.toLowerCase() === color.toLowerCase()}
                   title={color}
                   onClick={() => {
                     onChange(color);
@@ -102,6 +128,7 @@ export function ColorPicker({ value, onChange, className }: ColorPickerProps) {
                 >
                   {value.toLowerCase() === color.toLowerCase() && (
                     <Check
+                      aria-hidden="true"
                       size={12}
                       className={color.toLowerCase() === "#ffffff" || color.toLowerCase() === "#f8fafc" ? "text-black" : "text-white"}
                       style={{ filter: "drop-shadow(0 1px 1px rgba(0,0,0,0.5))" }}

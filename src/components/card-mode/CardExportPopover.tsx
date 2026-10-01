@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
 import { Download, Check } from "lucide-react";
@@ -17,6 +17,8 @@ export function CardExportPopover({ options, onChange, onExport, isExporting }: 
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
 
   useEffect(() => {
     if (!open) return;
@@ -25,29 +27,48 @@ export function CardExportPopover({ options, onChange, onExport, isExporting }: 
         setOpen(false);
       }
     }
+    // Esc closes the popover and gives the focus back to its button.
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    }
     document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
+    document.addEventListener("keydown", handleKey, true);
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("keydown", handleKey, true);
+    };
   }, [open]);
 
   return (
     <div ref={ref} className="relative z-50">
       <button
+        ref={buttonRef}
         onClick={() => setOpen(!open)}
         disabled={isExporting}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
         className={cn(
-          "flex items-center gap-1.5 px-3 py-1.5 text-xs text-accent-foreground rounded-md border cursor-pointer transition-colors font-medium",
+          "flex items-center gap-1.5 px-3 py-1.5 text-xs text-primary-foreground rounded-md border cursor-pointer transition-colors font-medium",
           open || isExporting
-            ? "bg-accent/80 border-accent/80 opacity-80"
-            : "bg-accent border-accent hover:bg-accent/90"
+            ? "bg-primary/80 border-primary/80"
+            : "bg-primary border-primary hover:bg-primary/90"
         )}
       >
-        <Download size={14} />
+        <Download size={14} aria-hidden="true" />
         {isExporting ? t("cardMode.exporting", "Exporting...") : t("cardMode.exportButton", "Export")}
       </button>
 
       <AnimatePresence>
         {open && (
           <motion.div
+            id={panelId}
+            role="dialog"
+            aria-label={t("cardMode.exportButton", "Export")}
             initial={{ opacity: 0, y: 4, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 4, scale: 0.98 }}
@@ -57,15 +78,16 @@ export function CardExportPopover({ options, onChange, onExport, isExporting }: 
             {/* Format */}
             <div className="space-y-1.5">
               <span className="text-xs text-muted-foreground">{t("cardSettings.exportFormat", "Format")}</span>
-              <div className="flex bg-foreground/5 rounded p-0.5">
+              <div role="group" aria-label={t("cardSettings.exportFormat", "Format")} className="flex bg-foreground/5 rounded p-0.5">
                 {(["png", "jpeg"] as ExportFormat[]).map((fmt) => (
                   <button
                     key={fmt}
                     onClick={() => onChange({ ...options, format: fmt })}
+                    aria-pressed={options.format === fmt}
                     className={cn(
-                      "flex-1 px-2.5 py-1 text-xs rounded transition-colors uppercase",
+                      "flex-1 px-2.5 py-1.5 text-xs rounded transition-colors uppercase",
                       options.format === fmt
-                        ? "bg-accent text-accent-foreground font-medium shadow-sm"
+                        ? "bg-primary text-primary-foreground font-medium shadow-sm"
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >
@@ -85,6 +107,8 @@ export function CardExportPopover({ options, onChange, onExport, isExporting }: 
                     max={1}
                     step={0.1}
                     value={options.jpegQuality}
+                    label={t("cardSettings.quality", "Quality")}
+                    valueText={`${Math.round(options.jpegQuality * 100)}%`}
                     onChange={(value) => onChange({ ...options, jpegQuality: value })}
                     className="flex-1"
                   />
@@ -98,15 +122,16 @@ export function CardExportPopover({ options, onChange, onExport, isExporting }: 
             {/* Resolution */}
             <div className="space-y-1.5">
               <span className="text-xs text-muted-foreground">{t("cardSettings.resolution", "Resolution")}</span>
-              <div className="flex bg-foreground/5 rounded p-0.5">
+              <div role="group" aria-label={t("cardSettings.resolution", "Resolution")} className="flex bg-foreground/5 rounded p-0.5">
                 {(["1x", "2x"] as ExportResolution[]).map((res) => (
                   <button
                     key={res}
                     onClick={() => onChange({ ...options, resolution: res })}
+                    aria-pressed={options.resolution === res}
                     className={cn(
-                      "flex-1 px-2.5 py-1 text-xs rounded transition-colors",
+                      "flex-1 px-2.5 py-1.5 text-xs rounded transition-colors",
                       options.resolution === res
-                        ? "bg-accent text-accent-foreground font-medium shadow-sm"
+                        ? "bg-primary text-primary-foreground font-medium shadow-sm"
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >
@@ -119,7 +144,7 @@ export function CardExportPopover({ options, onChange, onExport, isExporting }: 
             {/* Scope */}
             <div className="space-y-1.5">
               <span className="text-xs text-muted-foreground">{t("cardSettings.scope", "Scope")}</span>
-              <div className="flex bg-foreground/5 rounded p-0.5">
+              <div role="group" aria-label={t("cardSettings.scope", "Scope")} className="flex bg-foreground/5 rounded p-0.5">
                 {[
                   { value: "current" as const, label: t("cardSettings.current", "Current") },
                   { value: "all" as const, label: t("cardSettings.all", "All") },
@@ -127,10 +152,11 @@ export function CardExportPopover({ options, onChange, onExport, isExporting }: 
                   <button
                     key={opt.value}
                     onClick={() => onChange({ ...options, scope: opt.value })}
+                    aria-pressed={options.scope === opt.value}
                     className={cn(
-                      "flex-1 px-2.5 py-1 text-xs rounded transition-colors",
+                      "flex-1 px-2.5 py-1.5 text-xs rounded transition-colors",
                       options.scope === opt.value
-                        ? "bg-accent text-accent-foreground font-medium shadow-sm"
+                        ? "bg-primary text-primary-foreground font-medium shadow-sm"
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >
@@ -145,15 +171,18 @@ export function CardExportPopover({ options, onChange, onExport, isExporting }: 
               <div className="flex items-center justify-between pt-1">
                 <span className="text-xs text-muted-foreground">{t("cardSettings.zip", "ZIP archive")}</span>
                 <button
+                  role="checkbox"
+                  aria-checked={options.zip}
+                  aria-label={t("cardSettings.zip", "ZIP archive")}
                   onClick={() => onChange({ ...options, zip: !options.zip })}
                   className={cn(
-                    "w-4 h-4 rounded border transition-colors flex items-center justify-center",
+                    "w-6 h-6 rounded border transition-colors flex items-center justify-center",
                     options.zip
-                      ? "bg-accent border-accent"
-                      : "border-border bg-foreground/5 hover:border-foreground/40"
+                      ? "bg-primary border-primary"
+                      : "border-foreground/40 bg-foreground/5 hover:border-foreground/60"
                   )}
                 >
-                  {options.zip && <Check size={10} className="text-accent-foreground" />}
+                  {options.zip && <Check size={12} aria-hidden="true" className="text-primary-foreground" />}
                 </button>
               </div>
             )}
@@ -164,10 +193,10 @@ export function CardExportPopover({ options, onChange, onExport, isExporting }: 
                   setOpen(false);
                   onExport();
                 }}
-                className="w-full flex items-center justify-center gap-1.5 py-2 text-xs font-medium rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors"
+                className="w-full flex items-center justify-center gap-1.5 py-2 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
                 style={{ boxShadow: "0 2px 10px rgba(0,0,0,0.1)" }}
               >
-                <Download size={14} />
+                <Download size={14} aria-hidden="true" />
                 {t("cardMode.exportConfirm", "Export Now")}
               </button>
             </div>

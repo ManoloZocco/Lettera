@@ -28,6 +28,13 @@ const CARD_RENDER_WIDTH = CARD_REF_WIDTH;
 /** Displayed width of each thumbnail in the grid. */
 const THUMB_DISPLAY_WIDTH = 200;
 
+/** The first words of a card, as plain text: what names its thumbnail. */
+function cardSnippet(html: string): string {
+  const text = new DOMParser().parseFromString(html || "", "text/html").body.textContent ?? "";
+  const flat = text.replace(/\s+/g, " ").trim();
+  return flat.length > 60 ? `${flat.slice(0, 60)}…` : flat;
+}
+
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
@@ -215,6 +222,11 @@ function ThumbnailCell({
     <button
       type="button"
       onClick={onSelect}
+      // The thumbnail's whole text would otherwise become the button's name.
+      aria-label={t("cardMode.panorama.cardName", {
+        n: index + 1,
+        text: cardSnippet(slide.content) || t("cardMode.panorama.emptyCard"),
+      })}
       title={t("cardMode.panorama.goToSlide", "Go to card {{n}}", { n: index + 1 })}
       style={{
         position: "relative",
@@ -241,6 +253,7 @@ function ThumbnailCell({
     >
       {/* Scaled-down card — uses same CSS classes as CardSlide */}
       <div
+        aria-hidden="true"
         style={{
           position: "absolute",
           top: 0,
@@ -322,11 +335,12 @@ function ThumbnailCell({
 
       {/* Slide number badge */}
       <div
+        aria-hidden="true"
         style={{
           position: "absolute",
           bottom: 6,
           right: 6,
-          background: "rgba(0,0,0,0.55)",
+          background: "rgba(0,0,0,0.7)",
           color: "#fff",
           fontSize: 10,
           fontWeight: 600,
@@ -344,6 +358,7 @@ function ThumbnailCell({
       {hasOverflow && (
         <div
           className="card-panorama-overflow-dot"
+          role="img"
           title={t("cardMode.overflow", "Content overflow")}
           aria-label={t("cardMode.overflow", "Content overflow")}
         />

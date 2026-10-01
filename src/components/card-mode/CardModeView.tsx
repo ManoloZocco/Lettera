@@ -20,6 +20,7 @@ import {
   verticalListSortingStrategy,
   useSortable,
   arrayMove,
+  sortableKeyboardCoordinates,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { LayoutGrid, List, Plus, X, Settings, PlayCircle } from "lucide-react";
@@ -61,9 +62,9 @@ const CARD_PRESENTATION_ENABLED = false;
 
 function topBarBtn(active?: boolean): string {
   return cn(
-    "flex items-center gap-1.5 px-2.5 py-1 text-xs text-foreground/85 rounded-md border cursor-pointer transition-colors",
+    "flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-foreground rounded-md border cursor-pointer transition-colors",
     active
-      ? "bg-accent/25 border-accent/40"
+      ? "bg-primary/15 border-primary/40"
       : "bg-foreground/10 border-border hover:bg-foreground/15"
   );
 }
@@ -135,6 +136,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
   const [viewMode, setViewMode] = useState<"editing" | "panorama">("editing");
   const [focusedSlideId, setFocusedSlideId] = useState<string | null>(null);
   const setSidebarOpen = useAppStore((s) => s.setSidebarOpen);
+  const settingsPanelOpen = useAppStore((s) => s.sidebarOpen && s.sidebarActiveTab === "card");
   const setSidebarActiveTab = useAppStore((s) => s.setSidebarActiveTab);
   const presenterMode = useAppStore((s) => s.presenterMode);
   const setPresenterMode = useAppStore((s) => s.setPresenterMode);
@@ -200,9 +202,33 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
 
   // ── DnD sensors ────────────────────────────────────────
 
+  // dnd-kit speaks English by default; these say the same things in the app's language.
+  const dndAccessibility = useMemo(() => {
+    const info = (id: string | number, overId?: string | number | null) => {
+      const ids = slidesRef.current.map((sl) => sl.id);
+      const from = ids.indexOf(String(id)) + 1;
+      const position = (overId != null ? ids.indexOf(String(overId)) : ids.indexOf(String(id))) + 1;
+      return { n: from, position, total: ids.length };
+    };
+    return {
+      screenReaderInstructions: { draggable: t("cardMode.dnd.instructions") },
+      announcements: {
+        onDragStart: ({ active }: { active: { id: string | number } }) =>
+          t("cardMode.dnd.pickup", info(active.id)),
+        onDragOver: ({ active, over }: { active: { id: string | number }; over: { id: string | number } | null }) =>
+          t("cardMode.dnd.over", info(active.id, over?.id)),
+        onDragEnd: ({ active, over }: { active: { id: string | number }; over: { id: string | number } | null }) =>
+          t("cardMode.dnd.drop", info(active.id, over?.id)),
+        onDragCancel: ({ active }: { active: { id: string | number } }) =>
+          t("cardMode.dnd.cancel", info(active.id)),
+      },
+    };
+  }, [t]);
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(KeyboardSensor),
+    // Without this getter an arrow key moves the card 25 px: it takes a score of presses to pass one card.
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
   // ── Save logic ─────────────────────────────────────────
@@ -260,8 +286,11 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
     } catch (err) {
       console.error("Card mode save failed:", err);
       useAppStore.getState().setSaveState("idle");
+      toast.error(t("cardMode.saveFailed"), {
+        description: err instanceof Error ? err.message : String(err),
+      });
     }
-  }, [filePath]);
+  }, [filePath, t]);
 
   const scheduleSave = useCallback(() => {
     if (saveTimerRef.current) {
@@ -646,6 +675,9 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
       } catch (err) {
         console.error("Export failed:", err);
         useAppStore.getState().setSaveState("idle");
+        toast.error(t("cardMode.exportFailed"), {
+          description: err instanceof Error ? err.message : String(err),
+        });
       } finally {
         setIsExporting(false);
       }
@@ -781,43 +813,49 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
     >
       {/* Top bar */}
       <div className="flex items-center justify-between h-10 px-4 border-b border-border bg-background/85 backdrop-blur-md shrink-0 select-none">
-        <div className="flex items-center gap-0.5 rounded-md border border-border bg-foreground/5 p-0.5">
+        <div
+          role="group"
+          aria-label={t("cardMode.viewMode")}
+          className="flex items-center gap-0.5 rounded-md border border-border bg-foreground/5 p-0.5"
+        >
           <button
             type="button"
             onClick={() => setViewMode("editing")}
+            aria-pressed={viewMode === "editing"}
             title={t("cardMode.editingView", "Editing view")}
             className={cn(
-              "flex items-center gap-1.5 px-2.5 py-1 text-xs rounded cursor-pointer transition-colors",
+              "flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded cursor-pointer transition-colors",
               viewMode === "editing"
                 ? "bg-background text-foreground shadow-sm"
-                : "text-foreground/60 hover:text-foreground/80"
+                : "text-muted-foreground hover:text-foreground"
             )}
           >
-            <List size={14} />
+            <List size={14} aria-hidden="true" />
             {t("cardMode.editing", "Editing")}
           </button>
           <button
             type="button"
             onClick={() => setViewMode("panorama")}
+            aria-pressed={viewMode === "panorama"}
             title={t("cardMode.panoramaView", "Panorama view")}
             className={cn(
-              "flex items-center gap-1.5 px-2.5 py-1 text-xs rounded cursor-pointer transition-colors",
+              "flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded cursor-pointer transition-colors",
               viewMode === "panorama"
                 ? "bg-background text-foreground shadow-sm"
-                : "text-foreground/60 hover:text-foreground/80"
+                : "text-muted-foreground hover:text-foreground"
             )}
           >
-            <LayoutGrid size={14} />
+            <LayoutGrid size={14} aria-hidden="true" />
             {t("cardMode.panorama", "Panorama")}
           </button>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground tabular-nums">
+          <span role="status" className="text-xs text-muted-foreground tabular-nums">
             {t("cardMode.slideCount", "{{current}} / {{total}}", {
               current: focusedSlideId
-                ? slides.findIndex((s) => s.id === focusedSlideId) + 1 || "—"
-                : "—",
+                ? slides.findIndex((s) => s.id === focusedSlideId) + 1 || "–"
+                : "–",
               total: slides.length,
             })}
           </span>
@@ -829,7 +867,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
               title={t("cardMode.present", "Start presenter (Shift+F5)")}
               className={topBarBtn()}
             >
-              <PlayCircle size={14} />
+              <PlayCircle size={14} aria-hidden="true" />
               {t("cardMode.present", "Present")}
             </button>
           )}
@@ -847,7 +885,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
               title={t("cardMode.present", "Start presenter")}
               className={cn(topBarBtn(), slides.length === 0 && "opacity-40 cursor-not-allowed")}
             >
-              <PlayCircle size={14} />
+              <PlayCircle size={14} aria-hidden="true" />
               {t("cardMode.present", "Start presenter")}
             </button>
           )}
@@ -862,10 +900,12 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
                 setSidebarOpen(true);
               }
             }}
+            aria-pressed={settingsPanelOpen}
+            aria-label={t("cardMode.settingsToggle")}
             title={t("cardMode.toggleSettings", "Toggle settings")}
-            className={topBarBtn()}
+            className={topBarBtn(settingsPanelOpen)}
           >
-            <Settings size={14} />
+            <Settings size={14} aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -873,7 +913,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
             title={t("cardMode.exit", "Exit Card Mode")}
             className={topBarBtn()}
           >
-            <X size={14} />
+            <X size={14} aria-hidden="true" />
             {t("cardMode.exitShort", "Esci")}
           </button>
         </div>
@@ -883,8 +923,13 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
       <div className="flex flex-1 overflow-hidden">
         {/* Canvas area */}
         {viewMode === "editing" ? (
-          <div className="flex-1 overflow-y-auto py-12 flex flex-col items-center bg-muted">
+          <div
+            role="region"
+            aria-label={t("cardMode.canvasLabel")}
+            className="flex-1 overflow-y-auto py-12 flex flex-col items-center bg-muted"
+          >
             <DndContext
+              accessibility={dndAccessibility}
               sensors={sensors}
               collisionDetection={closestCenter}
               onDragEnd={handleDragEnd}
@@ -931,15 +976,15 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
             <button
               type="button"
               onClick={() => addCard()}
-              className="mt-6 mb-12 w-full max-w-[320px] aspect-[3/4] border-2 border-dashed border-border rounded bg-transparent cursor-pointer flex flex-col items-center justify-center gap-2 text-muted-foreground text-[13px] font-medium transition-colors hover:border-accent/50 hover:text-foreground/70"
+              className="mt-6 mb-12 w-full max-w-[320px] aspect-[3/4] border-2 border-dashed border-border rounded bg-transparent cursor-pointer flex flex-col items-center justify-center gap-2 text-muted-foreground text-[13px] font-medium transition-colors hover:border-primary/50 hover:text-foreground"
             >
-              <Plus size={24} />
+              <Plus size={24} aria-hidden="true" />
               {t("cardMode.addCard", "Add Card")}
             </button>
           </div>
         ) : (
           /* Panorama view */
-          <div className="flex-1 overflow-y-auto bg-muted">
+          <div role="region" aria-label={t("cardMode.panoramaLabel")} className="flex-1 overflow-y-auto bg-muted">
             <CardPanorama
               slides={slides}
               settings={cardSettings}

@@ -237,6 +237,11 @@ export function ShortcutsPanel() {
                     [
                       ["shortcuts.fixed.toolbar", "Alt+F10"],
                       ["shortcuts.fixed.moveBlock", "Mod+Alt+Up"],
+                      ["shortcuts.fixed.cardAdd", "Mod+Shift+Enter"],
+                      ["shortcuts.fixed.cardMove", "Mod+Shift+Up"],
+                      ["shortcuts.fixed.cardDelete", "Mod+Backspace"],
+                      ["shortcuts.fixed.cardUndo", "Mod+Alt+Z"],
+                      ["shortcuts.fixed.cardCopy", "Mod+Shift+C"],
                       ["shortcuts.fixed.editLink", "Mod+Shift+K"],
                       ["shortcuts.fixed.openLink", "Mod+Enter"],
                     ] as const

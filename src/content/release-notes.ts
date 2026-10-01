@@ -131,6 +131,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       },
       {
         tag: "improved",
+        title: "Card: opzioni evidenti e usabili senza mouse",
+        description:
+          "Nelle impostazioni delle card e nel pannello di esportazione la voce scelta ora si distingue davvero, con il colore principale, e ogni interruttore, campo e selettore di colore ha un nome. Le card si riordinano con Spazio sulla maniglia e le frecce, con gli annunci in italiano, e il pannello Panoramica nomina ogni miniatura con le sue prime parole. I comandi sopra le card si leggono anche nei temi chiari e se l'esportazione o il salvataggio falliscono compare un messaggio.",
+      },
+      {
+        tag: "improved",
         title: "Lettori di schermo",
         description:
           "La lingua della pagina segue quella dell'interfaccia, le schede annunciano le modifiche non salvate, i risultati della ricerca e l'importazione vengono letti, e l'indicatore di sincronizzazione dice il suo stato a parole.",

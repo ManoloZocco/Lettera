@@ -7,9 +7,13 @@ interface SliderProps {
   step?: number;
   onChange: (value: number) => void;
   className?: string;
+  /** Name of what the slider sets; a range input without one is read as just "slider". */
+  label?: string;
+  /** Spoken value, when the bare number is not enough ("80%"). */
+  valueText?: string;
 }
 
-export function Slider({ value, min, max, step = 1, onChange, className }: SliderProps) {
+export function Slider({ value, min, max, step = 1, onChange, className, label, valueText }: SliderProps) {
   return (
     <div className={cn("relative flex items-center w-full h-5", className)}>
       <input
@@ -18,6 +22,8 @@ export function Slider({ value, min, max, step = 1, onChange, className }: Slide
         max={max}
         step={step}
         value={value}
+        aria-label={label}
+        aria-valuetext={valueText}
         onChange={(e) => onChange(parseFloat(e.target.value))}
         className={cn(
           "w-full h-1.5 appearance-none bg-foreground/10 rounded-full outline-none",
@@ -28,7 +34,7 @@ export function Slider({ value, min, max, step = 1, onChange, className }: Slide
           "[&::-webkit-slider-thumb]:rounded-full",
           "[&::-webkit-slider-thumb]:bg-background",
           "[&::-webkit-slider-thumb]:border-2",
-          "[&::-webkit-slider-thumb]:border-accent",
+          "[&::-webkit-slider-thumb]:border-primary",
           "[&::-webkit-slider-thumb]:shadow-[0_2px_4px_rgba(0,0,0,0.1)]",
           "[&::-webkit-slider-thumb]:cursor-pointer",
           "[&::-webkit-slider-thumb]:transition-transform",
@@ -40,7 +46,7 @@ export function Slider({ value, min, max, step = 1, onChange, className }: Slide
           "[&::-moz-range-thumb]:rounded-full",
           "[&::-moz-range-thumb]:bg-background",
           "[&::-moz-range-thumb]:border-2",
-          "[&::-moz-range-thumb]:border-accent",
+          "[&::-moz-range-thumb]:border-primary",
           "[&::-moz-range-thumb]:shadow-md",
           "[&::-moz-range-thumb]:cursor-pointer",
           "[&::-moz-range-thumb]:transition-transform",
