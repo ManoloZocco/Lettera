@@ -33,14 +33,31 @@ export function isDarkThemeId(id: string | null | undefined): boolean {
   return id != null && DARK_THEME_IDS.has(id);
 }
 
-/** Primary color presets — applied as --primary override via JS */
-export const PRIMARY_COLORS: { id: AccentColor; labelKey: string; value: string; foreground: string }[] = [
-  { id: "blue", labelKey: "themes.accent.blue", value: "#0075de", foreground: "#ffffff" },
-  { id: "purple", labelKey: "themes.accent.purple", value: "#7c3aad", foreground: "#ffffff" },
-  { id: "green", labelKey: "themes.accent.green", value: "#2a9d8f", foreground: "#ffffff" },
-  { id: "teal", labelKey: "themes.accent.teal", value: "#0d9488", foreground: "#ffffff" },
-  { id: "orange", labelKey: "themes.accent.orange", value: "#c77d1a", foreground: "#ffffff" },
-  { id: "rose", labelKey: "themes.accent.rose", value: "#d6336c", foreground: "#ffffff" },
+/**
+ * Primary color presets, applied as a `--primary` override from `useTheme`.
+ *
+ * Each accent carries two values because no single shade reads well on both
+ * kinds of background: `value` is for the light themes, `darkValue` for the
+ * dark ones. Both are picked so that the accent, used as text, keeps at least
+ * 4.5:1 against the page, the sidebar and its own 10% tint on every theme of
+ * its kind, and so that the matching foreground keeps 4.5:1 on top of it.
+ * `accent-contrast.test.ts` checks this, so a new accent or a new theme that
+ * breaks it fails the build instead of reaching users.
+ */
+export const PRIMARY_COLORS: {
+  id: AccentColor;
+  labelKey: string;
+  value: string;
+  foreground: string;
+  darkValue: string;
+  darkForeground: string;
+}[] = [
+  { id: "blue", labelKey: "themes.accent.blue", value: "#005aab", foreground: "#ffffff", darkValue: "#6ebaff", darkForeground: "#1c1b1a" },
+  { id: "purple", labelKey: "themes.accent.purple", value: "#7c3aad", foreground: "#ffffff", darkValue: "#c9a8e2", darkForeground: "#1c1b1a" },
+  { id: "green", labelKey: "themes.accent.green", value: "#1b655c", foreground: "#ffffff", darkValue: "#35c7b5", darkForeground: "#1c1b1a" },
+  { id: "teal", labelKey: "themes.accent.teal", value: "#09655d", foreground: "#ffffff", darkValue: "#12c8b7", darkForeground: "#1c1b1a" },
+  { id: "orange", labelKey: "themes.accent.orange", value: "#7f5011", foreground: "#ffffff", darkValue: "#e8a750", darkForeground: "#1c1b1a" },
+  { id: "rose", labelKey: "themes.accent.rose", value: "#a82250", foreground: "#ffffff", darkValue: "#eb9db9", darkForeground: "#1c1b1a" },
 ];
 
 /** Line height numeric values */

@@ -72,6 +72,24 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.34",
+    date: "2026-10-01",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Il cursore da tastiera si vede in ogni tema",
+        description:
+          "Spostandoti con Tab, il contorno che indica dove sei era quasi trasparente e su molti temi non si distingueva dallo sfondo. Ora è pieno e ben visibile, e compare anche con il contrasto forzato di Windows attivo.",
+      },
+      {
+        tag: "improved",
+        title: "Colori d'accento più leggibili",
+        description:
+          "Il colore d'accento ha ora una tonalità per i temi chiari e una per quelli scuri, scelte perché il testo colorato, come il file attivo nella barra laterale, resti leggibile. Le tonalità cambiano un po': l'arancione, per esempio, è più scuro sui temi chiari. I temi ad alto contrasto tengono la loro palette e non usano più l'accento.",
+      },
+    ],
+  },
+  {
     version: "0.2.33",
     date: "2026-09-29",
     highlights: [

@@ -1,6 +1,6 @@
 import { useEffect, useCallback } from "react";
 import { useAppStore, type AccentColor } from "@/stores/app-store";
-import { PRIMARY_COLORS } from "@/lib/themes";
+import { PRIMARY_COLORS, isDarkThemeId } from "@/lib/themes";
 
 export type ThemeMode =
   | "auto"
@@ -20,19 +20,35 @@ function resolveTheme(mode: ThemeMode, systemDark: boolean): ResolvedTheme {
   return mode;
 }
 
-function applyTheme(themeId: ResolvedTheme, accentColorId: AccentColor) {
+/** Themes that keep their own fixed palette: an accent would only lower their contrast. */
+const FIXED_PALETTE_THEMES: ReadonlySet<ResolvedTheme> = new Set([
+  "high-contrast-light",
+  "high-contrast-dark",
+]);
+
+export function applyTheme(themeId: ResolvedTheme, accentColorId: AccentColor) {
   const root = document.documentElement;
 
   // Switch theme — CSS cascade handles the rest via [data-theme="xxx"] selectors
   root.setAttribute("data-theme", themeId);
 
-  // Apply primary color override (only if user picked a non-default accent)
+  // The accent overrides --primary on every theme except the high-contrast
+  // ones, with the shade made for light or dark backgrounds. --ring is not
+  // touched: the themes define it as var(--primary), so it follows.
   const primaryColor = PRIMARY_COLORS.find((a) => a.id === accentColorId);
-  if (primaryColor) {
-    root.style.setProperty("--primary", primaryColor.value);
-    root.style.setProperty("--primary-foreground", primaryColor.foreground);
-    root.style.setProperty("--ring", `color-mix(in srgb, ${primaryColor.value} 50%, transparent)`);
+  if (primaryColor && !FIXED_PALETTE_THEMES.has(themeId)) {
+    const dark = isDarkThemeId(themeId);
+    root.style.setProperty("--primary", dark ? primaryColor.darkValue : primaryColor.value);
+    root.style.setProperty(
+      "--primary-foreground",
+      dark ? primaryColor.darkForeground : primaryColor.foreground,
+    );
+  } else {
+    root.style.removeProperty("--primary");
+    root.style.removeProperty("--primary-foreground");
   }
+  // Leftover from versions that set the ring inline.
+  root.style.removeProperty("--ring");
 }
 
 export function useTheme() {

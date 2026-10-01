@@ -31,7 +31,7 @@
   --input: transparent;
   --input-background: #f6f5f4;
   --switch-background: #a39e98;
-  --ring: rgba(0, 117, 222, 0.4);
+  --ring: var(--primary);
   --sidebar: #f6f5f4;
   --sidebar-foreground: rgba(0, 0, 0, 0.95);
   --sidebar-primary: #0075de;
@@ -74,7 +74,7 @@
   --input: transparent;
   --input-background: #2a2927;
   --switch-background: #615d59;
-  --ring: rgba(77, 166, 255, 0.4);
+  --ring: var(--primary);
   --sidebar: #1f1e1d;
   --sidebar-foreground: rgba(255, 255, 245, 0.92);
   --sidebar-primary: #4da6ff;
@@ -112,7 +112,7 @@
   --input: transparent;
   --input-background: #ede6d9;
   --switch-background: rgba(232, 224, 208, 0.8);
-  --ring: rgba(184, 134, 11, 0.5);
+  --ring: var(--primary);
   --sidebar: rgba(237, 230, 217, 0.80);
   --sidebar-foreground: #3d3229;
   --sidebar-primary: #b8860b;
@@ -235,7 +235,7 @@
   --input: transparent;
   --input-background: #3b4252;
   --switch-background: #4c566a;
-  --ring: rgba(136, 192, 208, 0.4);
+  --ring: var(--primary);
   --sidebar: #292e39;
   --sidebar-foreground: #eceff4;
   --sidebar-primary: #88c0d0;
@@ -272,7 +272,7 @@
   --input: transparent;
   --input-background: #343746;
   --switch-background: #44475a;
-  --ring: rgba(189, 147, 249, 0.4);
+  --ring: var(--primary);
   --sidebar: #21222c;
   --sidebar-foreground: #f8f8f2;
   --sidebar-primary: #bd93f9;
@@ -309,7 +309,7 @@
   --input: transparent;
   --input-background: #f0f0f0;
   --switch-background: #a0a1a7;
-  --ring: rgba(64, 120, 242, 0.4);
+  --ring: var(--primary);
   --sidebar: #f0f0f0;
   --sidebar-foreground: #383a42;
   --sidebar-primary: #4078f2;
@@ -346,7 +346,7 @@
   --input: transparent;
   --input-background: #073642;
   --switch-background: #586e75;
-  --ring: rgba(38, 139, 210, 0.4);
+  --ring: var(--primary);
   --sidebar: #00252e;
   --sidebar-foreground: #a7b8b8;
   --sidebar-primary: #268bd2;
@@ -517,9 +517,13 @@
     color: var(--foreground);
   }
 
-  /* Focus ring — exclude the editor scroll container and ProseMirror */
+  /* Focus ring — exclude the editor scroll container and ProseMirror.
+     --ring is opaque (var(--primary), checked in accent-contrast.test.ts), so
+     the ring keeps 3:1 against the page. The transparent outline is what shows
+     up in forced-colors mode, where box-shadow is dropped. */
   *:focus-visible {
-    outline: none;
+    outline: 2px solid transparent;
+    outline-offset: 2px;
     box-shadow: 0 0 0 2px var(--ring);
     border-radius: 4px;
   }
@@ -527,6 +531,7 @@
   .overflow-y-auto:focus-visible,
   .tiptap:focus-visible,
   .ProseMirror:focus-visible {
+    outline: none;
     box-shadow: none;
   }
 
