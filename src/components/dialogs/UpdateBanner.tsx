@@ -1,25 +1,52 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { X, Download } from "lucide-react";
+import { X, Download, AlertCircle, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
-import { checkForUpdates } from "@/lib/updater";
 import { Button } from "@/components/ui/Button";
+import {
+  describeUpdateProgress,
+  installUpdate,
+  updateProgressFraction,
+  type UpdateProgress,
+} from "@/lib/updater";
+
+type BannerState =
+  | { phase: "idle" }
+  | { phase: "working"; progress: UpdateProgress }
+  | { phase: "failed"; message: string };
 
 export function UpdateBanner() {
   const { t } = useTranslation();
   const pendingUpdate = useAppStore((s) => s.pendingUpdate);
   const setPendingUpdate = useAppStore((s) => s.setPendingUpdate);
   const updateChannel = useAppStore((s) => s.settings.updateChannel);
-  const [installing, setInstalling] = useState(false);
+  const [state, setState] = useState<BannerState>({ phase: "idle" });
+
+  const working = state.phase === "working";
 
   const handleUpdate = async () => {
-    setInstalling(true);
-    await checkForUpdates({ silent: true, channel: updateChannel });
-    setInstalling(false);
+    setState({ phase: "working", progress: { type: "checking" } });
+    try {
+      const version = await installUpdate(updateChannel, (progress) =>
+        setState({ phase: "working", progress }),
+      );
+      // Null means the release vanished between the check and the click.
+      if (!version) {
+        setPendingUpdate(null);
+        setState({ phase: "idle" });
+      }
+    } catch (e) {
+      setState({ phase: "failed", message: e instanceof Error ? e.message : String(e) });
+    }
   };
 
-  const handleDismiss = () => setPendingUpdate(null);
+  const handleDismiss = () => {
+    setPendingUpdate(null);
+    setState({ phase: "idle" });
+  };
+
+  const fraction = state.phase === "working" ? updateProgressFraction(state.progress) : null;
 
   return (
     <AnimatePresence>
@@ -29,42 +56,76 @@ export function UpdateBanner() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 40 }}
           transition={{ type: "spring", stiffness: 400, damping: 30 }}
-          role="status"
-          aria-busy={installing}
           className="fixed bottom-4 left-1/2 z-(--z-toast) -translate-x-1/2"
         >
           <div
-            className="flex items-center gap-3 rounded-xl px-4 py-3 shadow-xl"
+            className="relative overflow-hidden rounded-xl shadow-xl"
             style={{
               background: "var(--background)",
               border: "1px solid var(--border)",
-              minWidth: "320px",
-              maxWidth: "480px",
+              // Fixed, so the card doesn't resize as the text changes.
+              width: "min(440px, calc(100vw - 32px))",
             }}
           >
-            <Download size={15} className="shrink-0 text-primary" aria-hidden="true" />
-            <p className="flex-1 text-sm text-foreground">
-              {t("updateBanner.available", "Lettera {{version}} è disponibile", {
-                version: pendingUpdate.version,
-              })}
-            </p>
-            <Button variant="primary" size="md"
-              onClick={handleUpdate}
-              disabled={installing}
-              className="shrink-0 px-3 py-1.5 text-xs font-medium"
-            >
-              {installing
-                ? t("updateBanner.installing", "Aggiornamento in corso…")
-                : t("updateBanner.updateAndRelaunch", "Aggiorna e rilancia")}
-            </Button>
-            <Button variant="ghost" size="icon"
-              onClick={handleDismiss}
-              disabled={installing}
-              className="shrink-0"
-              aria-label={t("common.close", "Close")}
-            >
-              <X aria-hidden="true" size={14} />
-            </Button>
+            <div className="flex min-h-[54px] items-center gap-3 px-4 py-3">
+              {state.phase === "failed" ? (
+                <AlertCircle size={15} className="shrink-0 text-destructive" aria-hidden="true" />
+              ) : working ? (
+                <Loader2 size={15} className="shrink-0 motion-safe:animate-spin text-primary" aria-hidden="true" />
+              ) : (
+                <Download size={15} className="shrink-0 text-primary" aria-hidden="true" />
+              )}
+
+              <div className="min-w-0 flex-1" role="status" aria-live="polite">
+                <p className="text-sm tabular-nums text-foreground">
+                  {state.phase === "working"
+                    ? describeUpdateProgress(state.progress)
+                    : state.phase === "failed"
+                      ? t("updateBanner.failed", "Aggiornamento non riuscito")
+                      : t("updateBanner.available", "Lettera {{version}} è disponibile", {
+                          version: pendingUpdate.version,
+                        })}
+                </p>
+                {state.phase === "failed" && (
+                  <p
+                    className="mt-0.5 truncate text-xs text-muted-foreground"
+                    title={state.message}
+                  >
+                    {state.message}
+                  </p>
+                )}
+              </div>
+
+              {!working && (
+                <Button variant="primary" size="lg" onClick={handleUpdate} className="font-medium">
+                  {state.phase === "failed"
+                    ? t("updateBanner.retry", "Riprova")
+                    : t("updateBanner.updateAndRelaunch", "Aggiorna e riavvia")}
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleDismiss}
+                disabled={working}
+                aria-label={t("common.close", "Close")}
+              >
+                <X size={14} aria-hidden="true" />
+              </Button>
+            </div>
+
+            {working && (
+              <div className="absolute inset-x-0 bottom-0 h-0.5 bg-foreground/5" aria-hidden="true">
+                {fraction === null ? (
+                  <div className="h-full w-full motion-safe:animate-pulse bg-primary/40" />
+                ) : (
+                  <div
+                    className="h-full bg-primary transition-[width] duration-200 ease-out"
+                    style={{ width: `${fraction * 100}%` }}
+                  />
+                )}
+              </div>
+            )}
           </div>
         </motion.div>
       )}

@@ -191,6 +191,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       },
       {
         tag: "improved",
+        title: "L'aggiornamento dice a che punto è",
+        description:
+          "Dopo Aggiorna e riavvia l'avviso restava fermo su tre puntini finché non finiva tutto. Ora mostra quanto è stato scaricato, con una barra che si riempie, e poi quando installa e riavvia. Se qualcosa va storto lo scrive e offre Riprova, invece di tornare al pulsante come se niente fosse. Lo stesso vale per Controlla aggiornamenti, e i messaggi sono tradotti.",
+      },
+      {
+        tag: "improved",
         title: "Lettori di schermo",
         description:
           "La lingua della pagina segue quella dell'interfaccia, le schede annunciano le modifiche non salvate, i risultati della ricerca e l'importazione vengono letti, e l'indicatore di sincronizzazione dice il suo stato a parole.",
