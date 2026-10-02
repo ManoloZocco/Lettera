@@ -30,16 +30,18 @@ import { useAppStore } from "@/stores/app-store";
 /** Mounts the hook and resolves once the startup configuration has loaded. */
 let root: Root | null = null;
 async function startApp(): Promise<void> {
-  let loaded = false;
+  // The hook's result is written into the DOM rather than into a variable
+  // outside the component, which the hooks lint rules rightly refuse.
   function Probe() {
-    loaded = useAppConfiguration();
-    return null;
+    const loaded = useAppConfiguration();
+    return createElement("span", { "data-loaded": String(loaded) });
   }
-  root = createRoot(document.createElement("div"));
+  const host = document.createElement("div");
+  root = createRoot(host);
   await act(async () => {
     root!.render(createElement(Probe));
   });
-  await vi.waitFor(() => expect(loaded).toBe(true));
+  await vi.waitFor(() => expect(host.querySelector("span")?.getAttribute("data-loaded")).toBe("true"));
 }
 
 describe("useAppConfiguration at startup", () => {
