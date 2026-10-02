@@ -36,7 +36,7 @@ export function RecentSection() {
           type="button"
           aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
-          className="flex items-center gap-1 w-full min-h-6 px-1 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors"
+          className="flex items-center gap-1 w-full min-h-6 px-1 text-caption font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors"
         >
           <ChevronRight
             size={10}
@@ -62,7 +62,7 @@ export function RecentSection() {
               aria-current={currentFile === recent.path ? "true" : undefined}
               title={recent.path}
               className={cn(
-                "w-full px-2 py-1 rounded-md text-[11px] transition-colors text-left truncate block",
+                "w-full px-2 py-1 rounded-md text-caption transition-colors text-left truncate block",
                 currentFile === recent.path
                   ? "bg-primary/10 text-primary font-medium"
                   : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",

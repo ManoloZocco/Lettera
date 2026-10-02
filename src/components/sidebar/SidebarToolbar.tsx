@@ -10,6 +10,7 @@ import * as Tooltip from "@radix-ui/react-tooltip";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { cn } from "@/lib/utils";
 import type { SortMode } from "./FileTreeContext";
+import { Button } from "@/components/ui/Button";
 
 interface SidebarToolbarProps {
   sortMode: SortMode;
@@ -32,20 +33,19 @@ function ToolbarButton({
   return (
     <Tooltip.Root>
       <Tooltip.Trigger asChild>
-        <button
-          type="button"
+        <Button variant="ghost" size="icon"
           onClick={onClick}
           aria-label={label}
-          className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors shrink-0"
+          className="shrink-0"
         >
           {children}
-        </button>
+        </Button>
       </Tooltip.Trigger>
       <Tooltip.Portal>
         <Tooltip.Content
           side="bottom"
           sideOffset={4}
-          className="z-50 rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
+          className="z-(--z-popover) rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
         >
           {label}
         </Tooltip.Content>
@@ -101,20 +101,19 @@ export function SidebarToolbar({
           <Tooltip.Root>
             <Tooltip.Trigger asChild>
               <DropdownMenu.Trigger asChild>
-                <button
-                  type="button"
+                <Button variant="ghost" size="icon"
                   aria-label={t("sidebar.toolbar.sort", "Sort")}
-                  className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors shrink-0 data-[state=open]:text-foreground data-[state=open]:bg-foreground/5"
+                  className="shrink-0 data-[state=open]:text-foreground data-[state=open]:bg-foreground/5"
                 >
                   <ArrowDownUp size={14} aria-hidden="true" />
-                </button>
+                </Button>
               </DropdownMenu.Trigger>
             </Tooltip.Trigger>
             <Tooltip.Portal>
               <Tooltip.Content
                 side="bottom"
                 sideOffset={4}
-                className="z-50 rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
+                className="z-(--z-popover) rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
               >
                 {t("sidebar.toolbar.sort", "Sort")}
               </Tooltip.Content>
@@ -125,7 +124,7 @@ export function SidebarToolbar({
             <DropdownMenu.Content
               align="end"
               sideOffset={4}
-              className="z-50 min-w-[180px] rounded-lg border border-border bg-popover py-1 shadow-lg"
+              className="z-(--z-popover) min-w-[180px] rounded-lg border border-border bg-popover py-1 shadow-lg"
             >
               {sortOptions.map((opt) => (
                 <DropdownMenu.Item

@@ -4,7 +4,8 @@ import { ALL_THEME_OPTIONS, PRIMARY_COLORS } from "@/lib/themes";
 import { Monitor, Sun, Moon, BookOpen, Eye, Check, Snowflake, Ghost, FileText, Palmtree } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { SearchableBlock, Toggle } from "../shared";
+import { SearchableBlock } from "../shared";
+import { Toggle } from "@/components/ui/Toggle";
 
 const THEME_ICONS: Record<ThemeMode, ReactNode> = {
   auto: <Monitor aria-hidden="true" size={16} />,
@@ -60,7 +61,7 @@ export function AppearanceSection() {
                   </span>
                 )}
                 <span aria-hidden="true">{THEME_ICONS[theme.value]}</span>
-                <span className="text-[11px] leading-tight text-center">{t(theme.labelKey)}</span>
+                <span className="text-caption leading-tight text-center">{t(theme.labelKey)}</span>
               </button>
             ))}
           </div>
@@ -96,7 +97,7 @@ export function AppearanceSection() {
             ))}
           </div>
           {accentFixed && (
-            <p id="accent-fixed-note" className="mt-2 text-[11px] text-muted-foreground">
+            <p id="accent-fixed-note" className="mt-2 text-caption text-muted-foreground">
               {t("settings.appearance.accentColorFixed")}
             </p>
           )}
@@ -116,11 +117,11 @@ export function AppearanceSection() {
               <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                 {t("settings.appearance.themeSchedule.title")}
               </h3>
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-caption text-muted-foreground">
                 {t("settings.appearance.themeSchedule.description")}
               </p>
               {themeSchedule.enabled && (
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <p className="mt-1 text-caption text-muted-foreground">
                   {t("settings.appearance.themeSchedule.note")}
                 </p>
               )}

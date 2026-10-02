@@ -3,6 +3,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { FolderOpen } from "lucide-react";
 import { useAppStore } from "@/stores/app-store";
 import { ConfigLocationChoice } from "./ConfigLocationChoice";
+import { Button } from "@/components/ui/Button";
 
 export function VaultBlock() {
   const { t } = useTranslation();
@@ -23,7 +24,7 @@ export function VaultBlock() {
       <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
         {t("settings.vaultData.vault")}
       </h3>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-caption text-muted-foreground">
         {t("settings.vaultData.vaultDesc")}
       </p>
 
@@ -36,22 +37,21 @@ export function VaultBlock() {
           className="flex-1 h-8 px-2 text-xs rounded-md border border-control bg-background text-foreground outline-hidden focus:border-primary"
           readOnly
         />
-        <button
-          type="button"
+        <Button variant="outline" size="lg"
           onClick={handlePickVault}
           aria-label={`${t("common.browse")} — ${t("settings.vaultData.vault")}`}
-          className="flex items-center gap-1 h-8 px-3 text-xs rounded-md border border-border bg-foreground/5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground transition-colors"
+          className="gap-1"
         >
           <FolderOpen aria-hidden="true" size={12} />
           {t("common.browse")}
-        </button>
+        </Button>
       </div>
 
       {vaultFolder && (
         <button
           type="button"
           onClick={() => setVaultFolder("")}
-          className="inline-flex h-6 items-center text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
+          className="inline-flex h-6 items-center text-caption text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
         >
           {t("settings.vaultData.clearVault")}
         </button>

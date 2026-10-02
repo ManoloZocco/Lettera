@@ -597,7 +597,7 @@ export function BlockHandle({ editor }: BlockHandleProps) {
                 aria-label={t("turnInto.label", "Turn into")}
                 title={t("turnInto.label", "Turn into")}
                 className={cn(
-                  "flex items-center justify-center rounded transition-colors cursor-pointer select-none",
+                  "flex items-center justify-center rounded-sm transition-colors cursor-pointer select-none",
                   "text-muted-foreground hover:text-foreground hover:bg-foreground/5",
                   "data-[state=open]:text-foreground data-[state=open]:bg-foreground/8",
                 )}
@@ -610,7 +610,7 @@ export function BlockHandle({ editor }: BlockHandleProps) {
 
           {/* Drag grip */}
           <div
-            className="flex items-center justify-center rounded cursor-grab active:cursor-grabbing text-muted-foreground hover:text-muted-foreground hover:bg-foreground/4 transition-colors select-none"
+            className="flex items-center justify-center rounded-sm cursor-grab active:cursor-grabbing text-muted-foreground hover:text-muted-foreground hover:bg-foreground/4 transition-colors select-none"
             style={{ width: HANDLE_GRIP_SIZE, height: HANDLE_GRIP_SIZE }} // larger hit area
             title={t("blockHandle.dragTitle")}
             aria-hidden="true"

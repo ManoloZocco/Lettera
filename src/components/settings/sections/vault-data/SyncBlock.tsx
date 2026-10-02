@@ -4,6 +4,7 @@ import { useSyncStore } from "@/stores/sync-store";
 import { useAppStore } from "@/stores/app-store";
 import { Copy, Check, Wifi, AlertTriangle, KeyRound } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/Button";
 
 export function SyncBlock() {
   const { t } = useTranslation();
@@ -71,11 +72,11 @@ export function SyncBlock() {
         <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
           {t("settings.sync.title")}
         </h3>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-caption text-muted-foreground">
           {t("settings.sync.description")}
         </p>
         {!vaultFolder && (
-          <p className="flex items-start gap-1.5 text-[11px] text-foreground">
+          <p className="flex items-start gap-1.5 text-caption text-foreground">
             <AlertTriangle aria-hidden="true" size={12} className="mt-0.5 shrink-0 text-destructive" />
             {t("settings.sync.noVault")}
           </p>
@@ -118,7 +119,7 @@ export function SyncBlock() {
           {/* Join input */}
           {mode === "join" && (
             <div className="space-y-2">
-              <label htmlFor="sync-space-id" className="block text-[11px] text-muted-foreground">
+              <label htmlFor="sync-space-id" className="block text-caption text-muted-foreground">
                 {t("settings.sync.spaceIdLabel")}
               </label>
               <input
@@ -133,17 +134,17 @@ export function SyncBlock() {
           )}
 
           {/* Action button */}
-          <button
+          <Button variant="outline" size="lg"
             onClick={mode === "create" ? handleCreate : handleJoin}
             disabled={loading || (mode === "join" && !spaceId.trim())}
-            className="h-8 px-4 text-xs rounded-md border border-border bg-foreground/5 text-foreground hover:bg-foreground/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-4"
           >
             {loading
               ? t("common.loading")
               : mode === "create"
               ? t("settings.sync.createButton")
               : t("settings.sync.joinButton")}
-          </button>
+          </Button>
 
           {error && (
             <p role="alert" className="text-xs text-destructive">
@@ -160,7 +161,7 @@ export function SyncBlock() {
               <p className="text-xs font-medium text-foreground">
                 {t("settings.sync.active")}
               </p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-caption text-muted-foreground">
                 {t("settings.sync.peerCount", { peers: status.peer_count })}
               </p>
             </div>
@@ -168,25 +169,25 @@ export function SyncBlock() {
 
           {/* Space ID display */}
           <div className="space-y-2">
-            <span id="sync-your-space-id" className="block text-[11px] text-muted-foreground">
+            <span id="sync-your-space-id" className="block text-caption text-muted-foreground">
               {t("settings.sync.yourSpaceId")}
             </span>
             <div className="flex items-center gap-2">
               <code
                 aria-labelledby="sync-your-space-id"
-                className="flex-1 px-3 py-2 bg-foreground/5 text-foreground rounded text-xs font-mono break-all max-h-24 overflow-y-auto"
+                className="flex-1 px-3 py-2 bg-foreground/5 text-foreground rounded-sm text-xs font-mono break-all max-h-24 overflow-y-auto"
               >
                 {status.space_id}
               </code>
-              <button
+              <Button variant="outline" size="icon-lg"
                 onClick={handleCopySpaceId}
-                className="h-8 w-8 shrink-0 flex items-center justify-center rounded-md border border-border bg-foreground/5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground transition-colors"
+                className="shrink-0"
                 aria-label={t("common.copy")}
               >
                 {copied ? <Check aria-hidden="true" className="h-3 w-3" /> : <Copy aria-hidden="true" className="h-3 w-3" />}
-              </button>
+              </Button>
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-caption text-muted-foreground">
               {t("settings.sync.shareSpaceId")}
             </p>
           </div>
@@ -194,17 +195,17 @@ export function SyncBlock() {
           {/* The ticket grants full read/write access — say so plainly. */}
           <div className="flex items-start gap-2 p-3 rounded-lg border border-destructive/50 bg-foreground/5">
             <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0 mt-0.5 text-destructive" />
-            <p className="text-[11px] text-foreground">
+            <p className="text-caption text-foreground">
               {t("settings.sync.securityWarning")}
             </p>
           </div>
 
           {/* Key rotation: the only way to revoke a leaked Space ID. */}
           <div className="space-y-2">
-            <button
+            <Button variant="outline" size="lg"
               onClick={handleRotate}
               disabled={loading}
-              className="h-8 px-4 text-xs rounded-md border border-border bg-foreground/5 text-foreground hover:bg-foreground/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2"
+              className="px-4 gap-2"
             >
               <KeyRound aria-hidden="true" className="h-3 w-3" />
               {loading
@@ -212,19 +213,19 @@ export function SyncBlock() {
                 : confirmRotate
                 ? t("settings.sync.rotateConfirm")
                 : t("settings.sync.rotateButton")}
-            </button>
-            <p className="text-[11px] text-muted-foreground">
+            </Button>
+            <p className="text-caption text-muted-foreground">
               {t("settings.sync.rotateDescription")}
             </p>
           </div>
 
-          <button
+          <Button variant="destructive" size="lg"
             onClick={handleStop}
             disabled={loading}
-            className="h-8 px-4 text-xs rounded-md border border-destructive/40 text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-4"
           >
             {loading ? t("common.loading") : t("settings.sync.stopButton")}
-          </button>
+          </Button>
 
           {error && (
             <p role="alert" className="text-xs text-destructive">

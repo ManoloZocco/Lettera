@@ -23,7 +23,7 @@ export function SavingBlock() {
       <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
         {t("settings.saving.autoSave")}
       </h3>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-caption text-muted-foreground">
         {t("settings.saving.autoSaveDesc")}
       </p>
       <Select

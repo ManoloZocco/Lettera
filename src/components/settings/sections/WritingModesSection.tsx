@@ -5,14 +5,10 @@ import {
   type DistractionFreeBackground,
   type FocusModeScope,
 } from "@/stores/app-store";
-import {
-  Toggle,
-  SettingRow,
-  SegmentedControl,
-  SearchableBlock,
-  SettingsGroupTitle,
-  NumberStepper,
-} from "../shared";
+import { SettingRow, SearchableBlock, SettingsGroupTitle } from "../shared";
+import { Toggle } from "@/components/ui/Toggle";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { NumberStepper } from "@/components/ui/NumberStepper";
 
 const DF_BACKGROUNDS = [
   { id: "default", labelKey: "settings.experience.dfBg.default", bg: "var(--background)", color: "var(--foreground)" },
@@ -81,7 +77,7 @@ export function WritingModesSection() {
                 {Math.round(focusModeOpacity * 100)}%
               </span>
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-caption text-muted-foreground">
               {t("settings.editor.focusOpacity.description", "How much non-active paragraphs are faded")}
             </p>
             <input
@@ -113,7 +109,7 @@ export function WritingModesSection() {
               <p id="typewriter-position-label" className="text-sm text-foreground">
                 {t("settings.typewriter.positionLabel", "Cursor position")}
               </p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-caption text-muted-foreground">
                 {t("settings.typewriter.positionDescription", "Vertical position of the cursor while writing")}
               </p>
             </div>
@@ -190,7 +186,7 @@ export function WritingModesSection() {
               <p id="df-background-label" className="text-sm text-foreground">
                 {t("settings.writingModes.dfBackground", "Background")}
               </p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-caption text-muted-foreground">
                 {t("settings.experience.dfBackgroundDesc", "Choose a background for distraction-free mode.")}
               </p>
             </div>
@@ -218,7 +214,7 @@ export function WritingModesSection() {
                       <div className="h-[2px] rounded-full" style={{ background: preset.color, width: "70%", opacity: 0.2 }} />
                     </div>
                   </div>
-                  <span className="text-[11px] text-muted-foreground text-center leading-tight">{t(preset.labelKey)}</span>
+                  <span className="text-caption text-muted-foreground text-center leading-tight">{t(preset.labelKey)}</span>
                 </button>
               ))}
             </div>

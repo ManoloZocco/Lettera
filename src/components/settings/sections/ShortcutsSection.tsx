@@ -12,6 +12,7 @@ import {
   getAction,
 } from "@/lib/keybindings";
 import type { ActionId } from "@/lib/keybindings";
+import { Button } from "@/components/ui/Button";
 
 export function ShortcutsSection() {
   const { t } = useTranslation();
@@ -137,7 +138,7 @@ export function ShortcutsSection() {
                             id="shortcut-capture"
                             tabIndex={-1}
                             aria-label={`${t(action.labelKey)}: ${t("settings.shortcuts.pressKey")}`}
-                            className="inline-block min-w-[60px] text-center text-[11px] px-2 py-1 rounded border-2 border-primary bg-primary/10 text-foreground font-mono motion-safe:animate-pulse"
+                            className="inline-block min-w-[60px] text-center text-caption px-2 py-1 rounded-sm border-2 border-primary bg-primary/10 text-foreground font-mono motion-safe:animate-pulse"
                           >
                             {pendingCombo
                               ? formatKeyCombo(pendingCombo, platform)
@@ -155,26 +156,24 @@ export function ShortcutsSection() {
                           {pendingCombo && (
                             <>
                               {conflict && (
-                                <span aria-hidden="true" className="text-[11px] text-destructive">
+                                <span aria-hidden="true" className="text-caption text-destructive">
                                   {t("settings.shortcuts.swapConflict", { action: conflict ? t(getAction(conflict)?.labelKey ?? "") : "" })}
                                 </span>
                               )}
-                              <button
-                                type="button"
+                              <Button variant="primary" size="sm"
                                 onClick={confirmBinding}
-                                className="h-6 text-[11px] px-2 rounded bg-primary text-primary-foreground hover:bg-primary/80"
+                               
                               >
                                 {t("common.ok")}
-                              </button>
+                              </Button>
                             </>
                           )}
-                          <button
-                            type="button"
+                          <Button variant="secondary" size="sm"
                             onClick={cancelEditing}
-                            className="h-6 text-[11px] px-2 rounded bg-foreground/10 text-muted-foreground hover:bg-foreground/20"
+                           
                           >
                             {t("common.cancel")}
-                          </button>
+                          </Button>
                         </div>
                       ) : (
                         <>
@@ -189,7 +188,7 @@ export function ShortcutsSection() {
                               setPendingCombo(null);
                               setConflict(null);
                             }}
-                            className="inline-block min-w-[60px] text-center text-[11px] px-2 py-1 rounded border border-border bg-foreground/5 text-foreground font-mono hover:border-primary transition-colors cursor-pointer"
+                            className="inline-block min-w-[60px] text-center text-caption px-2 py-1 rounded-sm border border-border bg-foreground/5 text-foreground font-mono hover:border-primary transition-colors cursor-pointer"
                           >
                             {currentCombo
                               ? formatKeyCombo(currentCombo, platform)
@@ -199,7 +198,7 @@ export function ShortcutsSection() {
                             <button
                               type="button"
                               onClick={() => resetKeybinding(action.id)}
-                              className="inline-flex h-6 items-center text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
+                              className="inline-flex h-6 items-center text-caption text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
                               aria-label={`${t("common.reset")}: ${t(action.labelKey)}`}
                               title={t("settings.shortcuts.resetToDefault", "Reset to default")}
                             >

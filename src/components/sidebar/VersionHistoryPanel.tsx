@@ -11,6 +11,7 @@ import {
 } from "@/lib/history-store";
 import { NEW_FILE } from "@/lib/path-utils";
 import { markdownToHtml, htmlToMarkdown } from "@/lib/markdown";
+import { Button } from "@/components/ui/Button";
 
 /**
  * Earlier versions of the document in front of you.
@@ -131,7 +132,7 @@ export function VersionHistoryPanel() {
 
   return (
     <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-2 pb-3">
-      <p className="px-1 pt-1 pb-2 text-[11px] uppercase tracking-wider text-muted-foreground">
+      <p className="px-1 pt-1 pb-2 text-caption uppercase tracking-wider text-muted-foreground">
         {t("versions.title")}
       </p>
 
@@ -139,10 +140,10 @@ export function VersionHistoryPanel() {
         {versions.map((version) => (
           <li key={version.name}>
             <div className="flex items-center gap-1">
-              <button
+              <Button variant="ghost" size="md"
                 onClick={() => void handleToggle(version)}
                 aria-expanded={openVersion === version.name}
-                className="flex-1 text-left px-2 py-1 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors"
+                className="flex-1 text-left px-2 py-1 text-xs"
               >
                 {version.date.toLocaleString(i18n.language, {
                   day: "2-digit",
@@ -150,27 +151,27 @@ export function VersionHistoryPanel() {
                   hour: "2-digit",
                   minute: "2-digit",
                 })}
-              </button>
-              <button
+              </Button>
+              <Button variant="ghost" size="icon"
                 onClick={() => void handleRestore(version)}
                 aria-label={t("versions.restore")}
                 title={t("versions.restore")}
-                className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors"
+               
               >
                 <RotateCcw size={12} aria-hidden="true" />
-              </button>
+              </Button>
             </div>
 
             {openVersion === version.name && comparison && (
               <div className="mx-2 mb-2 mt-1 rounded-md border border-border/60 p-2 space-y-1">
                 {comparison.removed.length === 0 && comparison.added.length === 0 ? (
-                  <p className="text-[11px] text-muted-foreground">{t("versions.identical")}</p>
+                  <p className="text-caption text-muted-foreground">{t("versions.identical")}</p>
                 ) : (
                   <>
                     {comparison.removed.map((line, index) => (
                       <p
                         key={`removed-${index}`}
-                        className="text-[11px] text-red-600 dark:text-red-400 line-clamp-2"
+                        className="text-caption text-destructive line-clamp-2"
                       >
                         − {line}
                       </p>
@@ -178,7 +179,7 @@ export function VersionHistoryPanel() {
                     {comparison.added.map((line, index) => (
                       <p
                         key={`added-${index}`}
-                        className="text-[11px] text-green-700 dark:text-green-400 line-clamp-2"
+                        className="text-caption text-success line-clamp-2"
                       >
                         + {line}
                       </p>

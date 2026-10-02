@@ -340,7 +340,7 @@ export function ImageNodeView({ node, updateAttributes, deleteNode, selected }: 
 
               <DropdownMenu.Portal>
                 <DropdownMenu.Content
-                  className="min-w-[180px] bg-popover text-popover-foreground rounded-lg shadow-lg border border-border py-1.5 z-50"
+                  className="min-w-[180px] bg-popover text-popover-foreground rounded-lg shadow-lg border border-border py-1.5 z-(--z-popover)"
                   sideOffset={5}
                   align="end"
                 >

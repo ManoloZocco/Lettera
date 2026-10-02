@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { motion, AnimatePresence } from "framer-motion";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import type { Editor } from "@tiptap/react";
@@ -8,6 +7,8 @@ import { useAppStore } from "@/stores/app-store";
 import { NEW_FILE } from "@/lib/path-utils";
 import type { ImageApplyAttrs } from "./image-insert-actions";
 import { getImageInsertOverrideHandler, clearImageInsertOverrideHandler } from "./image-insert-actions";
+import { Button } from "@/components/ui/Button";
+import { Dialog, DialogTitle } from "@/components/ui/Dialog";
 
 const PLACEHOLDER_PRESETS: { label: string; width: number; height: number }[] = [
   { label: "16:9", width: 1600, height: 900 },
@@ -109,190 +110,168 @@ export function ImageInsertDialog({ editor }: ImageInsertDialogProps) {
   const visible = mode !== null;
 
   return (
-    <AnimatePresence>
-      {visible && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.1 }}
-          className="fixed inset-0 z-[130] flex items-start justify-center pt-[20vh]"
-        >
-          <div aria-hidden="true" className="absolute inset-0 bg-black/20 backdrop-blur-sm" onClick={close} />
+    <Dialog
+      open={visible}
+      onOpenChange={(next) => {
+        if (!next) close();
+      }}
+      layer="top"
+      align="top"
+      className="max-w-[440px]"
+    >
+      {mode === "url" && (
+        <>
+          <div className="px-4 py-3 border-b border-border">
+            <DialogTitle>
+            {t("imageInsert.urlTitle", "Insert image from URL")}
+          </DialogTitle>
+          </div>
+          <div className="px-4 py-4 space-y-3">
+            <input
+              ref={urlInputRef}
+              type="text"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !submitting) {
+                  e.preventDefault();
+                  void handleUrlConfirm();
+                }
+              }}
+              placeholder={t("imageInsert.urlPlaceholder", "https://example.com/image.png")}
+              className="w-full px-3 py-2 text-sm border border-control rounded-md bg-background text-foreground outline-none focus:ring-1 focus:ring-ring"
+            />
 
-          <motion.div
-            initial={{ opacity: 0, y: -8, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.98 }}
-            transition={{ type: "spring", stiffness: 500, damping: 35 }}
-            className="relative z-10 w-full max-w-[440px] bg-background border border-border rounded-xl shadow-2xl overflow-hidden"
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                e.preventDefault();
-                close();
-              }
-            }}
-          >
-            {mode === "url" && (
-              <>
-                <div className="px-4 py-3 border-b border-border">
-                  <h2 className="text-sm font-medium text-foreground">
-                    {t("imageInsert.urlTitle", "Insert image from URL")}
-                  </h2>
-                </div>
-                <div className="px-4 py-4 space-y-3">
-                  <input
-                    ref={urlInputRef}
-                    type="text"
-                    value={url}
-                    onChange={(e) => setUrl(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && !submitting) {
-                        e.preventDefault();
-                        void handleUrlConfirm();
-                      }
-                    }}
-                    placeholder={t("imageInsert.urlPlaceholder", "https://example.com/image.png")}
-                    className="w-full px-3 py-2 text-sm border border-control rounded-md bg-background text-foreground outline-none focus:ring-1 focus:ring-ring"
-                  />
+            <div className="space-y-1.5">
+              <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer">
+                <input
+                  type="radio"
+                  name="image-url-mode"
+                  checked={effectiveDownloadMode === "download"}
+                  disabled={isUnsaved}
+                  onChange={() => setDownloadMode("download")}
+                />
+                {t("imageInsert.downloadCopy", "Download a copy into assets/")}
+              </label>
+              <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer">
+                <input
+                  type="radio"
+                  name="image-url-mode"
+                  checked={effectiveDownloadMode === "link"}
+                  onChange={() => setDownloadMode("link")}
+                />
+                {t("imageInsert.linkRemote", "Link the online image")}
+              </label>
+              {isUnsaved && (
+                <p className="text-caption text-muted-foreground pl-5">
+                  {t("imageInsert.saveFirstHint", "Save the document to download a local copy")}
+                </p>
+              )}
+            </div>
 
-                  <div className="space-y-1.5">
-                    <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer">
-                      <input
-                        type="radio"
-                        name="image-url-mode"
-                        checked={effectiveDownloadMode === "download"}
-                        disabled={isUnsaved}
-                        onChange={() => setDownloadMode("download")}
-                      />
-                      {t("imageInsert.downloadCopy", "Download a copy into assets/")}
-                    </label>
-                    <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer">
-                      <input
-                        type="radio"
-                        name="image-url-mode"
-                        checked={effectiveDownloadMode === "link"}
-                        onChange={() => setDownloadMode("link")}
-                      />
-                      {t("imageInsert.linkRemote", "Link the online image")}
-                    </label>
-                    {isUnsaved && (
-                      <p className="text-[11px] text-muted-foreground pl-5">
-                        {t("imageInsert.saveFirstHint", "Save the document to download a local copy")}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex justify-end gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={close}
-                      className="px-3 py-1.5 text-xs rounded-md text-muted-foreground hover:bg-foreground/5"
-                    >
-                      {t("common.cancel", "Cancel")}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={submitting || !url.trim()}
-                      onClick={() => void handleUrlConfirm()}
-                      className="px-3 py-1.5 text-xs rounded-md bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 flex items-center gap-1.5"
-                    >
-                      {submitting && <Loader2 className="w-3 h-3 animate-spin" />}
-                      {submitting
-                        ? t("imageInsert.downloading", "Downloading…")
-                        : t("imageInsert.insert", "Insert")}
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
-
-            {mode === "placeholder" && (
-              <>
-                <div className="px-4 py-3 border-b border-border">
-                  <h2 className="text-sm font-medium text-foreground">
-                    {t("imageInsert.placeholderTitle", "Image placeholder")}
-                  </h2>
-                </div>
-                <div className="px-4 py-4 space-y-3">
-                  <div className="flex flex-wrap gap-1.5">
-                    {PLACEHOLDER_PRESETS.map((preset) => (
-                      <button
-                        key={preset.label}
-                        type="button"
-                        onClick={() => {
-                          setPhWidth(preset.width);
-                          setPhHeight(preset.height);
-                        }}
-                        className={`px-2.5 py-1 text-xs rounded-md border transition-colors ${
-                          phWidth === preset.width && phHeight === preset.height
-                            ? "border-primary bg-primary/10 text-primary"
-                            : "border-border text-muted-foreground hover:bg-foreground/5"
-                        }`}
-                      >
-                        {preset.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <label className="flex-1 space-y-1">
-                      <span className="text-[11px] text-muted-foreground">
-                        {t("imageInsert.widthPx", "Width (px)")}
-                      </span>
-                      <input
-                        type="number"
-                        min={MIN_PH_DIMENSION}
-                        max={MAX_PH_DIMENSION}
-                        value={phWidth}
-                        onChange={(e) => setPhWidth(Number(e.target.value))}
-                        className="w-full px-3 py-1.5 text-sm border border-control rounded-md bg-background text-foreground outline-none focus:ring-1 focus:ring-ring"
-                      />
-                    </label>
-                    <span className="text-muted-foreground mt-4">×</span>
-                    <label className="flex-1 space-y-1">
-                      <span className="text-[11px] text-muted-foreground">
-                        {t("imageInsert.heightPx", "Height (px)")}
-                      </span>
-                      <input
-                        type="number"
-                        min={MIN_PH_DIMENSION}
-                        max={MAX_PH_DIMENSION}
-                        value={phHeight}
-                        onChange={(e) => setPhHeight(Number(e.target.value))}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            handlePlaceholderConfirm();
-                          }
-                        }}
-                        className="w-full px-3 py-1.5 text-sm border border-control rounded-md bg-background text-foreground outline-none focus:ring-1 focus:ring-ring"
-                      />
-                    </label>
-                  </div>
-
-                  <div className="flex justify-end gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={close}
-                      className="px-3 py-1.5 text-xs rounded-md text-muted-foreground hover:bg-foreground/5"
-                    >
-                      {t("common.cancel", "Cancel")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handlePlaceholderConfirm}
-                      className="px-3 py-1.5 text-xs rounded-md bg-primary text-primary-foreground hover:opacity-90"
-                    >
-                      {t("imageInsert.insert", "Insert")}
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
-          </motion.div>
-        </motion.div>
+            <div className="flex justify-end gap-2 pt-1">
+              <Button variant="ghost" size="md"
+                onClick={close}
+                className="px-3 py-1.5 text-xs"
+              >
+                {t("common.cancel", "Cancel")}
+              </Button>
+              <Button variant="primary" size="md"
+                disabled={submitting || !url.trim()}
+                onClick={() => void handleUrlConfirm()}
+                className="px-3 py-1.5 text-xs gap-1.5"
+              >
+                {submitting && <Loader2 className="w-3 h-3 animate-spin" />}
+                {submitting
+                  ? t("imageInsert.downloading", "Downloading…")
+                  : t("imageInsert.insert", "Insert")}
+              </Button>
+            </div>
+          </div>
+        </>
       )}
-    </AnimatePresence>
+
+      {mode === "placeholder" && (
+        <>
+          <div className="px-4 py-3 border-b border-border">
+            <DialogTitle>
+            {t("imageInsert.placeholderTitle", "Image placeholder")}
+          </DialogTitle>
+          </div>
+          <div className="px-4 py-4 space-y-3">
+            <div className="flex flex-wrap gap-1.5">
+              {PLACEHOLDER_PRESETS.map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => {
+                    setPhWidth(preset.width);
+                    setPhHeight(preset.height);
+                  }}
+                  className={`px-2.5 py-1 text-xs rounded-md border transition-colors ${
+                    phWidth === preset.width && phHeight === preset.height
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-border text-muted-foreground hover:bg-foreground/5"
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <label className="flex-1 space-y-1">
+                <span className="text-caption text-muted-foreground">
+                  {t("imageInsert.widthPx", "Width (px)")}
+                </span>
+                <input
+                  type="number"
+                  min={MIN_PH_DIMENSION}
+                  max={MAX_PH_DIMENSION}
+                  value={phWidth}
+                  onChange={(e) => setPhWidth(Number(e.target.value))}
+                  className="w-full px-3 py-1.5 text-sm border border-control rounded-md bg-background text-foreground outline-none focus:ring-1 focus:ring-ring"
+                />
+              </label>
+              <span className="text-muted-foreground mt-4">×</span>
+              <label className="flex-1 space-y-1">
+                <span className="text-caption text-muted-foreground">
+                  {t("imageInsert.heightPx", "Height (px)")}
+                </span>
+                <input
+                  type="number"
+                  min={MIN_PH_DIMENSION}
+                  max={MAX_PH_DIMENSION}
+                  value={phHeight}
+                  onChange={(e) => setPhHeight(Number(e.target.value))}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handlePlaceholderConfirm();
+                    }
+                  }}
+                  className="w-full px-3 py-1.5 text-sm border border-control rounded-md bg-background text-foreground outline-none focus:ring-1 focus:ring-ring"
+                />
+              </label>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-1">
+              <Button variant="ghost" size="md"
+                onClick={close}
+                className="px-3 py-1.5 text-xs"
+              >
+                {t("common.cancel", "Cancel")}
+              </Button>
+              <Button variant="primary" size="md"
+                onClick={handlePlaceholderConfirm}
+                className="px-3 py-1.5 text-xs"
+              >
+                {t("imageInsert.insert", "Insert")}
+              </Button>
+            </div>
+          </div>
+        </>
+      )}
+    </Dialog>
   );
 }

@@ -90,7 +90,7 @@ export function ColorPicker({ value, onChange, className, label }: ColorPickerPr
             transition={{ duration: 0.15, ease: "easeOut" }}
             role="dialog"
             aria-label={label ?? t("colorPicker.label")}
-            className="absolute z-50 left-0 mt-2 p-3 bg-background border border-border rounded-lg shadow-xl w-[220px]"
+            className="absolute z-(--z-popover) left-0 mt-2 p-3 bg-background border border-border rounded-lg shadow-xl w-[220px]"
           >
             {/* Hex Input */}
             <div className="flex items-center gap-2 mb-3">

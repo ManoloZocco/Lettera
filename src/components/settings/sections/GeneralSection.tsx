@@ -2,7 +2,9 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
 import { Select } from "@/components/ui/Select";
-import { Toggle, SettingRow, SegmentedControl, SearchableBlock, SettingsGroupTitle } from "../shared";
+import { SettingRow, SearchableBlock, SettingsGroupTitle } from "../shared";
+import { Toggle } from "@/components/ui/Toggle";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 
 /**
  * What happens when Lettera opens, and how the sidebar lists files: app
@@ -77,7 +79,7 @@ export function GeneralSection() {
                 {recentFilesLimit}
               </span>
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-caption text-muted-foreground">
               {t("settings.editor.recentFilesLimitDesc", "Maximum number of entries kept in the Recent list.")}
             </p>
             <input

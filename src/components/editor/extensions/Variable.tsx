@@ -57,8 +57,8 @@ export const Variable = Node.create({
         const span = document.createElement("span");
         span.className = `cursor-pointer inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-semibold select-none border transition-colors ${
           currentVal
-            ? "bg-amber-50 text-amber-800 border-amber-200/60 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/40"
-            : "bg-red-50 text-red-800 border-red-200/60 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800/40"
+            ? "bg-warning/10 text-warning border-warning/30"
+            : "bg-destructive/10 text-destructive border-destructive/30"
         }`;
         span.textContent = displayText;
         span.title = `Variable: {${key}} (Double click to edit value)`;
@@ -80,7 +80,7 @@ export const Variable = Node.create({
         const input = document.createElement("input");
         input.type = "text";
         input.value = currentVal;
-        input.className = "px-1.5 py-0.5 text-xs rounded border border-amber-500 bg-background text-foreground outline-hidden w-24 inline-block align-middle";
+        input.className = "px-1.5 py-0.5 text-xs rounded-sm border border-warning bg-background text-foreground outline-hidden w-24 inline-block align-middle";
 
         const saveChanges = () => {
           const newVal = input.value;

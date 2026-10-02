@@ -4,6 +4,7 @@ import { X, Download } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
 import { checkForUpdates } from "@/lib/updater";
+import { Button } from "@/components/ui/Button";
 
 export function UpdateBanner() {
   const { t } = useTranslation();
@@ -30,7 +31,7 @@ export function UpdateBanner() {
           transition={{ type: "spring", stiffness: 400, damping: 30 }}
           role="status"
           aria-busy={installing}
-          className="fixed bottom-4 left-1/2 z-[200] -translate-x-1/2"
+          className="fixed bottom-4 left-1/2 z-(--z-toast) -translate-x-1/2"
         >
           <div
             className="flex items-center gap-3 rounded-xl px-4 py-3 shadow-xl"
@@ -47,25 +48,23 @@ export function UpdateBanner() {
                 version: pendingUpdate.version,
               })}
             </p>
-            <button
-              type="button"
+            <Button variant="primary" size="md"
               onClick={handleUpdate}
               disabled={installing}
-              className="shrink-0 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="shrink-0 px-3 py-1.5 text-xs font-medium"
             >
               {installing
                 ? t("updateBanner.installing", "Aggiornamento in corso…")
                 : t("updateBanner.updateAndRelaunch", "Aggiorna e rilancia")}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button variant="ghost" size="icon"
               onClick={handleDismiss}
               disabled={installing}
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground disabled:opacity-40"
+              className="shrink-0"
               aria-label={t("common.close", "Close")}
             >
               <X aria-hidden="true" size={14} />
-            </button>
+            </Button>
           </div>
         </motion.div>
       )}

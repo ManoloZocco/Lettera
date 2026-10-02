@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import type { CompileConfig, CompileSeparator, CompilePageNumberPosition } from "@/lib/binder";
+import { Button } from "@/components/ui/Button";
+import { Toggle } from "@/components/ui/Toggle";
 
 interface CompileSettingsProps {
   config: CompileConfig;
@@ -11,7 +13,7 @@ interface CompileSettingsProps {
 function SettingGroup({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="mb-4">
-      <h4 className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">
+      <h4 className="text-caption font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">
         {label}
       </h4>
       <div className="space-y-2">{children}</div>
@@ -23,7 +25,7 @@ function SettingGroup({ label, children }: { label: string; children: React.Reac
 function SettingRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex items-center justify-between gap-2 px-1">
-      <span className="text-[11px] text-foreground">{label}</span>
+      <span className="text-caption text-foreground">{label}</span>
       {children}
     </label>
   );
@@ -42,7 +44,7 @@ function SmallSelect<T extends string>({
     <select
       value={value}
       onChange={(e) => onChange(e.target.value as T)}
-      className="text-[11px] bg-transparent border rounded-md px-2 py-1 text-foreground outline-none"
+      className="text-caption bg-transparent border rounded-md px-2 py-1 text-foreground outline-none"
       style={{ borderColor: "var(--control-border)" }}
     >
       {options.map((opt) => (
@@ -87,11 +89,10 @@ export function CompileSettings({ config, onChange }: CompileSettingsProps) {
           </SettingRow>
 
           <SettingRow label={t("compile.autoHeading", "Intestazione auto")}>
-            <input
-              type="checkbox"
+            <Toggle
+              label={t("compile.autoHeading", "Intestazione auto")}
               checked={config.autoHeading}
-              onChange={(e) => update("autoHeading", e.target.checked)}
-              className="accent-primary"
+              onChange={(v) => update("autoHeading", v)}
             />
           </SettingRow>
 
@@ -137,7 +138,7 @@ export function CompileSettings({ config, onChange }: CompileSettingsProps) {
                 aria-valuetext={`${config.fontSizePt}pt`}
                 className="w-16 accent-primary"
               />
-              <span className="text-[11px] text-muted-foreground tabular-nums w-6 text-right">
+              <span className="text-caption text-muted-foreground tabular-nums w-6 text-right">
                 {config.fontSizePt}pt
               </span>
             </div>
@@ -171,11 +172,10 @@ export function CompileSettings({ config, onChange }: CompileSettingsProps) {
           </SettingRow>
 
           <SettingRow label={t("compile.pageNumbers", "Numeri di pagina")}>
-            <input
-              type="checkbox"
+            <Toggle
+              label={t("compile.pageNumbers", "Numeri di pagina")}
               checked={config.pageNumbers}
-              onChange={(e) => update("pageNumbers", e.target.checked)}
-              className="accent-primary"
+              onChange={(v) => update("pageNumbers", v)}
             />
           </SettingRow>
 
@@ -198,7 +198,7 @@ export function CompileSettings({ config, onChange }: CompileSettingsProps) {
           <div className="space-y-1.5 mt-1">
             {Object.entries(config.variables || {}).map(([key, val]) => (
               <div key={key} className="flex items-center gap-1.5 px-1 py-0.5 rounded-md hover:bg-foreground/5 group">
-                <span className="text-[11px] font-mono bg-muted text-muted-foreground px-1.5 py-0.5 rounded max-w-[90px] truncate select-all" title={key}>
+                <span className="text-caption font-mono bg-muted text-muted-foreground px-1.5 py-0.5 rounded-sm max-w-[90px] truncate select-all" title={key}>
                   {key}
                 </span>
                 <input
@@ -210,7 +210,7 @@ export function CompileSettings({ config, onChange }: CompileSettingsProps) {
                     update("variables", updated);
                   }}
                   aria-label={key}
-                  className="text-[11px] bg-transparent border-b border-transparent hover:border-control focus:border-primary flex-1 px-1 py-0.5 outline-none min-w-0"
+                  className="text-caption bg-transparent border-b border-transparent hover:border-control focus:border-primary flex-1 px-1 py-0.5 outline-none min-w-0"
                 />
                 <button
                   type="button"
@@ -219,7 +219,7 @@ export function CompileSettings({ config, onChange }: CompileSettingsProps) {
                     delete updated[key];
                     update("variables", updated);
                   }}
-                  className="flex h-6 w-6 items-center justify-center text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity rounded shrink-0"
+                  className="flex h-6 w-6 items-center justify-center text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity rounded-sm shrink-0"
                   aria-label={`${t("common.delete", "Elimina")}: ${key}`}
                 >
                   <X aria-hidden="true" size={12} />
@@ -234,7 +234,7 @@ export function CompileSettings({ config, onChange }: CompileSettingsProps) {
                 placeholder={t("compile.varKeyPlaceholder", "Nome...")}
                 value={newVarKey}
                 onChange={(e) => setNewVarKey(e.target.value.replace(/[^a-zA-Z0-9_-]/g, ""))}
-                className="text-[11px] px-1.5 py-1 bg-transparent border rounded-md outline-none w-[75px] shrink-0"
+                className="text-caption px-1.5 py-1 bg-transparent border rounded-md outline-none w-[75px] shrink-0"
                 style={{ borderColor: "var(--control-border)" }}
               />
               <input
@@ -243,11 +243,10 @@ export function CompileSettings({ config, onChange }: CompileSettingsProps) {
                 placeholder={t("compile.varValuePlaceholder", "Valore...")}
                 value={newVarValue}
                 onChange={(e) => setNewVarValue(e.target.value)}
-                className="text-[11px] px-1.5 py-1 bg-transparent border rounded-md outline-none flex-1 min-w-0"
+                className="text-caption px-1.5 py-1 bg-transparent border rounded-md outline-none flex-1 min-w-0"
                 style={{ borderColor: "var(--control-border)" }}
               />
-              <button
-                type="button"
+              <Button variant="primary" size="icon"
                 aria-label={t("compile.addVariable", "Aggiungi variabile")}
                 onClick={() => {
                   if (!newVarKey) return;
@@ -258,10 +257,10 @@ export function CompileSettings({ config, onChange }: CompileSettingsProps) {
                   setNewVarValue("");
                 }}
                 disabled={!newVarKey}
-                className="flex h-6 w-6 items-center justify-center bg-primary text-primary-foreground text-[11px] font-medium rounded-md hover:bg-primary/95 disabled:opacity-50 transition-colors shrink-0"
+                className="text-caption font-medium shrink-0"
               >
                 +
-              </button>
+              </Button>
             </div>
           </div>
         </SettingGroup>

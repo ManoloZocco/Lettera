@@ -10,6 +10,7 @@ import { parseBackupTimestamp, SNAPSHOT_MANIFEST_NAME, type SnapshotManifest } f
 import { cn } from "@/lib/utils";
 import { usePlatform } from "@/hooks/usePlatform";
 import { revealLabelKey } from "@/lib/platform";
+import { Button } from "@/components/ui/Button";
 
 interface SnapshotInfo {
   name: string; // directory name (timestamp)
@@ -148,17 +149,16 @@ export function BackupRestorePanel() {
 
   return (
     <div className="space-y-2">
-      <button
-        type="button"
+      <Button variant="outline" size="md"
         aria-expanded={open}
         aria-controls="backup-snapshots"
         onClick={() => void handleToggleOpen()}
-        className="flex items-center gap-1.5 h-7 px-2.5 text-[11px] rounded-md border border-border text-muted-foreground hover:bg-foreground/5 hover:text-foreground transition-colors"
+        className="gap-1.5 px-2.5 text-caption"
       >
         <History aria-hidden="true" size={12} />
         {t("settings.saving.browseBackups", "Browse backups…")}
         <ChevronRight aria-hidden="true" size={12} className={cn("transition-transform", open && "rotate-90")} />
-      </button>
+      </Button>
 
       <AnimatePresence>
         {open && (
@@ -170,13 +170,13 @@ export function BackupRestorePanel() {
           >
             <div id="backup-snapshots" className="rounded-md border border-border max-h-64 overflow-y-auto divide-y divide-border">
               {loading && (
-                <div role="status" className="flex items-center gap-2 px-3 py-2 text-[11px] text-muted-foreground">
+                <div role="status" className="flex items-center gap-2 px-3 py-2 text-caption text-muted-foreground">
                   <Loader2 aria-hidden="true" size={12} className="animate-spin" />
                   {t("common.loading", "Loading…")}
                 </div>
               )}
               {!loading && snapshots.length === 0 && (
-                <div role="status" className="px-3 py-2 text-[11px] text-muted-foreground">
+                <div role="status" className="px-3 py-2 text-caption text-muted-foreground">
                   {t("settings.saving.noSnapshots", "No snapshots yet. Backups appear here as you write.")}
                 </div>
               )}
@@ -197,7 +197,7 @@ export function BackupRestorePanel() {
                           timeStyle: "short",
                         })}
                       </span>
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-caption text-muted-foreground">
                         {t("settings.saving.snapshotFiles", {
                           defaultValue: "{{count}} files",
                           count: snapshot.fileNames.length,
@@ -215,7 +215,7 @@ export function BackupRestorePanel() {
                           return (
                             <div
                               key={fileName}
-                              className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground"
+                              className="flex items-center justify-between gap-2 text-caption text-muted-foreground"
                             >
                               <span className="truncate" title={isScratch ? t("settings.saving.scratchLabel", "Unsaved document") : fileName}>
                                 {isScratch ? (
@@ -233,7 +233,7 @@ export function BackupRestorePanel() {
                                   onClick={() => void handleOpenScratch(snapshot, fileName)}
                                   disabled={restoring === key}
                                   aria-label={`${t("settings.saving.open", "Open")}: ${fileName.replace(/^scratch_/, "").replace(/\.md$/, "")}`}
-                                  className="flex h-6 items-center gap-1 px-1.5 rounded text-[11px] text-primary hover:bg-primary/10 transition-colors disabled:opacity-50 shrink-0"
+                                  className="flex h-6 items-center gap-1 px-1.5 rounded-sm text-caption text-primary hover:bg-primary/10 transition-colors disabled:opacity-50 shrink-0"
                                 >
                                   {restoring === key ? <Loader2 aria-hidden="true" size={10} className="animate-spin" /> : null}
                                   {t("settings.saving.open", "Open")}
@@ -244,7 +244,7 @@ export function BackupRestorePanel() {
                                   onClick={() => void handleRestoreFile(snapshot, fileName)}
                                   disabled={restoring === key}
                                   aria-label={`${t("settings.saving.restore", "Restore")}: ${fileName}`}
-                                  className="flex h-6 items-center gap-1 px-1.5 rounded text-[11px] text-primary hover:bg-primary/10 transition-colors disabled:opacity-50 shrink-0"
+                                  className="flex h-6 items-center gap-1 px-1.5 rounded-sm text-caption text-primary hover:bg-primary/10 transition-colors disabled:opacity-50 shrink-0"
                                 >
                                   {restoring === key ? (
                                     <Loader2 aria-hidden="true" size={10} className="animate-spin" />
@@ -254,15 +254,14 @@ export function BackupRestorePanel() {
                                   {t("settings.saving.restore", "Restore")}
                                 </button>
                               ) : (
-                                <button
-                                  type="button"
+                                <Button variant="ghost" size="icon"
                                   onClick={() => void revealPath(joinPath(snapshot.path, fileName))}
-                                  className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors shrink-0"
+                                  className="shrink-0"
                                   aria-label={`${t(revealLabelKey(platform))}: ${fileName}`}
                                   title={t(revealLabelKey(platform))}
                                 >
                                   <FolderOpen aria-hidden="true" size={10} />
-                                </button>
+                                </Button>
                               )}
                             </div>
                           );

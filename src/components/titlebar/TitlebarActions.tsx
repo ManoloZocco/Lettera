@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
 import { PanelLeft, Columns2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/Button";
 
 interface TitlebarActionsProps {
   side: "left" | "right";
@@ -21,14 +22,13 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
       className={`flex items-center gap-0.5 ${side === "left" ? "pl-2" : "pr-2"}`}
       style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}
     >
-      <button
+      <Button variant="ghost" size="icon"
         onClick={toggleSidebar}
         aria-expanded={sidebarOpen}
-        className="p-1.5 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-foreground"
         aria-label={t("titlebar.toggleSidebar")}
       >
         <PanelLeft size={16} aria-hidden="true" />
-      </button>
+      </Button>
       {hasOpenTabs && (
         <button
           onClick={toggleSplit}

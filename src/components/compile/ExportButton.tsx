@@ -66,7 +66,7 @@ export function ExportButton({ disabled, onExport }: ExportButtonProps) {
               align="end"
               side="top"
               sideOffset={4}
-              className="z-[120] w-40 overflow-hidden rounded-lg border border-border bg-background shadow-lg"
+              className="z-(--z-popover) w-40 overflow-hidden rounded-lg border border-border bg-background shadow-lg"
             >
               {FORMATS.map((fmt) => (
                 <DropdownMenu.Item
@@ -76,7 +76,7 @@ export function ExportButton({ disabled, onExport }: ExportButtonProps) {
                     onExport(fmt.value);
                   }}
                   className={cn(
-                    "w-full cursor-pointer px-3 py-2 text-left text-[11px] outline-hidden transition-colors data-[highlighted]:bg-foreground/10",
+                    "w-full cursor-pointer px-3 py-2 text-left text-caption outline-hidden transition-colors data-[highlighted]:bg-foreground/10",
                     fmt.value === defaultFormat ? "font-medium text-primary" : "text-foreground",
                   )}
                 >

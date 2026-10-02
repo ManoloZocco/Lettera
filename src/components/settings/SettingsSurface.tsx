@@ -11,6 +11,7 @@ import {
   SettingsSearchInput,
   SettingsSearchProvider,
 } from "./shared";
+import { Button } from "@/components/ui/Button";
 
 interface SettingsSurfaceProps {
   className?: string;
@@ -65,8 +66,7 @@ export function SettingsSurface({
       >
         <div className="flex items-center gap-3 h-full min-w-0 cursor-grab active:cursor-grabbing">
           {onMove ? (
-            <button
-              type="button"
+            <Button variant="ghost" size="icon"
               aria-label={t("settings.moveWindow")}
               title={t("settings.moveWindow")}
               onKeyDown={(e) => {
@@ -82,10 +82,10 @@ export function SettingsSurface({
                 e.preventDefault();
                 onMove(move[0], move[1]);
               }}
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
+              className="shrink-0"
             >
               <GripHorizontal size={14} aria-hidden="true" />
-            </button>
+            </Button>
           ) : (
             <GripHorizontal
               size={14}

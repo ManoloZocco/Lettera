@@ -61,7 +61,7 @@ export function Select({
             align="start"
             sideOffset={4}
             collisionPadding={8}
-            className="z-[120] min-w-[max(140px,var(--radix-dropdown-menu-trigger-width))] max-h-[min(15rem,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto scrollbar-auto-hide bg-background border border-border rounded-md shadow-lg p-1"
+            className="z-(--z-popover) min-w-[max(140px,var(--radix-dropdown-menu-trigger-width))] max-h-[min(15rem,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto scrollbar-auto-hide bg-background border border-border rounded-md shadow-lg p-1"
           >
             <DropdownMenu.RadioGroup
               value={String(value)}

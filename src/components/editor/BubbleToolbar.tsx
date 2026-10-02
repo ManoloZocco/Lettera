@@ -30,6 +30,7 @@ import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import { TurnIntoMenu } from "./TurnIntoMenu";
 import { getCurrentBlockType } from "@/lib/turn-into";
+import { Button } from "@/components/ui/Button";
 
 interface BubbleToolbarProps {
   editor: Editor;
@@ -620,9 +621,9 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
               exit={{ opacity: 0, y: 4, scale: 0.95 }}
               transition={{ duration: 0.1 }}
               className={cn(
-                "fixed z-[60] pointer-events-none select-none text-[11px] font-medium tracking-wide whitespace-nowrap",
+                "fixed z-[calc(var(--z-floating)+10)] pointer-events-none select-none text-caption font-medium tracking-wide whitespace-nowrap",
                 modifierPressed
-                  ? "px-2 py-0.5 rounded shadow-sm bg-black/90 text-white dark:bg-white/95 dark:text-black border border-border/20"
+                  ? "px-2 py-0.5 rounded-sm shadow-sm bg-foreground text-background border border-border/20"
                   : "text-primary px-1 py-0.5 drop-shadow-xs"
               )}
               style={{
@@ -649,7 +650,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 4, scale: 0.95 }}
               transition={{ duration: 0.12 }}
-              className="lettera-bubble-toolbar fixed z-50 flex items-center gap-0.5 rounded-lg border border-border p-1"
+              className="lettera-bubble-toolbar fixed z-(--z-floating) flex items-center gap-0.5 rounded-lg border border-border p-1"
               style={{
                 top: `${clampedPosition.top}px`,
                 left: `${clampedPosition.left}px`,
@@ -675,16 +676,16 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
                     }}
                     placeholder="https://..."
                     aria-label={t("toolbar.linkUrl")}
-                    className="h-6 w-48 px-2 text-xs rounded border border-control bg-secondary text-foreground outline-hidden focus:border-primary"
+                    className="h-6 w-48 px-2 text-xs rounded-sm border border-control bg-secondary text-foreground outline-hidden focus:border-primary"
                     // eslint-disable-next-line jsx-a11y/no-autofocus -- the link field opens on the user's own action
                     autoFocus
                   />
-                  <button
+                  <Button variant="primary" size="sm"
                     onClick={handleSetLink}
-                    className="h-6 px-2 text-xs rounded bg-primary text-primary-foreground hover:opacity-90"
+                    className="text-xs"
                   >
                     {t("common.set")}
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 buttons.map((btn, i) => {

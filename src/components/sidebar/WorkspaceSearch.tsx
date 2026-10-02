@@ -15,6 +15,7 @@ import {
 } from "@/lib/workspace-search-native";
 // Vite Web Worker import: emits a worker bundle and gives us a typed constructor.
 import WorkspaceSearchWorker from "./workspace-search.worker.ts?worker";
+import { Button } from "@/components/ui/Button";
 
 interface FileBucket {
   path: string;
@@ -277,13 +278,13 @@ export function WorkspaceSearch() {
         <p className="text-xs text-center text-muted-foreground">
           {t("workspaceSearch.noFolder")}
         </p>
-        <button
+        <Button variant="ghost" size="md"
           onClick={handleOpenFolder}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-md text-[11px] text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors"
+          className="gap-2 px-3 py-1.5"
         >
           <FolderOpen size={13} aria-hidden="true" />
           {t("sidebar.openFolder")}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -320,7 +321,7 @@ export function WorkspaceSearch() {
         </div>
       </div>
 
-      <div className="flex items-center gap-3 px-3 pb-1 text-[11px] text-muted-foreground">
+      <div className="flex items-center gap-3 px-3 pb-1 text-caption text-muted-foreground">
         <label className="flex items-center gap-1.5 min-h-6 cursor-pointer hover:text-foreground transition-colors">
           <input
             type="checkbox"
@@ -353,7 +354,7 @@ export function WorkspaceSearch() {
       </div>
 
       {/* Always in the tree, so a screen reader announces what lands in it. */}
-      <div role="status" className="px-3 pb-1 text-[11px] text-muted-foreground tabular-nums truncate empty:hidden">
+      <div role="status" className="px-3 pb-1 text-caption text-muted-foreground tabular-nums truncate empty:hidden">
         {progressText ?? summaryText ?? noResultsText}
       </div>
 
@@ -362,7 +363,7 @@ export function WorkspaceSearch() {
           !searching &&
           !indexing &&
           grouped.length === 0 && (
-            <div aria-hidden="true" className="px-3 py-4 text-[11px] text-muted-foreground text-center">
+            <div aria-hidden="true" className="px-3 py-4 text-caption text-muted-foreground text-center">
               {t("workspaceSearch.noResults")}
             </div>
           )}
@@ -376,7 +377,7 @@ export function WorkspaceSearch() {
           >
             <div
               aria-hidden="true"
-              className="px-2 py-1 text-[11px] font-semibold text-muted-foreground uppercase tracking-wide truncate"
+              className="px-2 py-1 text-caption font-semibold text-muted-foreground uppercase tracking-wide truncate"
               title={bucket.path}
             >
               {stripExtension(getFileName(bucket.path))}
@@ -387,7 +388,7 @@ export function WorkspaceSearch() {
                   key={`${hit.path}:${hit.line}:${idx}`}
                   onClick={() => handleHitClick(hit.path, hit.line)}
                   className={cn(
-                    "w-full flex items-start gap-2 px-2 py-1 rounded-md text-left text-[11px] transition-colors",
+                    "w-full flex items-start gap-2 px-2 py-1 rounded-md text-left text-caption transition-colors",
                     "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
                   )}
                   title={`${hit.path}:${hit.line}`}

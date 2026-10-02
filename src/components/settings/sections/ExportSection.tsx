@@ -2,7 +2,8 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppStore, type DocxStyle, type ExportPdfLineSpacing, type PdfMargins } from "@/stores/app-store";
 import { Slider } from "@/components/ui/Slider";
-import { SettingRow, SegmentedControl } from "../shared";
+import { SettingRow } from "../shared";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 
 export function ExportSection() {
   const { t } = useTranslation();
@@ -60,7 +61,7 @@ export function ExportSection() {
           <SettingRow label={t("settings.export.fontSizePt")}>
             <div className="w-64 space-y-2">
               <Slider label={t("settings.export.fontSizePt")} value={exportPdfFontSizePt} min={10} max={14} step={1} onChange={setExportPdfFontSizePt} />
-              <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+              <div className="flex items-center justify-between text-caption text-muted-foreground">
                 <span>10pt</span>
                 <span className="text-foreground">{exportPdfFontSizePt}pt</span>
                 <span>14pt</span>
@@ -84,7 +85,7 @@ export function ExportSection() {
         </SettingRow>
       </div>
 
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-caption text-muted-foreground">
         {t("settings.export.desc")}
       </p>
     </div>

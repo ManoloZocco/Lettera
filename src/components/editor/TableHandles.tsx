@@ -219,7 +219,7 @@ export function TableHandles({ editor, tableController }: TableHandlesProps) {
   };
 
   const buttonCls =
-    "fixed z-[55] h-6 w-6 rounded-full border border-border/70 bg-background/85 text-muted-foreground shadow-sm backdrop-blur-xs transition-all hover:border-primary/50 hover:bg-accent hover:text-foreground";
+    "fixed z-[calc(var(--z-floating)+5)] h-6 w-6 rounded-full border border-border/70 bg-background/85 text-muted-foreground shadow-sm backdrop-blur-xs transition-all hover:border-primary/50 hover:bg-accent hover:text-foreground";
   const menuItemCls =
     "flex cursor-pointer items-center rounded-sm px-2 py-1.5 text-xs text-popover-foreground outline-hidden data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50";
   const canDeleteRow = editor.can().deleteRow();
@@ -418,7 +418,7 @@ export function TableHandles({ editor, tableController }: TableHandlesProps) {
           <Tooltip.Portal>
             <Tooltip.Content
               side="top"
-              className="z-[60] rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
+              className="z-[calc(var(--z-floating)+10)] rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
             >
               {t("table.actions")}
               <Tooltip.Arrow className="fill-popover" />
@@ -430,7 +430,7 @@ export function TableHandles({ editor, tableController }: TableHandlesProps) {
             side="bottom"
             align="center"
             sideOffset={6}
-            className="z-[70] min-w-[170px] rounded-md border border-border bg-popover p-1 shadow-lg"
+            className="z-[calc(var(--z-floating)+20)] min-w-[170px] rounded-md border border-border bg-popover p-1 shadow-lg"
           >
             <DropdownMenu.Item className={menuItemCls} onSelect={runInsertRowBefore}>
               {t("table.insertRowAbove")}
@@ -510,7 +510,7 @@ export function TableHandles({ editor, tableController }: TableHandlesProps) {
         <Tooltip.Portal>
           <Tooltip.Content
             side="right"
-            className="z-[60] rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
+            className="z-[calc(var(--z-floating)+10)] rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
           >
             {t("table.addColumn")}
             <Tooltip.Arrow className="fill-popover" />
@@ -541,7 +541,7 @@ export function TableHandles({ editor, tableController }: TableHandlesProps) {
         <Tooltip.Portal>
           <Tooltip.Content
             side="bottom"
-            className="z-[60] rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
+            className="z-[calc(var(--z-floating)+10)] rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
           >
             {t("table.addRow")}
             <Tooltip.Arrow className="fill-popover" />
@@ -572,7 +572,7 @@ export function TableHandles({ editor, tableController }: TableHandlesProps) {
         <Tooltip.Portal>
           <Tooltip.Content
             side="bottom"
-            className="z-[60] rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
+            className="z-[calc(var(--z-floating)+10)] rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
           >
             {t("table.expandBoth")}
             <Tooltip.Arrow className="fill-popover" />
@@ -581,7 +581,7 @@ export function TableHandles({ editor, tableController }: TableHandlesProps) {
       </Tooltip.Root>
       {dragPreview && (
         <div
-          className="fixed z-[80] rounded-md border border-border bg-popover px-2 py-1 text-[11px] text-popover-foreground shadow-md"
+          className="fixed z-[calc(var(--z-floating)+30)] rounded-md border border-border bg-popover px-2 py-1 text-caption text-popover-foreground shadow-md"
           style={{
             top: `${rect.top - 30}px`,
             left: `${rect.left + rect.width / 2 - 30}px`,

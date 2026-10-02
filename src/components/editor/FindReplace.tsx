@@ -6,6 +6,7 @@ import { X, ChevronDown, ChevronUp, Replace, ReplaceAll } from "lucide-react";
 import { TextSelection, Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/Button";
 
 interface FindReplaceProps {
   editor: Editor;
@@ -200,7 +201,7 @@ export function FindReplace({
           transition={{ type: "spring", stiffness: 400, damping: 30 }}
           role="search"
           aria-label={t("find.label")}
-          className="absolute top-2 right-4 z-40 bg-background border border-border rounded-lg shadow-lg p-3 min-w-[340px]"
+          className="absolute top-2 right-4 z-(--z-floating) bg-background border border-border rounded-lg shadow-lg p-3 min-w-[340px]"
         >
           {/* Search row */}
           <div className="flex items-center gap-1.5 mb-1.5">
@@ -226,7 +227,7 @@ export function FindReplace({
               }}
               placeholder={t("find.placeholder")}
               aria-label={t("findReplace.searchInput", "Find")}
-              className="flex-1 h-7 px-2 text-sm rounded border border-control bg-secondary text-foreground outline-hidden focus:border-primary"
+              className="flex-1 h-7 px-2 text-sm rounded-sm border border-control bg-secondary text-foreground outline-hidden focus:border-primary"
               // eslint-disable-next-line jsx-a11y/no-autofocus -- the search field opens on the user's own action
               autoFocus
             />
@@ -249,32 +250,31 @@ export function FindReplace({
                     : ""}
               </span>
             </span>
-            <button
+            <Button variant="ghost" size="icon"
               onClick={goToPrev}
               onMouseDown={(e) => e.preventDefault()}
               aria-label={t("findReplace.previousMatch", "Previous match")}
-              className="p-1.5 rounded hover:bg-foreground/10 text-muted-foreground"
+             
               title={t("find.previous")}
             >
               <ChevronUp size={14} aria-hidden="true" />
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost" size="icon"
               onClick={goToNext}
               onMouseDown={(e) => e.preventDefault()}
               aria-label={t("findReplace.nextMatch", "Next match")}
-              className="p-1.5 rounded hover:bg-foreground/10 text-muted-foreground"
+             
               title={t("find.next")}
             >
               <ChevronDown size={14} aria-hidden="true" />
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost" size="icon"
               onClick={handleClose}
               aria-label={t("findReplace.close", "Close")}
-              className="p-1.5 rounded hover:bg-foreground/10 text-muted-foreground"
               title={t("find.close")}
             >
               <X size={14} aria-hidden="true" />
-            </button>
+            </Button>
           </div>
 
           {/* Options */}
@@ -329,24 +329,22 @@ export function FindReplace({
                     }}
                     placeholder={t("find.replacePlaceholder")}
                     aria-label={t("findReplace.replaceInput", "Replace with")}
-                    className="flex-1 h-7 px-2 text-sm rounded border border-control bg-secondary text-foreground outline-hidden focus:border-primary"
+                    className="flex-1 h-7 px-2 text-sm rounded-sm border border-control bg-secondary text-foreground outline-hidden focus:border-primary"
                   />
-                  <button
+                  <Button variant="ghost" size="icon"
                     onClick={handleReplace}
                     aria-label={t("findReplace.replaceOne", "Replace one")}
-                    className="p-1.5 rounded hover:bg-foreground/10 text-muted-foreground"
                     title={t("find.replace")}
                   >
                     <Replace size={14} aria-hidden="true" />
-                  </button>
-                  <button
+                  </Button>
+                  <Button variant="ghost" size="icon"
                     onClick={handleReplaceAll}
                     aria-label={t("findReplace.replaceAll", "Replace all")}
-                    className="p-1.5 rounded hover:bg-foreground/10 text-muted-foreground"
                     title={t("find.replaceAll")}
                   >
                     <ReplaceAll size={14} aria-hidden="true" />
-                  </button>
+                  </Button>
                 </div>
               </motion.div>
             )}
@@ -377,7 +375,7 @@ function OptionButton({
       aria-label={ariaLabel ?? title}
       aria-pressed={active}
       className={cn(
-        "px-1.5 py-0.5 text-xs rounded font-mono transition-colors",
+        "px-1.5 py-0.5 text-xs rounded-sm font-mono transition-colors",
         active
           ? "bg-primary/15 text-primary"
           : "text-muted-foreground hover:bg-foreground/10"

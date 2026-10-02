@@ -61,7 +61,7 @@ export function SoundsSection() {
           <h3 id="typing-sound-heading" className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
             {t("settings.experience.typingSound", "Typing Sound")}
           </h3>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-caption text-muted-foreground">
             {t("settings.experience.typingSoundDesc", "Mechanical feedback while you type.")}
           </p>
         </div>
@@ -73,7 +73,7 @@ export function SoundsSection() {
               type="button"
               onClick={() => chooseTypingSound(s.id)}
               aria-pressed={settings.typingSound === s.id}
-              className={`px-3 py-1.5 rounded-md text-[11px] border transition-all ${
+              className={`px-3 py-1.5 rounded-md text-caption border transition-all ${
                 settings.typingSound === s.id
                   ? "bg-primary border-primary text-primary-foreground font-medium"
                   : "bg-background border-border text-muted-foreground hover:border-muted-foreground"
@@ -86,7 +86,7 @@ export function SoundsSection() {
 
         {settings.typingSound !== "none" && (
           <div className="flex items-center gap-4">
-            <span className="text-[11px] text-muted-foreground w-12">{t("settings.experience.volume", "Volume")}</span>
+            <span className="text-caption text-muted-foreground w-12">{t("settings.experience.volume", "Volume")}</span>
             <input
               type="range"
               min="0"
@@ -100,7 +100,7 @@ export function SoundsSection() {
               onKeyUp={previewTypingVolume}
               className="flex-1 h-1 bg-foreground/10 rounded-lg appearance-none cursor-pointer accent-primary"
             />
-            <span className="text-[11px] tabular-nums text-muted-foreground w-8 text-right">
+            <span className="text-caption tabular-nums text-muted-foreground w-8 text-right">
               {Math.round(settings.typingVolume * 100)}%
             </span>
           </div>
@@ -113,7 +113,7 @@ export function SoundsSection() {
           <h3 id="ambient-sound-heading" className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
             {t("settings.experience.ambientSound", "Ambient Sound")}
           </h3>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-caption text-muted-foreground">
             {t("settings.experience.ambientSoundDesc", "Atmospheric background audio for focus.")}
           </p>
         </div>
@@ -125,7 +125,7 @@ export function SoundsSection() {
               type="button"
               onClick={() => setAmbientSound(s.id)}
               aria-pressed={settings.ambientSound === s.id}
-              className={`px-3 py-1.5 rounded-md text-[11px] border transition-all ${
+              className={`px-3 py-1.5 rounded-md text-caption border transition-all ${
                 settings.ambientSound === s.id
                   ? "bg-primary border-primary text-primary-foreground font-medium"
                   : "bg-background border-border text-muted-foreground hover:border-muted-foreground"
@@ -138,7 +138,7 @@ export function SoundsSection() {
 
         {settings.ambientSound !== "none" && (
           <div className="flex items-center gap-4">
-            <span className="text-[11px] text-muted-foreground w-12">{t("settings.experience.volume", "Volume")}</span>
+            <span className="text-caption text-muted-foreground w-12">{t("settings.experience.volume", "Volume")}</span>
             <input
               type="range"
               min="0"
@@ -150,7 +150,7 @@ export function SoundsSection() {
               aria-valuetext={`${Math.round(settings.ambientVolume * 100)}%`}
               className="flex-1 h-1 bg-foreground/10 rounded-lg appearance-none cursor-pointer accent-primary"
             />
-            <span className="text-[11px] tabular-nums text-muted-foreground w-8 text-right">
+            <span className="text-caption tabular-nums text-muted-foreground w-8 text-right">
               {Math.round(settings.ambientVolume * 100)}%
             </span>
           </div>

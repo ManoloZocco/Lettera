@@ -9,9 +9,13 @@ import type {
   EditorWidth,
   ParagraphIndent,
 } from "@/stores/app-store";
-import { Toggle, SettingRow, SegmentedControl, SearchableBlock, NumberStepper } from "../shared";
+import { SettingRow, SearchableBlock } from "../shared";
+import { Toggle } from "@/components/ui/Toggle";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { NumberStepper } from "@/components/ui/NumberStepper";
 import { Select } from "@/components/ui/Select";
 import { listSystemFontFamilies } from "@/lib/tauri";
+import { Button } from "@/components/ui/Button";
 
 export function EditorSection() {
   const { t } = useTranslation();
@@ -158,7 +162,7 @@ export function EditorSection() {
               <p className="text-sm text-foreground">
                 {t("settings.editor.editorZoom", "Editor zoom")}
               </p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-caption text-muted-foreground">
                 {t(
                   "settings.editor.editorZoomDesc",
                   "Only changes the size shown in the editor.",
@@ -172,15 +176,13 @@ export function EditorSection() {
               >
                 {Math.round(editorZoom * 100)}%
               </span>
-              <button
-                type="button"
+              <Button variant="ghost" size="icon"
                 onClick={resetEditorZoom}
-                className="flex h-6 w-6 items-center justify-center rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground"
                 aria-label={t("settings.editor.resetZoom", "Reset zoom")}
                 title={t("settings.editor.resetZoom", "Reset zoom")}
               >
                 <RotateCcw size={14} aria-hidden="true" />
-              </button>
+              </Button>
             </div>
           </div>
           <input

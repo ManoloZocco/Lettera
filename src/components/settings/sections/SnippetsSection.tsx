@@ -9,6 +9,7 @@ import {
 } from "@/lib/snippets";
 import type { Snippet } from "@/lib/snippets";
 import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 
 type EditMode = { type: "add" } | { type: "edit"; snippet: Snippet } | null;
 
@@ -126,7 +127,7 @@ export function SnippetsSection() {
           className="flex items-center justify-between py-1.5 px-2 rounded-md hover:bg-foreground/5 transition-colors"
         >
           <div className="flex items-center gap-2 min-w-0">
-            <code className="text-[11px] px-1.5 py-0.5 rounded bg-foreground/5 border border-border text-primary font-mono shrink-0">
+            <code className="text-caption px-1.5 py-0.5 rounded-sm bg-foreground/5 border border-border text-primary font-mono shrink-0">
               {snippet.trigger}
             </code>
             <span className="text-xs text-muted-foreground truncate">
@@ -134,22 +135,20 @@ export function SnippetsSection() {
             </span>
           </div>
           <div className="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
+            <Button variant="ghost" size="icon"
               onClick={() => openEdit(snippet)}
-              className="flex h-6 w-6 items-center justify-center rounded-sm hover:bg-foreground/10 text-muted-foreground hover:text-muted-foreground transition-colors"
+             
               aria-label={t("settings.snippets.editLabel", { label: snippet.label })}
             >
               <Pencil aria-hidden="true" size={12} />
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button variant="ghost" size="icon"
               onClick={() => handleDelete(snippet.id)}
-              className="flex h-6 w-6 items-center justify-center rounded-sm hover:bg-foreground/10 text-muted-foreground hover:text-destructive transition-colors"
+              className="hover:text-destructive"
               aria-label={t("settings.snippets.deleteLabel", { label: snippet.label })}
             >
               <Trash2 aria-hidden="true" size={12} />
-            </button>
+            </Button>
           </div>
         </div>
       ))}
@@ -167,7 +166,7 @@ export function SnippetsSection() {
 
           <div className="space-y-2">
             <div>
-              <label htmlFor={`${formId}-trigger`} className="text-[11px] text-muted-foreground block mb-1">
+              <label htmlFor={`${formId}-trigger`} className="text-caption text-muted-foreground block mb-1">
                 {t("settings.snippets.trigger")}
               </label>
               <input
@@ -186,7 +185,7 @@ export function SnippetsSection() {
             </div>
 
             <div>
-              <label htmlFor={`${formId}-label`} className="text-[11px] text-muted-foreground block mb-1">
+              <label htmlFor={`${formId}-label`} className="text-caption text-muted-foreground block mb-1">
                 {t("settings.snippets.label")}
               </label>
               <input
@@ -200,7 +199,7 @@ export function SnippetsSection() {
             </div>
 
             <div>
-              <label htmlFor={`${formId}-content`} className="text-[11px] text-muted-foreground block mb-1">
+              <label htmlFor={`${formId}-content`} className="text-caption text-muted-foreground block mb-1">
                 {t("settings.snippets.content")}
               </label>
               <textarea
@@ -215,26 +214,24 @@ export function SnippetsSection() {
           </div>
 
           {error && (
-            <p id={`${formId}-error`} role="alert" className="text-[11px] text-destructive">
+            <p id={`${formId}-error`} role="alert" className="text-caption text-destructive">
               {error}
             </p>
           )}
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <Button variant="primary" size="md"
               onClick={save}
-              className="text-xs px-3 py-1.5 rounded-md bg-primary text-primary-foreground hover:bg-primary/80 transition-colors"
+              className="text-xs px-3 py-1.5"
             >
               {editMode.type === "add" ? t("common.add") : t("common.save")}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button variant="secondary" size="md"
               onClick={cancel}
-              className="text-xs px-3 py-1.5 rounded-md bg-foreground/10 text-muted-foreground hover:bg-foreground/20 transition-colors"
+              className="text-xs px-3 py-1.5"
             >
               {t("common.cancel")}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (

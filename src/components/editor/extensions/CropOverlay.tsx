@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/Button";
 
 interface CropRect {
   x: number;
@@ -281,12 +282,12 @@ export function CropOverlay({ imgSrc, onApply, onCancel }: CropOverlayProps) {
       {/* Apply / Cancel buttons */}
       {imgLoaded && (
         <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2 z-20">
-          <button
-            className="px-4 py-1.5 text-sm font-medium rounded-md bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
+          <Button variant="primary" size="md"
+            className="px-4 py-1.5 text-sm font-medium"
             onClick={handleApply}
           >
             {t("image.crop.apply")}
-          </button>
+          </Button>
           <button
             className="px-4 py-1.5 text-sm font-medium rounded-md bg-secondary text-secondary-foreground hover:bg-secondary/90 transition-colors"
             onClick={onCancel}

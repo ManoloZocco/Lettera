@@ -8,6 +8,20 @@
    system got the dark shades on a white page (and the reverse). */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, [data-theme="nord"], [data-theme="nord"] *, [data-theme="dracula"], [data-theme="dracula"] *, [data-theme="solarized-dark"], [data-theme="solarized-dark"] *, [data-theme="high-contrast-dark"], [data-theme="high-contrast-dark"] *));
 
+/* ── Stacking layers ───────────────────────────────────────────
+   App-level layers only; stacking inside one component (a z-index of 1 to 20
+   within its own box) stays a plain utility. Use as `z-(--z-popover)`.
+   Menus, tooltips and pickers sit above every dialog because a user opens
+   them from something that may itself be inside one. */
+:root {
+  --z-floating: 50;       /* editor floating UI: bubble toolbar, find bar, table handles */
+  --z-dialog: 110;        /* modal and settings dialogs */
+  --z-dialog-raised: 120; /* a dialog opened above another: shortcuts, command palette */
+  --z-dialog-top: 130;    /* a dialog opened from those: insert image */
+  --z-popover: 140;       /* menus, selects, tooltips, color pickers */
+  --z-toast: 200;         /* update banner (Sonner toasts have their own) */
+}
+
 /* ── Theme definitions ── */
 
 /* Light (default on :root).
@@ -32,6 +46,13 @@
   --accent-foreground: rgba(0, 0, 0, 0.95);
   --destructive: #d4183d;
   --destructive-foreground: #ffffff;
+  /* Status colours: readable as text on every surface and with a 12% tint of
+     themselves behind (accent-contrast.test.ts); the -foreground is the label
+     on a solid fill. */
+  --success: #0e6930;
+  --success-foreground: #ffffff;
+  --warning: #8c4d04;
+  --warning-foreground: #ffffff;
   --border: rgba(0, 0, 0, 0.1);
   /* Edge of a text field: 3:1 against every surface (WCAG 1.4.11), unlike the
      hairline --border that only separates areas. */
@@ -78,6 +99,13 @@
   --accent-foreground: rgba(255, 255, 245, 0.92);
   --destructive: #ff536f;
   --destructive-foreground: #000000;
+  /* Status colours: readable as text on every surface and with a 12% tint of
+     themselves behind (accent-contrast.test.ts); the -foreground is the label
+     on a solid fill. */
+  --success: #1bc95b;
+  --success-foreground: #000000;
+  --warning: #f99827;
+  --warning-foreground: #000000;
   --border: rgba(255, 255, 255, 0.12);
   /* Edge of a text field: 3:1 against every surface (WCAG 1.4.11), unlike the
      hairline --border that only separates areas. */
@@ -119,6 +147,13 @@
   --accent-foreground: #3d3229;
   --destructive: #b33528;
   --destructive-foreground: #ffffff;
+  /* Status colours: readable as text on every surface and with a 12% tint of
+     themselves behind (accent-contrast.test.ts); the -foreground is the label
+     on a solid fill. */
+  --success: #0d5d2a;
+  --success-foreground: #ffffff;
+  --warning: #7c4403;
+  --warning-foreground: #ffffff;
   --border: #d4c9b8;
   /* Edge of a text field: 3:1 against every surface (WCAG 1.4.11), unlike the
      hairline --border that only separates areas. */
@@ -167,6 +202,13 @@
   --accent-foreground: #000000;
   --destructive: #b30000;
   --destructive-foreground: #ffffff;
+  /* Status colours: readable as text on every surface and with a 12% tint of
+     themselves behind (accent-contrast.test.ts); the -foreground is the label
+     on a solid fill. */
+  --success: #0d602c;
+  --success-foreground: #ffffff;
+  --warning: #804604;
+  --warning-foreground: #ffffff;
   --border: #666666;
   /* Edge of a text field: 3:1 against every surface (WCAG 1.4.11), unlike the
      hairline --border that only separates areas. */
@@ -211,6 +253,13 @@
   --accent-foreground: #ffffff;
   --destructive: #ff4d4d;
   --destructive-foreground: #000000;
+  /* Status colours: readable as text on every surface and with a 12% tint of
+     themselves behind (accent-contrast.test.ts); the -foreground is the label
+     on a solid fill. */
+  --success: #18b552;
+  --success-foreground: #000000;
+  --warning: #eb8106;
+  --warning-foreground: #000000;
   --border: #999999;
   /* Edge of a text field: 3:1 against every surface (WCAG 1.4.11), unlike the
      hairline --border that only separates areas. */
@@ -251,6 +300,13 @@
   --accent-foreground: #eceff4;
   --destructive: #d9a2a8;
   --destructive-foreground: #000000;
+  /* Status colours: readable as text on every surface and with a 12% tint of
+     themselves behind (accent-contrast.test.ts); the -foreground is the label
+     on a solid fill. */
+  --success: #72ec9f;
+  --success-foreground: #000000;
+  --warning: #fccd96;
+  --warning-foreground: #000000;
   --border: rgba(236, 239, 244, 0.12);
   /* Edge of a text field: 3:1 against every surface (WCAG 1.4.11), unlike the
      hairline --border that only separates areas. */
@@ -291,6 +347,13 @@
   --accent-foreground: #f8f8f2;
   --destructive: #ff7a7a;
   --destructive-foreground: #000000;
+  /* Status colours: readable as text on every surface and with a 12% tint of
+     themselves behind (accent-contrast.test.ts); the -foreground is the label
+     on a solid fill. */
+  --success: #1ee066;
+  --success-foreground: #000000;
+  --warning: #fbb86b;
+  --warning-foreground: #000000;
   --border: rgba(248, 248, 242, 0.12);
   /* Edge of a text field: 3:1 against every surface (WCAG 1.4.11), unlike the
      hairline --border that only separates areas. */
@@ -331,6 +394,13 @@
   --accent-foreground: #383a42;
   --destructive: #cb2d1e;
   --destructive-foreground: #ffffff;
+  /* Status colours: readable as text on every surface and with a 12% tint of
+     themselves behind (accent-contrast.test.ts); the -foreground is the label
+     on a solid fill. */
+  --success: #0e682f;
+  --success-foreground: #ffffff;
+  --warning: #8a4b04;
+  --warning-foreground: #ffffff;
   --border: rgba(56, 58, 66, 0.12);
   /* Edge of a text field: 3:1 against every surface (WCAG 1.4.11), unlike the
      hairline --border that only separates areas. */
@@ -371,6 +441,13 @@
   --accent-foreground: #a7b8b8;
   --destructive: #e87a78;
   --destructive-foreground: #000000;
+  /* Status colours: readable as text on every surface and with a 12% tint of
+     themselves behind (accent-contrast.test.ts); the -foreground is the label
+     on a solid fill. */
+  --success: #1cd25f;
+  --success-foreground: #000000;
+  --warning: #f99b2f;
+  --warning-foreground: #000000;
   --border: rgba(147, 161, 161, 0.16);
   /* Edge of a text field: 3:1 against every surface (WCAG 1.4.11), unlike the
      hairline --border that only separates areas. */
@@ -413,6 +490,9 @@
 
 /* ── Bridge: map bare CSS vars to Tailwind v4 utility classes ── */
 @theme inline {
+  /* Type scale beyond Tailwind's own: the small label text used for captions,
+     counters and section headings. 11px is the floor for text in the app. */
+  --text-caption: 11px;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -431,6 +511,10 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-control: var(--control-border);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
   --color-input: var(--input);
   --color-input-background: var(--input-background);
   --color-switch-background: var(--switch-background);

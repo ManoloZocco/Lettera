@@ -19,7 +19,7 @@ export function ConfigLocationChoice() {
 
   return (
     <fieldset className="space-y-2">
-      <legend className="mb-2 text-[11px] text-muted-foreground">
+      <legend className="mb-2 text-caption text-muted-foreground">
         {t("settings.configLocation.label")}
       </legend>
       {(["app", "vault"] as const).map((option) => (
@@ -45,7 +45,7 @@ export function ConfigLocationChoice() {
           </span>
         </label>
       ))}
-      <p id="config-location-desc" className="text-[11px] text-muted-foreground">
+      <p id="config-location-desc" className="text-caption text-muted-foreground">
         {vaultFolder
           ? t("settings.configLocation.description")
           : t("settings.configLocation.needsVault")}

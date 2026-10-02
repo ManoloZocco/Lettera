@@ -23,7 +23,7 @@ export function LanguageSection() {
         <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
           {t("settings.language.title")}
         </h3>
-        <p className="text-[11px] text-muted-foreground mb-4">
+        <p className="text-caption text-muted-foreground mb-4">
           {t("settings.language.description")}
         </p>
 
@@ -52,13 +52,13 @@ export function LanguageSection() {
         <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
           {t("settings.language.community")}
         </h3>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-caption text-muted-foreground">
           {vaultFolder
             ? t("settings.language.communityLocationVault")
             : t("settings.language.communityLocationConfig")}
         </p>
         {communityLanguages.length === 0 && (
-          <p className="text-[11px] text-muted-foreground mt-1">
+          <p className="text-caption text-muted-foreground mt-1">
             {t("settings.language.communityEmpty")}
           </p>
         )}
@@ -79,7 +79,7 @@ export function LanguageSection() {
                 }`}
               >
                 {lang.name}
-                <span aria-hidden="true" className="ml-auto text-[11px] uppercase text-muted-foreground">
+                <span aria-hidden="true" className="ml-auto text-caption uppercase text-muted-foreground">
                   {lang.code}
                 </span>
               </button>

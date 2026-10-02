@@ -825,7 +825,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
             aria-pressed={viewMode === "editing"}
             title={t("cardMode.editingView", "Editing view")}
             className={cn(
-              "flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded cursor-pointer transition-colors",
+              "flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded-sm cursor-pointer transition-colors",
               viewMode === "editing"
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
@@ -840,7 +840,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
             aria-pressed={viewMode === "panorama"}
             title={t("cardMode.panoramaView", "Panorama view")}
             className={cn(
-              "flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded cursor-pointer transition-colors",
+              "flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded-sm cursor-pointer transition-colors",
               viewMode === "panorama"
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
@@ -977,7 +977,7 @@ export function CardModeView({ content, filePath }: CardModeViewProps) {
             <button
               type="button"
               onClick={() => addCard()}
-              className="mt-6 mb-12 w-full max-w-[320px] aspect-[3/4] border-2 border-dashed border-border rounded bg-transparent cursor-pointer flex flex-col items-center justify-center gap-2 text-muted-foreground text-[13px] font-medium transition-colors hover:border-primary/50 hover:text-foreground"
+              className="mt-6 mb-12 w-full max-w-[320px] aspect-[3/4] border-2 border-dashed border-border rounded-sm bg-transparent cursor-pointer flex flex-col items-center justify-center gap-2 text-muted-foreground text-[13px] font-medium transition-colors hover:border-primary/50 hover:text-foreground"
             >
               <Plus size={24} aria-hidden="true" />
               {t("cardMode.addCard", "Add Card")}

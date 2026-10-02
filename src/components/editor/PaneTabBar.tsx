@@ -292,7 +292,7 @@ export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
                         focusTab(tab.id);
                       }
                     }}
-                    className="bg-background border border-primary/30 rounded px-1 py-0 w-full outline-hidden"
+                    className="bg-background border border-primary/30 rounded-sm px-1 py-0 w-full outline-hidden"
                     onClick={(e) => e.stopPropagation()}
                   />
                 </>

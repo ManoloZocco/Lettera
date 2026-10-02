@@ -1,6 +1,5 @@
 import { useState, useCallback, useId } from "react";
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
 import {
   ChevronDown,
@@ -9,9 +8,7 @@ import {
   AlignCenter,
   AlignRight,
   AlignJustify,
-  Plus,
   Trash2,
-  Minus,
   RotateCcw,
   Save,
   Check,
@@ -34,10 +31,13 @@ import type {
 import { ASPECT_RATIO_SIZES, DEFAULT_MARGINS, BACKGROUND_PRESETS } from "./types";
 import { CARD_REF_WIDTH, cardRefHeight } from "./card-layout";
 import { ColorPicker } from "@/components/ui/ColorPicker";
+import { Button } from "@/components/ui/Button";
+import { Toggle } from "@/components/ui/Toggle";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { NumberStepper } from "@/components/ui/NumberStepper";
 
 // ── Helpers ──────────────────────────────────────────────
 
-const SPRING = { type: "spring" as const, stiffness: 500, damping: 30 };
 
 const ASPECT_RATIOS: AspectRatio[] = [
   "1:1",
@@ -198,38 +198,6 @@ function Section({
   );
 }
 
-// ── Inline Toggle Switch ─────────────────────────────────
-
-function Toggle({
-  checked,
-  onChange,
-  label,
-}: {
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  /** What the switch turns on or off: without it a screen reader hears only "switch". */
-  label: string;
-}) {
-  return (
-    <button
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={() => onChange(!checked)}
-      className={cn(
-        "relative w-8 h-[18px] rounded-full transition-colors shrink-0",
-        checked ? "bg-primary" : "bg-foreground/30"
-      )}
-    >
-      <motion.div
-        animate={{ x: checked ? 14 : 2 }}
-        transition={SPRING}
-        className="absolute top-[3px] w-3 h-3 rounded-full bg-background shadow-sm"
-      />
-    </button>
-  );
-}
-
 // ── Compact Label Row ────────────────────────────────────
 
 function Label({
@@ -247,53 +215,27 @@ function Label({
   );
 }
 
-// ── Number Input with +/- ────────────────────────────────
+// ── Number stepper, named after what it sets ────────────
 
-function NumberStepper({
-  value,
-  onChange,
-  min,
-  max,
-  step = 1,
+function Stepper({
   label,
+  ...rest
 }: {
+  label: string;
   value: number;
   onChange: (v: number) => void;
   min: number;
   max: number;
   step?: number;
-  label: string;
 }) {
   const { t } = useTranslation();
   return (
-    <div className="flex items-center gap-1">
-      <button
-        onClick={() => onChange(Math.max(min, value - step))}
-        aria-label={t("cardSettings.decrease", { label })}
-        className="p-1.5 rounded hover:bg-foreground/10 transition-colors text-muted-foreground"
-      >
-        <Minus size={12} aria-hidden="true" />
-      </button>
-      <input
-        type="number"
-        value={value}
-        min={min}
-        max={max}
-        aria-label={label}
-        onChange={(e) => {
-          const n = parseInt(e.target.value);
-          if (!isNaN(n)) onChange(Math.max(min, Math.min(max, n)));
-        }}
-        className="w-10 text-center text-xs bg-foreground/5 border border-control rounded px-1 py-1 text-foreground tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-      />
-      <button
-        onClick={() => onChange(Math.min(max, value + step))}
-        aria-label={t("cardSettings.increase", { label })}
-        className="p-1.5 rounded hover:bg-foreground/10 transition-colors text-muted-foreground"
-      >
-        <Plus size={12} aria-hidden="true" />
-      </button>
-    </div>
+    <NumberStepper
+      {...rest}
+      fieldLabel={label}
+      decreaseLabel={t("cardSettings.decrease", { label })}
+      increaseLabel={t("cardSettings.increase", { label })}
+    />
   );
 }
 
@@ -312,19 +254,19 @@ function FontSelect({
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <button
+        <Button variant="outline" size="md"
           aria-label={`${t("cardSettings.fontFor", { label })}: ${value}`}
-          className="w-full flex items-center justify-between text-xs bg-foreground/5 border border-border rounded px-2 py-1.5 text-foreground hover:bg-foreground/10 transition-colors"
+          className="w-full justify-between text-xs px-2 py-1.5"
         >
           <span style={{ fontFamily: value }}>{value}</span>
           <ChevronDown size={12} aria-hidden="true" className="text-muted-foreground" />
-        </button>
+        </Button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           align="start"
           sideOffset={4}
-          className="z-50 min-w-[var(--radix-dropdown-menu-trigger-width)] bg-popover border border-border rounded shadow-lg overflow-hidden"
+          className="z-(--z-popover) min-w-[var(--radix-dropdown-menu-trigger-width)] bg-popover border border-border rounded-sm shadow-lg overflow-hidden"
         >
           <DropdownMenu.RadioGroup value={value} onValueChange={onChange}>
             {FONT_OPTIONS.map((f) => (
@@ -347,40 +289,6 @@ function FontSelect({
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
-  );
-}
-
-// ── Segmented Picker ─────────────────────────────────────
-
-function SegmentedPicker<T extends string>({
-  options,
-  value,
-  onChange,
-  label,
-}: {
-  options: { value: T; label: string }[];
-  value: T;
-  onChange: (v: T) => void;
-  label: string;
-}) {
-  return (
-    <div role="group" aria-label={label} className="flex bg-foreground/5 rounded-lg p-0.5">
-      {options.map((opt) => (
-        <button
-          key={opt.value}
-          onClick={() => onChange(opt.value)}
-          aria-pressed={value === opt.value}
-          className={cn(
-            "flex-1 px-2 py-1 text-[11px] rounded-md transition-colors",
-            value === opt.value
-              ? "bg-primary text-primary-foreground font-medium"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          {opt.label}
-        </button>
-      ))}
-    </div>
   );
 }
 
@@ -471,7 +379,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
               }}
               aria-pressed={settings.aspectRatio === ratio}
               className={cn(
-                "px-2 py-1 text-[11px] rounded transition-colors",
+                "px-2 py-1 text-caption rounded-sm transition-colors",
                 settings.aspectRatio === ratio
                   ? "bg-primary text-primary-foreground font-medium"
                   : "bg-foreground/5 text-muted-foreground hover:text-foreground"
@@ -513,7 +421,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
           ))}
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-caption text-muted-foreground">
             {t("cardSettings.custom", "Custom")}
           </span>
           <ColorPicker
@@ -562,7 +470,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
       {settings.background.type === "gradient" && settings.background.gradient && (
         <div className="space-y-2 pl-1">
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-muted-foreground w-8">
+            <span className="text-caption text-muted-foreground w-8">
               {t("cardSettings.from", "From")}
             </span>
             <ColorPicker
@@ -580,7 +488,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
                 })
               }
             />
-            <span className="text-[11px] text-muted-foreground w-5">
+            <span className="text-caption text-muted-foreground w-5">
               {t("cardSettings.to", "To")}
             </span>
             <ColorPicker
@@ -618,7 +526,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
                 aria-label={t(GRADIENT_DIRECTION_KEYS[dir.value])}
                 aria-pressed={settings.background.gradient?.direction === dir.value}
                 className={cn(
-                  "w-6 h-6 text-[11px] rounded flex items-center justify-center transition-colors",
+                  "w-6 h-6 text-caption rounded-sm flex items-center justify-center transition-colors",
                   settings.background.gradient?.direction === dir.value
                     ? "bg-primary text-primary-foreground"
                     : "bg-foreground/5 text-muted-foreground hover:text-foreground"
@@ -633,7 +541,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
 
       {/* Padding / Margins — Fix #4: simple 3-level picker + advanced toggle */}
       <Label text={t("cardSettings.padding", "Padding")} />
-      <SegmentedPicker
+      <SegmentedControl fill
         label={t("cardSettings.padding", "Padding")}
         options={MARGIN_PRESET_LEVELS.map((level) => ({
           value: level,
@@ -647,7 +555,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
       <button
         onClick={() => setShowAdvancedMargins((v) => !v)}
         aria-expanded={showAdvancedMargins}
-        className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+        className="flex items-center gap-1 text-caption text-muted-foreground hover:text-foreground transition-colors"
       >
         <Settings2 size={10} aria-hidden="true" />
         {t("cardSettings.advanced", "Advanced")}
@@ -657,7 +565,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
           <div className="grid grid-cols-2 gap-2">
             {marginFields.map(({ key, label }) => (
               <div key={key} className="flex items-center gap-1.5">
-                <span className="text-[11px] text-muted-foreground w-10 shrink-0">
+                <span className="text-caption text-muted-foreground w-10 shrink-0">
                   {label}
                 </span>
                 <input
@@ -676,7 +584,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
                         },
                       });
                   }}
-                  className="w-full text-xs bg-foreground/5 border border-control rounded px-2 py-0.5 text-foreground tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                  className="w-full text-xs bg-foreground/5 border border-control rounded-sm px-2 py-0.5 text-foreground tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 />
               </div>
             ))}
@@ -685,7 +593,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
             onClick={() =>
               patch({ safeMargins: { ...DEFAULT_MARGINS[settings.aspectRatio] } })
             }
-            className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+            className="flex items-center gap-1 text-caption text-muted-foreground hover:text-foreground transition-colors"
           >
             <RotateCcw size={10} aria-hidden="true" />
             {t("cardSettings.resetDefaults", "Reset to defaults")}
@@ -717,7 +625,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
     <Section title={t("cardSettings.typography", "Typography")} defaultOpen>
       {/* Font Size */}
       <Label text={t("cardSettings.fontSize", "Font size")}>
-        <NumberStepper
+        <Stepper
           label={t("cardSettings.fontSize", "Font size")}
           value={settings.fontSize}
           onChange={(v) => patch({ fontSize: v })}
@@ -736,7 +644,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
 
       {/* Line height */}
       <Label text={t("cardSettings.lineHeight", "Line height")} />
-      <SegmentedPicker
+      <SegmentedControl fill
         label={t("cardSettings.lineHeight", "Line height")}
         options={spacingOptions}
         value={settings.spacing.lineHeight}
@@ -745,7 +653,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
 
       {/* Paragraph gap */}
       <Label text={t("cardSettings.paragraphGap", "Paragraph gap")} />
-      <SegmentedPicker
+      <SegmentedControl fill
         label={t("cardSettings.paragraphGap", "Paragraph gap")}
         options={spacingOptions}
         value={settings.spacing.paragraphGap}
@@ -763,7 +671,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
             aria-label={t(`cardSettings.alignment.${value}`)}
             title={t(`cardSettings.alignment.${value}`)}
             className={cn(
-              "p-1.5 rounded transition-colors",
+              "p-1.5 rounded-sm transition-colors",
               settings.alignment === value
                 ? "bg-primary text-primary-foreground"
                 : "bg-foreground/5 text-muted-foreground hover:text-foreground"
@@ -778,7 +686,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
       <button
         onClick={() => setShowAdvancedTypo((v) => !v)}
         aria-expanded={showAdvancedTypo}
-        className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+        className="flex items-center gap-1 text-caption text-muted-foreground hover:text-foreground transition-colors"
       >
         <Settings2 size={10} aria-hidden="true" />
         {t("cardSettings.advanced", "Advanced")}
@@ -786,7 +694,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
       {showAdvancedTypo && (
         <div className="space-y-2.5">
           <Label text={t("cardSettings.minFontSize", "Min font size")}>
-            <NumberStepper
+            <Stepper
               label={t("cardSettings.minFontSize", "Min font size")}
               value={settings.fontSizeMin}
               onChange={(v) => patch({ fontSizeMin: v })}
@@ -823,10 +731,10 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
             }
             placeholder={t("cardSettings.headerPlaceholder", "Header text...")}
             aria-label={t("cardSettings.headerText")}
-            className="w-full text-xs bg-foreground/5 border border-control rounded px-2 py-1 text-foreground placeholder:text-muted-foreground"
+            className="w-full text-xs bg-foreground/5 border border-control rounded-sm px-2 py-1 text-foreground placeholder:text-muted-foreground"
           />
           <Label text={t("cardSettings.headerFont", "Font")}>
-            <span className="text-[11px] text-muted-foreground" style={{ fontFamily: settings.header.font }}>
+            <span className="text-caption text-muted-foreground" style={{ fontFamily: settings.header.font }}>
               {settings.header.font}
             </span>
           </Label>
@@ -863,7 +771,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
             }
             placeholder={t("cardSettings.footerPlaceholder", "Footer text...")}
             aria-label={t("cardSettings.footerText")}
-            className="w-full text-xs bg-foreground/5 border border-control rounded px-2 py-1 text-foreground placeholder:text-muted-foreground"
+            className="w-full text-xs bg-foreground/5 border border-control rounded-sm px-2 py-1 text-foreground placeholder:text-muted-foreground"
           />
           <FontSelect
             label={t("cardSettings.footer", "Footer")}
@@ -892,10 +800,10 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
         <div className="space-y-2 pl-1">
           {/* Format */}
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-caption text-muted-foreground">
               {t("cardSettings.format", "Format")}
             </span>
-            <div role="group" aria-label={t("cardSettings.format", "Format")} className="flex bg-foreground/5 rounded p-0.5">
+            <div role="group" aria-label={t("cardSettings.format", "Format")} className="flex bg-foreground/5 rounded-sm p-0.5">
               {(
                 [
                   { value: "current" as PageNumberFormat, label: "3" },
@@ -914,7 +822,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
                   }
                   aria-pressed={settings.pageNumber.format === opt.value}
                   className={cn(
-                    "px-2 py-1 text-[11px] rounded transition-colors",
+                    "px-2 py-1 text-caption rounded-sm transition-colors",
                     settings.pageNumber.format === opt.value
                       ? "bg-primary text-primary-foreground font-medium"
                       : "text-muted-foreground hover:text-foreground"
@@ -928,7 +836,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
 
           {/* Position */}
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-caption text-muted-foreground">
               {t("cardSettings.position", "Position")}
             </span>
             <div role="group" aria-label={t("cardSettings.position", "Position")} className="grid grid-cols-4 gap-1">
@@ -947,7 +855,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
                   aria-label={t(pos.tooltipKey)}
                   aria-pressed={settings.pageNumber.position === pos.value}
                   className={cn(
-                    "w-6 h-6 text-[11px] rounded flex items-center justify-center transition-colors",
+                    "w-6 h-6 text-caption rounded-sm flex items-center justify-center transition-colors",
                     settings.pageNumber.position === pos.value
                       ? "bg-primary text-primary-foreground"
                       : "bg-foreground/5 text-muted-foreground hover:text-foreground"
@@ -994,14 +902,14 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
     <Section title={t("cardSettings.export", "Export")} defaultOpen={false}>
       {/* Format: PNG / JPEG / PDF */}
       <Label text={t("cardMode.exportFormat", "Format")} />
-      <div role="group" aria-label={t("cardMode.exportFormat", "Format")} className="flex bg-foreground/5 rounded p-0.5">
+      <div role="group" aria-label={t("cardMode.exportFormat", "Format")} className="flex bg-foreground/5 rounded-sm p-0.5">
         {(["png", "jpeg", "pdf"] as ExportFormat[]).map((fmt) => (
           <button
             key={fmt}
             onClick={() => patchExport({ format: fmt })}
             aria-pressed={exportOpts.format === fmt}
             className={cn(
-              "flex-1 px-2 py-1 text-[11px] rounded-md transition-colors",
+              "flex-1 px-2 py-1 text-caption rounded-md transition-colors",
               exportOpts.format === fmt
                 ? "bg-primary text-primary-foreground font-medium"
                 : "text-muted-foreground hover:text-foreground"
@@ -1031,7 +939,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
               onChange={(e) => patchWatermark({ text: e.target.value })}
               placeholder={t("app.name", "Lettera")}
               aria-label={t("cardMode.watermark.text", "Text")}
-              className="w-full text-xs bg-foreground/5 border border-control rounded px-2 py-1 text-foreground placeholder:text-muted-foreground"
+              className="w-full text-xs bg-foreground/5 border border-control rounded-sm px-2 py-1 text-foreground placeholder:text-muted-foreground"
             />
 
             <Label text={t("cardMode.watermark.position", "Position")} />
@@ -1051,7 +959,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
                   title={watermarkPositionLabels[pos]}
                   aria-pressed={watermark.position === pos}
                   className={cn(
-                    "px-1.5 py-1.5 text-[11px] rounded transition-colors truncate",
+                    "px-1.5 py-1.5 text-caption rounded-sm transition-colors truncate",
                     watermark.position === pos
                       ? "bg-primary text-primary-foreground font-medium"
                       : "bg-foreground/5 text-muted-foreground hover:text-foreground"
@@ -1063,7 +971,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
             </div>
 
             <Label text={t("cardMode.watermark.opacity", "Opacity")}>
-              <span className="text-[11px] text-muted-foreground tabular-nums">
+              <span className="text-caption text-muted-foreground tabular-nums">
                 {Math.round(watermark.opacity * 100)}%
               </span>
             </Label>
@@ -1134,7 +1042,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
             }}
             placeholder={t("cardSettings.presetName", "Preset name...")}
             aria-label={t("cardSettings.presetName", "Preset name...")}
-            className="flex-1 text-xs bg-foreground/5 border border-control rounded px-2 py-1 text-foreground placeholder:text-muted-foreground"
+            className="flex-1 text-xs bg-foreground/5 border border-control rounded-sm px-2 py-1 text-foreground placeholder:text-muted-foreground"
             // eslint-disable-next-line jsx-a11y/no-autofocus -- the field opens on the user's own action
             autoFocus
           />
@@ -1142,7 +1050,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
             onClick={handleSavePreset}
             disabled={!presetName.trim()}
             aria-label={t("cardSettings.savePresetConfirm")}
-            className="p-1.5 rounded hover:bg-foreground/10 transition-colors text-primary disabled:opacity-40"
+            className="p-1.5 rounded-sm hover:bg-foreground/10 transition-colors text-primary disabled:opacity-40"
           >
             <Check size={14} aria-hidden="true" />
           </button>
@@ -1159,7 +1067,7 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
 
       {/* Preset list */}
       {cardPresets.length === 0 ? (
-        <p className="text-[11px] text-muted-foreground italic">
+        <p className="text-caption text-muted-foreground italic">
           {t("cardSettings.noPresets", "No saved presets")}
         </p>
       ) : (
@@ -1174,23 +1082,23 @@ export function CardSettingsPanel({ settings, onChange }: CardSettingsPanelProps
               </span>
               <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                 {/* Fix #6: Check icon instead of Download for "apply" */}
-                <button
+                <Button variant="ghost" size="icon"
                   onClick={() => handleLoadPreset(preset.settings)}
-                  className="p-1.5 rounded hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-foreground"
+                 
                   aria-label={t("cardSettings.presetApply", { name: preset.name })}
                   title={t("cardSettings.applyPreset", "Apply")}
                 >
                   <Check size={12} aria-hidden="true" />
-                </button>
+                </Button>
                 {/* Fix #6: Delete with confirmation */}
-                <button
+                <Button variant="ghost" size="icon"
                   onClick={() => handleDeletePreset(preset.id)}
-                  className="p-1.5 rounded hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-destructive"
+                  className="hover:text-destructive"
                   aria-label={t("cardSettings.presetDelete", { name: preset.name })}
                   title={t("cardSettings.deletePreset", "Delete")}
                 >
                   <Trash2 size={12} aria-hidden="true" />
-                </button>
+                </Button>
               </div>
             </div>
           ))}

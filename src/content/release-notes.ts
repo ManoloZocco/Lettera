@@ -185,6 +185,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       },
       {
         tag: "improved",
+        title: "Finestre e pulsanti più coerenti",
+        description:
+          "La finestra dei modelli, quella delle scorciatoie, l'inserimento di immagini e le Novità si comportano ora allo stesso modo: il cursore resta dentro la finestra, Esc la chiude (durante la registrazione di una scorciatoia annulla solo la registrazione) e a chiusura il cursore torna dov'era. I pulsanti di testo e di icona hanno stile, altezza minima e stati uguali in tutta l'app, e gli stati verde, arancione e rosso usano colori verificati in ogni tema.",
+      },
+      {
+        tag: "improved",
         title: "Lettori di schermo",
         description:
           "La lingua della pagina segue quella dell'interfaccia, le schede annunciano le modifiche non salvate, i risultati della ricerca e l'importazione vengono letti, e l'indicatore di sincronizzazione dice il suo stato a parole.",

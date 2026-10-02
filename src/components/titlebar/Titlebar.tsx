@@ -14,6 +14,7 @@ import { openSettingsWindow } from "@/lib/settings-window";
 import { revealLabelKey } from "@/lib/platform";
 import { PointContextMenu } from "@/components/ui/PointContextMenu";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/Button";
 
 /** Transparent 1×1 GIF used as drag image */
 const TRANSPARENT_IMG = (() => {
@@ -311,7 +312,7 @@ export function Titlebar() {
                                 focusTab(tab.id);
                               }
                             }}
-                            className="bg-background border border-primary/30 rounded px-1 py-0 my-1.5 w-full outline-hidden"
+                            className="bg-background border border-primary/30 rounded-sm px-1 py-0 my-1.5 w-full outline-hidden"
                             onClick={(e) => e.stopPropagation()}
                           />
                         </>
@@ -457,14 +458,14 @@ export function Titlebar() {
         {/* SLOT RIGHT — flex-1 only when title is centered (balances left slot) */}
         <div className={cn("flex items-center justify-end", !(hasOpenTabs && splitMode === "none") && "flex-1")}>
           <SyncIndicator />
-          <button
+          <Button variant="ghost" size="icon"
             onClick={() => void openSettingsWindow()}
-            className="p-1.5 rounded-md hover:bg-foreground/5 transition-colors text-muted-foreground hover:text-foreground shrink-0 mr-1"
+            className="shrink-0 mr-1"
             aria-label={t("titlebar.settings")}
             data-onboard="settings"
           >
             <Settings size={16} aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       </div>
 

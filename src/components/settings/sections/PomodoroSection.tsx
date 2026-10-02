@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
-import { SettingRow, NumberField } from "../shared";
+import { SettingRow } from "../shared";
+import { NumberField } from "@/components/ui/NumberField";
 
 const INPUT_CLASS =
   "w-20 h-8 px-2 text-xs rounded-md border border-control bg-background text-foreground outline-hidden focus:border-primary tabular-nums";

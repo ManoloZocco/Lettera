@@ -1,11 +1,12 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   FileText, BookOpen, Newspaper, ScrollText, Presentation,
   GraduationCap, X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Dialog, DialogTitle } from "@/components/ui/Dialog";
 
 interface Template {
   id: string;
@@ -75,68 +76,39 @@ export function TemplateSelector({ visible, onClose, onSelect }: TemplateSelecto
   };
 
   return (
-    <AnimatePresence>
-      {visible && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.15 }}
-          className="fixed inset-0 z-[110] flex items-center justify-center"
-        >
-          {/* Backdrop */}
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-black/30 backdrop-blur-sm"
-            onClick={onClose}
-          />
+    <Dialog open={visible} onOpenChange={(next) => !next && onClose()} className="max-w-md">
+      {/* Header */}
+      <div className="flex items-center justify-between px-5 py-3 border-b border-border">
+        <DialogTitle>{t("templates.title")}</DialogTitle>
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label={t("common.close")}>
+          <X size={16} aria-hidden="true" />
+        </Button>
+      </div>
 
-          {/* Dialog */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ type: "spring", stiffness: 400, damping: 30 }}
-            className="relative z-10 w-full max-w-md bg-background rounded-xl border border-border shadow-2xl overflow-hidden"
+      {/* Templates grid */}
+      <div className="p-4 grid grid-cols-2 gap-2">
+        {TEMPLATES.map((template) => (
+          <button
+            key={template.id}
+            onClick={() => handleSelect(template)}
+            className="flex items-start gap-3 p-3 rounded-lg border border-border hover:bg-foreground/5 hover:border-primary/30 transition-colors text-left group"
           >
-            {/* Header */}
-            <div className="flex items-center justify-between px-5 py-3 border-b border-border">
-              <h2 className="text-sm font-medium text-foreground">{t("templates.title")}</h2>
-              <button
-                onClick={onClose}
-                className="p-1 rounded-md hover:bg-foreground/10 transition-colors text-muted-foreground hover:text-foreground"
-                aria-label={t("common.close")}
-              >
-                <X size={16} />
-              </button>
+            <template.icon
+              aria-hidden="true"
+              size={18}
+              className="shrink-0 mt-0.5 text-muted-foreground group-hover:text-primary transition-colors"
+            />
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-foreground truncate">
+                {template.label}
+              </p>
+              <p className="text-caption text-muted-foreground mt-0.5 line-clamp-2">
+                {template.description}
+              </p>
             </div>
-
-            {/* Templates grid */}
-            <div className="p-4 grid grid-cols-2 gap-2">
-              {TEMPLATES.map((template) => (
-                <button
-                  key={template.id}
-                  onClick={() => handleSelect(template)}
-                  className="flex items-start gap-3 p-3 rounded-lg border border-border hover:bg-foreground/5 hover:border-primary/30 transition-colors text-left group"
-                >
-                  <template.icon
-                    size={18}
-                    className="shrink-0 mt-0.5 text-muted-foreground group-hover:text-primary transition-colors"
-                  />
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-foreground truncate">
-                      {template.label}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2">
-                      {template.description}
-                    </p>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          </button>
+        ))}
+      </div>
+    </Dialog>
   );
 }

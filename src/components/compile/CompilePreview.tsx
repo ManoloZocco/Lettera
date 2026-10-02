@@ -27,7 +27,7 @@ export function CompilePreview({ documents, config: _config, pdfPath, compiling 
     <div className="flex flex-col h-full" style={{ backgroundColor: "rgba(0,0,0,0.06)" }}>
       {/* Stats bar */}
       <div
-        className="flex items-center justify-between px-4 py-1.5 shrink-0 text-[11px] text-muted-foreground"
+        className="flex items-center justify-between px-4 py-1.5 shrink-0 text-caption text-muted-foreground"
         style={{ borderBottom: "1px solid var(--border)" }}
       >
         <span>
@@ -57,7 +57,7 @@ export function CompilePreview({ documents, config: _config, pdfPath, compiling 
             <div className="flex flex-col items-center gap-3">
               <div 
                 aria-hidden="true"
-                className="w-8 h-8 rounded-full border-2 border-amber-500/20 border-t-amber-600 motion-safe:animate-spin"
+                className="w-8 h-8 rounded-full border-2 border-black/10 motion-safe:animate-spin"
                 style={{ borderTopColor: "var(--primary, #d97706)" }}
               />
               <p className="text-xs text-neutral-700 motion-safe:animate-pulse">

@@ -477,7 +477,7 @@ export function StartScreen() {
                 <Clock size={18} strokeWidth={1.5} className="text-muted-foreground group-hover:text-foreground transition-colors" aria-hidden="true" />
               </div>
               <div className="flex-1 min-w-0">
-                <span className="text-[11px] uppercase tracking-wider text-muted-foreground block">
+                <span className="text-caption uppercase tracking-wider text-muted-foreground block">
                   {t("start.continueWhereLeftOff")}
                 </span>
                 <span className="text-sm font-medium text-foreground truncate block mt-0.5">
@@ -625,7 +625,7 @@ export function StartScreen() {
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-foreground truncate">
                           {projectNames[file.folderPath] && (
-                            <span className="text-[11px] text-muted-foreground font-medium mr-1.5 tracking-wide uppercase">
+                            <span className="text-caption text-muted-foreground font-medium mr-1.5 tracking-wide uppercase">
                               {projectNames[file.folderPath]} ›
                             </span>
                           )}
@@ -637,7 +637,7 @@ export function StartScreen() {
                       </div>
                       <div className="flex items-center gap-3 shrink-0">
                         {ext && (
-                          <span className="text-[11px] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded uppercase tracking-wider">
+                          <span className="text-caption text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded-sm uppercase tracking-wider">
                             .{ext}
                           </span>
                         )}
@@ -687,7 +687,7 @@ export function StartScreen() {
                 onClick={() => setSyncPromptDismissed(true)}
                 aria-label={t("start.vaultPromptDismiss", "Don't ask again")}
                 title={t("start.vaultPromptDismiss", "Don't ask again")}
-                className="p-1.5 rounded opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-muted-foreground hover:bg-foreground/5 transition-all cursor-pointer"
+                className="p-1.5 rounded-sm opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-muted-foreground hover:bg-foreground/5 transition-all cursor-pointer"
               >
                 <X size={12} aria-hidden="true" />
               </button>

@@ -5,6 +5,7 @@ import { Download, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ExportOptions, ExportFormat, ExportResolution } from "./types";
 import { Slider } from "@/components/ui/Slider";
+import { Button } from "@/components/ui/Button";
 
 interface CardExportPopoverProps {
   options: ExportOptions;
@@ -44,7 +45,7 @@ export function CardExportPopover({ options, onChange, onExport, isExporting }: 
   }, [open]);
 
   return (
-    <div ref={ref} className="relative z-50">
+    <div ref={ref} className="relative z-(--z-popover)">
       <button
         ref={buttonRef}
         onClick={() => setOpen(!open)}
@@ -78,14 +79,14 @@ export function CardExportPopover({ options, onChange, onExport, isExporting }: 
             {/* Format */}
             <div className="space-y-1.5">
               <span className="text-xs text-muted-foreground">{t("cardSettings.exportFormat", "Format")}</span>
-              <div role="group" aria-label={t("cardSettings.exportFormat", "Format")} className="flex bg-foreground/5 rounded p-0.5">
+              <div role="group" aria-label={t("cardSettings.exportFormat", "Format")} className="flex bg-foreground/5 rounded-sm p-0.5">
                 {(["png", "jpeg"] as ExportFormat[]).map((fmt) => (
                   <button
                     key={fmt}
                     onClick={() => onChange({ ...options, format: fmt })}
                     aria-pressed={options.format === fmt}
                     className={cn(
-                      "flex-1 px-2.5 py-1.5 text-xs rounded transition-colors uppercase",
+                      "flex-1 px-2.5 py-1.5 text-xs rounded-sm transition-colors uppercase",
                       options.format === fmt
                         ? "bg-primary text-primary-foreground font-medium shadow-sm"
                         : "text-muted-foreground hover:text-foreground"
@@ -122,14 +123,14 @@ export function CardExportPopover({ options, onChange, onExport, isExporting }: 
             {/* Resolution */}
             <div className="space-y-1.5">
               <span className="text-xs text-muted-foreground">{t("cardSettings.resolution", "Resolution")}</span>
-              <div role="group" aria-label={t("cardSettings.resolution", "Resolution")} className="flex bg-foreground/5 rounded p-0.5">
+              <div role="group" aria-label={t("cardSettings.resolution", "Resolution")} className="flex bg-foreground/5 rounded-sm p-0.5">
                 {(["1x", "2x"] as ExportResolution[]).map((res) => (
                   <button
                     key={res}
                     onClick={() => onChange({ ...options, resolution: res })}
                     aria-pressed={options.resolution === res}
                     className={cn(
-                      "flex-1 px-2.5 py-1.5 text-xs rounded transition-colors",
+                      "flex-1 px-2.5 py-1.5 text-xs rounded-sm transition-colors",
                       options.resolution === res
                         ? "bg-primary text-primary-foreground font-medium shadow-sm"
                         : "text-muted-foreground hover:text-foreground"
@@ -144,7 +145,7 @@ export function CardExportPopover({ options, onChange, onExport, isExporting }: 
             {/* Scope */}
             <div className="space-y-1.5">
               <span className="text-xs text-muted-foreground">{t("cardSettings.scope", "Scope")}</span>
-              <div role="group" aria-label={t("cardSettings.scope", "Scope")} className="flex bg-foreground/5 rounded p-0.5">
+              <div role="group" aria-label={t("cardSettings.scope", "Scope")} className="flex bg-foreground/5 rounded-sm p-0.5">
                 {[
                   { value: "current" as const, label: t("cardSettings.current", "Current") },
                   { value: "all" as const, label: t("cardSettings.all", "All") },
@@ -154,7 +155,7 @@ export function CardExportPopover({ options, onChange, onExport, isExporting }: 
                     onClick={() => onChange({ ...options, scope: opt.value })}
                     aria-pressed={options.scope === opt.value}
                     className={cn(
-                      "flex-1 px-2.5 py-1.5 text-xs rounded transition-colors",
+                      "flex-1 px-2.5 py-1.5 text-xs rounded-sm transition-colors",
                       options.scope === opt.value
                         ? "bg-primary text-primary-foreground font-medium shadow-sm"
                         : "text-muted-foreground hover:text-foreground"
@@ -176,7 +177,7 @@ export function CardExportPopover({ options, onChange, onExport, isExporting }: 
                   aria-label={t("cardSettings.zip", "ZIP archive")}
                   onClick={() => onChange({ ...options, zip: !options.zip })}
                   className={cn(
-                    "w-6 h-6 rounded border transition-colors flex items-center justify-center",
+                    "w-6 h-6 rounded-sm border transition-colors flex items-center justify-center",
                     options.zip
                       ? "bg-primary border-primary"
                       : "border-foreground/40 bg-foreground/5 hover:border-foreground/60"
@@ -188,17 +189,17 @@ export function CardExportPopover({ options, onChange, onExport, isExporting }: 
             )}
 
             <div className="pt-2">
-              <button
+              <Button variant="primary" size="md"
                 onClick={() => {
                   setOpen(false);
                   onExport();
                 }}
-                className="w-full flex items-center justify-center gap-1.5 py-2 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+                className="w-full gap-1.5 py-2 text-xs font-medium"
                 style={{ boxShadow: "0 2px 10px rgba(0,0,0,0.1)" }}
               >
                 <Download size={14} aria-hidden="true" />
                 {t("cardMode.exportConfirm", "Export Now")}
-              </button>
+              </Button>
             </div>
           </motion.div>
         )}

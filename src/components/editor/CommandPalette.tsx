@@ -569,7 +569,7 @@ export function CommandPalette({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.1 }}
-          className={isSlashMode ? "fixed inset-0 z-[120] pointer-events-none" : "fixed inset-0 z-[120] flex items-start justify-center pt-[20vh]"}
+          className={isSlashMode ? "fixed inset-0 z-(--z-dialog-raised) pointer-events-none" : "fixed inset-0 z-(--z-dialog-raised) flex items-start justify-center pt-[20vh]"}
         >
           {!isSlashMode && (
             <div aria-hidden="true" className="absolute inset-0 bg-black/20 backdrop-blur-sm" onClick={closePalette} />
@@ -610,7 +610,7 @@ export function CommandPalette({
                 placeholder={t("command.placeholder")}
                 className="flex-1 bg-transparent text-sm text-foreground outline-hidden placeholder:text-muted-foreground"
               />
-              <kbd className="text-[11px] text-muted-foreground bg-foreground/5 px-1.5 py-0.5 rounded border border-border">
+              <kbd className="text-caption text-muted-foreground bg-foreground/5 px-1.5 py-0.5 rounded-sm border border-border">
                 {t("command.esc")}
               </kbd>
             </div>
@@ -648,9 +648,9 @@ export function CommandPalette({
                   >
                     <span aria-hidden="true" className="shrink-0">{cmd.icon}</span>
                     <span className="flex-1 text-xs">{cmd.label}</span>
-                    <span className="text-[11px] text-muted-foreground">{cmd.category}</span>
+                    <span className="text-caption text-muted-foreground">{cmd.category}</span>
                     {cmd.shortcut && (
-                      <kbd className="text-[11px] text-muted-foreground bg-foreground/5 px-1.5 py-0.5 rounded border border-border">
+                      <kbd className="text-caption text-muted-foreground bg-foreground/5 px-1.5 py-0.5 rounded-sm border border-border">
                         {cmd.shortcut}
                       </kbd>
                     )}
@@ -660,11 +660,11 @@ export function CommandPalette({
             </div>
             {shouldShowTablePicker && selectedCommand?.id === "insert-table" && (
               <div className="border-t border-border px-3 py-2">
-                <div className="text-[11px] text-muted-foreground mb-2">
+                <div className="text-caption text-muted-foreground mb-2">
                   {t("command.table.size", { rows: tableRows, cols: tableCols })}
                 </div>
                 {/* The same choice as the grid, for the keyboard: the grid only answers to the mouse. */}
-                <div className="mb-2 flex items-center gap-3 text-[11px] text-muted-foreground">
+                <div className="mb-2 flex items-center gap-3 text-caption text-muted-foreground">
                   {([
                     ["command.table.rows", tableRows, setTableRows],
                     ["command.table.cols", tableCols, setTableCols],
@@ -683,7 +683,7 @@ export function CommandPalette({
                             executeCommand(selectedCommand, { rows: tableRows, cols: tableCols });
                           }
                         }}
-                        className="w-12 h-6 px-1 text-[11px] rounded border border-control bg-secondary text-foreground outline-hidden focus:border-primary"
+                        className="w-12 h-6 px-1 text-caption rounded-sm border border-control bg-secondary text-foreground outline-hidden focus:border-primary"
                       />
                     </label>
                   ))}

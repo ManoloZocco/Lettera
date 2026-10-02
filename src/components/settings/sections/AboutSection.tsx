@@ -5,7 +5,9 @@ import { useAppStore, type UpdateChannel } from "@/stores/app-store";
 import { CURRENT_VERSION } from "@/content/release-notes";
 import { checkForUpdates } from "@/lib/updater";
 import { getDesktopSystemInfo } from "@/lib/platform";
-import { SegmentedControl, SettingRow } from "../shared";
+import { SettingRow } from "../shared";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { Button } from "@/components/ui/Button";
 
 /**
  * Commit SHA (short). Populated at build-time via `VITE_COMMIT_SHA`; falls
@@ -92,7 +94,7 @@ export function AboutSection() {
             {t("about.version", "Version")} {version}
           </span>
         </div>
-        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[11px]">
+        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-caption">
           <dt className="text-muted-foreground">
             {t("about.commit", "Commit")}
           </dt>
@@ -121,22 +123,20 @@ export function AboutSection() {
           />
         </SettingRow>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
+          <Button variant="outline" size="md"
             onClick={handleCheckForUpdates}
-            className="inline-flex items-center gap-1.5 h-7 px-2.5 text-[11px] rounded-md border border-border text-muted-foreground hover:bg-foreground/5 hover:text-foreground transition-colors"
+            className="gap-1.5"
           >
             <RefreshCw aria-hidden="true" size={12} />
             {t("about.checkForUpdates", "Check for updates")}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button variant="outline" size="md"
             onClick={() => setWhatsNewOpen(true)}
-            className="inline-flex items-center gap-1.5 h-7 px-2.5 text-[11px] rounded-md border border-border text-muted-foreground hover:bg-foreground/5 hover:text-foreground transition-colors"
+            className="gap-1.5 px-2.5 text-caption"
           >
             <Sparkles aria-hidden="true" size={12} />
             {t("about.whatsNew", "What's New")}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -179,7 +179,7 @@ export function AboutSection() {
               useAppStore.getState().setWelcomeSeen(false);
               useAppStore.getState().setSettingsOpen(false);
             }}
-            className="px-3 py-1.5 rounded-md text-[11px] border border-border bg-background text-muted-foreground hover:border-muted-foreground transition-all"
+            className="px-3 py-1.5 rounded-md text-caption border border-border bg-background text-muted-foreground hover:border-muted-foreground transition-all"
           >
             {t("settings.experience.replay", "Show again")}
           </button>
@@ -188,13 +188,13 @@ export function AboutSection() {
 
       {/* Credits */}
       <div className="pt-4 border-t border-border">
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-caption text-muted-foreground">
           {t("app.tagline")}
         </p>
-        <p className="mt-1 text-[11px] text-muted-foreground">
+        <p className="mt-1 text-caption text-muted-foreground">
           © Lettera · MIT License
         </p>
-        <p className="mt-1 text-[11px] text-muted-foreground">
+        <p className="mt-1 text-caption text-muted-foreground">
           {t(
             "about.soundCredit",
             "Cherry MX and Topre typing sounds from the Mechvibes sound packs (MIT License).",

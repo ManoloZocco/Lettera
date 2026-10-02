@@ -19,6 +19,7 @@ import { useAutoFitFontSize } from "./useCardAutoFit";
 import "./card-mode.css";
 
 import { contrastText, cardBackground, dominantColor, selectionColor } from "./card-utils";
+import { Button } from "@/components/ui/Button";
 
 // ---------------------------------------------------------------------------
 // Props
@@ -288,7 +289,7 @@ export function CardSlide({
         id={`card-slide-${slide.id}`}
         className={cn(
           "card-slide",
-          isOverflowing && "ring-2 ring-red-600 shadow-[0_0_15px_rgba(239,68,68,0.3)] transition-all duration-300"
+          isOverflowing && "ring-2 ring-destructive shadow-[0_0_15px_rgba(239,68,68,0.3)] transition-all duration-300"
         )}
         style={{
           aspectRatio,
@@ -361,13 +362,12 @@ export function CardSlide({
       {isOverflowing && (
         <div className="absolute -bottom-8 left-0 right-0 flex justify-center z-10">
           <span role="status" className="sr-only">{t("cardMode.overflowWarning")}</span>
-          <button
-            type="button"
+          <Button variant="destructive-solid" size="md"
             onClick={onRequestRepaginate}
-            className="bg-red-700 hover:bg-red-800 text-white text-[11px] uppercase font-medium px-3 py-1 rounded shadow-sm cursor-pointer transition-colors"
+            className="uppercase font-medium px-3 py-1 shadow-sm"
           >
             {t("cardMode.redistribute", "Redistribuisci")}
-          </button>
+          </Button>
         </div>
       )}
     </div>

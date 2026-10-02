@@ -454,7 +454,7 @@ function FileTreeItem({
                     }
                   }}
                   onBlur={commitRename}
-                  className="flex-1 min-w-0 px-1 py-0 text-xs rounded border border-primary/40 bg-background text-foreground outline-hidden"
+                  className="flex-1 min-w-0 px-1 py-0 text-xs rounded-sm border border-primary/40 bg-background text-foreground outline-hidden"
                 />
               ) : (
                 <span className="truncate">{entry.name}</span>
@@ -468,7 +468,7 @@ function FileTreeItem({
               <Tooltip.Content
                 side="right"
                 sideOffset={8}
-                className="z-50 rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
+                className="z-(--z-popover) rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
               >
                 {entry.name}
               </Tooltip.Content>

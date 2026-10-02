@@ -2,7 +2,10 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SettingsSurface } from "./SettingsSurface";
-import { SettingRow, Toggle, SegmentedControl, NumberStepper } from "./shared";
+import { SettingRow } from "./shared";
+import { Toggle } from "@/components/ui/Toggle";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { NumberStepper } from "@/components/ui/NumberStepper";
 
 // React 19 only runs act() without warnings when told it is in a test.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -140,7 +143,7 @@ describe("NumberField", () => {
   });
 
   async function setup(onCommit = vi.fn()) {
-    const { NumberField } = await import("./shared");
+    const { NumberField } = await import("@/components/ui/NumberField");
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);

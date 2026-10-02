@@ -68,7 +68,7 @@ export function PointContextMenu({ x, y, items, label, onClose }: PointContextMe
           collisionPadding={8}
           // Focus goes back through the effect above, not to the anchor.
           onCloseAutoFocus={(e) => e.preventDefault()}
-          className="z-[100] min-w-[160px] rounded-lg border border-border bg-popover py-1 text-xs shadow-lg"
+          className="z-(--z-popover) min-w-[160px] rounded-lg border border-border bg-popover py-1 text-xs shadow-lg"
         >
           {items.map((item) => (
             <Fragment key={item.key}>

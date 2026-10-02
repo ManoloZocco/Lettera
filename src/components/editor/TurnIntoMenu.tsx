@@ -90,12 +90,12 @@ export function TurnIntoMenu({
           side={side}
           align={align}
           sideOffset={4}
-          className="z-50 min-w-[200px] rounded-lg border border-border bg-popover py-1 shadow-lg"
+          className="z-(--z-popover) min-w-[200px] rounded-lg border border-border bg-popover py-1 shadow-lg"
           // The bubble toolbar swallows mousedown to keep selection;
           // Radix calls preventDefault for us on item activation, so the
           // editor selection survives the dropdown round-trip.
         >
-          <DropdownMenu.Label className="px-3 py-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+          <DropdownMenu.Label className="px-3 py-1 text-caption font-medium uppercase tracking-wide text-muted-foreground">
             {t("turnInto.label", "Turn into")}
           </DropdownMenu.Label>
 

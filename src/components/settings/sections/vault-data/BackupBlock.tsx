@@ -5,7 +5,9 @@ import { FolderOpen } from "lucide-react";
 import { useAppStore } from "@/stores/app-store";
 import { Select } from "@/components/ui/Select";
 import { BackupRestorePanel } from "../BackupRestorePanel";
-import { SettingRow, Toggle } from "../../shared";
+import { SettingRow } from "../../shared";
+import { Toggle } from "@/components/ui/Toggle";
+import { Button } from "@/components/ui/Button";
 
 export function BackupBlock() {
   const { t } = useTranslation();
@@ -37,7 +39,7 @@ export function BackupBlock() {
       <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
         {t("settings.saving.backup")}
       </h3>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-caption text-muted-foreground">
         {t("settings.saving.backupDesc")}
       </p>
 
@@ -51,21 +53,20 @@ export function BackupBlock() {
             className="flex-1 h-8 px-2 text-xs rounded-md border border-control bg-background text-foreground outline-hidden focus:border-primary"
             readOnly
           />
-          <button
-            type="button"
+          <Button variant="outline" size="lg"
             onClick={handlePickFolder}
             aria-label={`${t("common.browse")} — ${t("settings.saving.backup")}`}
-            className="flex items-center gap-1 h-8 px-3 text-xs rounded-md border border-border bg-foreground/5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground transition-colors"
+            className="gap-1"
           >
             <FolderOpen aria-hidden="true" size={12} />
             {t("common.browse")}
-          </button>
+          </Button>
         </div>
 
         {backupFolder && (
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2">
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-caption text-muted-foreground">
                 {t("settings.saving.interval")}
               </span>
               <Select
@@ -80,7 +81,7 @@ export function BackupBlock() {
             <button
               type="button"
               onClick={() => setBackupFolder("")}
-              className="inline-flex h-6 items-center text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
+              className="inline-flex h-6 items-center text-caption text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
             >
               {t("settings.saving.disableBackup")}
             </button>

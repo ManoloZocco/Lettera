@@ -22,6 +22,7 @@ import { CardSettingsPanel } from "@/components/card-mode/CardSettingsPanel";
 import { TableSettingsPanel } from "./TableSettingsPanel";
 import { WorkspaceSearch } from "./WorkspaceSearch";
 import { getFileName } from "@/lib/path-utils";
+import { Button } from "@/components/ui/Button";
 
 function PinnedSection() {
   const { t } = useTranslation();
@@ -33,7 +34,7 @@ function PinnedSection() {
 
   return (
     <div className="px-2 mb-4 shrink-0">
-      <h2 className="flex items-center gap-1.5 px-2 mb-1.5 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+      <h2 className="flex items-center gap-1.5 px-2 mb-1.5 text-caption font-semibold text-muted-foreground uppercase tracking-wider">
         <Pin size={10} aria-hidden="true" className="rotate-45" />
         {t("sidebar.pinned", "Pinned")}
       </h2>
@@ -44,7 +45,7 @@ function PinnedSection() {
             onClick={() => openFile(path)}
             aria-current={currentFile === path ? "true" : undefined}
             className={cn(
-              "w-full px-2 py-1 rounded-md text-[11px] transition-colors text-left truncate block",
+              "w-full px-2 py-1 rounded-md text-caption transition-colors text-left truncate block",
               currentFile === path
                 ? "bg-primary/10 text-primary font-medium"
                 : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
@@ -410,7 +411,7 @@ export function Sidebar() {
                   tabIndex={activeTab === key ? 0 : -1}
                   onClick={() => setActiveTab(key)}
                   className={cn(
-                    "flex items-center gap-1 px-2 py-1 rounded-md text-[11px] transition-colors shrink-0",
+                    "flex items-center gap-1 px-2 py-1 rounded-md text-caption transition-colors shrink-0",
                     activeTab === key
                       ? "bg-foreground/5 text-foreground font-medium"
                       : "text-muted-foreground hover:text-foreground"
@@ -424,14 +425,14 @@ export function Sidebar() {
 
             {/* Card/Tree view toggle — only in Files tab with a folder open */}
             {activeTab === "files" && currentFolder && (
-              <button
+              <Button variant="ghost" size="icon"
                 onClick={() => setSidebarFileView(fileView === "tree" ? "card" : "tree")}
-                className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors shrink-0"
+                className="shrink-0"
                 aria-label={t(fileView === "tree" ? "sidebar.cardView" : "sidebar.treeView")}
                 title={t(fileView === "tree" ? "sidebar.cardView" : "sidebar.treeView")}
               >
                 {fileView === "tree" ? <LayoutList size={13} aria-hidden="true" /> : <List size={13} aria-hidden="true" />}
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -449,15 +450,15 @@ export function Sidebar() {
                 <RecentSection />
               </div>
               <div className="px-2 py-3 flex justify-center shrink-0">
-                <button
+                <Button variant="ghost" size="md"
                   onClick={handleOpenFolder}
-                  className="flex flex-col items-center gap-2 px-4 py-3 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors cursor-pointer"
+                  className="flex-col gap-2 px-4 py-3"
                 >
                   <FolderOpen size={28} strokeWidth={1.5} className="opacity-50" aria-hidden="true" />
                   <span className="text-xs text-center">
                     {t("sidebar.openFolder")}
                   </span>
-                </button>
+                </Button>
               </div>
             </div>
           ) : activeTab === "search" ? (
@@ -547,15 +548,15 @@ export function Sidebar() {
                 <RecentSection />
               </div>
               <div className="px-2 py-3 flex justify-center shrink-0">
-                <button
+                <Button variant="ghost" size="md"
                   onClick={handleOpenFolder}
-                  className="flex flex-col items-center gap-2 px-4 py-3 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors cursor-pointer"
+                  className="flex-col gap-2 px-4 py-3"
                 >
                   <FolderOpen size={28} strokeWidth={1.5} className="opacity-50" aria-hidden="true" />
                   <span className="text-xs text-center">
                     {t("sidebar.openFolder")}
                   </span>
-                </button>
+                </Button>
               </div>
             </div>
           ) : null}
@@ -564,28 +565,28 @@ export function Sidebar() {
         {/* Compile button — or project creation when a workspace is open without one */}
         {activeProjectDir ? (
           <div className="px-2 py-2 shrink-0" style={{ borderTop: "1px solid var(--border)" }}>
-            <button
+            <Button variant="ghost" size="md"
               onClick={() => useAppStore.getState().setCompileDialogOpen(true)}
-              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors"
+              className="w-full gap-2 px-3 py-2 text-caption font-medium"
             >
               <BookOpen size={14} className="opacity-60" aria-hidden="true" />
               {t("compile.title", "Compila Progetto")}
-            </button>
+            </Button>
           </div>
         ) : currentFolder ? (
           <div className="px-2 py-2 shrink-0" style={{ borderTop: "1px solid var(--border)" }}>
-            <button
+            <Button variant="ghost" size="md"
               onClick={() => {
                 void import("@/lib/project-actions").then(({ createProjectInCurrentFolder }) =>
                   createProjectInCurrentFolder(),
                 );
               }}
               title={t("project.create.hint", "Raggruppa i documenti della cartella per compilarli in un unico manoscritto")}
-              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors"
+              className="w-full gap-2 px-3 py-2 text-caption font-medium"
             >
               <BookOpen size={14} className="opacity-60" aria-hidden="true" />
               {t("project.create.action", "Crea progetto")}
-            </button>
+            </Button>
           </div>
         ) : null}
       </div>

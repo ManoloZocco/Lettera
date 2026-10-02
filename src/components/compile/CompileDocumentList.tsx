@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { GripVertical, FileText, AlertTriangle, ChevronUp, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { CompileDocument } from "@/lib/compile";
+import { Button } from "@/components/ui/Button";
 
 interface CompileDocumentListProps {
   documents: CompileDocument[];
@@ -102,14 +103,14 @@ export function CompileDocumentList({
           <button
             type="button"
             onClick={onToggleAll}
-            className="inline-flex h-6 items-center text-[11px] text-primary hover:text-primary/80 transition-colors"
+            className="inline-flex h-6 items-center text-caption text-primary hover:text-primary/80 transition-colors"
           >
             {allSelected
               ? t("compile.deselectAll", "Deseleziona tutto")
               : t("compile.selectAll", "Seleziona tutto")}
           </button>
         </div>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-caption text-muted-foreground">
           {selectedIds.size} / {documents.length} — {totalWords.toLocaleString()} {t("compile.words", "parole")}
         </p>
       </div>
@@ -165,7 +166,7 @@ export function CompileDocumentList({
 
             <span
               className={cn(
-                "flex-1 text-[11px] truncate",
+                "flex-1 text-caption truncate",
                 doc.missing && "line-through text-destructive",
               )}
               title={doc.path}
@@ -178,31 +179,29 @@ export function CompileDocumentList({
 
             {/* Word count */}
             {!doc.missing && (
-              <span className="text-[11px] text-muted-foreground tabular-nums shrink-0">
+              <span className="text-caption text-muted-foreground tabular-nums shrink-0">
                 {doc.wordCount.toLocaleString()}
               </span>
             )}
 
             {/* Move up / down: shown on hover and whenever focus is inside the row */}
             <div className="absolute right-1 top-1/2 flex -translate-y-1/2 gap-0.5 rounded-md bg-background opacity-0 shadow-sm group-hover:opacity-100 group-focus-within:opacity-100">
-              <button
-                type="button"
+              <Button variant="ghost" size="icon"
                 onClick={() => moveBy(index, -1)}
                 disabled={index === 0}
                 aria-label={`${t("compile.moveUp", "Sposta su")}: ${doc.title}`}
-                className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/10 hover:text-foreground disabled:opacity-40"
+               
               >
                 <ChevronUp aria-hidden="true" size={12} />
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button variant="ghost" size="icon"
                 onClick={() => moveBy(index, 1)}
                 disabled={index === documents.length - 1}
                 aria-label={`${t("compile.moveDown", "Sposta giù")}: ${doc.title}`}
-                className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/10 hover:text-foreground disabled:opacity-40"
+               
               >
                 <ChevronDown aria-hidden="true" size={12} />
-              </button>
+              </Button>
             </div>
           </div>
         ))}

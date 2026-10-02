@@ -166,6 +166,24 @@ describe("the error red is readable as text and carries its label as a button", 
   }
 });
 
+describe("the status colours read as text, as a tinted chip and as a button", () => {
+  for (const themeId of ALL_THEMES) {
+    for (const status of ["success", "warning"] as const) {
+      it(`${status} on ${themeId}`, () => {
+        const tokens = themeTokens(themeId);
+        const colour = parseColor(tokens[status]!);
+        for (const [name, surface] of allSurfaces(themeId)) {
+          expect(contrast(colour, surface), `text on ${name}`).toBeGreaterThanOrEqual(4.5);
+          const chip = over([colour[0], colour[1], colour[2], 0.12], surface);
+          expect(contrast(colour, chip), `text on a tinted chip over ${name}`).toBeGreaterThanOrEqual(4.5);
+        }
+        const label = parseColor(tokens[`${status}-foreground`]!);
+        expect(contrast(label, colour), "label on the solid button").toBeGreaterThanOrEqual(4.5);
+      });
+    }
+  }
+});
+
 describe("the edge of a text field keeps 3:1 against every surface", () => {
   for (const themeId of ALL_THEMES) {
     it(themeId, () => {

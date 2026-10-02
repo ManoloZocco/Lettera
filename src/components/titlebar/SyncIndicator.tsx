@@ -22,7 +22,7 @@ export function SyncIndicator() {
         : t("sync.indicator.pausedMissingVault");
     indicator = (
       <div
-        className="flex items-center gap-1 px-2 py-1 rounded-md text-xs text-amber-700 dark:text-amber-400"
+        className="flex items-center gap-1 px-2 py-1 rounded-md text-xs text-warning"
         title={text}
       >
         <WifiOff className="h-3 w-3" aria-hidden="true" />
@@ -39,13 +39,13 @@ export function SyncIndicator() {
         className={
           "flex items-center gap-1 px-2 py-1 rounded-md text-xs " +
           (connected
-            ? "text-green-700 dark:text-green-400"
+            ? "text-success"
             : "text-muted-foreground")
         }
         title={text}
       >
         <Wifi className="h-3 w-3" aria-hidden="true" />
-        <span aria-hidden="true" className="text-[11px]">{status.peer_count}</span>
+        <span aria-hidden="true" className="text-caption">{status.peer_count}</span>
         <span className="sr-only">{text}</span>
       </div>
     );

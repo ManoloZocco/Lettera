@@ -99,12 +99,12 @@ export class ErrorBoundary extends Component<Props, State> {
             <button
               onClick={this.handleCopyReport}
               disabled={this.state.copyingReport}
-              className={`px-4 py-2 text-white border rounded-md text-sm transition-colors ${
+              className={`px-4 py-2 border rounded-md text-sm transition-colors ${
                 this.state.copyingReport
-                  ? "cursor-wait bg-blue-900 border-blue-700"
+                  ? "cursor-wait bg-muted text-muted-foreground border-border"
                   : this.state.reportCopied
-                    ? "bg-green-700 border-green-500 cursor-pointer"
-                    : "bg-blue-600 border-blue-500 hover:bg-blue-700 cursor-pointer"
+                    ? "bg-success text-success-foreground border-success cursor-pointer"
+                    : "bg-primary text-primary-foreground border-primary hover:bg-primary/90 cursor-pointer"
               }`}
             >
               {this.state.copyingReport

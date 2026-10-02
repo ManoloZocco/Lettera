@@ -8,7 +8,7 @@ export function TableSelectionLayer({ rect }: TableSelectionLayerProps) {
   return (
     <div
       aria-hidden="true"
-      className="fixed z-[54] pointer-events-none rounded-[3px] border-2 border-primary/80"
+      className="fixed z-[calc(var(--z-floating)+4)] pointer-events-none rounded-[3px] border-2 border-primary/80"
       style={{
         top: `${rect.top}px`,
         left: `${rect.left}px`,
