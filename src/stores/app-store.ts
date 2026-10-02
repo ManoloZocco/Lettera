@@ -8,6 +8,7 @@ import { markdownToHtml, isMarkdownContent, resolveImagePaths, extractFrontmatte
 import type { KeybindingsMap, ActionId } from "@/lib/keybindings";
 import type { SnippetsList } from "@/lib/snippets";
 import type { WritingStats } from "@/lib/writing-stats";
+import { migrateAmbientSound, type AmbientType } from "@/lib/ambient-sounds";
 import type { ConfigLocation } from "@/lib/config-location";
 import { NEW_FILE, getFileName, getFolderPath, getPathSeparator, stripExtension } from "@/lib/path-utils";
 import { isBlankHtml } from "@/lib/html-content";
@@ -119,7 +120,7 @@ export interface AppSettings {
 
   // Audio Experience
   typingSound: "cherrymx" | "topre" | "cherry-mx-brown" | "none";
-  ambientSound: "rain" | "forest" | "whitenoise" | "none";
+  ambientSound: AmbientType;
   typingVolume: number; // 0-1
   ambientVolume: number; // 0-1
 
@@ -662,6 +663,13 @@ function migrateTypingSound(settings: Partial<AppSettings>): Partial<AppSettings
   return { ...settings, typingSound: "cherrymx" };
 }
 
+/** Same for the ambient sounds: see `migrateAmbientSound`. */
+function migrateSoundSettings(settings: Partial<AppSettings>): Partial<AppSettings> {
+  const migrated = migrateTypingSound(settings);
+  if (migrated.ambientSound === undefined) return migrated;
+  return { ...migrated, ambientSound: migrateAmbientSound(migrated.ambientSound) };
+}
+
 export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) => ({
   // Settings
   settings: DEFAULT_SETTINGS,
@@ -910,7 +918,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       onboardingSeen?: boolean;
     };
     void _retired;
-    const migrated = migrateTypingSound(rest);
+    const migrated = migrateSoundSettings(rest);
     set((state) => ({
       settings: { ...state.settings, ...migrated },
     }));
@@ -919,7 +927,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     if (settings.skipStartScreen !== undefined) {
       safeSetLocalStorage("lettera_skip_start_screen", String(settings.skipStartScreen));
     }
-    const migrated = migrateTypingSound(settings);
+    const migrated = migrateSoundSettings(settings);
     set((state) => ({
       settings: { ...state.settings, ...migrated },
     }));

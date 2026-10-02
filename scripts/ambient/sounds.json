@@ -1,0 +1,17 @@
+{
+  "release": "ambient-v1",
+  "sounds": [
+    { "id": "rain-countryside", "freesoundId": 200273, "author": "jmbphilmes", "title": "Rain light 2 (rural)", "start": 3.0, "length": 86.05 },
+    { "id": "rain-courtyard", "freesoundId": 171980, "author": "conleec", "title": "AMB_M_City_Rain_Light.wav", "start": 6.0, "length": 150.0 },
+    { "id": "storm-balcony", "freesoundId": 577846, "author": "vilmuhametshin", "title": "Rain and distant thunder 1", "start": 13.0, "length": 150.0 },
+    { "id": "storm-distant", "freesoundId": 319568, "author": "Soojay", "title": "distant storm 1.WAV", "start": 5.0, "length": 150.0 },
+    { "id": "fireplace-room", "freesoundId": 81801, "author": "silencyo", "title": "Silencyo_CC_Fire in Fireplace_Close Up_Reverberant", "start": 3.0, "length": 85.49 },
+    { "id": "fireplace-crackle", "freesoundId": 499032, "author": "16FThumaF", "title": "13_Fire in fireplace.wav", "start": 3.0, "length": 93.78 },
+    { "id": "stream-gentle", "freesoundId": 469009, "author": "INNORECORDS", "title": "Relaxing, Mountains, Rivers, Streams, Running Water", "start": 105.0, "length": 150.0 },
+    { "id": "stream-forest", "freesoundId": 197023, "author": "Yuval", "title": "small stream forest", "start": 3.0, "length": 134.49 },
+    { "id": "waves-steady", "freesoundId": 241824, "author": "haldigital97", "title": "waves_1.wav", "start": 109.0, "length": 150.0 },
+    { "id": "waves-baltic", "freesoundId": 412308, "author": "straget", "title": "Big waves hit land.wav", "start": 4.0, "length": 150.0 },
+    { "id": "cafe-crowded", "freesoundId": 370973, "author": "waweee", "title": "coffee shop ambience", "start": 73.0, "length": 150.0 },
+    { "id": "cafe-tokyo", "freesoundId": 42194, "author": "markystar", "title": "OimachiExcelsiorCafe120.wav", "start": 3.0, "length": 110.32 }
+  ]
+}

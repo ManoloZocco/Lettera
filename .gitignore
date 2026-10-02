@@ -48,3 +48,7 @@ ds-bundle/
 .design-sync/.cache/
 .design-sync/learnings/
 .design-sync/node_modules
+
+# ambient sounds: generated release assets (published on lettera-releases)
+scripts/ambient/out/
+__pycache__/

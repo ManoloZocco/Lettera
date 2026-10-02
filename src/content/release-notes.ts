@@ -72,6 +72,24 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.37",
+    date: "2026-10-02",
+    highlights: [
+      {
+        tag: "new",
+        title: "Suoni ambientali registrati dal vero",
+        description:
+          "Pioggia, temporale, caminetto, ruscello, onde e caffè, ciascuno in due varianti, sono ora registrazioni reali al posto dei suoni sintetici. Si scaricano la prima volta che li scegli, da uno a tre megabyte l'uno, e poi funzionano anche senza connessione. Partono e si fermano con una breve dissolvenza, e il giro del loop non si sente. Chi usava la pioggia o il bosco ritrova la pioggia in campagna e il ruscello nel bosco.",
+      },
+      {
+        tag: "new",
+        title: "Rumore rosa e marrone",
+        description:
+          "Accanto al rumore bianco ci sono il rosa e il marrone, più morbidi e profondi. Tutti i suoni ambientali hanno lo stesso volume percepito, così passare dall'uno all'altro non fa saltare il volume. Il rumore bianco, che era molto più forte degli altri, ora suona più basso: se ti serve, alza il cursore.",
+      },
+    ],
+  },
+  {
     version: "0.2.34",
     date: "2026-10-01",
     highlights: [
