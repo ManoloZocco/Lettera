@@ -128,8 +128,10 @@ export function getSettingsSections(): SettingsSection[] {
       searchKeys: [
         "settings.experience.typingSound",
         "settings.experience.typingSoundDesc",
-        "settings.experience.ambientSound",
+        "ambient.title",
         "settings.experience.ambientSoundDesc",
+        "ambient.mixes",
+        "ambient.savedMixes",
         "settings.experience.ambient.group.rain",
         "settings.experience.ambient.group.storm",
         "settings.experience.ambient.group.fireplace",

@@ -8,7 +8,7 @@ import {
   Settings, AlignCenter, Eye, Maximize, PanelLeft,
   FileText, Search, Replace, Minus, Download, Keyboard, LayoutTemplate, Layers,
   Bug, Table2, Pilcrow, MessageSquareQuote, FolderOpen, Hash, Clipboard, BookOpen,
-  PlayCircle, Sparkles, Compass, CheckSquare, ImageIcon, Link, Square,
+  PlayCircle, Sparkles, Compass, CheckSquare, ImageIcon, Link, Square, AudioLines,
 } from "lucide-react";
 import { turnInto as turnIntoBlock } from "@/lib/turn-into";
 import { toast } from "sonner";
@@ -188,6 +188,7 @@ const COMMANDS_DEF = [
       })
     ).catch(() => {});
   }},
+  { id: "ambient-playback", labelKey: "ambient.togglePlayback", icon: <AudioLines size={14} aria-hidden="true" />, categoryKey: "command.category.app", keywords: ["ambient", "suoni", "sounds", "mixer", "pioggia", "rain", "play", "pausa", "pause"], action: () => useAppStore.getState().toggleAmbientPlaying() },
   { id: "settings", labelKey: "command.openSettings", icon: <Settings size={14} aria-hidden="true" />, categoryKey: "command.category.app", action: () => { void openSettingsWindow(); } },
   { id: "compile-project", labelKey: "command.compileProject", icon: <BookOpen size={14} aria-hidden="true" />, categoryKey: "command.category.file", keywords: ["compile", "compila", "manuscript", "manoscritto", "binder", "progetto"], action: () => {
     const store = useAppStore.getState();

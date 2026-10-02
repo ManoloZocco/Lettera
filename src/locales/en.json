@@ -494,7 +494,6 @@
   "settings.typewriter.scrollOnClickDescription": "Center the cursor when clicking in the text",
   "settings.experience.typingSound": "Typing Sound",
   "settings.experience.typingSoundDesc": "Mechanical feedback while you type.",
-  "settings.experience.ambientSound": "Ambient Sound",
   "settings.experience.ambientSoundDesc": "Atmospheric background audio for focus.",
   "settings.experience.dfBackground": "Distraction-Free Background",
   "settings.experience.dfBackgroundDesc": "Choose a background for distraction-free mode.",

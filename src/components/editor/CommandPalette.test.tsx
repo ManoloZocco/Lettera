@@ -2,6 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { CommandPalette } from "./CommandPalette";
+import { useAppStore } from "@/stores/app-store";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -82,6 +83,18 @@ describe("CommandPalette semantics", () => {
   it("closes on Escape", () => {
     const onClose = render();
     key(input(), "Escape");
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("plays and pauses the ambient sounds", () => {
+    const onClose = render();
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input(), "ambient.togglePlayback");
+      input().dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const before = useAppStore.getState().settings.ambientPlaying;
+    key(input(), "Enter");
+    expect(useAppStore.getState().settings.ambientPlaying).toBe(!before);
     expect(onClose).toHaveBeenCalled();
   });
 });

@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { useAppStore, type AppSettings } from "@/stores/app-store";
 import { audioManager } from "@/lib/audio";
+import { AmbientMixer } from "@/components/ambient/AmbientMixer";
+import { SavedMixesList } from "@/components/ambient/SavedMixesList";
 
 /** Typing sounds, previewed as they are chosen, and the ambient mixer. */
 export function SoundsSection() {
@@ -98,6 +100,26 @@ export function SoundsSection() {
         )}
       </div>
 
+
+      {/* Ambient sounds */}
+      <div className="space-y-4">
+        <div>
+          <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
+            {t("ambient.title")}
+          </h3>
+          <p className="text-caption text-muted-foreground">
+            {t("settings.experience.ambientSoundDesc", "Atmospheric background audio for focus.")}
+          </p>
+        </div>
+        <AmbientMixer context="settings" />
+      </div>
+
+      <div className="space-y-3">
+        <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+          {t("ambient.savedMixes")}
+        </h3>
+        <SavedMixesList />
+      </div>
     </div>
   );
 }

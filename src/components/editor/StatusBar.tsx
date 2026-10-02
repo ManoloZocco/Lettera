@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Editor } from "@tiptap/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
+import { AmbientPanelButton } from "@/components/ambient/AmbientPanelButton";
 import { useSessionStats } from "@/hooks/useSessionStats";
 import { markManualLanguageOverride } from "@/lib/language-detect";
 import { usePlatform } from "@/hooks/usePlatform";
@@ -248,6 +249,10 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
             )}
           </>
         )}
+
+        {/* Ambient sounds */}
+        <span aria-hidden="true" className="text-muted-foreground">|</span>
+        <AmbientPanelButton />
 
         {/* Pomodoro */}
         <span aria-hidden="true" className="text-muted-foreground">|</span>
