@@ -178,6 +178,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
           "I grafici della settimana e dei 30 giorni hanno una tabella con gli stessi numeri per chi usa uno screen reader, e la barra dell'obiettivo giornaliero non cambia più colore a seconda del sistema ma indica «Raggiunto» a parole. Le notifiche con un'azione, come Annulla dopo uno spostamento, restano visibili 20 secondi. I campi numerici di Pomodoro e dell'obiettivo si possono svuotare e riscrivere mentre digiti. La finestra delle impostazioni si sposta anche con le frecce, dalla maniglia in alto a sinistra, e i pulsanti di formattazione e della schermata iniziale dichiarano la loro scorciatoia agli screen reader.",
       },
       {
+        tag: "fixed",
+        title: "I colori di stato seguono il tema scelto",
+        description:
+          "Il verde, l'arancione e il rosso della barra di stato, dell'indicatore di sincronizzazione e della cronologia delle versioni sceglievano la tonalità in base al tema del sistema operativo e non a quello dell'app: con un tema chiaro su un sistema scuro il testo colorato diventava poco leggibile. Ora seguono il tema che hai scelto.",
+      },
+      {
         tag: "improved",
         title: "Lettori di schermo",
         description:
