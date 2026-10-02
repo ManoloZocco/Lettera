@@ -144,7 +144,6 @@ export class KeyRepeatTracker {
 
 export function useAudio() {
   const typingSound = useAppStore((s) => s.settings.typingSound);
-  const ambientSound = useAppStore((s) => s.settings.ambientSound);
   const typingVolume = useAppStore((s) => s.settings.typingVolume);
   const ambientVolume = useAppStore((s) => s.settings.ambientVolume);
 
@@ -162,11 +161,6 @@ export function useAudio() {
     audioManager.setAmbientVolume(ambientVolume);
   }, [ambientVolume]);
 
-  // Handle ambient sound change
-  useEffect(() => {
-    audioManager.startAmbient(ambientSound);
-    return () => audioManager.stopAmbient();
-  }, [ambientSound]);
 
   // Handle typing sound change (pre-load soundpack)
   useEffect(() => {

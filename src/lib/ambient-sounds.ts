@@ -29,24 +29,28 @@ export type RecordedAmbientId = (typeof RECORDED_AMBIENT_IDS)[number];
 
 export type AmbientType = "none" | NoiseId | RecordedAmbientId;
 
-export interface AmbientChoice<T extends string> {
-  id: T;
-  /** i18n key of the label. */
-  labelKey: string;
-}
+/** Anything a mixer channel can play. */
+export type AmbientVariant = NoiseId | RecordedAmbientId;
 
-export interface AmbientGroup {
+export const AMBIENT_CHANNEL_IDS = ["rain", "storm", "fireplace", "stream", "waves", "cafe", "noise"] as const;
+export type ChannelId = (typeof AMBIENT_CHANNEL_IDS)[number];
+
+export interface AmbientChannelDef {
+  id: ChannelId;
+  /** i18n key of the channel's name. */
   labelKey: string;
-  variants: AmbientChoice<RecordedAmbientId>[];
+  /** The takes the channel can play, the first being its default. */
+  variants: { id: AmbientVariant; labelKey: string }[];
 }
 
 /**
- * The recorded sounds, as Settings lists them: one row per place, two takes
- * each. Group keys live under `.group.` so that no label key is the prefix
- * of another, which i18next's nested lookup would trip over.
+ * The mixer's channels: one per place, each with its takes, and the noises.
+ * Channel keys live under `.group.` so that no label key is the prefix of
+ * another, which i18next's nested lookup would trip over.
  */
-export const AMBIENT_GROUPS: AmbientGroup[] = [
+export const AMBIENT_CHANNELS: AmbientChannelDef[] = [
   {
+    id: "rain",
     labelKey: "settings.experience.ambient.group.rain",
     variants: [
       { id: "rain-countryside", labelKey: "settings.experience.ambient.rain.countryside" },
@@ -54,6 +58,7 @@ export const AMBIENT_GROUPS: AmbientGroup[] = [
     ],
   },
   {
+    id: "storm",
     labelKey: "settings.experience.ambient.group.storm",
     variants: [
       { id: "storm-balcony", labelKey: "settings.experience.ambient.storm.balcony" },
@@ -61,6 +66,7 @@ export const AMBIENT_GROUPS: AmbientGroup[] = [
     ],
   },
   {
+    id: "fireplace",
     labelKey: "settings.experience.ambient.group.fireplace",
     variants: [
       { id: "fireplace-room", labelKey: "settings.experience.ambient.fireplace.room" },
@@ -68,6 +74,7 @@ export const AMBIENT_GROUPS: AmbientGroup[] = [
     ],
   },
   {
+    id: "stream",
     labelKey: "settings.experience.ambient.group.stream",
     variants: [
       { id: "stream-gentle", labelKey: "settings.experience.ambient.stream.gentle" },
@@ -75,6 +82,7 @@ export const AMBIENT_GROUPS: AmbientGroup[] = [
     ],
   },
   {
+    id: "waves",
     labelKey: "settings.experience.ambient.group.waves",
     variants: [
       { id: "waves-steady", labelKey: "settings.experience.ambient.waves.steady" },
@@ -82,21 +90,32 @@ export const AMBIENT_GROUPS: AmbientGroup[] = [
     ],
   },
   {
+    id: "cafe",
     labelKey: "settings.experience.ambient.group.cafe",
     variants: [
       { id: "cafe-crowded", labelKey: "settings.experience.ambient.cafe.crowded" },
       { id: "cafe-tokyo", labelKey: "settings.experience.ambient.cafe.tokyo" },
     ],
   },
+  {
+    id: "noise",
+    labelKey: "settings.experience.ambient.group.noise",
+    variants: [
+      { id: "whitenoise", labelKey: "settings.experience.ambient.noise.white" },
+      { id: "pinknoise", labelKey: "settings.experience.ambient.noise.pink" },
+      { id: "brownnoise", labelKey: "settings.experience.ambient.noise.brown" },
+    ],
+  },
 ];
 
-export const NOISE_GROUP_LABEL_KEY = "settings.experience.ambient.group.noise";
+const CHANNEL_OF_VARIANT = new Map<string, ChannelId>(
+  AMBIENT_CHANNELS.flatMap((c) => c.variants.map((v) => [v.id, c.id] as const)),
+);
 
-export const NOISE_CHOICES: AmbientChoice<NoiseId>[] = [
-  { id: "whitenoise", labelKey: "settings.experience.ambient.noise.white" },
-  { id: "pinknoise", labelKey: "settings.experience.ambient.noise.pink" },
-  { id: "brownnoise", labelKey: "settings.experience.ambient.noise.brown" },
-];
+/** The channel a variant belongs to, or null for an unknown id. */
+export function channelOfVariant(variant: string): ChannelId | null {
+  return CHANNEL_OF_VARIANT.get(variant) ?? null;
+}
 
 /** Download size in bytes, from the catalog the Rust side verifies against. */
 export function ambientDownloadSize(id: RecordedAmbientId): number {

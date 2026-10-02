@@ -13,10 +13,9 @@ import { invoke } from "@tauri-apps/api/core";
 import en from "@/locales/en.json";
 import itLocale from "@/locales/it.json";
 import {
-  AMBIENT_GROUPS,
+  AMBIENT_CHANNELS,
   AmbientNotDownloadedError,
-  NOISE_CHOICES,
-  NOISE_GROUP_LABEL_KEY,
+  NOISE_IDS,
   RECORDED_AMBIENT_IDS,
   loadAmbientSamples,
   migrateAmbientSound,
@@ -32,17 +31,13 @@ describe("ambient catalog", () => {
     expect([...RECORDED_AMBIENT_IDS].sort()).toEqual(catalog.sounds.map((s) => s.id).sort());
   });
 
-  it("shows every recording in Settings once", () => {
-    const shown = AMBIENT_GROUPS.flatMap((g) => g.variants.map((v) => v.id));
-    expect(shown.sort()).toEqual([...RECORDED_AMBIENT_IDS].sort());
+  it("puts every recording and every noise in exactly one mixer channel", () => {
+    const shown = AMBIENT_CHANNELS.flatMap((c) => c.variants.map((v) => v.id));
+    expect(shown.sort()).toEqual([...RECORDED_AMBIENT_IDS, ...NOISE_IDS].sort());
   });
 
-  it("has a label in both languages for every group, take and noise", () => {
-    const keys = [
-      ...AMBIENT_GROUPS.flatMap((g) => [g.labelKey, ...g.variants.map((v) => v.labelKey)]),
-      NOISE_GROUP_LABEL_KEY,
-      ...NOISE_CHOICES.map((n) => n.labelKey),
-    ];
+  it("has a label in both languages for every channel and take", () => {
+    const keys = AMBIENT_CHANNELS.flatMap((c) => [c.labelKey, ...c.variants.map((v) => v.labelKey)]);
     for (const key of keys) {
       expect(en, key).toHaveProperty([key]);
       expect(itLocale, key).toHaveProperty([key]);
