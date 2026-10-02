@@ -1095,6 +1095,7 @@
   "ambient.error": "This sound cannot be played",
   "ambient.note": "Recorded sounds are downloaded the first time you turn them on, then work offline.",
   "ambient.statusButton": "Sounds",
+  "ambient.activeCount_one": "{{count}} sound on",
   "ambient.activeCount": "{{count}} sounds on",
   "ambient.savedMixes": "Saved mixes",
   "ambient.noSavedMixes": "No saved mixes. Compose an atmosphere and save it from the Mixes menu.",

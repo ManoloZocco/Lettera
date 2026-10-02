@@ -66,4 +66,29 @@ describe("AmbientPanelButton", () => {
     await act(async () => useAppStore.getState().setAmbientPlaying(false));
     expect(trigger().getAttribute("aria-label")).toBe("Suoni ambientali");
   });
+
+  it("says one sound in the singular", async () => {
+    await act(async () => {
+      useAppStore.getState().setAmbientChannel("waves", { on: true });
+      useAppStore.getState().setAmbientPlaying(true);
+    });
+    expect(trigger().getAttribute("aria-label")).toBe("Suoni ambientali, 1 suono attivo");
+  });
+
+  it("leaves the focus where it is when the window is resized", async () => {
+    await act(async () => trigger().click());
+    const volume = panel()!.querySelector<HTMLInputElement>('input[aria-label="Volume generale"]')!;
+    volume.focus();
+    await act(async () => window.dispatchEvent(new Event("resize")));
+    expect(document.activeElement).toBe(volume);
+  });
+
+  it("keeps the panel on screen when the button is near the left edge", async () => {
+    vi.spyOn(trigger(), "getBoundingClientRect").mockReturnValue({
+      top: 700, bottom: 720, left: 20, right: 80, width: 60, height: 20, x: 20, y: 700, toJSON: () => ({}),
+    } as DOMRect);
+    await act(async () => trigger().click());
+    const right = parseFloat((panel() as HTMLElement).style.right);
+    expect(window.innerWidth - right - 320).toBeGreaterThanOrEqual(8);
+  });
 });

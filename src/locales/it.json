@@ -1095,6 +1095,7 @@
   "ambient.error": "Impossibile riprodurre questo suono",
   "ambient.note": "I suoni registrati si scaricano la prima volta che li accendi, poi funzionano anche offline.",
   "ambient.statusButton": "Suoni",
+  "ambient.activeCount_one": "{{count}} suono attivo",
   "ambient.activeCount": "{{count}} suoni attivi",
   "ambient.savedMixes": "Mix salvati",
   "ambient.noSavedMixes": "Nessun mix salvato. Componi un'atmosfera e salvala dal menu Mix.",

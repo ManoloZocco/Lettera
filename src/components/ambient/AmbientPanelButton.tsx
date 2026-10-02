@@ -16,6 +16,9 @@ import { AmbientMixer } from "./AmbientMixer";
  * be clipped by it. It sits on the dialog layer so the dialog that names a
  * mix (raised layer) lands above it, while menus (popover layer) stay on top.
  */
+const PANEL_WIDTH = 320;
+const EDGE = 8;
+
 export function AmbientPanelButton() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -29,10 +32,9 @@ export function AmbientPanelButton() {
   const place = useCallback(() => {
     const rect = buttonRef.current?.getBoundingClientRect();
     if (!rect) return;
-    setPosition({
-      bottom: window.innerHeight - rect.top + 8,
-      right: Math.max(8, window.innerWidth - rect.right),
-    });
+    // Right-aligned with the button, but never past either edge.
+    const right = Math.min(window.innerWidth - rect.right, window.innerWidth - PANEL_WIDTH - EDGE);
+    setPosition({ bottom: window.innerHeight - rect.top + EDGE, right: Math.max(EDGE, right) });
   }, []);
 
   useEffect(() => {
@@ -46,10 +48,11 @@ export function AmbientPanelButton() {
     setOpen(!open);
   };
 
-  // A dialog takes the focus when it opens: here, the play/pause button.
+  // A dialog takes the focus when it opens: here, the play/pause button. Only
+  // then: a later resize moves the panel, not the focus.
   useEffect(() => {
-    if (open && position) panelRef.current?.querySelector<HTMLElement>("button")?.focus();
-  }, [open, position]);
+    if (open) panelRef.current?.querySelector<HTMLElement>("button")?.focus();
+  }, [open]);
 
   const close = useCallback((returnFocus: boolean) => {
     setOpen(false);
@@ -115,8 +118,8 @@ export function AmbientPanelButton() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 4, scale: 0.98 }}
               transition={{ duration: 0.12 }}
-              style={{ bottom: position.bottom, right: position.right }}
-              className="fixed z-(--z-dialog) w-80 max-h-[min(36rem,calc(100vh-6rem))] overflow-y-auto scrollbar-auto-hide rounded-lg border border-border bg-background p-4 shadow-lg"
+              style={{ bottom: position.bottom, right: position.right, width: PANEL_WIDTH }}
+              className="fixed z-(--z-dialog) max-w-[calc(100vw-16px)] max-h-[min(36rem,calc(100vh-6rem))] overflow-y-auto scrollbar-auto-hide rounded-lg border border-border bg-background p-4 shadow-lg"
             >
               <h2 className="mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 {t("ambient.title")}
