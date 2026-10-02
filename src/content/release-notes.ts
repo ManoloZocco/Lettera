@@ -195,6 +195,18 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         description:
           "La lingua della pagina segue quella dell'interfaccia, le schede annunciano le modifiche non salvate, i risultati della ricerca e l'importazione vengono letti, e l'indicatore di sincronizzazione dice il suo stato a parole.",
       },
+      {
+        tag: "fixed",
+        title: "«All'avvio: foglio bianco» apre davvero un foglio bianco",
+        description:
+          "Scegliendo in Impostazioni › Generali di partire da un foglio bianco, Lettera mostrava comunque la schermata iniziale. Ora si apre un documento nuovo, pronto per scrivere.",
+      },
+      {
+        tag: "fixed",
+        title: "La lingua dell'interfaccia resta quella scelta",
+        description:
+          "Chi usava Lettera in inglese se la ritrovava in italiano a ogni avvio. Ora la lingua scelta nelle impostazioni resta quella anche dopo la riapertura.",
+      },
     ],
   },
   {
