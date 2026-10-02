@@ -11,9 +11,11 @@ interface SliderProps {
   label?: string;
   /** Spoken value, when the bare number is not enough ("80%"). */
   valueText?: string;
+  /** Shown but not operable: what it sets is switched off. */
+  disabled?: boolean;
 }
 
-export function Slider({ value, min, max, step = 1, onChange, className, label, valueText }: SliderProps) {
+export function Slider({ value, min, max, step = 1, onChange, className, label, valueText, disabled = false }: SliderProps) {
   return (
     <div className={cn("relative flex items-center w-full h-5", className)}>
       <input
@@ -24,9 +26,10 @@ export function Slider({ value, min, max, step = 1, onChange, className, label, 
         value={value}
         aria-label={label}
         aria-valuetext={valueText}
+        disabled={disabled}
         onChange={(e) => onChange(parseFloat(e.target.value))}
         className={cn(
-          "w-full h-1.5 appearance-none bg-foreground/10 rounded-full outline-none",
+          "w-full h-1.5 appearance-none bg-foreground/10 rounded-full outline-none disabled:opacity-40 disabled:cursor-not-allowed",
           "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
           "[&::-webkit-slider-thumb]:appearance-none",
           "[&::-webkit-slider-thumb]:w-4",
