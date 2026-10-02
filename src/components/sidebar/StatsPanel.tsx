@@ -40,6 +40,39 @@ const INTENSITY_CLASSES = [
   "bg-primary/80",
 ];
 
+/** Chart data as a table that only assistive technology sees. */
+function ChartTable({
+  caption,
+  dayHeader,
+  wordsHeader,
+  rows,
+}: {
+  caption: string;
+  dayHeader: string;
+  wordsHeader: string;
+  rows: { label: string; words: string }[];
+}) {
+  return (
+    <table className="sr-only">
+      <caption>{caption}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{dayHeader}</th>
+          <th scope="col">{wordsHeader}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.label}>
+            <th scope="row">{row.label}</th>
+            <td>{row.words}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 export function StatsPanel() {
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
@@ -161,11 +194,7 @@ export function StatsPanel() {
                     className="w-full h-1.5 rounded-full bg-foreground/10 overflow-hidden"
                   >
                     <motion.div
-                      className={`h-full rounded-full ${
-                        (todayRecord?.wordsWritten ?? 0) >= dailyWordGoal
-                          ? "bg-green-700 dark:bg-green-500"
-                          : "bg-primary"
-                      }`}
+                      className="h-full rounded-full bg-primary"
                       initial={{ width: 0 }}
                       animate={{
                         width: `${Math.min(100, Math.round(((todayRecord?.wordsWritten ?? 0) / dailyWordGoal) * 100))}%`,
@@ -175,7 +204,12 @@ export function StatsPanel() {
                   </div>
                   <div className="flex justify-between text-[11px] text-muted-foreground">
                     <span>0</span>
-                    <span>{t("stats.goalLabel", { count: dailyWordGoal.toLocaleString(language) })}</span>
+                    <span>
+                      {(todayRecord?.wordsWritten ?? 0) >= dailyWordGoal && (
+                        <span className="text-foreground">{t("stats.goalReached")} </span>
+                      )}
+                      {t("stats.goalLabel", { count: dailyWordGoal.toLocaleString(language) })}
+                    </span>
                   </div>
                 </div>
               )}
@@ -226,7 +260,7 @@ export function StatsPanel() {
             </div>
 
             {/* Bar chart */}
-            <div className="flex items-end gap-1 h-20">
+            <div aria-hidden="true" className="flex items-end gap-1 h-20">
               {last7Days.map(({ date, words }) => {
                 const height = maxDayWords7 > 0 ? (words / maxDayWords7) * 100 : 0;
                 const dayLabel = new Date(date + "T12:00:00").toLocaleDateString(language, {
@@ -235,12 +269,10 @@ export function StatsPanel() {
                 return (
                   <div
                     key={date}
-                    role="img"
-                    aria-label={t("stats.wordsOnDay", { day: dayLabel, count: words.toLocaleString(language) })}
                     className="flex-1 flex flex-col items-center gap-0.5"
                     title={t("stats.wordsOnDay", { day: dayLabel, count: words.toLocaleString(language) })}
                   >
-                    <span aria-hidden="true" className="text-[11px] text-muted-foreground tabular-nums">
+                    <span className="text-[11px] text-muted-foreground tabular-nums">
                       {words > 0 ? words.toLocaleString(language) : ""}
                     </span>
                     <div className="w-full flex items-end" style={{ height: "60px" }}>
@@ -251,13 +283,23 @@ export function StatsPanel() {
                         transition={{ ...spring, delay: reduceMotion ? 0 : 0.05 }}
                       />
                     </div>
-                    <span aria-hidden="true" className="text-[11px] text-muted-foreground">
+                    <span className="text-[11px] text-muted-foreground">
                       {dayLabel.slice(0, 2)}
                     </span>
                   </div>
                 );
               })}
             </div>
+            {/* The same numbers as a table, for whoever cannot see the bars. */}
+            <ChartTable
+              caption={t("stats.thisWeek")}
+              dayHeader={t("stats.colDay")}
+              wordsHeader={t("common.words")}
+              rows={last7Days.map(({ date, words }) => ({
+                label: new Date(date + "T12:00:00").toLocaleDateString(language, { weekday: "long", day: "numeric", month: "short" }),
+                words: words.toLocaleString(language),
+              }))}
+            />
           </>
         )}
 
@@ -274,7 +316,7 @@ export function StatsPanel() {
             </div>
 
             {/* Contribution grid: 5 rows × 6 cols */}
-            <div className="grid grid-cols-6 gap-1">
+            <div aria-hidden="true" className="grid grid-cols-6 gap-1">
               {last30Days.map(({ date, words }) => {
                 const level = intensityLevel(words, maxDayWords30);
                 const dayLabel = new Date(date + "T12:00:00").toLocaleDateString(language, {
@@ -284,14 +326,22 @@ export function StatsPanel() {
                 return (
                   <div
                     key={date}
-                    role="img"
-                    aria-label={t("stats.wordsOnDay", { day: dayLabel, count: words.toLocaleString(language) })}
                     className={`aspect-square rounded-sm ${INTENSITY_CLASSES[level]} cursor-default`}
                     title={t("stats.wordsOnDay", { day: dayLabel, count: words.toLocaleString(language) })}
                   />
                 );
               })}
             </div>
+
+            <ChartTable
+              caption={t("stats.last30Days")}
+              dayHeader={t("stats.colDay")}
+              wordsHeader={t("common.words")}
+              rows={last30Days.map(({ date, words }) => ({
+                label: new Date(date + "T12:00:00").toLocaleDateString(language, { weekday: "short", day: "numeric", month: "short" }),
+                words: words.toLocaleString(language),
+              }))}
+            />
 
             {/* Legend */}
             <div aria-hidden="true" className="flex items-center gap-1 justify-end">

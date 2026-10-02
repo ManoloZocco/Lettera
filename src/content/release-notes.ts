@@ -173,6 +173,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       },
       {
         tag: "improved",
+        title: "Statistiche, notifiche e campi numerici più accessibili",
+        description:
+          "I grafici della settimana e dei 30 giorni hanno una tabella con gli stessi numeri per chi usa uno screen reader, e la barra dell'obiettivo giornaliero non cambia più colore a seconda del sistema ma indica «Raggiunto» a parole. Le notifiche con un'azione, come Annulla dopo uno spostamento, restano visibili 20 secondi. I campi numerici di Pomodoro e dell'obiettivo si possono svuotare e riscrivere mentre digiti. La finestra delle impostazioni si sposta anche con le frecce, dalla maniglia in alto a sinistra, e i pulsanti di formattazione e della schermata iniziale dichiarano la loro scorciatoia agli screen reader.",
+      },
+      {
+        tag: "improved",
         title: "Lettori di schermo",
         description:
           "La lingua della pagina segue quella dell'interfaccia, le schede annunciano le modifiche non salvate, i risultati della ricerca e l'importazione vengono letti, e l'indicatore di sincronizzazione dice il suo stato a parole.",

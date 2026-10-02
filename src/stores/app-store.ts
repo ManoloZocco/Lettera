@@ -1728,7 +1728,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
                 }
               },
             },
-            duration: 15000,
+            duration: 20000,
           });
         }
 

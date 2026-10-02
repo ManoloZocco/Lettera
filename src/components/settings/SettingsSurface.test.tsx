@@ -129,3 +129,49 @@ describe("settings window semantics", () => {
     expect(onChange).toHaveBeenCalledWith(6);
   });
 });
+
+describe("NumberField", () => {
+  let root: Root | null = null;
+  let container: HTMLDivElement | null = null;
+
+  afterEach(() => {
+    act(() => root?.unmount());
+    container?.remove();
+  });
+
+  async function setup(onCommit = vi.fn()) {
+    const { NumberField } = await import("./shared");
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    act(() => root?.render(<NumberField label="Durata" value={25} min={1} max={120} onCommit={onCommit} />));
+    return { onCommit, input: container.querySelector("input")! };
+  }
+
+  const type = (input: HTMLInputElement, text: string) =>
+    act(() => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      setter.call(input, text);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+  it("can be emptied and retyped, committing only valid numbers", async () => {
+    const { onCommit, input } = await setup();
+    type(input, "");
+    expect(input.value).toBe("");
+    expect(onCommit).not.toHaveBeenCalled();
+    type(input, "30");
+    expect(onCommit).toHaveBeenLastCalledWith(30);
+  });
+
+  it("clamps what it commits and goes back to the stored value when left empty", async () => {
+    const { onCommit, input } = await setup();
+    type(input, "500");
+    expect(onCommit).toHaveBeenLastCalledWith(120);
+    type(input, "");
+    act(() => {
+      input.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    });
+    expect(input.value).toBe("25");
+  });
+});

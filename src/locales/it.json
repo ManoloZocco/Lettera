@@ -1209,5 +1209,8 @@
   "errorBoundary.help": "Con «Copia il rapporto dell’errore» copi negli appunti i dettagli diagnostici. Incollali nella chat con lo sviluppatore per aiutarlo a risolvere il problema.",
   "imageViewer.cannotDisplay": "Impossibile mostrare l’immagine",
   "settings.appearance.accentColorFixed": "I temi ad alto contrasto hanno una tavolozza fissa: il colore d’accento non si applica.",
-  "settings.appearance.themeSchedule.note": "Fuori da queste ore vale il tema scelto sopra; nelle ore scure si usa la sua versione scura (o Scuro, se il tema scelto è chiaro)."
+  "settings.appearance.themeSchedule.note": "Fuori da queste ore vale il tema scelto sopra; nelle ore scure si usa la sua versione scura (o Scuro, se il tema scelto è chiaro).",
+  "stats.colDay": "Giorno",
+  "stats.goalReached": "✓ Raggiunto",
+  "settings.moveWindow": "Sposta la finestra (frecce; con Maiusc di più)"
 }

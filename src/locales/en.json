@@ -1209,5 +1209,8 @@
   "errorBoundary.help": "Use “Copy crash report” to copy detailed diagnostic info to your clipboard. Paste it in chat with the developer to help fix this issue.",
   "imageViewer.cannotDisplay": "Cannot display image",
   "settings.appearance.accentColorFixed": "The high-contrast themes have a fixed palette: the accent colour does not apply.",
-  "settings.appearance.themeSchedule.note": "Outside these hours the theme chosen above applies; during them its dark version is used (or Dark, if the chosen theme is light)."
+  "settings.appearance.themeSchedule.note": "Outside these hours the theme chosen above applies; during them its dark version is used (or Dark, if the chosen theme is light).",
+  "stats.colDay": "Day",
+  "stats.goalReached": "✓ Reached",
+  "settings.moveWindow": "Move the window (arrow keys; hold Shift for larger steps)"
 }

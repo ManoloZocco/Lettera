@@ -61,3 +61,12 @@ describe("nativeMenu flags", () => {
     expect(doubled).toEqual([]);
   });
 });
+
+describe("toAriaKeyShortcuts", () => {
+  it("rewrites the symbols and names drawn on screen into the aria-keyshortcuts form", async () => {
+    const { toAriaKeyShortcuts } = await import("./keybindings");
+    expect(toAriaKeyShortcuts("⌘N")).toBe("Meta+N");
+    expect(toAriaKeyShortcuts("⌘⇧O")).toBe("Meta+Shift+O");
+    expect(toAriaKeyShortcuts("Ctrl+Shift+O")).toBe("Control+Shift+O");
+  });
+});

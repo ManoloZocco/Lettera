@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
-import { SettingRow } from "../shared";
+import { SettingRow, NumberField } from "../shared";
 
 const INPUT_CLASS =
-  "w-20 h-8 px-2 text-xs rounded-md border border-border bg-background text-foreground outline-hidden focus:border-primary tabular-nums";
+  "w-20 h-8 px-2 text-xs rounded-md border border-control bg-background text-foreground outline-hidden focus:border-primary tabular-nums";
 
 /** The four Pomodoro numbers, one row each. */
 export function PomodoroSection() {
@@ -27,16 +27,12 @@ export function PomodoroSection() {
     <div className="space-y-4">
       {fields.map((field) => (
         <SettingRow key={field.labelKey} label={t(field.labelKey)}>
-          <input
-            type="number"
-            aria-label={t(field.labelKey)}
+          <NumberField
+            label={t(field.labelKey)}
             min={1}
             max={field.max}
             value={field.value}
-            onChange={(e) => {
-              const val = parseInt(e.target.value, 10);
-              if (!isNaN(val) && val > 0) field.set(val);
-            }}
+            onCommit={field.set}
             className={INPUT_CLASS}
           />
         </SettingRow>

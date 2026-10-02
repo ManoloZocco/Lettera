@@ -54,7 +54,7 @@ export function useAutoSave(getContent: () => string, paneIndex?: 0 | 1) {
                 label: i18n.t("conflict.reload", "Reload from disk"),
                 onClick: () => void useAppStore.getState().reloadTabFromDisk(currentFile),
               },
-              duration: 10000,
+              duration: 20000,
             });
             return;
           }

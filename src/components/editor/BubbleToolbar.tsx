@@ -506,42 +506,50 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
     items[next]?.focus();
   };
 
+  // Platform form of a shortcut for aria-keyshortcuts, e.g. "Meta+B" or "Control+B".
+  const modName = navigator.platform.toUpperCase().includes("MAC") ? "Meta" : "Control";
   const buttons = [
     {
       icon: Bold,
       action: () => editor.chain().focus().toggleBold().run(),
       isActive: editor.isActive("bold"),
       title: t("toolbar.bold"),
+      keys: "B",
     },
     {
       icon: Italic,
       action: () => editor.chain().focus().toggleItalic().run(),
       isActive: editor.isActive("italic"),
       title: t("toolbar.italic"),
+      keys: "I",
     },
     {
       icon: Underline,
       action: () => editor.chain().focus().toggleUnderline().run(),
       isActive: editor.isActive("underline"),
       title: t("toolbar.underline"),
+      keys: "U",
     },
     {
       icon: Strikethrough,
       action: () => editor.chain().focus().toggleStrike().run(),
       isActive: editor.isActive("strike"),
       title: t("toolbar.strikethrough"),
+      keys: "Shift+S",
     },
     {
       icon: Code,
       action: () => editor.chain().focus().toggleCode().run(),
       isActive: editor.isActive("code"),
       title: t("toolbar.code"),
+      keys: "E",
     },
     {
       icon: Highlighter,
       action: () => editor.chain().focus().toggleHighlight().run(),
       isActive: editor.isActive("highlight"),
       title: t("toolbar.highlight"),
+      keys: "Shift+H",
     },
     { type: "separator" as const },
     { type: "turnInto" as const },
@@ -592,6 +600,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       },
       isActive: editor.isActive("link"),
       title: t("toolbar.link"),
+      keys: "Shift+K",
     },
   ];
 
@@ -701,6 +710,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
                     action: () => void;
                     isActive: boolean;
                     title: string;
+                    keys?: string;
                   };
                   return (
                     <button
@@ -713,6 +723,7 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
                       onClick={b.action}
                       aria-pressed={b.isActive}
                       aria-label={b.title}
+                      aria-keyshortcuts={b.keys ? `${modName}+${b.keys}` : undefined}
                       title={b.title}
                       className={cn(
                         "p-1.5 rounded-md transition-colors",

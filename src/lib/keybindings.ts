@@ -157,6 +157,22 @@ export function formatKeyCombo(combo: string, platform: string): string {
 }
 
 /**
+ * Turns a shortcut as it is drawn on screen ("⌘⇧O", "Ctrl+N") into the form
+ * `aria-keyshortcuts` expects ("Meta+Shift+O", "Control+N"), so a screen reader
+ * can say what the visual-only hint says.
+ */
+export function toAriaKeyShortcuts(display: string): string {
+  return display
+    .replace(/⌘/g, "Meta+")
+    .replace(/⇧/g, "Shift+")
+    .replace(/⌥/g, "Alt+")
+    .replace(/⌃/g, "Control+")
+    .replace(/\bCtrl\+/g, "Control+")
+    .replace(/\bCmd\+/g, "Meta+")
+    .replace(/\+{2,}/g, "+");
+}
+
+/**
  * Converts a KeyboardEvent into a normalized key combo string using "Mod".
  * Returns null for bare modifier keys (Shift, Control, Alt, Meta).
  */

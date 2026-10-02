@@ -23,6 +23,7 @@ import { getExtension, getFileName } from "@/lib/path-utils";
 import { cn } from "@/lib/utils";
 import { openSettingsWindow } from "@/lib/settings-window";
 import { getDesktopPlatform } from "@/lib/platform";
+import { toAriaKeyShortcuts } from "@/lib/keybindings";
 
 /* ── Morphing title animation system ──────────────────────────── */
 /*
@@ -504,6 +505,7 @@ export function StartScreen() {
                   damping: 30,
                 }}
                 onClick={action.onClick}
+                aria-keyshortcuts={action.shortcut ? toAriaKeyShortcuts(action.shortcut) : undefined}
                 disabled={action.disabled}
                 className={cn(
                   "relative flex flex-col items-start gap-6 p-5 rounded-xl border border-border/70 transition-all text-left group",

@@ -19,6 +19,8 @@ interface SettingsSurfaceProps {
   titlebarInset?: boolean;
   onHeaderMouseDown?: (event: MouseEvent<HTMLDivElement>) => void;
   initialTab?: SettingsTabId;
+  /** Lets the surface be moved from the keyboard; the mouse path is the drag. */
+  onMove?: (dx: number, dy: number) => void;
 }
 
 export function SettingsSurface({
@@ -28,6 +30,7 @@ export function SettingsSurface({
   titlebarInset = false,
   onHeaderMouseDown,
   initialTab = "general",
+  onMove,
 }: SettingsSurfaceProps) {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab);
@@ -61,11 +64,35 @@ export function SettingsSurface({
         }}
       >
         <div className="flex items-center gap-3 h-full min-w-0 cursor-grab active:cursor-grabbing">
-          <GripHorizontal
-            size={14}
-            aria-hidden="true"
-            className="text-muted-foreground group-hover:text-muted-foreground transition-colors shrink-0"
-          />
+          {onMove ? (
+            <button
+              type="button"
+              aria-label={t("settings.moveWindow")}
+              title={t("settings.moveWindow")}
+              onKeyDown={(e) => {
+                const step = e.shiftKey ? 80 : 20;
+                const delta: Record<string, [number, number]> = {
+                  ArrowLeft: [-step, 0],
+                  ArrowRight: [step, 0],
+                  ArrowUp: [0, -step],
+                  ArrowDown: [0, step],
+                };
+                const move = delta[e.key];
+                if (!move) return;
+                e.preventDefault();
+                onMove(move[0], move[1]);
+              }}
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
+            >
+              <GripHorizontal size={14} aria-hidden="true" />
+            </button>
+          ) : (
+            <GripHorizontal
+              size={14}
+              aria-hidden="true"
+              className="text-muted-foreground group-hover:text-muted-foreground transition-colors shrink-0"
+            />
+          )}
           <h2
             id="settings-heading"
             className="text-xs font-medium text-foreground uppercase tracking-wider select-none whitespace-nowrap truncate"

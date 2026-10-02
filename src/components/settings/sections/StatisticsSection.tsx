@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
 import { getAllTimeWords } from "@/lib/writing-stats";
+import { NumberField } from "../shared";
 
 export function StatisticsSection() {
   const { t } = useTranslation();
@@ -21,17 +22,13 @@ export function StatisticsSection() {
           {t("settings.statistics.dailyGoalDesc")}
         </p>
         <div className="flex items-center gap-2">
-          <input
-            type="number"
-            aria-label={t("settings.statistics.dailyGoal")}
+          <NumberField
+            label={t("settings.statistics.dailyGoal")}
             min={0}
             max={100000}
             step={100}
             value={dailyWordGoal}
-            onChange={(e) => {
-              const val = parseInt(e.target.value, 10);
-              if (!isNaN(val) && val >= 0) setDailyWordGoal(val);
-            }}
+            onCommit={setDailyWordGoal}
             className="w-24 h-8 px-2 text-xs rounded-md border border-control bg-background text-foreground outline-hidden focus:border-primary tabular-nums"
           />
           <span className="text-[11px] text-muted-foreground">{t("settings.statistics.wordsPerDay")}</span>

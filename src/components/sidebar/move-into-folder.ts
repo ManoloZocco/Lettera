@@ -41,7 +41,7 @@ export async function moveIntoFolder(sourcePath: string, targetDirPath: string) 
             }
           },
         },
-        duration: 8000,
+        duration: 20000,
       },
     );
   } catch (err) {
