@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { nextTypingVoice, pickSampleIndex, renderNoise, resolveSoundpackBuffer, AudioExperienceManager } from "./audio";
+import { nextTypingVoice, pickSampleIndex, resolveSoundpackBuffer, AudioExperienceManager } from "./audio";
 
 /** Feeds a fixed sequence of "random" draws, then repeats the last one. */
 function draws(...values: number[]): () => number {
@@ -223,34 +223,3 @@ describe("AudioExperienceManager", () => {
   });
 });
 
-describe("ambient noises", () => {
-  /** A small deterministic generator, so the noises are reproducible. */
-  function seeded(seed: number): () => number {
-    let s = seed;
-    return () => ((s = (s * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
-  }
-
-  function rms(data: Float32Array): number {
-    return Math.sqrt(data.reduce((sum, x) => sum + x * x, 0) / data.length);
-  }
-
-  it.each(["whitenoise", "pinknoise", "brownnoise"] as const)("renders %s at a sane, bounded level", (type) => {
-    const data = new Float32Array(48000 * 2);
-    renderNoise(data, 48000, type, seeded(7));
-    expect(data.every(Number.isFinite)).toBe(true);
-    const level = rms(data);
-    expect(level).toBeGreaterThan(0.01);
-    expect(level).toBeLessThan(0.2);
-    expect(Math.max(...data.map(Math.abs))).toBeLessThan(1);
-  });
-
-  it("joins the end of a loop to its start without a jump", () => {
-    const data = new Float32Array(48000 * 2);
-    renderNoise(data, 48000, "brownnoise", seeded(3));
-    // Brown noise moves slowly: across the seam it should step no more than
-    // it does anywhere else.
-    let largest = 0;
-    for (let i = 1; i < data.length; i++) largest = Math.max(largest, Math.abs(data[i]! - data[i - 1]!));
-    expect(Math.abs(data[0]! - data[data.length - 1]!)).toBeLessThanOrEqual(largest);
-  });
-});

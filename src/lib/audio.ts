@@ -1,17 +1,5 @@
 import { mapCodeToKey } from "./audio-mapping";
-import {
-  AmbientNotDownloadedError,
-  downloadAmbient,
-  isRecordedAmbient,
-  loadAmbientSamples,
-  type AmbientSamples,
-  type AmbientType,
-  type NoiseId,
-  type RecordedAmbientId,
-} from "./ambient-sounds";
-
 export type SoundType = "cherrymx" | "topre" | "cherry-mx-brown" | "none";
-export type { AmbientType } from "./ambient-sounds";
 
 export interface SoundpackManifest {
   id: string;
@@ -70,9 +58,8 @@ export function resolveSoundpackBuffer(
 }
 
 /**
- * Typing sounds are real recordings shipped as assets. Ambient sounds are
- * either noises synthesized here as seamless loops, or recorded loops the
- * Rust side downloads on first use and decodes (see ambient-sounds.ts).
+ * Typing sounds are real recordings shipped as assets. Ambient sounds have
+ * their own engine: see ambient-engine.ts.
  */
 
 /** Recorded packs with manifest.json under `public/sounds/`. */
@@ -148,100 +135,6 @@ export function nextTypingVoice(
   };
 }
 
-// ── Ambient noises (seamless loops) ──────────────────────
-
-/** Paul Kellet's economy pink-noise filter state. */
-function makePinkSource(random: () => number): () => number {
-  let b0 = 0, b1 = 0, b2 = 0;
-  return () => {
-    const white = random() * 2 - 1;
-    b0 = 0.99765 * b0 + white * 0.099046;
-    b1 = 0.963 * b1 + white * 0.2965164;
-    b2 = 0.57 * b2 + white * 1.0526913;
-    return b0 + b1 + b2 + white * 0.1848;
-  };
-}
-
-/** Leaky integrator over white noise: the -6 dB/octave of brown noise. */
-function makeBrownSource(random: () => number): () => number {
-  let b = 0;
-  return () => (b = (b + 0.02 * (random() * 2 - 1)) / 1.02);
-}
-
-/**
- * Scales measured so each noise plays at -23 LUFS, the loudness the recorded
- * loops are mastered to (scripts/ambient/build.py): switching from rain to
- * brown noise does not jump the volume.
- */
-const NOISE_SOURCES: Record<NoiseId, { make: (random: () => number) => () => number; scale: number }> = {
-  whitenoise: { make: (random) => () => random() * 2 - 1, scale: 0.085 },
-  pinknoise: { make: makePinkSource, scale: 0.042 },
-  brownnoise: { make: makeBrownSource, scale: 1.48 },
-};
-
-/** Long enough that no rhythm of the noise is heard repeating. */
-const NOISE_LOOP_SECONDS = 20;
-
-/** Crossfade the loop seam so the buffer cycles without a click. */
-export function makeSeamless(data: Float32Array, fadeSamples: number): void {
-  const n = data.length;
-  const fade = Math.min(fadeSamples, Math.floor(n / 4));
-  for (let i = 0; i < fade; i++) {
-    const t = i / fade;
-    data[i] = data[i]! * t + data[n - fade + i]! * (1 - t);
-  }
-  for (let i = 0; i < fade; i++) data[n - fade + i] = data[i + (n - 2 * fade)]!;
-}
-
-export function renderNoise(
-  data: Float32Array,
-  sampleRate: number,
-  type: NoiseId,
-  random: () => number = Math.random,
-): void {
-  const { make, scale } = NOISE_SOURCES[type];
-  const next = make(random);
-  for (let i = 0; i < data.length; i++) data[i] = next() * scale;
-  makeSeamless(data, Math.floor(sampleRate * 0.25));
-}
-
-function renderNoiseBuffer(ctx: BaseAudioContext, type: NoiseId): AudioBuffer {
-  const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * NOISE_LOOP_SECONDS), ctx.sampleRate);
-  renderNoise(buffer.getChannelData(0), ctx.sampleRate, type);
-  return buffer;
-}
-
-/** De-interleaves decoded samples into an AudioBuffer at their own rate. */
-function toAudioBuffer(ctx: BaseAudioContext, samples: AmbientSamples): AudioBuffer {
-  const { channels, sampleRate, data } = samples;
-  const frames = data.length / channels;
-  const buffer = ctx.createBuffer(channels, frames, sampleRate);
-  for (let c = 0; c < channels; c++) {
-    const out = buffer.getChannelData(c);
-    for (let i = 0, j = c; i < frames; i++, j += channels) out[i] = data[j]!;
-  }
-  return buffer;
-}
-
-/**
- * Loads a recorded loop. One missing from the cache (an upgrade from the
- * synthesized sounds, a cleared cache) is downloaded first: the sound starts
- * a moment later instead of not at all.
- */
-async function loadRecordedAmbient(ctx: BaseAudioContext, id: RecordedAmbientId): Promise<AudioBuffer> {
-  try {
-    return toAudioBuffer(ctx, await loadAmbientSamples(id));
-  } catch (err) {
-    if (!(err instanceof AmbientNotDownloadedError)) throw err;
-    await downloadAmbient(id);
-    return toAudioBuffer(ctx, await loadAmbientSamples(id));
-  }
-}
-
-/** Fades so that starting, stopping and switching sounds never clicks. */
-const AMBIENT_FADE_IN_SECONDS = 1.5;
-const AMBIENT_FADE_OUT_SECONDS = 0.4;
-
 // ── Manager ──────────────────────────────────────────────
 
 function createAudioContext(): AudioContext {
@@ -253,18 +146,12 @@ function createAudioContext(): AudioContext {
 
 class AudioExperienceManager {
   private typingAudioContext: AudioContext | null = null;
-  private ambientAudioContext: AudioContext | null = null;
   private activeSoundpack: SoundpackBuffers | null = null;
   private currentSoundType: SoundType = "none";
   private loadPromise: Promise<void> | null = null;
   private lastStrike: TypingStrike | null = null;
-  private ambientSource: { source: AudioBufferSourceNode; fade: GainNode } | null = null;
-  private ambientGain: GainNode | null = null;
-  /** Bumped by every start and stop, so a load that finishes late is dropped. */
-  private ambientRequest = 0;
 
   private typingVolume = 0.5;
-  private ambientVolume = 0.3;
 
   private initTypingContext() {
     if (!this.typingAudioContext) {
@@ -272,20 +159,9 @@ class AudioExperienceManager {
     }
   }
 
-  private initAmbientContext() {
-    if (!this.ambientAudioContext) {
-      this.ambientAudioContext = createAudioContext();
-      this.ambientGain = this.ambientAudioContext.createGain();
-      this.ambientGain.connect(this.ambientAudioContext.destination);
-    }
-  }
-
   unlock(): void {
     if (this.typingAudioContext && this.typingAudioContext.state === "suspended") {
       void this.typingAudioContext.resume().catch(() => {});
-    }
-    if (this.ambientAudioContext && this.ambientAudioContext.state === "suspended") {
-      void this.ambientAudioContext.resume().catch(() => {});
     }
   }
 
@@ -443,60 +319,8 @@ class AudioExperienceManager {
     this.triggerTypingSound(resolved, playbackRate);
   }
 
-  async startAmbient(type: AmbientType) {
-    this.stopAmbient();
-    if (type === "none") return;
-    const request = this.ambientRequest;
-
-    this.initAmbientContext();
-    const ctx = this.ambientAudioContext!;
-    try {
-      const buffer = isRecordedAmbient(type)
-        ? await loadRecordedAmbient(ctx, type)
-        : renderNoiseBuffer(ctx, type);
-      if (ctx.state === "suspended") await ctx.resume();
-      // Another sound was chosen, or this one stopped, while it loaded.
-      if (request !== this.ambientRequest) return;
-
-      const source = ctx.createBufferSource();
-      source.buffer = buffer;
-      source.loop = true;
-      const fade = ctx.createGain();
-      fade.gain.setValueAtTime(0, ctx.currentTime);
-      fade.gain.linearRampToValueAtTime(1, ctx.currentTime + AMBIENT_FADE_IN_SECONDS);
-      source.connect(fade);
-      fade.connect(this.ambientGain!);
-
-      this.ambientGain!.gain.value = this.ambientVolume;
-      source.start(0);
-      this.ambientSource = { source, fade };
-    } catch (err) {
-      if (request === this.ambientRequest) console.error("Failed to start ambient sound:", err);
-    }
-  }
-
-  stopAmbient() {
-    this.ambientRequest++;
-    if (!this.ambientSource || !this.ambientAudioContext) return;
-    const { source, fade } = this.ambientSource;
-    const now = this.ambientAudioContext.currentTime;
-    fade.gain.cancelScheduledValues(now);
-    fade.gain.setValueAtTime(fade.gain.value, now);
-    fade.gain.linearRampToValueAtTime(0, now + AMBIENT_FADE_OUT_SECONDS);
-    source.stop(now + AMBIENT_FADE_OUT_SECONDS);
-    source.onended = () => fade.disconnect();
-    this.ambientSource = null;
-  }
-
   setTypingVolume(v: number) {
     this.typingVolume = v;
-  }
-
-  setAmbientVolume(v: number) {
-    this.ambientVolume = v;
-    if (this.ambientGain) {
-      this.ambientGain.gain.setTargetAtTime(v, this.ambientAudioContext!.currentTime, 0.1);
-    }
   }
 
   getDebugState() {
