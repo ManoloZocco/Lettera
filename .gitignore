@@ -41,3 +41,10 @@ documenti_test/
 # TypeScript incremental build cache
 tsconfig.tsbuildinfo
 
+
+# design-sync
+.ds-sync/
+ds-bundle/
+.design-sync/.cache/
+.design-sync/learnings/
+.design-sync/node_modules
