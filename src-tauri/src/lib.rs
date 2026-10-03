@@ -2,6 +2,7 @@ mod commands;
 mod menu;
 mod sync;
 
+use commands::ambient;
 use commands::clipboard;
 use commands::compile;
 use commands::diagnostics;
@@ -319,6 +320,9 @@ pub fn run() {
             files::open_external_url,
             images::download_image,
             images::copy_image_file,
+            ambient::ambient_downloaded,
+            ambient::ambient_download,
+            ambient::ambient_load,
             // CRDT Sync commands
             sync_commands::sync_create_document,
             sync_commands::sync_get_document,

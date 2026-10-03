@@ -8,6 +8,21 @@ import { markdownToHtml, isMarkdownContent, resolveImagePaths, extractFrontmatte
 import type { KeybindingsMap, ActionId } from "@/lib/keybindings";
 import type { SnippetsList } from "@/lib/snippets";
 import type { WritingStats } from "@/lib/writing-stats";
+import type { ChannelId } from "@/lib/ambient-sounds";
+import {
+  MAX_SAVED_MIXES,
+  applySavedMix,
+  createSavedMix,
+  defaultAmbientMix,
+  migrateLegacyAmbientSound,
+  normalizeAmbientMix,
+  normalizeSavedMixes,
+  validateMixName,
+  type AmbientChannelState,
+  type AmbientMix,
+  type MixNameError,
+  type SavedAmbientMix,
+} from "@/lib/ambient-mix";
 import type { ConfigLocation } from "@/lib/config-location";
 import { NEW_FILE, getFileName, getFolderPath, getPathSeparator, stripExtension } from "@/lib/path-utils";
 import { isBlankHtml } from "@/lib/html-content";
@@ -119,7 +134,11 @@ export interface AppSettings {
 
   // Audio Experience
   typingSound: "cherrymx" | "topre" | "cherry-mx-brown" | "none";
-  ambientSound: "rain" | "forest" | "whitenoise" | "none";
+  /** Every mixer channel, on or off: see ambient-mix.ts. */
+  ambientMix: AmbientMix;
+  /** Play/pause for the whole mix; pausing keeps the mix. */
+  ambientPlaying: boolean;
+  ambientMixes: SavedAmbientMix[];
   typingVolume: number; // 0-1
   ambientVolume: number; // 0-1
 
@@ -290,7 +309,17 @@ interface AppState {
 
   // Audio settings setters
   setTypingSound: (sound: AppSettings["typingSound"]) => void;
-  setAmbientSound: (sound: AppSettings["ambientSound"]) => void;
+  setAmbientChannel: (id: ChannelId, patch: Partial<AmbientChannelState>) => void;
+  setAmbientPlaying: (playing: boolean) => void;
+  toggleAmbientPlaying: () => void;
+  /** Saves the channels that are on under `name`; returns why it could not, or null. */
+  saveAmbientMix: (name: string) => MixNameError | "limit" | "nothingOn" | null;
+  /** Recalls a saved mix and starts playing it. */
+  applyAmbientMix: (id: string) => void;
+  renameAmbientMix: (id: string, name: string) => MixNameError | null;
+  /** Removes a saved mix and returns it with its position, for undo. */
+  deleteAmbientMix: (id: string) => { mix: SavedAmbientMix; index: number } | null;
+  restoreAmbientMix: (mix: SavedAmbientMix, index: number) => void;
   setTypingVolume: (volume: number) => void;
   setAmbientVolume: (volume: number) => void;
 
@@ -589,7 +618,9 @@ const DEFAULT_SETTINGS: AppSettings = {
   pomodoroSessionsUntilLongBreak: 4,
 
   typingSound: "none",
-  ambientSound: "none",
+  ambientMix: defaultAmbientMix(),
+  ambientPlaying: false,
+  ambientMixes: [],
   typingVolume: 0.5,
   ambientVolume: 0.3,
 
@@ -660,6 +691,29 @@ function migrateTypingSound(settings: Partial<AppSettings>): Partial<AppSettings
     return settings;
   }
   return { ...settings, typingSound: "cherrymx" };
+}
+
+/**
+ * Brings the ambient settings to the mixer: a file from before the mixer has
+ * a single `ambientSound`, which becomes its channel (see
+ * `migrateLegacyAmbientSound`); a file with a mix gets it normalized. The old
+ * field is dropped either way, so it is never written back.
+ */
+function migrateSoundSettings(settings: Partial<AppSettings>): Partial<AppSettings> {
+  const { ambientSound: legacy, ...rest } = migrateTypingSound(settings) as Partial<AppSettings> & {
+    ambientSound?: unknown;
+  };
+  const out: Partial<AppSettings> = { ...rest };
+  if ("ambientMix" in rest) {
+    out.ambientMix = normalizeAmbientMix(rest.ambientMix);
+  } else if (legacy !== undefined) {
+    const { mix, playing } = migrateLegacyAmbientSound(legacy);
+    out.ambientMix = mix;
+    out.ambientPlaying = playing;
+  }
+  if ("ambientPlaying" in rest) out.ambientPlaying = rest.ambientPlaying === true;
+  if ("ambientMixes" in rest) out.ambientMixes = normalizeSavedMixes(rest.ambientMixes);
+  return out;
 }
 
 export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) => ({
@@ -831,8 +885,68 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
 
   setTypingSound: (sound: AppSettings["typingSound"]) =>
     set((state) => ({ settings: { ...state.settings, typingSound: sound } })),
-  setAmbientSound: (sound: AppSettings["ambientSound"]) =>
-    set((state) => ({ settings: { ...state.settings, ambientSound: sound } })),
+  setAmbientChannel: (id, patch) =>
+    set((state) => ({
+      settings: {
+        ...state.settings,
+        ambientMix: { ...state.settings.ambientMix, [id]: { ...state.settings.ambientMix[id], ...patch } },
+      },
+    })),
+  setAmbientPlaying: (playing) =>
+    set((state) => ({ settings: { ...state.settings, ambientPlaying: playing } })),
+  toggleAmbientPlaying: () =>
+    set((state) => ({ settings: { ...state.settings, ambientPlaying: !state.settings.ambientPlaying } })),
+  saveAmbientMix: (name) => {
+    const { ambientMix, ambientMixes } = get().settings;
+    if (ambientMixes.length >= MAX_SAVED_MIXES) return "limit";
+    if (!Object.values(ambientMix).some((c) => c.on)) return "nothingOn";
+    const error = validateMixName(name, ambientMixes);
+    if (error) return error;
+    const mix = createSavedMix(name, ambientMix);
+    set((state) => ({ settings: { ...state.settings, ambientMixes: [...state.settings.ambientMixes, mix] } }));
+    return null;
+  },
+  applyAmbientMix: (id) =>
+    set((state) => {
+      const saved = state.settings.ambientMixes.find((m) => m.id === id);
+      if (!saved) return {};
+      return {
+        settings: {
+          ...state.settings,
+          ambientMix: applySavedMix(state.settings.ambientMix, saved),
+          ambientPlaying: true,
+        },
+      };
+    }),
+  renameAmbientMix: (id, name) => {
+    const { ambientMixes } = get().settings;
+    const error = validateMixName(name, ambientMixes, id);
+    if (error) return error;
+    set((state) => ({
+      settings: {
+        ...state.settings,
+        ambientMixes: state.settings.ambientMixes.map((m) => (m.id === id ? { ...m, name: name.trim() } : m)),
+      },
+    }));
+    return null;
+  },
+  deleteAmbientMix: (id) => {
+    const { ambientMixes } = get().settings;
+    const index = ambientMixes.findIndex((m) => m.id === id);
+    if (index < 0) return null;
+    const mix = ambientMixes[index]!;
+    set((state) => ({
+      settings: { ...state.settings, ambientMixes: state.settings.ambientMixes.filter((m) => m.id !== id) },
+    }));
+    return { mix, index };
+  },
+  restoreAmbientMix: (mix, index) =>
+    set((state) => {
+      const list = state.settings.ambientMixes.filter((m) => m.id !== mix.id);
+      if (list.length >= MAX_SAVED_MIXES) return {};
+      list.splice(Math.min(index, list.length), 0, mix);
+      return { settings: { ...state.settings, ambientMixes: list } };
+    }),
   setTypingVolume: (volume: number) =>
     set((state) => ({ settings: { ...state.settings, typingVolume: volume } })),
   setAmbientVolume: (volume: number) =>
@@ -910,7 +1024,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       onboardingSeen?: boolean;
     };
     void _retired;
-    const migrated = migrateTypingSound(rest);
+    const migrated = migrateSoundSettings(rest);
     set((state) => ({
       settings: { ...state.settings, ...migrated },
     }));
@@ -919,7 +1033,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     if (settings.skipStartScreen !== undefined) {
       safeSetLocalStorage("lettera_skip_start_screen", String(settings.skipStartScreen));
     }
-    const migrated = migrateTypingSound(settings);
+    const migrated = migrateSoundSettings(settings);
     set((state) => ({
       settings: { ...state.settings, ...migrated },
     }));

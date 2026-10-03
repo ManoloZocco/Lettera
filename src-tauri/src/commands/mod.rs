@@ -1,3 +1,4 @@
+pub mod ambient;
 pub mod clipboard;
 pub mod compile;
 pub mod diagnostics;

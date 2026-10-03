@@ -72,6 +72,42 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.37",
+    date: "2026-10-03",
+    highlights: [
+      {
+        tag: "new",
+        title: "Un mixer per i suoni ambientali",
+        description:
+          "Componi la tua atmosfera sovrapponendo più suoni: pioggia, temporale, caminetto, ruscello, onde, caffè e rumore. Ognuno ha il suo volume, c'è un volume generale e un tasto per mettere tutto in pausa senza perdere il mix. Lo apri da «Suoni» nella barra di stato, mentre scrivi, oppure dalle Impostazioni. Il comando «Suoni ambientali: Play/Pausa» funziona anche in modalità senza distrazioni.",
+      },
+      {
+        tag: "new",
+        title: "Mix con nome",
+        description:
+          "Salva le atmosfere che ti piacciono, per esempio «Sera di pioggia», e richiamale con un clic dal menu Mix. Nelle Impostazioni puoi rinominarle o eliminarle, con la possibilità di annullare.",
+      },
+      {
+        tag: "new",
+        title: "Suoni registrati dal vero",
+        description:
+          "I suoni ambientali ora sono registrazioni reali, ciascuna in due varianti: pioggia in campagna o in cortile, caminetto nella stanza o il suo crepitio, e così via. Si scaricano la prima volta che li accendi, da uno a tre megabyte l'uno, e poi funzionano anche senza connessione. Partono, si fermano e cambiano variante con una dissolvenza. Chi ascoltava la pioggia o il bosco li ritrova nel mixer.",
+      },
+      {
+        tag: "improved",
+        title: "Rumore bianco, rosa e marrone allo stesso volume degli altri suoni",
+        description:
+          "Accanto al rumore bianco ci sono il rosa e il marrone, più morbidi e profondi. Il rumore bianco, che era molto più forte degli altri suoni, ora suona più basso: se ti serve, alza il suo volume nel mixer.",
+      },
+      {
+        tag: "fixed",
+        title: "Il pannello del Pomodoro si vede di nuovo",
+        description:
+          "Premendo Pomodoro nella barra di stato il pannello restava nascosto dietro la barra e se ne vedeva solo l'ombra. Ora si apre per intero sopra il pulsante.",
+      },
+    ],
+  },
+  {
     version: "0.2.34",
     date: "2026-10-01",
     highlights: [

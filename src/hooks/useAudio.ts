@@ -3,6 +3,7 @@ import type { Transaction } from "@tiptap/pm/state";
 import { ReplaceAroundStep, ReplaceStep } from "@tiptap/pm/transform";
 import { useAppStore } from "@/stores/app-store";
 import { audioManager } from "@/lib/audio";
+import { ambientEngine } from "@/lib/ambient-engine";
 
 /**
  * Whether a transaction is the user actually typing — text inserted or removed,
@@ -144,13 +145,19 @@ export class KeyRepeatTracker {
 
 export function useAudio() {
   const typingSound = useAppStore((s) => s.settings.typingSound);
-  const ambientSound = useAppStore((s) => s.settings.ambientSound);
   const typingVolume = useAppStore((s) => s.settings.typingVolume);
   const ambientVolume = useAppStore((s) => s.settings.ambientVolume);
+  const ambientMix = useAppStore((s) => s.settings.ambientMix);
+  const ambientPlaying = useAppStore((s) => s.settings.ambientPlaying);
 
   // Eagerly unlock Web Audio on the very first user interaction anywhere in the window
   useEffect(() => {
-    return audioManager.attachUserGestureUnlock();
+    const detachTyping = audioManager.attachUserGestureUnlock();
+    const detachAmbient = ambientEngine.attachUserGestureUnlock();
+    return () => {
+      detachTyping();
+      detachAmbient();
+    };
   }, []);
 
   // Sync volumes
@@ -158,15 +165,19 @@ export function useAudio() {
     audioManager.setTypingVolume(typingVolume);
   }, [typingVolume]);
 
+  // The ambient mixer: the engine works out what changed and fades it.
   useEffect(() => {
-    audioManager.setAmbientVolume(ambientVolume);
-  }, [ambientVolume]);
+    ambientEngine.apply({ playing: ambientPlaying, volume: ambientVolume, channels: ambientMix });
+  }, [ambientMix, ambientPlaying, ambientVolume]);
 
-  // Handle ambient sound change
-  useEffect(() => {
-    audioManager.startAmbient(ambientSound);
-    return () => audioManager.stopAmbient();
-  }, [ambientSound]);
+  useEffect(
+    () => () => {
+      const { ambientMix: channels, ambientVolume: volume } = useAppStore.getState().settings;
+      ambientEngine.apply({ playing: false, volume, channels });
+    },
+    [],
+  );
+
 
   // Handle typing sound change (pre-load soundpack)
   useEffect(() => {

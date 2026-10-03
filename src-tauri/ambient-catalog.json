@@ -1,0 +1,149 @@
+{
+  "release": "ambient-v1",
+  "sounds": [
+    {
+      "id": "rain-countryside",
+      "file": "rain-countryside.ogg",
+      "size": 805879,
+      "sha256": "07056558f0da0e6e62841a0af19e540cb07ae4ba1cfcd0fce2b712fbc53c2eb3",
+      "sampleRate": 48000,
+      "channels": 1,
+      "frames": 4130400,
+      "gainDb": 29.3,
+      "ceilingDb": -3.0,
+      "lufs": -23.0
+    },
+    {
+      "id": "rain-courtyard",
+      "file": "rain-courtyard.ogg",
+      "size": 1492012,
+      "sha256": "4f0db0201f3069da0c431363fad2c6a893993bd90e7076977c406a368a6767df",
+      "sampleRate": 48000,
+      "channels": 1,
+      "frames": 7200000,
+      "gainDb": 17.4,
+      "ceilingDb": -3.0,
+      "lufs": -23.0
+    },
+    {
+      "id": "storm-balcony",
+      "file": "storm-balcony.ogg",
+      "size": 2156701,
+      "sha256": "568a9d3a50479532bb235379878e1515764d40dbac59521789b3c014a7608608",
+      "sampleRate": 44100,
+      "channels": 2,
+      "frames": 6615000,
+      "gainDb": 11.7,
+      "ceilingDb": -3.0,
+      "lufs": -23.2
+    },
+    {
+      "id": "storm-distant",
+      "file": "storm-distant.ogg",
+      "size": 2204822,
+      "sha256": "dee60b573a7a9b82b48f63707009060a5b318a6978a8aa2dc331e9135dd6208a",
+      "sampleRate": 48000,
+      "channels": 2,
+      "frames": 7200000,
+      "gainDb": 1.5,
+      "ceilingDb": -3.0,
+      "lufs": -23.1
+    },
+    {
+      "id": "fireplace-room",
+      "file": "fireplace-room.ogg",
+      "size": 1661958,
+      "sha256": "1b023b4997383699add9b133228cb9c4eae047d7bfe58a6e1103392c5c6e9341",
+      "sampleRate": 48000,
+      "channels": 2,
+      "frames": 4103520,
+      "gainDb": 15.6,
+      "ceilingDb": -5.8,
+      "lufs": -23.6
+    },
+    {
+      "id": "fireplace-crackle",
+      "file": "fireplace-crackle.ogg",
+      "size": 1404229,
+      "sha256": "b30e0f152fc844c2d968982c593370a8b3f8092d9c78d1d3d3a11dd52f8ec925",
+      "sampleRate": 48000,
+      "channels": 2,
+      "frames": 4501440,
+      "gainDb": 15.6,
+      "ceilingDb": -3.0,
+      "lufs": -31.1
+    },
+    {
+      "id": "stream-gentle",
+      "file": "stream-gentle.ogg",
+      "size": 2534018,
+      "sha256": "a6f1e723b91573aa5f0ef629968ea10ee35930ef3c6a8d5cca564defb2928a06",
+      "sampleRate": 44100,
+      "channels": 2,
+      "frames": 6615000,
+      "gainDb": 18.2,
+      "ceilingDb": -3.0,
+      "lufs": -23.0
+    },
+    {
+      "id": "stream-forest",
+      "file": "stream-forest.ogg",
+      "size": 3051643,
+      "sha256": "99743db196cb1104d1dfcae79b59af54a4ac24526b4ecd33c0b80c09d77501ee",
+      "sampleRate": 48000,
+      "channels": 2,
+      "frames": 6455520,
+      "gainDb": 11.1,
+      "ceilingDb": -3.0,
+      "lufs": -23.0
+    },
+    {
+      "id": "waves-steady",
+      "file": "waves-steady.ogg",
+      "size": 2097133,
+      "sha256": "63ce3872a7711c7840251266e278d9d81726f44823283a51df43e31b8a0c675d",
+      "sampleRate": 48000,
+      "channels": 2,
+      "frames": 7200000,
+      "gainDb": 0.0,
+      "ceilingDb": -3.0,
+      "lufs": -23.1
+    },
+    {
+      "id": "waves-baltic",
+      "file": "waves-baltic.ogg",
+      "size": 2261561,
+      "sha256": "d0c25dd4eff5fe9381e5e29d0362e4c2792edfc3368e43ec9d7e500338b81ea7",
+      "sampleRate": 48000,
+      "channels": 2,
+      "frames": 7200000,
+      "gainDb": 2.8,
+      "ceilingDb": -3.0,
+      "lufs": -23.0
+    },
+    {
+      "id": "cafe-crowded",
+      "file": "cafe-crowded.ogg",
+      "size": 1314418,
+      "sha256": "15c3c04c8c8a4310d27f194b05c4359b421df272c074ad6fa5b0a91ff705d44a",
+      "sampleRate": 48000,
+      "channels": 1,
+      "frames": 7200000,
+      "gainDb": 19.0,
+      "ceilingDb": -3.0,
+      "lufs": -23.0
+    },
+    {
+      "id": "cafe-tokyo",
+      "file": "cafe-tokyo.ogg",
+      "size": 1168323,
+      "sha256": "041fc68015822004ad826d4c5fdc974775265fc1037d2510070bda05b9573d19",
+      "sampleRate": 44100,
+      "channels": 2,
+      "frames": 4865112,
+      "gainDb": 20.8,
+      "ceilingDb": -3.0,
+      "lufs": -23.0
+    }
+  ]
+}
