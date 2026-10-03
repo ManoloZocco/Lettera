@@ -99,6 +99,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         description:
           "Accanto al rumore bianco ci sono il rosa e il marrone, più morbidi e profondi. Il rumore bianco, che era molto più forte degli altri suoni, ora suona più basso: se ti serve, alza il suo volume nel mixer.",
       },
+      {
+        tag: "fixed",
+        title: "Il pannello del Pomodoro si vede di nuovo",
+        description:
+          "Premendo Pomodoro nella barra di stato il pannello restava nascosto dietro la barra e se ne vedeva solo l'ombra. Ora si apre per intero sopra il pulsante.",
+      },
     ],
   },
   {

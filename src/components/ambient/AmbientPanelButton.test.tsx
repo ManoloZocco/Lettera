@@ -88,7 +88,6 @@ describe("AmbientPanelButton", () => {
       top: 700, bottom: 720, left: 20, right: 80, width: 60, height: 20, x: 20, y: 700, toJSON: () => ({}),
     } as DOMRect);
     await act(async () => trigger().click());
-    const right = parseFloat((panel() as HTMLElement).style.right);
-    expect(window.innerWidth - right - 320).toBeGreaterThanOrEqual(8);
+    expect(parseFloat((panel() as HTMLElement).style.left)).toBeGreaterThanOrEqual(8);
   });
 });

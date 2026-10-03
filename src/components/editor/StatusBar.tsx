@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useReducer } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { Editor } from "@tiptap/react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -18,6 +19,7 @@ import {
 } from "lucide-react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { cn } from "@/lib/utils";
+import { anchorAbove } from "@/lib/anchor";
 import { usePomodoro } from "@/hooks/usePomodoro";
 import type { SpellcheckLanguage } from "@/stores/app-store";
 import { Button } from "@/components/ui/Button";
@@ -26,6 +28,9 @@ interface StatusBarProps {
   editor: Editor;
   paneIndex?: 0 | 1;
 }
+
+/** Matches the popover's old `w-56`. */
+const POMODORO_POPOVER_WIDTH = 224;
 
 function computeCursorPosition(editor: Editor): { line: number; col: number } {
   const { from } = editor.state.selection;
@@ -114,6 +119,28 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
   const [pomodoroPopoverOpen, setPomodoroPopoverOpen] = useState(false);
   const pomodoroPopoverRef = useRef<HTMLDivElement>(null);
   const pomodoroButtonRef = useRef<HTMLButtonElement>(null);
+  const [pomodoroPosition, setPomodoroPosition] = useState<{ bottom: number; left: number } | null>(null);
+  // The popover is portalled out of the status bar, which scrolls and would
+  // clip it, and placed above the button in fixed coordinates.
+  const placePomodoroPopover = () => {
+    const rect = pomodoroButtonRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    setPomodoroPosition(
+      anchorAbove(rect, POMODORO_POPOVER_WIDTH, { width: window.innerWidth, height: window.innerHeight }, "left"),
+    );
+  };
+  useEffect(() => {
+    if (!pomodoroPopoverOpen) return;
+    const onResize = () => {
+      const rect = pomodoroButtonRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      setPomodoroPosition(
+        anchorAbove(rect, POMODORO_POPOVER_WIDTH, { width: window.innerWidth, height: window.innerHeight }, "left"),
+      );
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [pomodoroPopoverOpen]);
 
   // Close pomodoro popover on outside click
   useEffect(() => {
@@ -259,7 +286,10 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
         <div className="relative">
           <button
             ref={pomodoroButtonRef}
-            onClick={() => setPomodoroPopoverOpen((v) => !v)}
+            onClick={() => {
+              if (!pomodoroPopoverOpen) placePomodoroPopover();
+              setPomodoroPopoverOpen((v) => !v);
+            }}
             aria-haspopup="dialog"
             aria-expanded={pomodoroPopoverOpen}
             className={cn(
@@ -284,8 +314,9 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
           </button>
 
           {/* Pomodoro popover */}
+          {createPortal(
           <AnimatePresence>
-            {pomodoroPopoverOpen && (
+            {pomodoroPopoverOpen && pomodoroPosition && (
               <motion.div
                 ref={pomodoroPopoverRef}
                 role="dialog"
@@ -294,7 +325,8 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 4, scale: 0.97 }}
                 transition={{ duration: 0.12 }}
-                className="absolute bottom-full mb-2 left-0 z-(--z-popover) w-56 rounded-lg border border-border bg-background shadow-lg p-3 text-caption"
+                style={{ bottom: pomodoroPosition.bottom, left: pomodoroPosition.left, width: POMODORO_POPOVER_WIDTH }}
+                className="fixed z-(--z-popover) rounded-lg border border-border bg-background shadow-lg p-3 text-caption text-muted-foreground"
               >
                 {/* Timer display */}
                 <div className={cn(
@@ -378,7 +410,9 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
                 </div>
               </motion.div>
             )}
-          </AnimatePresence>
+          </AnimatePresence>,
+          document.body,
+          )}
         </div>
 
         {/* Daily word goal progress */}
