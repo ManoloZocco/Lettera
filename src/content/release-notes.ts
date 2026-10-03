@@ -72,6 +72,18 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.38",
+    date: "2026-10-03",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Pulsanti della finestra allineati alla barra",
+        description:
+          "Su macOS i pulsanti rosso, giallo e verde stavano qualche punto più in alto delle icone e delle schede accanto. Ora sono centrati nella barra del titolo, come nella finestra delle Impostazioni.",
+      },
+    ],
+  },
+  {
     version: "0.2.37",
     date: "2026-10-03",
     highlights: [
