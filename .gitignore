@@ -52,3 +52,6 @@ ds-bundle/
 # ambient sounds: generated release assets (published on lettera-releases)
 scripts/ambient/out/
 __pycache__/
+
+# thesaurus: downloaded sources (the built files in src-tauri/resources/thesaurus are committed)
+scripts/thesaurus/cache/
