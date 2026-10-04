@@ -173,7 +173,9 @@ def check_line(name, line):
 
 
 def write(name, kind, lang, lines, preamble=()):
-    lines = sorted(set(lines), key=lambda l: l.split("\t", 1)[0].encode())
+    # By the first field, as the app bisects them, then by the whole line, so
+    # that the same sources always give the same file.
+    lines = sorted(set(lines), key=lambda l: (l.split("\t", 1)[0].encode(), l.encode()))
     for line in lines:
         check_line(name, line)
     text = "\n".join([HEADER.format(kind=kind, lang=lang), *preamble, *lines]) + "\n"
@@ -481,9 +483,10 @@ def infer_pos(group, page_kinds, lemma_pos_map):
     votes = collections.Counter()
     for w in group["words"]:
         head = w.split()[0].lower()
-        for p in lemma_pos_map.get(w.lower(), ()) or (
+        # Sorted: set order changes from run to run, and ties would too.
+        for p in sorted(lemma_pos_map.get(w.lower(), ()) or (
             lemma_pos_map.get(head, ()) if head.endswith(("are", "ere", "ire", "rsi")) else ()
-        ):
+        )):
             if not content or p in content:
                 votes[p] += 1
     return votes.most_common(1)[0][0] if votes else "-"
