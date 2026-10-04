@@ -47,10 +47,12 @@ export function useKeybindings({ editor, onAction }: UseKeybindingsOptions) {
 
       for (const [actionId, combo] of Object.entries(resolved)) {
         if (combo && pressed === combo) {
-          e.preventDefault();
           // On desktop the native menu accelerator runs the action for its
-          // default combo; only a remapped combo is ours to handle.
+          // default combo; only a remapped combo is ours to handle. The key
+          // must not be prevented then: WKWebView hands the menu only the
+          // key equivalents the page left alone.
           if (isTauriDesktop() && isHandledByNativeMenu(actionId as ActionId, combo)) return;
+          e.preventDefault();
           onAction(actionId as ActionId, e);
           return;
         }

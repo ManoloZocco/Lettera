@@ -93,6 +93,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         description:
           "I dizionari dei sinonimi sono dentro l'app e si caricano solo la prima volta che apri il Thesaurus: nessuna parola del tuo testo viene inviata in rete. Sinonimi italiani dal Wikizionario, forme da Morph-it!, inglese da Open English WordNet; le licenze sono in Impostazioni → Info.",
       },
+      {
+        tag: "fixed",
+        title: "Le scorciatoie dei menu funzionano di nuovo da tastiera",
+        description:
+          "Su macOS alcune scorciatoie mostrate nei menu, come Cmd+Opzione+T per la macchina da scrivere o Cmd+Opzione+F per la modalità focus, non facevano nulla se premute: funzionavano solo scegliendo la voce dal menu. Ora rispondono anche dalla tastiera.",
+      },
     ],
   },
   {
