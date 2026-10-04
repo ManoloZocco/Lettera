@@ -12,6 +12,7 @@ use commands::images;
 use commands::menu as menu_commands;
 use commands::search;
 use commands::settings;
+use commands::thesaurus;
 use commands::updates;
 use sync as sync_commands;
 
@@ -323,6 +324,7 @@ pub fn run() {
             ambient::ambient_downloaded,
             ambient::ambient_download,
             ambient::ambient_load,
+            thesaurus::thesaurus_lookup,
             // CRDT Sync commands
             sync_commands::sync_create_document,
             sync_commands::sync_get_document,

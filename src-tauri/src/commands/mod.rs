@@ -8,5 +8,6 @@ pub mod images;
 pub mod menu;
 pub mod search;
 pub mod settings;
+pub mod thesaurus;
 pub mod updates;
 

@@ -3305,6 +3305,8 @@ version = "0.2.8"
 dependencies = [
  "arboard",
  "base64 0.22.1",
+ "brotli",
+ "brotli-decompressor",
  "dirs 5.0.1",
  "font-kit",
  "grep-matcher",

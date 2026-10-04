@@ -42,6 +42,8 @@ lewton = "0.10"
 sha2 = "0.10"
 arboard = "3.4"
 trash = "5"
+# Decoder only: the thesaurus data (resources/thesaurus) is Brotli-compressed.
+brotli-decompressor = "5"
 
 # CRDT sync lives in its own Tauri-free crate so it can also run headlessly
 # (see crates/sync-peer) for cross-machine testing.
@@ -49,6 +51,7 @@ sync-core = { path = "../crates/sync-core" }
 
 [dev-dependencies]
 tempfile = "3.10"
+brotli = "8"
 
 # The ambient loops are decoded on demand; unoptimised, lewton takes seconds
 # per loop, which would make `tauri dev` stall on every ambient sound.
