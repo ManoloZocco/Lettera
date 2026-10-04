@@ -143,6 +143,81 @@ def trim_and_optimize(
     return trimmed
 
 
+def find_press(samples, framerate: int):
+    """
+    Where the key-down strike is, in a recording that may hold the release too.
+
+    Mechvibes records each key as one file with both sounds: the press, then
+    about 110 ms later the release click, often louder (Black ABS) and cut off
+    by the end of the file. The press is the first 2 ms window within 20 dB of
+    the loudest; the release is the loudest window from 60 ms after the press
+    on, if it stands 12 dB over the quietest point between them and within
+    26 dB of the loudest. Returns (onset index, press peak, the index of that
+    quietest point, where the press ends, or None).
+    """
+    w = max(1, int(framerate * 0.002))
+    abs_samples = [abs(s) for s in samples]
+    env = [max(abs_samples[i:i + w]) for i in range(0, len(abs_samples), w)]
+    loudest = max(env)
+    first = next(i for i, e in enumerate(env) if e >= 0.1 * loudest)
+    press_w = max(range(first, min(len(env), first + 8)), key=lambda i: env[i])  # its peak, within 15 ms
+    press_peak = env[press_w]
+
+    # Onset: back from the press peak to 4% of it (not of the loudest sound).
+    i = press_w * w + max(range(min(w, len(samples) - press_w * w)), key=lambda k: abs_samples[press_w * w + k])
+    while i > 0 and abs_samples[i] > 0.04 * press_peak:
+        i -= 1
+
+    # The release: the loudest event from 60 ms after the press peak on (it
+    # comes about 110 ms later; closer than that is the press itself bottoming
+    # out). The cut goes at the quietest point between the two.
+    release = None
+    search_from = press_w + 30
+    if search_from < len(env):
+        rel_w = max(range(search_from, len(env)), key=lambda j: env[j])
+        valley = min(range(press_w + 5, rel_w), key=lambda j: env[j]) if rel_w > press_w + 5 else None
+        if valley is not None and env[rel_w] >= 0.05 * loudest and env[rel_w] >= 4 * env[valley]:
+            release = valley * w
+    return i, press_peak, release
+
+
+def trim_press(
+    samples,
+    framerate: int,
+    pre_roll_ms: float = 2.0,
+    fade_in_ms: float = 0.5,
+    fade_out_ms: float = 8.0,
+    release_fade_ms: float = 12.0,
+    max_duration_ms: float = 200.0,
+    normalize_peak: float = 0.9,
+):
+    """
+    The key-down strike alone, with its whole natural decay: from its attack to
+    just before the release click, which a keydown must not play (and which the
+    recordings cut off). Without a release in the file, it keeps to the end.
+    """
+    onset, press_peak, release = find_press(samples, framerate)
+    start = max(0, onset - int(framerate * pre_roll_ms / 1000))
+    end = len(samples)
+    fade_ms = fade_out_ms
+    if release is not None:
+        end = max(start + 1, release)
+        fade_ms = release_fade_ms
+    if max_duration_ms > 0:
+        end = min(end, start + int(framerate * max_duration_ms / 1000))
+    out = list(samples[start:end])
+
+    fade_in = min(len(out), max(1, int(framerate * fade_in_ms / 1000)))
+    for k in range(fade_in):
+        out[k] *= 0.5 * (1 - math.cos(math.pi * k / fade_in))
+    fade_out = min(len(out), max(1, int(framerate * fade_ms / 1000)))
+    for k in range(fade_out):
+        out[len(out) - fade_out + k] *= 0.5 * (1 + math.cos(math.pi * k / fade_out))
+
+    peak = max(abs(x) for x in out)
+    return [x * normalize_peak / peak for x in out] if peak > 1e-4 else out
+
+
 def list_thock_packs(thock_dir: str = None):
     """Scans and lists all soundpacks in the user's Thock folder."""
     if not thock_dir:
@@ -187,6 +262,8 @@ def process_soundpack(
     fade_out_ms: float = 8.0,
     max_duration_ms: float = 200.0,
     normalize_peak: float = 0.9,
+    press_only: bool = False,
+    swap_z_backslash: bool = False,
 ):
     """Processes a Thock soundpack directory and writes optimized files and manifest.json."""
     input_path = Path(input_dir).expanduser().resolve()
@@ -230,11 +307,16 @@ def process_soundpack(
             keys_map[key] = down[0]
             referenced_wavs.update(down)
 
-    # Fix known Mechvibes scancode inversion where 44.wav was truncated and 43.wav was the true letter
-    if keys_map.get("z") == "44.wav" and keys_map.get("\\") == "43.wav":
+    # The files are named by PC scancode, and Thock maps them right (43 is
+    # "\\", 44 is "z"). Brown PBT's 44.wav is a faulty recording, though, so
+    # that pack gives Z the backslash's sound instead: only on request.
+    if swap_z_backslash and keys_map.get("z") == "44.wav" and keys_map.get("\\") == "43.wav":
         keys_map["z"] = "43.wav"
         keys_map["\\"] = "44.wav"
-        keys_map["intlBackslash"] = "44.wav"
+    # The ISO key next to Z ("<" on an Italian keyboard) has no recording of
+    # its own: it sounds like the backslash key, its ANSI counterpart.
+    if "\\" in keys_map:
+        keys_map.setdefault("intlBackslash", keys_map["\\"])
 
     print(f"Processing '{pack_brand} - {pack_name}' ({len(referenced_wavs)} unique WAVs)...")
 
@@ -253,7 +335,7 @@ def process_soundpack(
         total_orig_bytes += orig_size
 
         sr, mono = read_wav_to_mono_float(str(src_wav))
-        optimized = trim_and_optimize(
+        optimized = (trim_press if press_only else trim_and_optimize)(
             mono,
             sr,
             pre_roll_ms=pre_roll_ms,
@@ -285,18 +367,31 @@ def process_soundpack(
         json.dump(manifest, f, indent=2)
 
     # Write CREDITS.md
+    if press_only:
+        processing = (
+            "1. **The key-down strike only**: each original holds the press and, about 110 ms later, the release click, "
+            f"cut off by the end of the file. Each sample starts at the press (walking back to 4% of its peak, {pre_roll_ms} ms "
+            "pre-roll), keeps its whole natural decay and ends at the quietest point before the release, with a 12 ms cosine fade "
+            f"({fade_in_ms} ms fade-in; at most {max_duration_ms} ms).\n"
+            "2. **Keys**: as the pack maps them, by PC scancode; the ISO key next to Z sounds like the backslash key."
+        )
+    else:
+        processing = (
+            f"1. **Trimmed to the strike**: Each sample was trimmed to the attack onset (walking back to 4% of peak amplitude with {pre_roll_ms} ms pre-roll), eliminating tens of milliseconds of initial room tone/silence.\n"
+            f"2. **Micro-fade & decay**: Applied {fade_in_ms} ms cosine fade-in and {fade_out_ms} ms fade-out over natural decay (capped at {max_duration_ms} ms)."
+        )
     credits_content = f"""# {pack_brand} {pack_name} — typing samples
 
 Per-key mechanical keyboard recordings, optimized for zero-latency typing in Lettera.
 
-- **Source pack:** `{input_path.name}`
-- **Upstream author:** {meta.get('author', 'mechvibes')} (Mechvibes / Thock)
+- **Source pack:** {pack_brand} {pack_name} by {meta.get('author', 'mechvibes')}, distributed through
+  [thock-soundpacks](https://github.com/kamillobinski/thock-soundpacks) (Thock folder `{input_path.name}`)
+- **Upstream project:** [Mechvibes](https://github.com/hainguyents13/mechvibes)
 - **License:** {config.get('license', {}).get('type', 'MIT')}
 
 ## Processing applied
 
-1. **Trimmed to the strike**: Each sample was trimmed to the attack onset (walking back to 4% of peak amplitude with {pre_roll_ms} ms pre-roll), eliminating tens of milliseconds of initial room tone/silence.
-2. **Micro-fade & decay**: Applied {fade_in_ms} ms cosine fade-in and {fade_out_ms} ms fade-out over natural decay (capped at {max_duration_ms} ms).
+{processing}
 3. **Downmixed to mono and normalized to {normalize_peak} peak**.
 
 Result: {processed_count} samples, total size {total_opt_bytes / 1024:.1f} KB (reduced from {total_orig_bytes / 1024:.1f} KB).
@@ -321,6 +416,10 @@ def main():
     parser.add_argument("--fade-out-ms", type=float, default=8.0, help="Fade-out length in ms (default: 8.0)")
     parser.add_argument("--max-duration-ms", type=float, default=200.0, help="Max duration in ms (default: 200.0)")
     parser.add_argument("--normalize-peak", type=float, default=0.9, help="Peak normalization target (default: 0.9)")
+    parser.add_argument("--press-only", action="store_true",
+                        help="Keep the key-down strike and cut before the release click recorded in the same file")
+    parser.add_argument("--swap-z-backslash", action="store_true",
+                        help="Give Z the backslash's sample (Brown PBT: its 44.wav is a faulty recording)")
 
     args = parser.parse_args()
 
@@ -344,6 +443,8 @@ def main():
         fade_out_ms=args.fade_out_ms,
         max_duration_ms=args.max_duration_ms,
         normalize_peak=args.normalize_peak,
+        press_only=args.press_only,
+        swap_z_backslash=args.swap_z_backslash,
     )
 
 

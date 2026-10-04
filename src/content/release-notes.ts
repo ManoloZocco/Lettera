@@ -72,6 +72,18 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.42",
+    date: "2026-10-04",
+    highlights: [
+      {
+        tag: "improved",
+        title: "Cherry MX: un suono vero per ogni tasto",
+        description:
+          "Il suono Cherry MX ora usa una registrazione diversa per ognuno degli 84 tasti, come il Cherry MX Brown, invece di sei campioni a rotazione. Ogni campione è il colpo del tasto con la sua coda naturale: le registrazioni originali contenevano anche il click di ritorno, troncato alla fine del file, che faceva sembrare il suono tagliato.",
+      },
+    ],
+  },
+  {
     version: "0.2.41",
     date: "2026-10-04",
     highlights: [

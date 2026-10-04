@@ -65,12 +65,12 @@ export function resolveSoundpackBuffer(
 
 /** Recorded packs with manifest.json under `public/sounds/`. */
 const MANIFEST_PACKS: Record<string, string> = {
+  cherrymx: "/sounds/cherry-mx-black/manifest.json",
   "cherry-mx-brown": "/sounds/cherry-mx-brown/manifest.json",
 };
 
 /** Legacy recorded packs as flat WAV arrays under `public/`. */
-const SAMPLE_PACKS: Record<"cherrymx" | "topre", readonly string[]> = {
-  cherrymx: [1, 2, 3, 4, 5, 6].map((i) => `/sounds/cherry-mx-black/key-${i}.wav`),
+const SAMPLE_PACKS: Record<"topre", readonly string[]> = {
   topre: [1, 2, 3, 4, 5, 6].map((i) => `/sounds/topre-purple-hybrid/key-${i}.wav`),
 };
 
