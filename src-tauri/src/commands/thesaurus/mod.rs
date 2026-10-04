@@ -18,7 +18,7 @@ mod italian;
 mod table;
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use serde::Serialize;
@@ -125,22 +125,34 @@ fn is_combining_mark(c: char) -> bool {
 
 // ── Data loading ──────────────────────────────────────────────────────────
 
-static ITALIAN: OnceLock<Result<Arc<Italian>, String>> = OnceLock::new();
-static ENGLISH: OnceLock<Result<Arc<English>, String>> = OnceLock::new();
+// Kept once loaded. A failed load is not kept: the next lookup tries again.
+// Holding the lock while loading makes a second first lookup wait for the
+// first instead of loading twice.
+static ITALIAN: Mutex<Option<Arc<Italian>>> = Mutex::new(None);
+static ENGLISH: Mutex<Option<Arc<English>>> = Mutex::new(None);
 
-fn timed<T>(lang: &str, load: impl FnOnce() -> Result<T, String>) -> Result<Arc<T>, String> {
+fn cached<T>(
+    slot: &Mutex<Option<Arc<T>>>,
+    lang: &str,
+    load: impl FnOnce() -> Result<T, String>,
+) -> Result<Arc<T>, String> {
+    let mut slot = slot.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    if let Some(data) = slot.as_ref() {
+        return Ok(data.clone());
+    }
     let started = Instant::now();
-    let data = load()?;
+    let data = Arc::new(load()?);
     log::info!("thesaurus: {lang} data loaded in {} ms", started.elapsed().as_millis());
-    Ok(Arc::new(data))
+    *slot = Some(data.clone());
+    Ok(data)
 }
 
 fn italian(dir: &Path) -> Result<Arc<Italian>, String> {
-    ITALIAN.get_or_init(|| timed("it", || Italian::load(dir))).clone()
+    cached(&ITALIAN, "it", || Italian::load(dir))
 }
 
 fn english(dir: &Path) -> Result<Arc<English>, String> {
-    ENGLISH.get_or_init(|| timed("en", || English::load(dir))).clone()
+    cached(&ENGLISH, "en", || English::load(dir))
 }
 
 /// The folder the bundle copies resources/thesaurus to. A dev build that has

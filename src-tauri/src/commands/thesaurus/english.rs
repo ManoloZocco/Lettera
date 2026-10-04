@@ -191,10 +191,13 @@ impl English {
         for (suffix, replacement, inflection) in rules {
             if let Some(stem) = word.strip_suffix(suffix).filter(|s| s.len() >= 2) {
                 out.push((format!("{stem}{replacement}"), Some(*inflection)));
-                // "running" → "runn" → "run", "bigger" → "big".
-                let b = stem.as_bytes();
-                if replacement.is_empty() && b.len() >= 3 && b[b.len() - 1] == b[b.len() - 2] {
-                    out.push((stem[..stem.len() - 1].to_string(), Some(*inflection)));
+                // "running" → "runn" → "run", "bigger" → "big". By characters:
+                // two equal bytes at the end can belong to one character ("俿").
+                let mut last = stem.chars().rev();
+                if let (true, Some(a), Some(b)) = (replacement.is_empty(), last.next(), last.next()) {
+                    if a == b && stem.chars().count() >= 3 {
+                        out.push((stem[..stem.len() - a.len_utf8()].to_string(), Some(*inflection)));
+                    }
                 }
             }
         }
@@ -506,5 +509,14 @@ mod tests {
             assert!(!lookup(w).is_empty(), "no synonyms for {w}");
         }
         assert!(lookup("zzxqw").is_empty());
+    }
+
+    #[test]
+    fn non_latin_words_do_not_break_the_rules() {
+        // U+4FFF ends in two equal bytes (E4 BF BF): cutting a byte would split it.
+        for w in ["俿s", "俿ed", "俿ing", "俿er", "俿est", "ççs", "naïve", "café"] {
+            assert!(lookup_in(&test_dir(), w, "en", None, true).is_ok(), "{w}");
+        }
+        assert!(lookup_in(&test_dir(), "俿s", "it", None, true).is_ok());
     }
 }

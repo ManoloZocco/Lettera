@@ -370,6 +370,10 @@ fn reflexive_pronoun(person: &str, number: &str) -> Option<&'static str> {
 
 // ── Morphology ────────────────────────────────────────────────────────────
 
+/// The decoded forms take about 8 MB; a file that decodes to far more than
+/// that (each form can repeat its lemma) is not the shipped one.
+const MAX_FORM_TEXT: usize = 128 * 1024 * 1024;
+
 struct LemmaRef {
     start: u32,
     len: u32,
@@ -431,6 +435,9 @@ impl Morphology {
                 let start = form_text.len();
                 form_text.push_str(&lemma[..keep]);
                 form_text.push_str(suffix);
+                if form_text.len() > MAX_FORM_TEXT {
+                    return Err(bad("too large"));
+                }
                 let len = u16::try_from(form_text.len() - start).map_err(|_| bad("form too long"))?;
                 forms.push(FormRef {
                     start: start as u32,

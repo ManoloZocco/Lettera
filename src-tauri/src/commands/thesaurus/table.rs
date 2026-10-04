@@ -8,6 +8,10 @@
 use std::io::Read;
 use std::path::Path;
 
+/// The shipped files decompress to a few megabytes; a file that grows past
+/// this is not one of them.
+const MAX_DECOMPRESSED: u64 = 64 * 1024 * 1024;
+
 pub struct Lines {
     text: String,
     /// Byte offset of every line in `text`.
@@ -22,9 +26,13 @@ impl Lines {
         let bytes = std::fs::read(path).map_err(|e| format!("Cannot read thesaurus file {name}: {e}"))?;
         let mut text = String::new();
         brotli_decompressor::Decompressor::new(&bytes[..], 64 * 1024)
+            .take(MAX_DECOMPRESSED)
             .read_to_string(&mut text)
             .map_err(|e| format!("Corrupt thesaurus file {name}: {e}"))?;
         drop(bytes);
+        if text.len() as u64 >= MAX_DECOMPRESSED {
+            return Err(format!("{name} is too large"));
+        }
 
         let mut offset = 0;
         let mut next_line = |text: &str| -> Option<String> {
