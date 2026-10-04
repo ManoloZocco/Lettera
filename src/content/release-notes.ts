@@ -72,6 +72,18 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.40",
+    date: "2026-10-04",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Thesaurus: niente sinonimi di verbi sotto i sostantivi",
+        description:
+          "Per alcune parole il Thesaurus mescolava ai sinonimi del sostantivo quelli di un verbo dalla stessa forma: per «suoni» proponeva anche «batto» e «strimpello», che vengono da «io suono». Ora ogni significato resta al suo posto, e diverse voci guadagnano sinonimi che prima andavano persi.",
+      },
+    ],
+  },
+  {
     version: "0.2.39",
     date: "2026-10-04",
     highlights: [

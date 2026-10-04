@@ -173,7 +173,9 @@ def check_line(name, line):
 
 
 def write(name, kind, lang, lines, preamble=()):
-    lines = sorted(set(lines), key=lambda l: l.split("\t", 1)[0].encode())
+    # By the first field, as the app bisects them, then by the whole line, so
+    # that the same sources always give the same file.
+    lines = sorted(set(lines), key=lambda l: (l.split("\t", 1)[0].encode(), l.encode()))
     for line in lines:
         check_line(name, line)
     text = "\n".join([HEADER.format(kind=kind, lang=lang), *preamble, *lines]) + "\n"
@@ -210,23 +212,38 @@ def strip_markup(s):
     return s
 
 
+# "prima persona singolare … di", "plurale di", "participio passato di":
+# the description of an inflected form, not a sense.
+FORM_DESCRIPTION = re.compile(
+    r"\b(prima|seconda|terza) persona\b|\bparticipio (presente|passato)\b|\bgerundio\b"
+    r"|\b(maschile |femminile )?(singolare |plurale )di\b|\b(plurale|femminile) di\b"
+)
+
+
 def parse_sin_line(line, pos):
     """One bullet of a Sinonimi section → (pos, labels, words) or None.
 
     `pos` is the part of speech carried over from an earlier
     '''(aggettivo)''' header; the bullet may set a new one."""
     labels = []
-    m = re.match(r"\s*'''\s*\(([^)]*)\)\s*'''\s*", line)
+    # The text before the first synonym is where editors put headers.
+    lead = LINK.split(line, maxsplit=1)[0]
+    if FORM_DESCRIPTION.search(lead.lower()):
+        # "(prima persona singolare … di calciare)": synonyms of an inflected
+        # form, which the app reaches through the lemma. Some pages write it
+        # without the bold, or without the opening parenthesis («suono»).
+        return "skip", None
+    # A part of speech in parentheses, bold, italic or plain: "(sostantivo)".
+    m = re.match(r"\s*(?:''+)?\s*\(([^)]*)\)\s*(?:''+)?\s*", line)
     if m:
-        header = m.group(1).lower().strip()
+        header = m.group(1).lower().strip(" .")
         first = header.split()[0] if header else ""
-        if first in SIN_POS_HEADERS:
+        if first in SIN_POS_HEADERS and len(header.split()) <= 2:
             pos = SIN_POS_HEADERS[first]
-        else:
-            # "(prima persona singolare … di calciare)": synonyms of an
-            # inflected form, which the app reaches through the lemma.
+            line = line[m.end():]
+        elif line.lstrip().startswith("'''"):
+            # A bold header that is no part of speech describes a form too.
             return "skip", None
-        line = line[m.end():]
     for t in TEMPLATE.findall(line):
         parts = [p.strip() for p in t.split("|")]
         head = parts[0].lower()
@@ -283,14 +300,20 @@ def parse_sin(block):
         if not line.startswith("*"):
             continue
         line = line.lstrip("*:# ").strip()
-        new_pos, parsed = parse_sin_line(line, pos)
+        new_pos, parsed = parse_sin_line(line, None if pos == "skip" else pos)
         if new_pos == "skip":
             pos = "skip"
             continue
-        pos = new_pos
-        if pos == "skip" or not parsed or not parsed[1]:
+        # A bullet with no header of its own after the synonyms of a form may
+        # continue them ("colpisco, spingo") or go back to the headword
+        # ("perdita, sconfitta"): italian_lines tells them apart.
+        after_form = pos == "skip" and new_pos is None
+        if not after_form:
+            pos = new_pos
+        if not parsed or not parsed[1]:
             continue
-        groups.append({"pos": pos, "labels": parsed[0], "words": parsed[1]})
+        groups.append({"pos": None if after_form else pos, "labels": parsed[0], "words": parsed[1],
+                       "after_form": after_form})
     return groups
 
 
@@ -460,15 +483,44 @@ def infer_pos(group, page_kinds, lemma_pos_map):
     votes = collections.Counter()
     for w in group["words"]:
         head = w.split()[0].lower()
-        for p in lemma_pos_map.get(w.lower(), ()) or (
+        # Sorted: set order changes from run to run, and ties would too.
+        for p in sorted(lemma_pos_map.get(w.lower(), ()) or (
             lemma_pos_map.get(head, ()) if head.endswith(("are", "ere", "ire", "rsi")) else ()
-        ):
+        )):
             if not content or p in content:
                 votes[p] += 1
     return votes.most_common(1)[0][0] if votes else "-"
 
 
-def italian_lines(synonyms, page_pos, lemma_pos_map, lemmas_of_form):
+def inflected_forms(rows):
+    """The forms that are never a lemma: "esausta", "colpisco", "dipendenti"."""
+    lemmas = {lemma for _, lemma, _ in rows}
+    return {form for form, _, _ in rows if form not in lemmas}
+
+
+def conjugated_forms(rows):
+    """The forms that are only ever a conjugated verb with a person ("batto",
+    "sentì"): never a lemma, an infinitive, a participle or a noun."""
+    tags = collections.defaultdict(set)
+    lemmas = set()
+    for form, lemma, tag in rows:
+        tags[form].add(tag)
+        lemmas.add(lemma)
+    finite = re.compile(r"^(VER|AUX|MOD|CAU|ASP):(ind|sub|cond|impr)\+")
+    return {f for f, t in tags.items() if f not in lemmas and all(finite.match(x) for x in t)}
+
+
+def mostly_conjugated(words, conjugated):
+    """A group of conjugated forms ("batto, strimpello, percuoto") whose header
+    the parser could not read: they are synonyms of a form of a verb, not of
+    the headword. (A form page's own synonyms are inflected on purpose, and
+    are not checked.)"""
+    single = [w.lower() for w in words if " " not in w]
+    forms = [w for w in single if w in conjugated]
+    return len(forms) >= 2 and len(forms) * 10 >= len(single) * 6
+
+
+def italian_lines(synonyms, page_pos, lemma_pos_map, lemmas_of_form, conjugated, inflected):
     lower = {}
     for title in synonyms:
         key = title.lower()
@@ -482,9 +534,14 @@ def italian_lines(synonyms, page_pos, lemma_pos_map, lemmas_of_form):
         if kinds and kinds <= {"form"} and any(l in lower for l in lemmas_of_form.get(key, ())):
             continue  # an inflected form: the app looks up its lemma instead
         scored = []
+        form_page = bool(kinds) and kinds <= {"form"}
         for i, g in enumerate(synonyms[title]):
             words = [w for w in g["words"] if w.lower() != key]
-            if not words:
+            if not words or (not form_page and mostly_conjugated(words, conjugated)):
+                continue
+            # After the synonyms of a form, a bullet with no header still
+            # belongs to that form if it lists inflected words.
+            if g.get("after_form") and any(w.lower() in inflected for w in words if " " not in w):
                 continue
             reciprocal = sum(1 for w in words if key in neighbours.get(w.lower(), ()))
             marked = any(l.lower().rstrip(".") in MARKED_LABELS for l in g["labels"])
@@ -676,7 +733,8 @@ def main():
     lemmas_of_form = collections.defaultdict(set)
     for form, lemma, _ in rows:
         lemmas_of_form[form].add(lemma)
-    write("it.syn", "syn", "it", italian_lines(synonyms, page_pos, lemma_pos_map, lemmas_of_form))
+    write("it.syn", "syn", "it", italian_lines(synonyms, page_pos, lemma_pos_map, lemmas_of_form, conjugated_forms(rows),
+                                         inflected_forms(rows)))
     tags, morph_lines = build_morph(rows)
     write("it.morph", "morph", "it", morph_lines, preamble=["T\t" + "\t".join(tags)])
 

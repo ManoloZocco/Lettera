@@ -713,6 +713,18 @@ mod tests {
     }
 
     #[test]
+    fn a_noun_does_not_get_the_synonyms_of_a_verb_form() {
+        // The «suono» page lists, without the usual markup, the synonyms of
+        // "(io) suono": they belong to suonare, not to the noun.
+        let e = lookup("suoni");
+        assert!(has(&e, "squilli"));
+        for verb in ["batto", "strimpello", "percuoto"] {
+            assert!(!e.iter().flat_map(|e| &e.groups).flat_map(|g| &g.items).any(|i| i.word == verb), "{verb}");
+        }
+        assert!(e[0].groups.iter().all(|g| !g.labels.iter().any(|l| l == "sostantivo")));
+    }
+
+    #[test]
     fn unknown_words_have_no_entries() {
         assert!(lookup("zzxqw").is_empty());
     }
