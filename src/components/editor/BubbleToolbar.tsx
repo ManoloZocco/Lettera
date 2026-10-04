@@ -25,8 +25,11 @@ import {
   AlignCenter,
   AlignRight,
   AlignJustify,
+  BookA,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getThesaurusTarget } from "@/lib/thesaurus";
+import { useAppStore } from "@/stores/app-store";
 import { AnimatePresence, motion } from "framer-motion";
 import { TurnIntoMenu } from "./TurnIntoMenu";
 import { getCurrentBlockType } from "@/lib/turn-into";
@@ -603,6 +606,18 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       title: t("toolbar.link"),
       keys: "Shift+K",
     },
+    // Only when the selection is something the thesaurus can look up.
+    ...(getThesaurusTarget(editor.state, null)
+      ? [
+          { type: "separator" as const },
+          {
+            icon: BookA,
+            action: () => useAppStore.getState().requestThesaurus(),
+            title: t("toolbar.thesaurus"),
+            keys: "Shift+T",
+          },
+        ]
+      : []),
   ];
 
   const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
@@ -709,7 +724,8 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
                   const b = btn as {
                     icon: React.ElementType;
                     action: () => void;
-                    isActive: boolean;
+                    /** Absent on a plain action: it has no on/off state to report. */
+                    isActive?: boolean;
                     title: string;
                     keys?: string;
                   };

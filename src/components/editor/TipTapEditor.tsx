@@ -57,6 +57,19 @@ import { FindReplace } from "./FindReplace";
 const CommandPalette = lazy(() =>
   import("./CommandPalette").then((m) => ({ default: m.CommandPalette }))
 );
+// Loaded the first time the thesaurus opens, like its data on the Rust side.
+const ThesaurusPopover = lazy(() =>
+  import("./ThesaurusPopover").then((m) => ({ default: m.ThesaurusPopover }))
+);
+import type { ThesaurusChoice } from "./ThesaurusPopover";
+import {
+  getThesaurusTarget,
+  replaceTarget,
+  thesaurusLanguageFor,
+  type ThesaurusLanguage,
+  type ThesaurusTarget,
+} from "@/lib/thesaurus";
+import { toast } from "sonner";
 import { DistractionFreeControls } from "./DistractionFreeControls";
 import { TableSelectionLayer } from "./table/TableSelectionLayer";
 import { useTableSelectionController } from "./table/useTableSelectionController";
@@ -98,7 +111,7 @@ function notifyEditorContentSwapped(editor: Editor) {
 }
 
 export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditorProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const setEditorForPane = useAppStore((s) => s.setEditorForPane);
   const setPaneCursorPosition = useAppStore((s) => s.setPaneCursorPosition);
   const typewriterMode = useAppStore((s) => s.typewriterMode);
@@ -125,6 +138,10 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   const setDfFontSize = useAppStore((s) => s.setDistractionFreeFontSize);
   const setDfWidth = useAppStore((s) => s.setDistractionFreeWidth);
   const [findVisible, setFindVisible] = useState(false);
+  const [thesaurus, setThesaurus] = useState<{ target: ThesaurusTarget; language: ThesaurusLanguage | null } | null>(null);
+  // Read out after a replacement: the popover is gone by then.
+  const [thesaurusAnnouncement, setThesaurusAnnouncement] = useState("");
+  const thesaurusRequest = useAppStore((s) => s.thesaurusRequest);
   const [findShowReplace, setFindShowReplace] = useState(false);
   // Slash-triggered palette is scoped to this editor instance. The global
   // Mod+K dialog palette lives in App.tsx and is driven by the store.
@@ -664,6 +681,45 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     });
   }, [tabs]);
 
+  // Thesaurus: the selection or the word under the cursor, in the document's language.
+  const openThesaurus = useCallback(() => {
+    if (!editor) return;
+    const language = thesaurusLanguageFor(useAppStore.getState().settings.spellcheckLanguage, i18n.language);
+    const target = getThesaurusTarget(editor.state, language);
+    if (!target) {
+      toast.message(t("thesaurus.noWord"));
+      return;
+    }
+    setThesaurusAnnouncement("");
+    setThesaurus({ target, language });
+  }, [editor, i18n, t]);
+
+  const closeThesaurus = useCallback(
+    (refocus: boolean) => {
+      setThesaurus(null);
+      if (refocus) editor?.view.focus();
+    },
+    [editor],
+  );
+
+  const chooseSynonym = useCallback(
+    ({ item, text }: ThesaurusChoice) => {
+      if (!editor || !thesaurus) return;
+      const from = thesaurus.target.text;
+      const replaced = replaceTarget(editor, thesaurus.target, text);
+      setThesaurus(null);
+      editor.view.focus();
+      if (!replaced) {
+        toast.message(t("thesaurus.changed"));
+        return;
+      }
+      setThesaurusAnnouncement(
+        t(item.form === "base" ? "thesaurus.replacedBase" : "thesaurus.replaced", { from, to: text }),
+      );
+    },
+    [editor, thesaurus, t],
+  );
+
   // Action handler for keybindings
   const handleAction = useCallback(
     (actionId: ActionId) => {
@@ -694,6 +750,9 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
         case "edit.findReplace":
           setFindShowReplace(true);
           setFindVisible(true);
+          break;
+        case "edit.thesaurus":
+          openThesaurus();
           break;
         case "edit.undo":
           editor.chain().focus().undo().run();
@@ -767,7 +826,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
           break;
       }
     },
-    [editor, findVisible, paneIndex],
+    [editor, findVisible, paneIndex, openThesaurus],
   );
 
   useKeybindings({ editor, onAction: handleAction });
@@ -789,6 +848,20 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     store.setCommandPaletteInitialQuery(":");
     store.setCommandPaletteVisible(true);
   }, [goToLineRequest, paneIndex]);
+
+  // Thesaurus requests from the menu, the palette and the bubble toolbar.
+  useEffect(() => {
+    if (!thesaurusRequest) return;
+    if (paneIndex !== undefined && useAppStore.getState().activePaneIndex !== paneIndex) return;
+    openThesaurus();
+    // Only a new request opens it, not a new openThesaurus.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [thesaurusRequest, paneIndex]);
+
+  // The word it was opened on belongs to the tab that was showing.
+  useEffect(() => {
+    setThesaurus(null);
+  }, [activeTabId]);
 
   // Typewriter mode: scroll cursor to configured vertical position
   useEffect(() => {
@@ -1090,6 +1163,21 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
           showReplace={findShowReplace}
         />
       )}
+      {thesaurus && (
+        <Suspense fallback={null}>
+          <ThesaurusPopover
+            editor={editor}
+            target={thesaurus.target}
+            language={thesaurus.language}
+            documentLanguage={spellcheckLanguage}
+            onChoose={chooseSynonym}
+            onClose={closeThesaurus}
+          />
+        </Suspense>
+      )}
+      <div role="status" className="sr-only">
+        {thesaurusAnnouncement}
+      </div>
       <Suspense fallback={null}>
         <CommandPalette
           editor={editor}

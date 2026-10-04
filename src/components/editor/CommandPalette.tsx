@@ -8,7 +8,7 @@ import {
   Settings, AlignCenter, Eye, Maximize, PanelLeft,
   FileText, Search, Replace, Minus, Download, Keyboard, LayoutTemplate, Layers,
   Bug, Table2, Pilcrow, MessageSquareQuote, FolderOpen, Hash, Clipboard, BookOpen,
-  PlayCircle, Sparkles, Compass, CheckSquare, ImageIcon, Link, Square, AudioLines,
+  PlayCircle, Sparkles, Compass, CheckSquare, ImageIcon, Link, Square, AudioLines, BookA,
 } from "lucide-react";
 import { turnInto as turnIntoBlock } from "@/lib/turn-into";
 import { toast } from "sonner";
@@ -212,6 +212,7 @@ const COMMANDS_DEF = [
   }},
   { id: "quick-switcher", labelKey: "command.quickSwitcher", shortcut: "Ctrl+P", icon: <FileText size={14} aria-hidden="true" />, categoryKey: "command.category.file", action: () => { /* handled via keyboard event */ } },
   { id: "go-to-line", labelKey: "command.goToLine", shortcut: "Ctrl+G", icon: <Hash size={14} aria-hidden="true" />, categoryKey: "command.category.edit", requiresEditor: true, action: () => useAppStore.getState().requestGoToLine() },
+  { id: "thesaurus", labelKey: "command.thesaurus", shortcut: "Ctrl+Shift+T", icon: <BookA size={14} aria-hidden="true" />, categoryKey: "command.category.edit", keywords: ["sinonimi", "synonyms", "thesaurus", "dizionario", "parola", "word"], requiresEditor: true, action: () => useAppStore.getState().requestThesaurus() },
   { id: "paste-plain-text", labelKey: "command.pastePlainText", shortcut: "Ctrl+Shift+V", icon: <Clipboard size={14} aria-hidden="true" />, categoryKey: "command.category.edit", requiresEditor: true, action: (e: Editor) => {
     readClipboardText().then(text => {
       if (!text) return;
@@ -283,6 +284,14 @@ function fuzzyMatch(text: string, query: string): boolean {
     if (lower[i] === q[qi]) qi++;
   }
   return qi === q.length;
+}
+
+/** 0: the label contains the query, 1: a keyword does, 2: only a scattered match. */
+function matchRank(cmd: { label: string; keywords?: string[] }, query: string): number {
+  const q = query.trim().toLowerCase();
+  if (cmd.label.toLowerCase().includes(q)) return 0;
+  if ((cmd.keywords ?? []).some((kw) => kw.toLowerCase().includes(q))) return 1;
+  return 2;
 }
 
 function strictMatch(text: string, query: string): boolean {
@@ -386,7 +395,10 @@ export function CommandPalette({
           (cmd.keywords ?? []).some((kw) => fuzzyMatch(kw, search))
         );
       }
-    );
+    // Letters scattered through a label ("s…i…n…o…n" in "modalità
+    // concentrazione") match too, but after the commands that contain the
+    // text as typed. The sort is stable: the order of COMMANDS stays within each rank.
+    ).sort((a, b) => matchRank(a, search) - matchRank(b, search));
   }, [query, COMMANDS, mode]);
 
   // Reset on open

@@ -80,6 +80,21 @@ describe("CommandPalette semantics", () => {
     }
   });
 
+  it("lists first the commands that contain the text as typed", () => {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    act(() => {
+      root?.render(<CommandPalette visible onClose={vi.fn()} editor={{} as never} />);
+    });
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input(), "sinon");
+      input().dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const first = document.querySelector('[role="option"]')!;
+    expect(first.textContent).toContain("command.thesaurus");
+  });
+
   it("closes on Escape", () => {
     const onClose = render();
     key(input(), "Escape");

@@ -70,6 +70,7 @@ const MENU_IDS_BY_CAPABILITY = {
     "edit.gotoLine",
     "edit.duplicateSelection",
     "edit.pastePlainText",
+    "edit.thesaurus",
     "format.bold",
     "format.italic",
     "format.underline",
@@ -318,6 +319,9 @@ async function dispatchMenuCommand(id: string): Promise<void> {
       return;
     case "edit.gotoLine":
       store.requestGoToLine();
+      return;
+    case "edit.thesaurus":
+      store.requestThesaurus();
       return;
     case "edit.undo": {
       const editor = store.editor;

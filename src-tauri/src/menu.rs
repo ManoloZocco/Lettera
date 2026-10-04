@@ -183,6 +183,12 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
                 .accelerator("CmdOrCtrl+Shift+D")
                 .build(app)?,
         )
+        .separator()
+        .item(
+            &MenuItemBuilder::with_id("edit.thesaurus", "Synonyms…")
+                .accelerator("CmdOrCtrl+Shift+T")
+                .build(app)?,
+        )
         .build()?;
 
     // ── Format ──────────────────────────────────────────────────────────
