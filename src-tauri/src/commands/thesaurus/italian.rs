@@ -32,8 +32,12 @@ const VERB_CUES: &[&str] = &[
 /// A phrase starting with one of these ("a pezzi", "fuori moda") does not
 /// agree with anything, so it fits whatever form the word had.
 const INVARIANT_HEADS: &[&str] = &[
-    "a", "ad", "in", "di", "da", "con", "per", "su", "senza", "fuori", "sotto", "sopra", "ben", "bene", "mal", "male",
-    "molto", "poco", "più", "meno", "tutto", "alla", "al", "all'", "d'", "come",
+    "a", "ad", "in", "di", "da", "con", "per", "su", "senza", "fuori", "sotto", "sopra", "alla", "al", "all'", "d'",
+    "come",
+];
+/// "ben fatto", "molto bello": the adverb stays, the adjective agrees.
+const ADVERB_HEADS: &[&str] = &[
+    "ben", "bene", "mal", "male", "molto", "poco", "più", "meno", "assai", "troppo",
 ];
 
 pub struct Italian {
@@ -275,9 +279,17 @@ impl Italian {
             }
             'a' => {
                 if words.len() > 1 {
-                    return INVARIANT_HEADS
-                        .contains(&words[0])
-                        .then(|| (synonym.to_string(), Form::Unchanged));
+                    if INVARIANT_HEADS.contains(&words[0]) {
+                        return Some((synonym.to_string(), Form::Unchanged));
+                    }
+                    if words.len() == 2 && ADVERB_HEADS.contains(&words[0]) {
+                        // "ben fatte" for "bellissime": the adverb takes the
+                        // place of the superlative, the adjective agrees.
+                        let gn = feats.split_once('+').map(|(_, gn)| gn)?;
+                        let (agreed, _) = self.inflect(words[1], &format!("ADJ:pos+{gn}"))?;
+                        return adapted(format!("{} {agreed}", words[0]));
+                    }
+                    return None;
                 }
                 if let Some(form) = self.morph.generate(synonym, |t| t == tag) {
                     return adapted(form.to_string());
@@ -628,6 +640,11 @@ mod tests {
         assert!(has(&lookup("dissero"), "affermarono"));
         assert!(has(&lookup("cercavo"), "frugavo"));
         assert!(has(&lookup("bellissime"), "attraentissime"));
+        assert!(
+            has(&lookup("bellissime"), "ben fatte"),
+            "the adjective after an adverb agrees"
+        );
+        assert!(!has(&lookup("bellissime"), "ben fatto"));
     }
 
     #[test]

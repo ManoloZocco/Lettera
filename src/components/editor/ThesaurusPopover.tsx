@@ -267,7 +267,7 @@ export function ThesaurusPopover({
     >
       <div className="flex items-start gap-3 border-b border-border px-3 pt-3 pb-2">
         <div className="min-w-0 flex-1">
-          <h2 id={titleId} className="truncate text-sm font-medium text-foreground">
+          <h2 id={titleId} className="text-sm font-medium break-words text-foreground">
             {t("thesaurus.title", { word: target.text })}
           </h2>
           {lemmaNote && <p className="text-caption text-muted-foreground">{lemmaNote}</p>}
