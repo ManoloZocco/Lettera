@@ -7,6 +7,7 @@
 
 import { useAppStore } from "@/stores/app-store";
 import { perfMonitor } from "./perf-monitor";
+import { audioManager } from "@/lib/audio";
 
 // ── Types ────────────────────────────────────────────────
 
@@ -309,6 +310,10 @@ const handlers: Record<
       now: performance.now(),
     },
   }),
+
+  // ── Audio ──────────────────────────────────────────────
+  /** The typing-sound engine: context state and rate, loaded pack, volume. */
+  "audio.state": () => audioManager.getDebugState(),
 
   // ── Health ─────────────────────────────────────────────
   "health.check": () => ({

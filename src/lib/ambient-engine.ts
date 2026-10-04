@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { AmbientMix } from "./ambient-mix";
+import { createAudioContext } from "./audio-context";
 import {
   AMBIENT_CHANNEL_IDS,
   AmbientNotDownloadedError,
@@ -208,13 +209,6 @@ interface CachedBuffer {
 export interface AmbientEngineDeps {
   createContext?: () => AudioContext;
   loadBuffer?: (ctx: BaseAudioContext, variant: AmbientVariant) => Promise<AudioBuffer>;
-}
-
-function createAudioContext(): AudioContext {
-  const Ctor =
-    window.AudioContext ??
-    (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-  return new Ctor();
 }
 
 export class AmbientEngine {

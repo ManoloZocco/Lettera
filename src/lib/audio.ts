@@ -1,4 +1,5 @@
 import { mapCodeToKey } from "./audio-mapping";
+import { createAudioContext } from "./audio-context";
 export type SoundType = "cherrymx" | "topre" | "cherry-mx-brown" | "none";
 
 export interface SoundpackManifest {
@@ -136,13 +137,6 @@ export function nextTypingVoice(
 }
 
 // ── Manager ──────────────────────────────────────────────
-
-function createAudioContext(): AudioContext {
-  const Ctor =
-    window.AudioContext ??
-    (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-  return new Ctor();
-}
 
 class AudioExperienceManager {
   private typingAudioContext: AudioContext | null = null;
@@ -327,6 +321,8 @@ class AudioExperienceManager {
     return {
       hasTypingContext: !!this.typingAudioContext,
       typingContextState: this.typingAudioContext?.state ?? null,
+      // A context at the device's own rate can be "running" and silent: see audio-context.ts.
+      typingContextSampleRate: this.typingAudioContext?.sampleRate ?? null,
       hasActiveSoundpack: !!this.activeSoundpack,
       currentSoundType: this.currentSoundType,
       keyMapSize: this.activeSoundpack?.keyMap.size ?? 0,

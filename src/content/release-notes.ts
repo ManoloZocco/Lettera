@@ -72,6 +72,18 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.41",
+    date: "2026-10-04",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Suoni dei tasti e suoni ambientali di nuovo udibili con le interfacce audio",
+        description:
+          "Con un'interfaccia audio impostata su una frequenza molto alta, per esempio 192 kHz, i suoni dei tasti e i suoni ambientali risultavano attivi ma non si sentivano. Ora Lettera li riproduce a 48 kHz e il sistema li adatta al dispositivo, qualunque sia la sua frequenza.",
+      },
+    ],
+  },
+  {
     version: "0.2.40",
     date: "2026-10-04",
     highlights: [
