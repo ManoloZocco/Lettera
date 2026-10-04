@@ -94,6 +94,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
           "I dizionari dei sinonimi sono dentro l'app e si caricano solo la prima volta che apri il Thesaurus: nessuna parola del tuo testo viene inviata in rete. Sinonimi italiani dal Wikizionario, forme da Morph-it!, inglese da Open English WordNet; le licenze sono in Impostazioni → Info.",
       },
       {
+        tag: "improved",
+        title: "La palette dei comandi mette prima ciò che hai scritto",
+        description:
+          "Nella palette (Cmd+K) i comandi che contengono le lettere che hai digitato, nell'ordine in cui le hai digitate, compaiono prima di quelli che le hanno solo sparse qua e là: scrivendo «sinon» il primo risultato è «Sinonimi».",
+      },
+      {
         tag: "fixed",
         title: "Le scorciatoie dei menu funzionano di nuovo da tastiera",
         description:
