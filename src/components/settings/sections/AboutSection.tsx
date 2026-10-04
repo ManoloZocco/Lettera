@@ -200,6 +200,9 @@ export function AboutSection() {
             "Cherry MX and Topre typing sounds from the Mechvibes sound packs (MIT License).",
           )}
         </p>
+        <p className="mt-1 text-caption text-muted-foreground">
+          {t("about.thesaurusCredit")}
+        </p>
       </div>
     </div>
   );

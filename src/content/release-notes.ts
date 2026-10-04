@@ -72,6 +72,30 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.39",
+    date: "2026-10-04",
+    highlights: [
+      {
+        tag: "new",
+        title: "Thesaurus: i sinonimi della parola che stai scrivendo",
+        description:
+          "Metti il cursore su una parola, o selezionala, e premi Cmd+Maiusc+T (Ctrl+Maiusc+T su Windows e Linux): accanto alla parola compaiono i sinonimi, divisi per significato. Scegli con le frecce e Invio, e la parola viene sostituita mantenendo maiuscole, grassetto, corsivo e link; Cmd+Z la riporta com'era. Lo trovi anche nella palette dei comandi, nel menu Modifica e nella barra di formattazione. Funziona in italiano e in inglese, segue la lingua del documento e si può cambiare dal riquadro.",
+      },
+      {
+        tag: "new",
+        title: "Sinonimi già nella forma giusta",
+        description:
+          "Se cerchi «cantavamo» trovi «canticchiavamo» e «facevamo la spia», per «case» trovi «abitazioni»: il sinonimo prende il tempo, la persona, il genere e il numero della parola che sostituisce. Quando non si può ricavare la forma, il sinonimo resta in forma base ed è segnato come tale, così sai che va adattato. Se preferisci le forme base, l'opzione «Adatta la forma del sinonimo» è nelle Impostazioni, sotto Editor.",
+      },
+      {
+        tag: "new",
+        title: "Tutto sul tuo computer",
+        description:
+          "I dizionari dei sinonimi sono dentro l'app e si caricano solo la prima volta che apri il Thesaurus: nessuna parola del tuo testo viene inviata in rete. Sinonimi italiani dal Wikizionario, forme da Morph-it!, inglese da Open English WordNet; le licenze sono in Impostazioni → Info.",
+      },
+    ],
+  },
+  {
     version: "0.2.38",
     date: "2026-10-03",
     highlights: [
