@@ -8,7 +8,7 @@ import {
   Settings, AlignCenter, Eye, Maximize, PanelLeft,
   FileText, Search, Replace, Minus, Download, Keyboard, LayoutTemplate, Layers,
   Bug, Table2, Pilcrow, MessageSquareQuote, FolderOpen, Hash, Clipboard, BookOpen,
-  PlayCircle, Sparkles, Compass, CheckSquare, ImageIcon, Link, Square, AudioLines,
+  PlayCircle, Sparkles, Compass, CheckSquare, ImageIcon, Link, Square, AudioLines, BookA,
 } from "lucide-react";
 import { turnInto as turnIntoBlock } from "@/lib/turn-into";
 import { toast } from "sonner";
@@ -212,6 +212,7 @@ const COMMANDS_DEF = [
   }},
   { id: "quick-switcher", labelKey: "command.quickSwitcher", shortcut: "Ctrl+P", icon: <FileText size={14} aria-hidden="true" />, categoryKey: "command.category.file", action: () => { /* handled via keyboard event */ } },
   { id: "go-to-line", labelKey: "command.goToLine", shortcut: "Ctrl+G", icon: <Hash size={14} aria-hidden="true" />, categoryKey: "command.category.edit", requiresEditor: true, action: () => useAppStore.getState().requestGoToLine() },
+  { id: "thesaurus", labelKey: "command.thesaurus", shortcut: "Ctrl+Shift+T", icon: <BookA size={14} aria-hidden="true" />, categoryKey: "command.category.edit", keywords: ["sinonimi", "synonyms", "thesaurus", "dizionario", "parola", "word"], requiresEditor: true, action: () => useAppStore.getState().requestThesaurus() },
   { id: "paste-plain-text", labelKey: "command.pastePlainText", shortcut: "Ctrl+Shift+V", icon: <Clipboard size={14} aria-hidden="true" />, categoryKey: "command.category.edit", requiresEditor: true, action: (e: Editor) => {
     readClipboardText().then(text => {
       if (!text) return;

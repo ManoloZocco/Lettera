@@ -94,6 +94,8 @@ export interface AppSettings {
   accentColor: AccentColor;
   smartTypography: boolean;
   autoCloseBrackets: boolean;
+  /** Thesaurus: put the chosen synonym in the form of the word it replaces ("cantavamo" → "canticchiavamo"). */
+  thesaurusAdaptForm: boolean;
   dailyWordGoal: number; // 0 = disabled
   autoSaveInterval: number; // debounce ms: 0 = off, 1000/2000/5000/15000/30000/60000
   /** Restore open tabs, split layout and workspace folder on launch (default true). */
@@ -289,6 +291,7 @@ interface AppState {
   setAccentColor: (color: AccentColor) => void;
   setSmartTypography: (enabled: boolean) => void;
   setAutoCloseBrackets: (enabled: boolean) => void;
+  setThesaurusAdaptForm: (enabled: boolean) => void;
   setMermaidSplitView: (enabled: boolean) => void;
   setDailyWordGoal: (goal: number) => void;
   setAutoSaveInterval: (ms: number) => void;
@@ -561,8 +564,10 @@ interface AppState {
   // Transient UI requests (nonce-based) — consumed by TipTapEditor
   findRequest: { nonce: number; showReplace: boolean } | null;
   goToLineRequest: { nonce: number } | null;
+  thesaurusRequest: { nonce: number } | null;
   requestFind: (showReplace?: boolean) => void;
   requestGoToLine: () => void;
+  requestThesaurus: () => void;
 
   // Command palette (global; mounted at App level)
   commandPaletteVisible: boolean;
@@ -594,6 +599,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   accentColor: "blue",
   smartTypography: true,
   autoCloseBrackets: false,
+  thesaurusAdaptForm: true,
   dailyWordGoal: 0,
   autoSaveInterval: 2000,
   restoreSession: true,
@@ -790,6 +796,10 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   setAutoCloseBrackets: (enabled) =>
     set((state) => ({
       settings: { ...state.settings, autoCloseBrackets: enabled },
+    })),
+  setThesaurusAdaptForm: (enabled) =>
+    set((state) => ({
+      settings: { ...state.settings, thesaurusAdaptForm: enabled },
     })),
   setMermaidSplitView: (enabled) =>
     set((state) => ({
@@ -2217,10 +2227,13 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   // Transient UI requests
   findRequest: null,
   goToLineRequest: null,
+  thesaurusRequest: null,
   requestFind: (showReplace = false) =>
     set({ findRequest: { nonce: Date.now() + Math.random(), showReplace } }),
   requestGoToLine: () =>
     set({ goToLineRequest: { nonce: Date.now() + Math.random() } }),
+  requestThesaurus: () =>
+    set({ thesaurusRequest: { nonce: Date.now() + Math.random() } }),
 
   commandPaletteVisible: false,
   setCommandPaletteVisible: (visible) => set({ commandPaletteVisible: visible }),

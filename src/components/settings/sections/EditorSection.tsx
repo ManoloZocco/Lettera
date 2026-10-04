@@ -46,6 +46,8 @@ export function EditorSection() {
   const setSpellcheck = useAppStore((s) => s.setSpellcheck);
   const setSmartTypography = useAppStore((s) => s.setSmartTypography);
   const setAutoCloseBrackets = useAppStore((s) => s.setAutoCloseBrackets);
+  const thesaurusAdaptForm = useAppStore((s) => s.settings.thesaurusAdaptForm);
+  const setThesaurusAdaptForm = useAppStore((s) => s.setThesaurusAdaptForm);
   const mermaidSplitView = useAppStore((s) => s.settings.mermaidSplitView);
   const setMermaidSplitView = useAppStore((s) => s.setMermaidSplitView);
 
@@ -241,6 +243,13 @@ export function EditorSection() {
 
       <SettingRow label={t("settings.editor.autoCloseBrackets")}>
         <Toggle checked={autoCloseBrackets} onChange={setAutoCloseBrackets} />
+      </SettingRow>
+
+      <SettingRow
+        label={t("settings.editor.thesaurusAdaptForm")}
+        description={t("settings.editor.thesaurusAdaptFormHint")}
+      >
+        <Toggle checked={thesaurusAdaptForm} onChange={setThesaurusAdaptForm} />
       </SettingRow>
 
       <SettingRow label={t("settings.editor.mermaidSplitView")}>

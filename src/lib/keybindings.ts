@@ -21,6 +21,7 @@ export type ActionId =
   | "edit.findReplace"
   | "edit.duplicateSelection"
   | "edit.pastePlainText"
+  | "edit.thesaurus"
   // Format
   | "format.bold"
   | "format.italic"
@@ -85,6 +86,7 @@ export const ACTIONS: ActionDefinition[] = [
   { id: "edit.findReplace",       labelKey: "keybindings.action.edit.findReplace",       groupKey: "keybindings.group.edit", defaultKey: "Mod+H" },
   { id: "edit.duplicateSelection", labelKey: "keybindings.action.edit.duplicateSelection", groupKey: "keybindings.group.edit", defaultKey: "Mod+Shift+D" },
   { id: "edit.pastePlainText",    labelKey: "keybindings.action.edit.pastePlainText",    groupKey: "keybindings.group.edit", defaultKey: "Mod+Shift+V" },
+  { id: "edit.thesaurus",         labelKey: "keybindings.action.edit.thesaurus",         groupKey: "keybindings.group.edit", defaultKey: "Mod+Shift+T", nativeMenu: true },
   // Format
   { id: "format.bold",          labelKey: "keybindings.action.format.bold",          groupKey: "keybindings.group.format", defaultKey: "Mod+B" },
   { id: "format.italic",        labelKey: "keybindings.action.format.italic",        groupKey: "keybindings.group.format", defaultKey: "Mod+I" },

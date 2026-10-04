@@ -96,6 +96,7 @@ export function getSettingsSections(): SettingsSection[] {
         "settings.editor.spellcheck",
         "settings.editor.smartTypography",
         "settings.editor.autoCloseBrackets",
+        "settings.editor.thesaurusAdaptForm",
         "settings.editor.mermaidSplitView",
       ],
     },
