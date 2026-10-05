@@ -34,21 +34,26 @@ async function playHere({ sound, volume }: SoundPreview): Promise<void> {
 
 /**
  * Plays one keystroke of `preview.sound`: from the editor window when called
- * in the settings window, here otherwise (and here too when the editor window
- * cannot be reached).
+ * in the settings window, here otherwise. The settings window never plays it
+ * itself, not even when the editor cannot be reached: an audio context of its
+ * own would keep the output and silence the editor for the rest of the session.
  */
 export async function previewTypingSound(preview: SoundPreview, windowLabel: string | null): Promise<void> {
   if (preview.sound === "none") return;
   if (isSettingsWindow(windowLabel)) {
-    try {
-      const { emitTo } = await import("@tauri-apps/api/event");
-      await emitTo(EDITOR_WINDOW_LABEL, SOUND_PREVIEW_EVENT, preview);
-      return;
-    } catch {
-      // No editor window to play it: better heard from here than not at all.
-    }
+    await askEditor(SOUND_PREVIEW_EVENT, preview);
+    return;
   }
   await playHere(preview);
+}
+
+async function askEditor(event: string, payload: unknown): Promise<void> {
+  try {
+    const { emitTo } = await import("@tauri-apps/api/event");
+    await emitTo(EDITOR_WINDOW_LABEL, event, payload);
+  } catch (err) {
+    console.warn("The editor window could not play the sound preview:", err);
+  }
 }
 
 /**
@@ -57,13 +62,8 @@ export async function previewTypingSound(preview: SoundPreview, windowLabel: str
  */
 export async function preloadTypingSounds(windowLabel: string | null): Promise<void> {
   if (isSettingsWindow(windowLabel)) {
-    try {
-      const { emitTo } = await import("@tauri-apps/api/event");
-      await emitTo(EDITOR_WINDOW_LABEL, SOUND_PRELOAD_EVENT, null);
-      return;
-    } catch {
-      // No editor window: previews will play here, so decode here.
-    }
+    await askEditor(SOUND_PRELOAD_EVENT, null);
+    return;
   }
   await audioManager.preloadTypingSounds();
 }

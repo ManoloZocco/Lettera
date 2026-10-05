@@ -44,10 +44,17 @@ describe("previewTypingSound", () => {
     expect(audio.playTyping).toHaveBeenCalledWith("Space");
   });
 
-  it("plays it in the settings window when the editor cannot be reached", async () => {
-    events.emitTo.mockRejectedValueOnce(new Error("no main window"));
+  it("never opens audio in the settings window, even when the editor cannot be reached", async () => {
+    // Its own context would keep the output and leave the editor mute.
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    events.emitTo.mockRejectedValue(new Error("no main window"));
     await previewTypingSound({ sound: "cherrymx", volume: 0.4 }, "settings");
-    expect(audio.playTyping).toHaveBeenCalledWith("Space");
+    await preloadTypingSounds("settings");
+    expect(audio.loadTypingSound).not.toHaveBeenCalled();
+    expect(audio.preloadTypingSounds).not.toHaveBeenCalled();
+    expect(audio.playTyping).not.toHaveBeenCalled();
+    events.emitTo.mockReset();
+    events.emitTo.mockImplementation(() => Promise.resolve());
   });
 
   it("plays nothing for no sound", async () => {
