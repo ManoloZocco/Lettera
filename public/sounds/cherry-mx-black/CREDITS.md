@@ -1,24 +1,16 @@
-# Cherry MX Black — typing samples
+# Cherry MX Black ABS — typing samples
 
-Six recordings of a Cherry MX Black (ABS keycaps) switch, used for the "Cherry MX" typing sound.
+Per-key mechanical keyboard recordings, optimized for zero-latency typing in Lettera.
 
-- **Source pack:** `black_abs` by *mechvibes*, distributed through
-  [thock-soundpacks](https://github.com/kamillobinski/thock-soundpacks)
+- **Source pack:** Cherry MX Black ABS by mechvibes, distributed through
+  [thock-soundpacks](https://github.com/kamillobinski/thock-soundpacks) (Thock folder `DE401889-0CCB-4522-A213-836AAD88C447`)
 - **Upstream project:** [Mechvibes](https://github.com/hainguyents13/mechvibes)
 - **License:** MIT
 
 ## Processing applied
 
-The originals are 85 WAVs, one per key, 44.1 kHz. Six were selected for a
-consistent timbre (closest to the pack's median spectral centroid) and then:
+1. **The key-down strike only**: each original holds the press and, about 110 ms later, the release click, cut off by the end of the file. Each sample starts at the press (walking back to 4% of its peak, 2.0 ms pre-roll), keeps its whole natural decay and ends at the quietest point before the release, with a 12 ms cosine fade (0.5 ms fade-in; at most 200.0 ms).
+2. **Keys**: as the pack maps them, by PC scancode; the ISO key next to Z sounds like the backslash key.
+3. **Downmixed to mono and normalized to 0.9 peak**.
 
-1. **Trimmed to the strike.** Each original carries tens of milliseconds of
-   room tone before the transient — shipped untouched, that is audible lag on
-   every keystroke. The onset is found by walking back from the peak to 4% of
-   its amplitude, keeping 2 ms of pre-roll.
-2. Cut at the strike and kept up to 180 ms, each sample keeping its own natural
-   decay, with a 0.5 ms fade-in and 8 ms fade-out to avoid boundary clicks.
-3. Downmixed to mono and normalised to 0.9 peak, so no key sounds louder than
-   another.
-
-Result: ~81 KB, attack at ~1-2 ms.
+Result: 84 samples, total size 566.5 KB (reduced from 2801.6 KB).

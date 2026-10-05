@@ -11,6 +11,7 @@ import {
   saveJsonFile,
   saveSettings,
 } from "@/lib/tauri";
+import { createSettingsSync } from "@/lib/settings-sync";
 import { joinPath } from "@/lib/path-utils";
 import type { KeybindingsMap } from "@/lib/keybindings";
 import type { SnippetsList } from "@/lib/snippets";
@@ -128,7 +129,8 @@ export function useAppConfiguration(): boolean {
   useThemeScheduler();
 
   const configLoadedRef = useRef(false);
-  const suppressNextSettingsBroadcastRef = useRef(false);
+  // Settings received from the other windows are applied but never sent back.
+  const settingsSyncRef = useRef(createSettingsSync());
   const windowLabelRef = useRef(useAppStore.getState().windowLabel);
   const [configLoaded, setConfigLoaded] = useState(false);
 
@@ -292,8 +294,7 @@ export function useAppConfiguration(): boolean {
       (state) => state.settings,
       (settings) => {
         if (!configLoadedRef.current) return;
-        const shouldBroadcast = !suppressNextSettingsBroadcastRef.current;
-        suppressNextSettingsBroadcastRef.current = false;
+        const shouldBroadcast = settingsSyncRef.current.shouldBroadcast(settings);
         clearTimeout(timer);
         timer = setTimeout(() => {
           saveSettings(settings).catch((err) =>
@@ -328,8 +329,9 @@ export function useAppConfiguration(): boolean {
           const payload = event.payload;
           if (!payload || payload.source === windowLabelRef.current) return;
 
-          suppressNextSettingsBroadcastRef.current = true;
           const store = useAppStore.getState();
+          // Identical to ours: applying them would only re-render everything.
+          if (!settingsSyncRef.current.receive(payload.settings, store.settings)) return;
           store.syncSettings(payload.settings);
           if (payload.settings.language) {
             void i18n.changeLanguage(payload.settings.language);

@@ -217,6 +217,8 @@ export class AmbientEngine {
   private masterVolume: number | null = null;
   private channels = new Map<ChannelId, ChannelNode>();
   private buffers = new Map<AmbientVariant, CachedBuffer>();
+  /** The last mix asked for, to play again on a new output device. */
+  private lastTarget: AmbientTarget | null = null;
   private readonly createContext: () => AudioContext;
   private readonly loadBuffer: (ctx: BaseAudioContext, variant: AmbientVariant) => Promise<AudioBuffer>;
 
@@ -227,6 +229,7 @@ export class AmbientEngine {
 
   /** Brings what plays to `target`. Cheap to call on every change of the mix. */
   apply(target: AmbientTarget): void {
+    this.lastTarget = target;
     const actions = planAmbient(this.current(), target);
     const wantsSound = target.playing && Object.values(target.channels).some((c) => c.on);
     if (!this.ctx && !wantsSound) return;
@@ -258,6 +261,29 @@ export class AmbientEngine {
     // Sources started while the context waits for a user gesture are
     // scheduled now and heard as soon as it resumes.
     if (wantsSound && ctx.state === "suspended") void ctx.resume().catch(() => {});
+  }
+
+  /**
+   * Moves the mix to a new context, on the output device in use now: a
+   * context stays on the device it was created on (see audio-context.ts). The
+   * decoded loops are kept, so nothing is downloaded or decoded again.
+   */
+  resetOutput(): void {
+    const old = this.ctx;
+    if (!old) return;
+    for (const node of this.channels.values()) {
+      node.request++; // a loop still loading for the old context lands nowhere
+      if (node.voice) {
+        this.release(node.voice.variant);
+        node.voice = null;
+      }
+    }
+    this.channels.clear();
+    this.ctx = null;
+    this.master = null;
+    this.masterVolume = null;
+    void old.close().catch(() => {});
+    if (this.lastTarget) this.apply(this.lastTarget);
   }
 
   unlock(): void {

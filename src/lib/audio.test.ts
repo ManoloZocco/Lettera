@@ -1,11 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { nextTypingVoice, pickSampleIndex, resolveSoundpackBuffer, AudioExperienceManager } from "./audio";
-
-/** Feeds a fixed sequence of "random" draws, then repeats the last one. */
-function draws(...values: number[]): () => number {
-  let i = 0;
-  return () => values[Math.min(i++, values.length - 1)]!;
-}
+import { DEFAULT_TOUCH, pickSampleIndex, resolveSoundpackBuffer, typingTouch, AudioExperienceManager } from "./audio";
 
 describe("pickSampleIndex", () => {
   it("returns the only sample when the pack has one", () => {
@@ -27,64 +21,56 @@ describe("pickSampleIndex", () => {
   });
 });
 
-describe("nextTypingVoice", () => {
-  it("reuses the same sample when the same key is struck again", () => {
-    const voice = nextTypingVoice(6, "KeyA", { key: "KeyA", sampleIndex: 3 }, draws(0.5, 0.9));
-    expect(voice.sampleIndex).toBe(3);
+describe("typingTouch", () => {
+  const constant = (r: number) => () => r;
+
+  it("keeps the pitch within a few cents, never the 5-10% of a tape-speed wobble", () => {
+    for (const r of [0, 0.25, 0.5, 0.75, 0.999]) {
+      const { playbackRate } = typingTouch("KeyA", 1000, { key: "KeyA", at: 900 }, DEFAULT_TOUCH, constant(r));
+      expect(Math.abs(1200 * Math.log2(playbackRate))).toBeLessThanOrEqual(DEFAULT_TOUCH.pitchCents + 1e-9);
+    }
   });
 
-  it("shifts the pitch by 5-10% on a repeated key, so it is never identical", () => {
-    for (let r = 0; r <= 1; r += 0.05) {
-      for (const sign of [0.1, 0.9]) {
-        const { playbackRate } = nextTypingVoice(6, "KeyA", { key: "KeyA", sampleIndex: 0 }, draws(r, sign));
-        const shift = Math.abs(playbackRate - 1);
-        expect(shift).toBeGreaterThanOrEqual(0.05 - 1e-9);
-        expect(shift).toBeLessThanOrEqual(0.10 + 1e-9);
+  it("makes a harder strike louder and brighter together", () => {
+    const soft = typingTouch("KeyA", 1000, { key: "KeyB", at: 950 }, DEFAULT_TOUCH, constant(0));
+    const hard = typingTouch("KeyA", 5000, { key: "KeyB", at: 1000 }, DEFAULT_TOUCH, constant(0.999));
+    expect(hard.intensity).toBeGreaterThan(soft.intensity);
+    expect(hard.gain).toBeGreaterThan(soft.gain);
+    expect(hard.cutoffHz).toBeGreaterThan(soft.cutoffHz);
+  });
+
+  it("strikes lighter in a fast run than after a pause", () => {
+    const fast = typingTouch("KeyA", 1080, { key: "KeyB", at: 1000 }, DEFAULT_TOUCH, constant(0.5));
+    const paused = typingTouch("KeyA", 3000, { key: "KeyB", at: 1000 }, DEFAULT_TOUCH, constant(0.5));
+    expect(fast.intensity).toBeLessThan(paused.intensity);
+  });
+
+  it("softens the second strike of a double letter", () => {
+    const double = typingTouch("KeyL", 1200, { key: "KeyL", at: 1000 }, DEFAULT_TOUCH, constant(0.5));
+    const other = typingTouch("KeyL", 1200, { key: "KeyA", at: 1000 }, DEFAULT_TOUCH, constant(0.5));
+    expect(double.intensity).toBeLessThan(other.intensity);
+  });
+
+  it("hits Space, Enter and Backspace a little harder", () => {
+    for (const key of ["Space", "Enter", "Backspace"]) {
+      const firm = typingTouch(key, 1300, { key: "KeyA", at: 1000 }, DEFAULT_TOUCH, constant(0.5));
+      const letter = typingTouch("KeyB", 1300, { key: "KeyA", at: 1000 }, DEFAULT_TOUCH, constant(0.5));
+      expect(firm.intensity).toBeGreaterThan(letter.intensity);
+    }
+  });
+
+  it("stays within its ranges whatever the dice say", () => {
+    for (const r of [0, 0.5, 0.999]) {
+      for (const previous of [null, { key: "KeyA", at: 999 }, { key: "KeyB", at: 0 }]) {
+        const t = typingTouch("Space", 1000, previous, DEFAULT_TOUCH, constant(r));
+        expect(t.intensity).toBeGreaterThanOrEqual(0);
+        expect(t.intensity).toBeLessThanOrEqual(1);
+        const db = 20 * Math.log10(t.gain);
+        expect(db).toBeGreaterThanOrEqual(-DEFAULT_TOUCH.gainRangeDb);
+        expect(db).toBeLessThanOrEqual(DEFAULT_TOUCH.gainRangeDb);
+        expect(t.cutoffHz).toBeGreaterThanOrEqual(DEFAULT_TOUCH.softCutoffHz - 1e-6);
+        expect(t.cutoffHz).toBeLessThanOrEqual(20000 + 1e-6);
       }
-    }
-  });
-
-  it("shifts the pitch in both directions on a repeated key", () => {
-    const up = nextTypingVoice(6, "KeyA", { key: "KeyA", sampleIndex: 0 }, draws(0.5, 0.9));
-    const down = nextTypingVoice(6, "KeyA", { key: "KeyA", sampleIndex: 0 }, draws(0.5, 0.1));
-    expect(up.playbackRate).toBeGreaterThan(1);
-    expect(down.playbackRate).toBeLessThan(1);
-  });
-
-  it("moves to a different sample when a different key is struck", () => {
-    for (let r = 0; r < 1; r += 0.05) {
-      const voice = nextTypingVoice(6, "KeyB", { key: "KeyA", sampleIndex: 2 }, draws(r));
-      expect(voice.sampleIndex).not.toBe(2);
-    }
-  });
-
-  it("keeps the pitch within 5% when the key changes", () => {
-    for (let r = 0; r <= 1; r += 0.05) {
-      const { playbackRate } = nextTypingVoice(6, "KeyB", { key: "KeyA", sampleIndex: 2 }, draws(0.3, r));
-      expect(Math.abs(playbackRate - 1)).toBeLessThanOrEqual(0.05 + 1e-9);
-    }
-  });
-
-  it("may pick another sample when returning to an earlier key", () => {
-    // A → B → A: the last strike is not a repeat, so rotation applies again.
-    const seen = new Set<number>();
-    for (let r = 0; r < 1; r += 0.01) {
-      seen.add(nextTypingVoice(6, "KeyA", { key: "KeyB", sampleIndex: 1 }, draws(r)).sampleIndex);
-    }
-    expect(seen.size).toBeGreaterThan(1);
-    expect(seen.has(1)).toBe(false);
-  });
-
-  it("treats an unknown key as a fresh strike", () => {
-    const voice = nextTypingVoice(6, null, { key: "KeyA", sampleIndex: 4 }, draws(0.2));
-    expect(voice.sampleIndex).not.toBe(4);
-  });
-
-  it("stays in range with no previous strike", () => {
-    for (let r = 0; r < 1; r += 0.01) {
-      const { sampleIndex } = nextTypingVoice(6, "KeyA", null, draws(r));
-      expect(sampleIndex).toBeGreaterThanOrEqual(0);
-      expect(sampleIndex).toBeLessThan(6);
     }
   });
 });
@@ -223,3 +209,101 @@ describe("AudioExperienceManager", () => {
   });
 });
 
+
+describe("AudioExperienceManager pack cache", () => {
+  /** A fake Web Audio and fetch that count what is downloaded. */
+  function setup() {
+    const fetched: string[] = [];
+    const originalFetch = globalThis.fetch;
+    const originalAudioContext = window.AudioContext;
+    globalThis.fetch = vi.fn(async (url: string) => {
+      fetched.push(url);
+      return {
+        json: async () => ({ id: "x", name: "x", keys: { a: "1.wav" }, default: ["2.wav"] }),
+        arrayBuffer: async () => new ArrayBuffer(8),
+      };
+    }) as unknown as typeof fetch;
+    (window as unknown as { AudioContext: unknown }).AudioContext = class {
+      state = "running";
+      sampleRate = 48000;
+      decodeAudioData = async () => ({}) as AudioBuffer;
+    };
+    const restore = () => {
+      globalThis.fetch = originalFetch;
+      (window as unknown as { AudioContext: unknown }).AudioContext = originalAudioContext;
+    };
+    return { fetched, restore };
+  }
+
+  it("keeps every pack it has decoded, so switching back is instant", async () => {
+    const { fetched, restore } = setup();
+    try {
+      const manager = new AudioExperienceManager();
+      await manager.loadTypingSound("cherry-mx-brown");
+      const afterBrown = fetched.length;
+      await manager.loadTypingSound("topre");
+      const afterTopre = fetched.length;
+      await manager.loadTypingSound("cherry-mx-brown");
+      await manager.loadTypingSound("topre");
+      expect(fetched.length).toBe(afterTopre);
+      expect(afterBrown).toBeGreaterThan(0);
+      expect(manager.getDebugState().currentSoundType).toBe("topre");
+      expect(manager.getDebugState().hasActiveSoundpack).toBe(true);
+    } finally {
+      restore();
+    }
+  });
+
+  it("preloads every pack, and the last choice wins a race", async () => {
+    const { fetched, restore } = setup();
+    try {
+      const manager = new AudioExperienceManager();
+      await manager.preloadTypingSounds();
+      const preloaded = fetched.length;
+      expect(fetched.some((u) => u.includes("cherry-mx-black"))).toBe(true);
+      expect(fetched.some((u) => u.includes("topre"))).toBe(true);
+      expect(fetched.some((u) => u.includes("cherry-mx-brown"))).toBe(true);
+
+      const first = manager.loadTypingSound("cherrymx");
+      const second = manager.loadTypingSound("cherry-mx-brown");
+      await Promise.all([first, second]);
+      expect(fetched.length).toBe(preloaded);
+      expect(manager.getDebugState().currentSoundType).toBe("cherry-mx-brown");
+    } finally {
+      restore();
+    }
+  });
+});
+
+describe("AudioExperienceManager output device", () => {
+  it("moves typing sounds to a new context when the output device changes", async () => {
+    const created: { closed: boolean }[] = [];
+    const originalAudioContext = window.AudioContext;
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn(async () => ({ arrayBuffer: async () => new ArrayBuffer(8) })) as unknown as typeof fetch;
+    (window as unknown as { AudioContext: unknown }).AudioContext = class {
+      state = "running";
+      sampleRate = 48000;
+      closed = false;
+      constructor() { created.push(this); }
+      decodeAudioData = async () => ({}) as AudioBuffer;
+      close() { this.closed = true; return Promise.resolve(); }
+    };
+    try {
+      const manager = new AudioExperienceManager();
+      manager.resetOutput(); // nothing yet: no context is opened for nothing
+      expect(created).toHaveLength(0);
+      await manager.loadTypingSound("topre");
+      const fetches = vi.mocked(globalThis.fetch).mock.calls.length;
+      manager.resetOutput();
+      expect(created).toHaveLength(2);
+      expect(created[0]!.closed).toBe(true);
+      expect(manager.getDebugState().hasActiveSoundpack).toBe(true);
+      await manager.loadTypingSound("topre");
+      expect(vi.mocked(globalThis.fetch).mock.calls.length).toBe(fetches);
+    } finally {
+      (window as unknown as { AudioContext: unknown }).AudioContext = originalAudioContext;
+      globalThis.fetch = originalFetch;
+    }
+  });
+});

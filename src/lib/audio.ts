@@ -65,12 +65,12 @@ export function resolveSoundpackBuffer(
 
 /** Recorded packs with manifest.json under `public/sounds/`. */
 const MANIFEST_PACKS: Record<string, string> = {
+  cherrymx: "/sounds/cherry-mx-black/manifest.json",
   "cherry-mx-brown": "/sounds/cherry-mx-brown/manifest.json",
 };
 
 /** Legacy recorded packs as flat WAV arrays under `public/`. */
-const SAMPLE_PACKS: Record<"cherrymx" | "topre", readonly string[]> = {
-  cherrymx: [1, 2, 3, 4, 5, 6].map((i) => `/sounds/cherry-mx-black/key-${i}.wav`),
+const SAMPLE_PACKS: Record<"topre", readonly string[]> = {
   topre: [1, 2, 3, 4, 5, 6].map((i) => `/sounds/topre-purple-hybrid/key-${i}.wav`),
 };
 
@@ -86,63 +86,120 @@ export function pickSampleIndex(count: number, last: number, random: () => numbe
   return i >= last ? i + 1 : i;
 }
 
-/** Which sample was played for which key, so a repeat can be recognised. */
+/** The keystroke before this one: which key, when (ms), which default sample. */
 export interface TypingStrike {
   key: string | null;
-  sampleIndex: number;
-}
-
-export interface TypingVoice {
-  sampleIndex: number;
-  playbackRate: number;
+  at: number;
+  sampleIndex?: number;
 }
 
 /**
- * Chooses the sample and pitch for one keystroke.
- *
- * Holding or hammering a single key is a different sound from running across
- * the keyboard: the same switch is being hit, so the sample stays and only the
- * pitch moves — audibly, by 5-10%, otherwise consecutive strikes sound like a
- * looped recording. Any other key rotates to a different sample with a subtler
- * ±5%, which is the variation between neighbouring keys on a real board.
+ * How much a keystroke varies. A real switch struck twice keeps its pitch:
+ * what changes is how hard it is hit, and a harder hit is louder and brighter
+ * at once. So the pitch only drifts by a few cents, and an "intensity" moves
+ * the level and a low-pass filter together (what samplers call velocity).
  */
-export function nextTypingVoice(
-  sampleCount: number,
+export interface TouchParams {
+  /** Largest pitch drift either way, in cents (100 = a semitone). */
+  pitchCents: number;
+  /** Level from the softest to the hardest strike, in dB, around the pack's own level. */
+  gainRangeDb: number;
+  /** Low-pass cutoff of the softest strike; the hardest is left open. */
+  softCutoffHz: number;
+}
+
+export const DEFAULT_TOUCH: TouchParams = { pitchCents: 8, gainRangeDb: 3, softCutoffHz: 4500 };
+
+/** Thumbs and little fingers come down harder on these. */
+const FIRM_KEYS = new Set(["Space", "Enter", "NumpadEnter", "Backspace", "Tab"]);
+const OPEN_CUTOFF_HZ = 20000;
+
+export interface TypingTouch {
+  /** 0 the lightest strike, 1 the hardest. */
+  intensity: number;
+  playbackRate: number;
+  gain: number;
+  cutoffHz: number;
+}
+
+/**
+ * The touch of one keystroke. Chance sets most of it; the rhythm the rest: a
+ * fast run is typed lighter, a strike after a pause harder, the second key of
+ * a double letter softer, and the big keys a little firmer.
+ */
+export function typingTouch(
   key: string | null,
-  previous: TypingStrike | null,
+  now: number,
+  previous: Pick<TypingStrike, "key" | "at"> | null,
+  params: TouchParams = DEFAULT_TOUCH,
   random: () => number = Math.random,
-): TypingVoice {
-  if (sampleCount <= 0) return { sampleIndex: 0, playbackRate: 1 };
+): TypingTouch {
+  const sinceLast = previous ? now - previous.at : Infinity;
+  let intensity = 0.35 + random() * 0.5;
+  if (sinceLast < 110) intensity -= 0.12;
+  else if (sinceLast > 700) intensity += 0.1;
+  if (previous && key !== null && previous.key === key && sinceLast < 250) intensity -= 0.08;
+  if (key !== null && FIRM_KEYS.has(key)) intensity += 0.12;
+  intensity = Math.min(1, Math.max(0, intensity));
 
-  const isRepeat =
-    key !== null &&
-    previous !== null &&
-    previous.key === key &&
-    previous.sampleIndex >= 0 &&
-    previous.sampleIndex < sampleCount;
-
-  if (isRepeat) {
-    const magnitude = 0.05 + random() * 0.05;
-    const direction = random() < 0.5 ? -1 : 1;
-    return {
-      sampleIndex: previous.sampleIndex,
-      playbackRate: 1 + direction * magnitude,
-    };
-  }
-
+  const cents = (random() * 2 - 1) * params.pitchCents;
+  // 0.7 is about the average intensity: there the pack plays at its own level.
+  const db = Math.min(params.gainRangeDb, Math.max(-params.gainRangeDb, params.gainRangeDb * (intensity - 0.7)));
   return {
-    sampleIndex: pickSampleIndex(sampleCount, previous?.sampleIndex ?? -1, random),
-    playbackRate: 0.95 + random() * 0.1,
+    intensity,
+    playbackRate: 2 ** (cents / 1200),
+    gain: 10 ** (db / 20),
+    cutoffHz: params.softCutoffHz * (OPEN_CUTOFF_HZ / params.softCutoffHz) ** intensity,
   };
 }
 
 // ── Manager ──────────────────────────────────────────────
 
+/** Every typing sound that has samples. */
+const TYPING_SOUNDS = [...Object.keys(MANIFEST_PACKS), ...Object.keys(SAMPLE_PACKS)] as Exclude<SoundType, "none">[];
+
+/** Fetches and decodes the samples of one pack. */
+async function decodePack(ctx: AudioContext, type: Exclude<SoundType, "none">): Promise<SoundpackBuffers> {
+  if (type in MANIFEST_PACKS) {
+    const manifestUrl = MANIFEST_PACKS[type]!;
+    const baseDir = manifestUrl.substring(0, manifestUrl.lastIndexOf("/"));
+    const manifest: SoundpackManifest = await (await fetch(manifestUrl)).json();
+
+    // Each file once, even when several keys share it, decoded in parallel.
+    const wavs = new Set([...Object.values(manifest.keys), ...manifest.default]);
+    const buffers = new Map<string, AudioBuffer>();
+    await Promise.all(
+      Array.from(wavs).map(async (wav) => {
+        const response = await fetch(`${baseDir}/${wav}`);
+        buffers.set(wav, await ctx.decodeAudioData(await response.arrayBuffer()));
+      }),
+    );
+
+    const keyMap = new Map<string, AudioBuffer>();
+    for (const [key, wav] of Object.entries(manifest.keys)) {
+      const buf = buffers.get(wav);
+      if (buf) keyMap.set(key, buf);
+    }
+    const defaultBuffers = manifest.default.flatMap((wav) => buffers.get(wav) ?? []);
+    return { keyMap, defaultBuffers };
+  }
+  const urls = SAMPLE_PACKS[type as keyof typeof SAMPLE_PACKS];
+  const defaultBuffers = await Promise.all(
+    urls.map(async (url) => ctx.decodeAudioData(await (await fetch(url)).arrayBuffer())),
+  );
+  return { keyMap: new Map(), defaultBuffers };
+}
+
 class AudioExperienceManager {
   private typingAudioContext: AudioContext | null = null;
   private activeSoundpack: SoundpackBuffers | null = null;
   private currentSoundType: SoundType = "none";
-  private loadPromise: Promise<void> | null = null;
+  /**
+   * Every pack decoded so far. A per-key pack is 84 files and takes about a
+   * quarter of a second to fetch and decode; a sound chosen in Settings has
+   * to play at once, so each pack is decoded once per session (a few MB in all).
+   */
+  private packs = new Map<Exclude<SoundType, "none">, Promise<SoundpackBuffers | null>>();
   private lastStrike: TypingStrike | null = null;
 
   private typingVolume = 0.5;
@@ -181,100 +238,61 @@ class AudioExperienceManager {
   }
 
   async loadTypingSound(type: SoundType): Promise<void> {
-    if (type === "none") {
-      this.currentSoundType = "none";
-      this.activeSoundpack = null;
-      this.lastStrike = null;
-      this.loadPromise = null;
-      return;
-    }
-
-    if (type === this.currentSoundType && this.activeSoundpack) {
-      return;
-    }
-
-    if (type === this.currentSoundType && this.loadPromise) {
-      return this.loadPromise;
-    }
-
+    if (type !== this.currentSoundType) this.lastStrike = null;
     this.currentSoundType = type;
-    this.initTypingContext();
-    const ctx = this.typingAudioContext!;
-
-    const runLoad = async () => {
-      try {
-        if (type in MANIFEST_PACKS) {
-          const manifestUrl = MANIFEST_PACKS[type]!;
-          const baseDir = manifestUrl.substring(0, manifestUrl.lastIndexOf("/"));
-          const response = await fetch(manifestUrl);
-          const manifest: SoundpackManifest = await response.json();
-
-          // Collect unique wav filenames
-          const uniqueWavs = new Set<string>();
-          for (const wav of Object.values(manifest.keys)) {
-            uniqueWavs.add(wav);
-          }
-          for (const wav of manifest.default) {
-            uniqueWavs.add(wav);
-          }
-
-          // Fetch and decode in parallel
-          const bufferCache = new Map<string, AudioBuffer>();
-          await Promise.all(
-            Array.from(uniqueWavs).map(async (wav) => {
-              const fileRes = await fetch(`${baseDir}/${wav}`);
-              const buf = await ctx.decodeAudioData(await fileRes.arrayBuffer());
-              bufferCache.set(wav, buf);
-            }),
-          );
-
-          const keyMap = new Map<string, AudioBuffer>();
-          for (const [key, wav] of Object.entries(manifest.keys)) {
-            const buf = bufferCache.get(wav);
-            if (buf) keyMap.set(key, buf);
-          }
-
-          const defaultBuffers: AudioBuffer[] = [];
-          for (const wav of manifest.default) {
-            const buf = bufferCache.get(wav);
-            if (buf) defaultBuffers.push(buf);
-          }
-
-          this.activeSoundpack = { keyMap, defaultBuffers };
-        } else if (type in SAMPLE_PACKS) {
-          const urls = SAMPLE_PACKS[type as keyof typeof SAMPLE_PACKS];
-          const defaultBuffers = await Promise.all(
-            urls.map(async (url) => {
-              const response = await fetch(url);
-              return ctx.decodeAudioData(await response.arrayBuffer());
-            }),
-          );
-          this.activeSoundpack = { keyMap: new Map(), defaultBuffers };
-        }
-      } catch (err) {
-        console.error("Failed to load typing samples:", err);
-        this.activeSoundpack = null;
-        this.currentSoundType = "none";
-      } finally {
-        this.loadPromise = null;
-      }
-    };
-
-    this.loadPromise = runLoad();
-    return this.loadPromise;
+    if (type === "none") {
+      this.activeSoundpack = null;
+      return;
+    }
+    const pack = await this.loadPack(type);
+    // Another sound may have been chosen while this one was decoding.
+    if (this.currentSoundType !== type) return;
+    this.activeSoundpack = pack;
+    if (!pack) this.currentSoundType = "none";
   }
 
-  private triggerTypingSound(resolved: ResolvedBuffer, playbackRate: number) {
-    if (!this.typingAudioContext) return;
-    const source = this.typingAudioContext.createBufferSource();
+  /** Decodes every pack ahead of time, for the Settings that preview them. */
+  async preloadTypingSounds(): Promise<void> {
+    await Promise.all(TYPING_SOUNDS.map((type) => this.loadPack(type)));
+  }
+
+  private loadPack(type: Exclude<SoundType, "none">): Promise<SoundpackBuffers | null> {
+    let pack = this.packs.get(type);
+    if (!pack) {
+      this.initTypingContext();
+      pack = decodePack(this.typingAudioContext!, type).catch((err) => {
+        console.error("Failed to load typing samples:", err);
+        this.packs.delete(type); // the next choice of this sound tries again
+        return null;
+      });
+      this.packs.set(type, pack);
+    }
+    return pack;
+  }
+
+  private triggerTypingSound(resolved: ResolvedBuffer, touch: TypingTouch) {
+    const ctx = this.typingAudioContext;
+    if (!ctx) return;
+    const source = ctx.createBufferSource();
     source.buffer = resolved.buffer;
-    source.playbackRate.value = playbackRate;
+    source.playbackRate.value = touch.playbackRate;
 
-    const gain = this.typingAudioContext.createGain();
-    gain.gain.value = this.typingVolume * (0.9 + Math.random() * 0.2);
+    const gain = ctx.createGain();
+    gain.gain.value = this.typingVolume * touch.gain;
+    gain.connect(ctx.destination);
 
-    source.connect(gain);
-    gain.connect(this.typingAudioContext.destination);
+    // A softer strike is darker. A gentle slope (Q 0.5) only takes off the
+    // top, and a strike hard enough to leave it open skips the filter.
+    if (touch.cutoffHz < OPEN_CUTOFF_HZ - 1 && touch.cutoffHz < ctx.sampleRate / 2) {
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = touch.cutoffHz;
+      filter.Q.value = 0.5;
+      source.connect(filter);
+      filter.connect(gain);
+    } else {
+      source.connect(gain);
+    }
     source.start(0);
   }
 
@@ -286,31 +304,29 @@ class AudioExperienceManager {
 
     const lastIdx = this.lastStrike?.sampleIndex ?? -1;
     const resolved = resolveSoundpackBuffer(this.activeSoundpack, key, lastIdx);
-
-    const isRepeat =
-      key !== null &&
-      this.lastStrike !== null &&
-      this.lastStrike.key === key;
-
-    let playbackRate = 1.0;
-    if (isRepeat) {
-      const magnitude = 0.05 + Math.random() * 0.05;
-      const direction = Math.random() < 0.5 ? -1 : 1;
-      playbackRate = 1 + direction * magnitude;
-    } else {
-      playbackRate = 0.97 + Math.random() * 0.06;
-    }
-
-    this.lastStrike = { key, sampleIndex: resolved.sampleIndex };
+    const now = performance.now();
+    const touch = typingTouch(key, now, this.lastStrike);
+    this.lastStrike = { key, at: now, sampleIndex: resolved.sampleIndex };
 
     if (this.typingAudioContext.state === "suspended") {
       void this.typingAudioContext.resume().then(() => {
-        this.triggerTypingSound(resolved, playbackRate);
+        this.triggerTypingSound(resolved, touch);
       }).catch(() => {});
       return;
     }
 
-    this.triggerTypingSound(resolved, playbackRate);
+    this.triggerTypingSound(resolved, touch);
+  }
+
+  /**
+   * Moves typing sounds to a new context, on the output device in use now: a
+   * context stays on the device it was created on. The decoded packs are kept.
+   */
+  resetOutput(): void {
+    const old = this.typingAudioContext;
+    if (!old) return;
+    this.typingAudioContext = createAudioContext();
+    void old.close().catch(() => {});
   }
 
   setTypingVolume(v: number) {
@@ -323,6 +339,13 @@ class AudioExperienceManager {
       typingContextState: this.typingAudioContext?.state ?? null,
       // A context at the device's own rate can be "running" and silent: see audio-context.ts.
       typingContextSampleRate: this.typingAudioContext?.sampleRate ?? null,
+      // What the engine itself reports as delay to the speakers, in seconds.
+      typingContextLatency: this.typingAudioContext
+        ? {
+            base: this.typingAudioContext.baseLatency ?? null,
+            output: (this.typingAudioContext as AudioContext & { outputLatency?: number }).outputLatency ?? null,
+          }
+        : null,
       hasActiveSoundpack: !!this.activeSoundpack,
       currentSoundType: this.currentSoundType,
       keyMapSize: this.activeSoundpack?.keyMap.size ?? 0,

@@ -72,6 +72,42 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.42",
+    date: "2026-10-04",
+    highlights: [
+      {
+        tag: "improved",
+        title: "Cherry MX: un suono vero per ogni tasto",
+        description:
+          "Il suono Cherry MX ora usa una registrazione diversa per ognuno degli 84 tasti, come il Cherry MX Brown, invece di sei campioni a rotazione. Ogni campione è il colpo del tasto con la sua coda naturale: le registrazioni originali contenevano anche il click di ritorno, troncato alla fine del file, che faceva sembrare il suono tagliato.",
+      },
+      {
+        tag: "fixed",
+        title: "I suoni dei tasti non spariscono più dopo l'anteprima nelle Impostazioni",
+        description:
+          "Ascoltare un suono nelle Impostazioni poteva lasciare l'editor in silenzio: su macOS può suonare una sola finestra alla volta, e l'anteprima si prendeva l'audio. Ora anche l'anteprima viene suonata dalla finestra dell'editor, e si sentono sia l'una sia i tasti.",
+      },
+      {
+        tag: "improved",
+        title: "Anteprima dei suoni immediata",
+        description:
+          "Quando apri la sezione Suoni delle Impostazioni, Lettera prepara in anticipo tutti i suoni dei tasti: cliccandoli, l'anteprima parte subito, anche passando da uno all'altro.",
+      },
+      {
+        tag: "improved",
+        title: "Un tocco più naturale nei suoni dei tasti",
+        description:
+          "Prima ogni colpo cambiava intonazione, fino al 10% sui tasti ripetuti, e il suono risultava modulato in modo meccanico. Ora l'intonazione resta quasi ferma e a variare è la forza del colpo: un colpo più deciso è più forte e più brillante, uno leggero più morbido. Quando scrivi veloce i tasti suonano un po' più leggeri, dopo una pausa più decisi, e Spazio e Invio un po' più fermi.",
+      },
+      {
+        tag: "fixed",
+        title: "I suoni seguono le cuffie e gli altoparlanti che usi",
+        description:
+          "Se cambiava l'uscita audio, per esempio staccando le cuffie o un'interfaccia audio, i suoni dei tasti e quelli ambientali continuavano a suonare sul dispositivo di prima e non si sentivano più. Ora passano da soli a quello nuovo.",
+      },
+    ],
+  },
+  {
     version: "0.2.41",
     date: "2026-10-04",
     highlights: [

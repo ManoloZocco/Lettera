@@ -1,6 +1,7 @@
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppStore, type AppSettings } from "@/stores/app-store";
-import { audioManager } from "@/lib/audio";
+import { preloadTypingSounds, previewTypingSound as playPreview } from "@/lib/sound-preview";
 import { AmbientMixer } from "@/components/ambient/AmbientMixer";
 import { SavedMixesList } from "@/components/ambient/SavedMixesList";
 
@@ -15,16 +16,15 @@ export function SoundsSection() {
 
   /**
    * Plays the typing sound once so the choice can be heard while making it.
-   * Settings can live in their own window, where no editor is mounted and
-   * `useAudio` never runs, so the buffer and volume have to be primed here
-   * rather than assumed.
+   * From the settings window the editor window plays it: see sound-preview.ts.
    */
-  const previewTypingSound = async (id: AppSettings["typingSound"], volume: number) => {
-    if (id === "none") return;
-    audioManager.setTypingVolume(volume);
-    await audioManager.loadTypingSound(id);
-    audioManager.playTyping("Space");
-  };
+  const previewTypingSound = (id: AppSettings["typingSound"], volume: number) =>
+    playPreview({ sound: id, volume }, useAppStore.getState().windowLabel);
+
+  // Decoded before the first click, so that the preview sounds at once.
+  useEffect(() => {
+    void preloadTypingSounds(useAppStore.getState().windowLabel);
+  }, []);
 
   const chooseTypingSound = (id: AppSettings["typingSound"]) => {
     setTypingSound(id);
