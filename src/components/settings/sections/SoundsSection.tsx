@@ -1,6 +1,7 @@
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppStore, type AppSettings } from "@/stores/app-store";
-import { previewTypingSound as playPreview } from "@/lib/sound-preview";
+import { preloadTypingSounds, previewTypingSound as playPreview } from "@/lib/sound-preview";
 import { AmbientMixer } from "@/components/ambient/AmbientMixer";
 import { SavedMixesList } from "@/components/ambient/SavedMixesList";
 
@@ -19,6 +20,11 @@ export function SoundsSection() {
    */
   const previewTypingSound = (id: AppSettings["typingSound"], volume: number) =>
     playPreview({ sound: id, volume }, useAppStore.getState().windowLabel);
+
+  // Decoded before the first click, so that the preview sounds at once.
+  useEffect(() => {
+    void preloadTypingSounds(useAppStore.getState().windowLabel);
+  }, []);
 
   const chooseTypingSound = (id: AppSettings["typingSound"]) => {
     setTypingSound(id);

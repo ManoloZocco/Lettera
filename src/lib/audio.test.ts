@@ -223,3 +223,68 @@ describe("AudioExperienceManager", () => {
   });
 });
 
+
+describe("AudioExperienceManager pack cache", () => {
+  /** A fake Web Audio and fetch that count what is downloaded. */
+  function setup() {
+    const fetched: string[] = [];
+    const originalFetch = globalThis.fetch;
+    const originalAudioContext = window.AudioContext;
+    globalThis.fetch = vi.fn(async (url: string) => {
+      fetched.push(url);
+      return {
+        json: async () => ({ id: "x", name: "x", keys: { a: "1.wav" }, default: ["2.wav"] }),
+        arrayBuffer: async () => new ArrayBuffer(8),
+      };
+    }) as unknown as typeof fetch;
+    (window as unknown as { AudioContext: unknown }).AudioContext = class {
+      state = "running";
+      sampleRate = 48000;
+      decodeAudioData = async () => ({}) as AudioBuffer;
+    };
+    const restore = () => {
+      globalThis.fetch = originalFetch;
+      (window as unknown as { AudioContext: unknown }).AudioContext = originalAudioContext;
+    };
+    return { fetched, restore };
+  }
+
+  it("keeps every pack it has decoded, so switching back is instant", async () => {
+    const { fetched, restore } = setup();
+    try {
+      const manager = new AudioExperienceManager();
+      await manager.loadTypingSound("cherry-mx-brown");
+      const afterBrown = fetched.length;
+      await manager.loadTypingSound("topre");
+      const afterTopre = fetched.length;
+      await manager.loadTypingSound("cherry-mx-brown");
+      await manager.loadTypingSound("topre");
+      expect(fetched.length).toBe(afterTopre);
+      expect(afterBrown).toBeGreaterThan(0);
+      expect(manager.getDebugState().currentSoundType).toBe("topre");
+      expect(manager.getDebugState().hasActiveSoundpack).toBe(true);
+    } finally {
+      restore();
+    }
+  });
+
+  it("preloads every pack, and the last choice wins a race", async () => {
+    const { fetched, restore } = setup();
+    try {
+      const manager = new AudioExperienceManager();
+      await manager.preloadTypingSounds();
+      const preloaded = fetched.length;
+      expect(fetched.some((u) => u.includes("cherry-mx-black"))).toBe(true);
+      expect(fetched.some((u) => u.includes("topre"))).toBe(true);
+      expect(fetched.some((u) => u.includes("cherry-mx-brown"))).toBe(true);
+
+      const first = manager.loadTypingSound("cherrymx");
+      const second = manager.loadTypingSound("cherry-mx-brown");
+      await Promise.all([first, second]);
+      expect(fetched.length).toBe(preloaded);
+      expect(manager.getDebugState().currentSoundType).toBe("cherry-mx-brown");
+    } finally {
+      restore();
+    }
+  });
+});

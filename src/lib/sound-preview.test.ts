@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const audio = vi.hoisted(() => ({
+  preloadTypingSounds: vi.fn(() => Promise.resolve()),
   setTypingVolume: vi.fn(),
   loadTypingSound: vi.fn(() => Promise.resolve()),
   playTyping: vi.fn(),
@@ -13,7 +14,13 @@ const events = vi.hoisted(() => ({
 }));
 vi.mock("@tauri-apps/api/event", () => events);
 
-import { listenForSoundPreviews, previewTypingSound, SOUND_PREVIEW_EVENT } from "./sound-preview";
+import {
+  listenForSoundPreviews,
+  preloadTypingSounds,
+  previewTypingSound,
+  SOUND_PRELOAD_EVENT,
+  SOUND_PREVIEW_EVENT,
+} from "./sound-preview";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -68,5 +75,26 @@ describe("listenForSoundPreviews", () => {
     handler({ payload: { sound: "../../etc", volume: "loud" } });
     await Promise.resolve();
     expect(audio.loadTypingSound).not.toHaveBeenCalled();
+  });
+});
+
+describe("preloadTypingSounds", () => {
+  it("has the editor window decode the packs when settings have their own window", async () => {
+    await preloadTypingSounds("settings");
+    expect(events.emitTo).toHaveBeenCalledWith("main", SOUND_PRELOAD_EVENT, null);
+    expect(audio.preloadTypingSounds).not.toHaveBeenCalled();
+  });
+
+  it("decodes them right away inside the editor window", async () => {
+    await preloadTypingSounds("main");
+    expect(audio.preloadTypingSounds).toHaveBeenCalled();
+  });
+
+  it("is answered by the editor window", async () => {
+    await listenForSoundPreviews();
+    const preload = events.listen.mock.calls.find((c) => c[0] === SOUND_PRELOAD_EVENT);
+    expect(preload).toBeDefined();
+    (preload![1] as () => void)();
+    expect(audio.preloadTypingSounds).toHaveBeenCalled();
   });
 });

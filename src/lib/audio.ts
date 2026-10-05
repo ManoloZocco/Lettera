@@ -138,11 +138,51 @@ export function nextTypingVoice(
 
 // ── Manager ──────────────────────────────────────────────
 
+/** Every typing sound that has samples. */
+const TYPING_SOUNDS = [...Object.keys(MANIFEST_PACKS), ...Object.keys(SAMPLE_PACKS)] as Exclude<SoundType, "none">[];
+
+/** Fetches and decodes the samples of one pack. */
+async function decodePack(ctx: AudioContext, type: Exclude<SoundType, "none">): Promise<SoundpackBuffers> {
+  if (type in MANIFEST_PACKS) {
+    const manifestUrl = MANIFEST_PACKS[type]!;
+    const baseDir = manifestUrl.substring(0, manifestUrl.lastIndexOf("/"));
+    const manifest: SoundpackManifest = await (await fetch(manifestUrl)).json();
+
+    // Each file once, even when several keys share it, decoded in parallel.
+    const wavs = new Set([...Object.values(manifest.keys), ...manifest.default]);
+    const buffers = new Map<string, AudioBuffer>();
+    await Promise.all(
+      Array.from(wavs).map(async (wav) => {
+        const response = await fetch(`${baseDir}/${wav}`);
+        buffers.set(wav, await ctx.decodeAudioData(await response.arrayBuffer()));
+      }),
+    );
+
+    const keyMap = new Map<string, AudioBuffer>();
+    for (const [key, wav] of Object.entries(manifest.keys)) {
+      const buf = buffers.get(wav);
+      if (buf) keyMap.set(key, buf);
+    }
+    const defaultBuffers = manifest.default.flatMap((wav) => buffers.get(wav) ?? []);
+    return { keyMap, defaultBuffers };
+  }
+  const urls = SAMPLE_PACKS[type as keyof typeof SAMPLE_PACKS];
+  const defaultBuffers = await Promise.all(
+    urls.map(async (url) => ctx.decodeAudioData(await (await fetch(url)).arrayBuffer())),
+  );
+  return { keyMap: new Map(), defaultBuffers };
+}
+
 class AudioExperienceManager {
   private typingAudioContext: AudioContext | null = null;
   private activeSoundpack: SoundpackBuffers | null = null;
   private currentSoundType: SoundType = "none";
-  private loadPromise: Promise<void> | null = null;
+  /**
+   * Every pack decoded so far. A per-key pack is 84 files and takes about a
+   * quarter of a second to fetch and decode; a sound chosen in Settings has
+   * to play at once, so each pack is decoded once per session (a few MB in all).
+   */
+  private packs = new Map<Exclude<SoundType, "none">, Promise<SoundpackBuffers | null>>();
   private lastStrike: TypingStrike | null = null;
 
   private typingVolume = 0.5;
@@ -181,87 +221,36 @@ class AudioExperienceManager {
   }
 
   async loadTypingSound(type: SoundType): Promise<void> {
-    if (type === "none") {
-      this.currentSoundType = "none";
-      this.activeSoundpack = null;
-      this.lastStrike = null;
-      this.loadPromise = null;
-      return;
-    }
-
-    if (type === this.currentSoundType && this.activeSoundpack) {
-      return;
-    }
-
-    if (type === this.currentSoundType && this.loadPromise) {
-      return this.loadPromise;
-    }
-
+    if (type !== this.currentSoundType) this.lastStrike = null;
     this.currentSoundType = type;
-    this.initTypingContext();
-    const ctx = this.typingAudioContext!;
+    if (type === "none") {
+      this.activeSoundpack = null;
+      return;
+    }
+    const pack = await this.loadPack(type);
+    // Another sound may have been chosen while this one was decoding.
+    if (this.currentSoundType !== type) return;
+    this.activeSoundpack = pack;
+    if (!pack) this.currentSoundType = "none";
+  }
 
-    const runLoad = async () => {
-      try {
-        if (type in MANIFEST_PACKS) {
-          const manifestUrl = MANIFEST_PACKS[type]!;
-          const baseDir = manifestUrl.substring(0, manifestUrl.lastIndexOf("/"));
-          const response = await fetch(manifestUrl);
-          const manifest: SoundpackManifest = await response.json();
+  /** Decodes every pack ahead of time, for the Settings that preview them. */
+  async preloadTypingSounds(): Promise<void> {
+    await Promise.all(TYPING_SOUNDS.map((type) => this.loadPack(type)));
+  }
 
-          // Collect unique wav filenames
-          const uniqueWavs = new Set<string>();
-          for (const wav of Object.values(manifest.keys)) {
-            uniqueWavs.add(wav);
-          }
-          for (const wav of manifest.default) {
-            uniqueWavs.add(wav);
-          }
-
-          // Fetch and decode in parallel
-          const bufferCache = new Map<string, AudioBuffer>();
-          await Promise.all(
-            Array.from(uniqueWavs).map(async (wav) => {
-              const fileRes = await fetch(`${baseDir}/${wav}`);
-              const buf = await ctx.decodeAudioData(await fileRes.arrayBuffer());
-              bufferCache.set(wav, buf);
-            }),
-          );
-
-          const keyMap = new Map<string, AudioBuffer>();
-          for (const [key, wav] of Object.entries(manifest.keys)) {
-            const buf = bufferCache.get(wav);
-            if (buf) keyMap.set(key, buf);
-          }
-
-          const defaultBuffers: AudioBuffer[] = [];
-          for (const wav of manifest.default) {
-            const buf = bufferCache.get(wav);
-            if (buf) defaultBuffers.push(buf);
-          }
-
-          this.activeSoundpack = { keyMap, defaultBuffers };
-        } else if (type in SAMPLE_PACKS) {
-          const urls = SAMPLE_PACKS[type as keyof typeof SAMPLE_PACKS];
-          const defaultBuffers = await Promise.all(
-            urls.map(async (url) => {
-              const response = await fetch(url);
-              return ctx.decodeAudioData(await response.arrayBuffer());
-            }),
-          );
-          this.activeSoundpack = { keyMap: new Map(), defaultBuffers };
-        }
-      } catch (err) {
+  private loadPack(type: Exclude<SoundType, "none">): Promise<SoundpackBuffers | null> {
+    let pack = this.packs.get(type);
+    if (!pack) {
+      this.initTypingContext();
+      pack = decodePack(this.typingAudioContext!, type).catch((err) => {
         console.error("Failed to load typing samples:", err);
-        this.activeSoundpack = null;
-        this.currentSoundType = "none";
-      } finally {
-        this.loadPromise = null;
-      }
-    };
-
-    this.loadPromise = runLoad();
-    return this.loadPromise;
+        this.packs.delete(type); // the next choice of this sound tries again
+        return null;
+      });
+      this.packs.set(type, pack);
+    }
+    return pack;
   }
 
   private triggerTypingSound(resolved: ResolvedBuffer, playbackRate: number) {

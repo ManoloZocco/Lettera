@@ -81,6 +81,18 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         description:
           "Il suono Cherry MX ora usa una registrazione diversa per ognuno degli 84 tasti, come il Cherry MX Brown, invece di sei campioni a rotazione. Ogni campione è il colpo del tasto con la sua coda naturale: le registrazioni originali contenevano anche il click di ritorno, troncato alla fine del file, che faceva sembrare il suono tagliato.",
       },
+      {
+        tag: "fixed",
+        title: "I suoni dei tasti non spariscono più dopo l'anteprima nelle Impostazioni",
+        description:
+          "Ascoltare un suono nelle Impostazioni poteva lasciare l'editor in silenzio: su macOS può suonare una sola finestra alla volta, e l'anteprima si prendeva l'audio. Ora anche l'anteprima viene suonata dalla finestra dell'editor, e si sentono sia l'una sia i tasti.",
+      },
+      {
+        tag: "improved",
+        title: "Anteprima dei suoni immediata",
+        description:
+          "Quando apri la sezione Suoni delle Impostazioni, Lettera prepara in anticipo tutti i suoni dei tasti: cliccandoli, l'anteprima parte subito, anche passando da uno all'altro.",
+      },
     ],
   },
   {

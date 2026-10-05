@@ -15,6 +15,8 @@ import { audioManager } from "@/lib/audio";
 import { isSettingsWindow } from "@/lib/settings-window";
 
 export const SOUND_PREVIEW_EVENT = "sound://preview";
+/** Sent when the sound settings open, so the first preview needs no decoding. */
+export const SOUND_PRELOAD_EVENT = "sound://preload";
 const EDITOR_WINDOW_LABEL = "main";
 const SOUNDS: readonly SoundType[] = ["cherrymx", "topre", "cherry-mx-brown"];
 
@@ -49,6 +51,23 @@ export async function previewTypingSound(preview: SoundPreview, windowLabel: str
   await playHere(preview);
 }
 
+/**
+ * Has every pack decoded ahead of time, where previews will play: a per-key
+ * pack takes about a quarter of a second, which a click would otherwise wait.
+ */
+export async function preloadTypingSounds(windowLabel: string | null): Promise<void> {
+  if (isSettingsWindow(windowLabel)) {
+    try {
+      const { emitTo } = await import("@tauri-apps/api/event");
+      await emitTo(EDITOR_WINDOW_LABEL, SOUND_PRELOAD_EVENT, null);
+      return;
+    } catch {
+      // No editor window: previews will play here, so decode here.
+    }
+  }
+  await audioManager.preloadTypingSounds();
+}
+
 function isPreview(value: unknown): value is SoundPreview {
   const v = value as Partial<SoundPreview> | null;
   return (
@@ -61,7 +80,11 @@ function isPreview(value: unknown): value is SoundPreview {
 /** In the editor window: plays the previews the settings window asks for. */
 export async function listenForSoundPreviews(): Promise<() => void> {
   const { listen } = await import("@tauri-apps/api/event");
-  return listen<unknown>(SOUND_PREVIEW_EVENT, (event) => {
-    if (isPreview(event.payload)) void playHere(event.payload);
-  });
+  const stops = await Promise.all([
+    listen<unknown>(SOUND_PREVIEW_EVENT, (event) => {
+      if (isPreview(event.payload)) void playHere(event.payload);
+    }),
+    listen(SOUND_PRELOAD_EVENT, () => void audioManager.preloadTypingSounds()),
+  ]);
+  return () => stops.forEach((stop) => stop());
 }
