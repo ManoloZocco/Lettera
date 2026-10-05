@@ -110,6 +110,8 @@ class FakeContext {
   createGain() { const g = new FakeGain(); this.gains.push(g); return g; }
   createBufferSource() { const s = new FakeSource(); this.sources.push(s); return s; }
   resume() { this.state = "running"; return Promise.resolve(); }
+  closed = false;
+  close() { this.closed = true; this.state = "closed"; return Promise.resolve(); }
 }
 
 function deferred<T>() {
@@ -158,6 +160,37 @@ describe("AmbientEngine", () => {
     expect(fade.gain.calls).toContainEqual(["set", 0, 10]);
     expect(fade.gain.calls).toContainEqual(["ramp", 1, 11.5]);
     expect(useAmbientRuntime.getState().status.rain).toBe("playing");
+  });
+
+  it("moves the mix to a new context when the output device changes, keeping the decoded loops", async () => {
+    // A context stays on the device it was created on: after a switch to
+    // other speakers it would play into the old, missing one.
+    const contexts: FakeContext[] = [];
+    const moving = new AmbientEngine({
+      createContext: () => {
+        const c = new FakeContext();
+        contexts.push(c);
+        return c as unknown as AudioContext;
+      },
+      loadBuffer: (_c, v) => load(v),
+    });
+    moving.apply(target({ rain: on("rain-countryside", 0.4) }));
+    finish("rain-countryside");
+    await flush();
+    moving.resetOutput();
+    await flush();
+    expect(contexts).toHaveLength(2);
+    expect(contexts[0]!.closed).toBe(true);
+    expect(contexts[1]!.sources.some((s) => s.started && s.loop)).toBe(true);
+    expect(loads.get("rain-countryside")).toHaveLength(1);
+    expect(useAmbientRuntime.getState().status.rain).toBe("playing");
+  });
+
+  it("opens no context on a device change when nothing ever played", () => {
+    let created = 0;
+    const idle = new AmbientEngine({ createContext: () => (created++, new FakeContext() as unknown as AudioContext) });
+    idle.resetOutput();
+    expect(created).toBe(0);
   });
 
   it("fades a stopped channel out over 0.4 s", async () => {

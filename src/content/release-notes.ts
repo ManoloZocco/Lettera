@@ -93,6 +93,18 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         description:
           "Quando apri la sezione Suoni delle Impostazioni, Lettera prepara in anticipo tutti i suoni dei tasti: cliccandoli, l'anteprima parte subito, anche passando da uno all'altro.",
       },
+      {
+        tag: "improved",
+        title: "Un tocco più naturale nei suoni dei tasti",
+        description:
+          "Prima ogni colpo cambiava intonazione, fino al 10% sui tasti ripetuti, e il suono risultava modulato in modo meccanico. Ora l'intonazione resta quasi ferma e a variare è la forza del colpo: un colpo più deciso è più forte e più brillante, uno leggero più morbido. Quando scrivi veloce i tasti suonano un po' più leggeri, dopo una pausa più decisi, e Spazio e Invio un po' più fermi.",
+      },
+      {
+        tag: "fixed",
+        title: "I suoni seguono le cuffie e gli altoparlanti che usi",
+        description:
+          "Se cambiava l'uscita audio, per esempio staccando le cuffie o un'interfaccia audio, i suoni dei tasti e quelli ambientali continuavano a suonare sul dispositivo di prima e non si sentivano più. Ora passano da soli a quello nuovo.",
+      },
     ],
   },
   {

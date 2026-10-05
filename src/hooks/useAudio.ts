@@ -5,6 +5,7 @@ import { useAppStore } from "@/stores/app-store";
 import { audioManager } from "@/lib/audio";
 import { ambientEngine } from "@/lib/ambient-engine";
 import { listenForSoundPreviews } from "@/lib/sound-preview";
+import { onOutputDeviceChange } from "@/lib/audio-context";
 
 /**
  * Whether a transaction is the user actually typing — text inserted or removed,
@@ -179,6 +180,16 @@ export function useAudio() {
       unlisten?.();
     };
   }, []);
+
+  // Headphones plugged in or out, another output chosen: move the sound there.
+  useEffect(
+    () =>
+      onOutputDeviceChange(() => {
+        audioManager.resetOutput();
+        ambientEngine.resetOutput();
+      }),
+    [],
+  );
 
   // Sync volumes
   useEffect(() => {
