@@ -4,6 +4,7 @@ import { ReplaceAroundStep, ReplaceStep } from "@tiptap/pm/transform";
 import { useAppStore } from "@/stores/app-store";
 import { audioManager } from "@/lib/audio";
 import { ambientEngine } from "@/lib/ambient-engine";
+import { listenForSoundPreviews } from "@/lib/sound-preview";
 
 /**
  * Whether a transaction is the user actually typing — text inserted or removed,
@@ -157,6 +158,25 @@ export function useAudio() {
     return () => {
       detachTyping();
       detachAmbient();
+    };
+  }, []);
+
+  // The settings window has the editor window play its previews, so that one
+  // window only ever uses Web Audio (sound-preview.ts says why).
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let disposed = false;
+    listenForSoundPreviews()
+      .then((stop) => {
+        if (disposed) stop();
+        else unlisten = stop;
+      })
+      .catch(() => {
+        // Not in Tauri (a plain browser, tests): there is no settings window.
+      });
+    return () => {
+      disposed = true;
+      unlisten?.();
     };
   }, []);
 

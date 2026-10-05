@@ -1,0 +1,67 @@
+/**
+ * Previews of the typing sounds, chosen in Settings.
+ *
+ * WebKit lets only one window's Web Audio be heard at a time: whichever
+ * window starts playing first keeps the output, and the other plays into
+ * silence while reporting a "running" context. A preview played by the
+ * settings window therefore left the editor mute when the user went back to
+ * typing (seen with an audio interface at 192 kHz). So every sound comes from
+ * the editor window: the settings window asks it to play the preview instead
+ * of opening an audio context of its own.
+ */
+
+import type { SoundType } from "@/lib/audio";
+import { audioManager } from "@/lib/audio";
+import { isSettingsWindow } from "@/lib/settings-window";
+
+export const SOUND_PREVIEW_EVENT = "sound://preview";
+const EDITOR_WINDOW_LABEL = "main";
+const SOUNDS: readonly SoundType[] = ["cherrymx", "topre", "cherry-mx-brown"];
+
+export interface SoundPreview {
+  sound: SoundType;
+  volume: number;
+}
+
+/** One keystroke of `sound`, here. */
+async function playHere({ sound, volume }: SoundPreview): Promise<void> {
+  audioManager.setTypingVolume(volume);
+  await audioManager.loadTypingSound(sound);
+  audioManager.playTyping("Space");
+}
+
+/**
+ * Plays one keystroke of `preview.sound`: from the editor window when called
+ * in the settings window, here otherwise (and here too when the editor window
+ * cannot be reached).
+ */
+export async function previewTypingSound(preview: SoundPreview, windowLabel: string | null): Promise<void> {
+  if (preview.sound === "none") return;
+  if (isSettingsWindow(windowLabel)) {
+    try {
+      const { emitTo } = await import("@tauri-apps/api/event");
+      await emitTo(EDITOR_WINDOW_LABEL, SOUND_PREVIEW_EVENT, preview);
+      return;
+    } catch {
+      // No editor window to play it: better heard from here than not at all.
+    }
+  }
+  await playHere(preview);
+}
+
+function isPreview(value: unknown): value is SoundPreview {
+  const v = value as Partial<SoundPreview> | null;
+  return (
+    typeof v === "object" && v !== null &&
+    SOUNDS.includes(v.sound as SoundType) &&
+    typeof v.volume === "number" && v.volume >= 0 && v.volume <= 1
+  );
+}
+
+/** In the editor window: plays the previews the settings window asks for. */
+export async function listenForSoundPreviews(): Promise<() => void> {
+  const { listen } = await import("@tauri-apps/api/event");
+  return listen<unknown>(SOUND_PREVIEW_EVENT, (event) => {
+    if (isPreview(event.payload)) void playHere(event.payload);
+  });
+}
