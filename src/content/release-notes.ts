@@ -79,7 +79,13 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         tag: "new",
         title: "Stampa",
         description:
-          "Ora puoi mandare in stampa il documento da File › Stampa… o con ⌘P (Ctrl+P su Windows e Linux), anche dalla palette dei comandi. Si apre la finestra di stampa del sistema, da cui puoi scegliere la stampante o salvare un PDF. La pagina usa margini, dimensione del testo e interlinea scelti nelle Impostazioni di esportazione.",
+          "Ora puoi mandare in stampa il documento da File › Stampa… o con ⌘P (Ctrl+P su Windows e Linux), anche dalla palette dei comandi. Si apre la finestra di stampa del sistema, da cui puoi scegliere la stampante o salvare un PDF. Il foglio riporta il documento com'è nell'editor, con formule e diagrammi disegnati e immagini, mentre righe lunghe, indirizzi e tabelle larghe vanno a capo dentro i margini. La pagina usa margini, dimensione del testo e interlinea scelti nelle Impostazioni di esportazione.",
+      },
+      {
+        tag: "fixed",
+        title: "Esportazione in PDF su macOS",
+        description:
+          "«Esporta come PDF» dalla palette dei comandi e l'esportazione PDF della compilazione del manoscritto non facevano nulla su macOS. Ora aprono la finestra di stampa del sistema, da cui salvi il PDF con il pulsante PDF.",
       },
     ],
   },

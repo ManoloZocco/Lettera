@@ -9,9 +9,11 @@ import {
   loadCompileDocuments,
   buildCompiledHtml,
   buildCompiledHtmlPage,
+  compilePrintLayout,
   buildCompiledMarkdown,
 } from "@/lib/compile";
 import type { CompileDocument } from "@/lib/compile";
+import { printHtml } from "@/lib/print";
 import { Dialog, DialogClose, DialogTitle } from "@/components/ui/Dialog";
 import { CompileDocumentList } from "./CompileDocumentList";
 import { CompilePreview } from "./CompilePreview";
@@ -201,33 +203,8 @@ export function CompileDialog() {
 
         switch (format) {
           case "pdf": {
-            // Build HTML page and use print-to-PDF
-            const html = buildCompiledHtmlPage(
-              buildCompiledHtml(previewDocs, config),
-              title,
-              config,
-            );
-            // Create a hidden iframe for printing
-            const iframe = document.createElement("iframe");
-            iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:none;";
-            document.body.appendChild(iframe);
-            const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
-            if (iframeDoc) {
-              iframeDoc.open();
-              iframeDoc.write(html);
-              iframeDoc.close();
-              await new Promise<void>((resolve) => {
-                const doPrint = () => {
-                  iframe.contentWindow?.print();
-                  setTimeout(() => {
-                    document.body.removeChild(iframe);
-                    resolve();
-                  }, 1000);
-                };
-                iframe.onload = doPrint;
-                setTimeout(doPrint, 500);
-              });
-            }
+            // Saving as PDF goes through the system print dialog
+            await printHtml(buildCompiledHtml(previewDocs, config), compilePrintLayout(config), { title });
             break;
           }
 

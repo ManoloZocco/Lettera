@@ -69,25 +69,7 @@ export function documentContentCss(scope = ""): string {
   `;
 }
 
-export function exportHtml(editor: Editor, title: string, pdfDefaults?: PdfExportDefaults): string {
-  const marginCss = pdfDefaults ? marginsToCss(pdfDefaults.margins) : "1in";
-  const lineSpacing = pdfDefaults ? lineSpacingToNumber(pdfDefaults.lineSpacing) : 1.7;
-  const printCss = pdfDefaults
-    ? `
-    @page { margin: ${marginCss}; }
-    @media print {
-      body {
-        margin: 0 !important;
-        padding: 0 !important;
-        max-width: none !important;
-        font-size: ${pdfDefaults.fontSizePt}pt !important;
-        line-height: ${lineSpacing} !important;
-        color: #1a1a1a !important;
-      }
-    }
-  `
-    : "";
-
+export function exportHtml(editor: Editor, title: string): string {
   const html = editor.getHTML();
   return `<!DOCTYPE html>
 <html lang="en">
@@ -105,57 +87,12 @@ export function exportHtml(editor: Editor, title: string, pdfDefaults?: PdfExpor
       color: #1a1a1a;
     }
     ${documentContentCss()}
-    ${printCss}
   </style>
 </head>
 <body>
 ${html}
 </body>
 </html>`;
-}
-
-// --- PDF Export (via browser print) ---
-
-export async function exportPdf(editor: Editor, title: string, pdfDefaults?: PdfExportDefaults): Promise<void> {
-  const htmlContent = exportHtml(editor, title, pdfDefaults);
-
-  // Create a hidden iframe for printing
-  const iframe = document.createElement("iframe");
-  iframe.style.position = "fixed";
-  iframe.style.right = "0";
-  iframe.style.bottom = "0";
-  iframe.style.width = "0";
-  iframe.style.height = "0";
-  iframe.style.border = "none";
-  document.body.appendChild(iframe);
-
-  const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
-  if (!iframeDoc) {
-    document.body.removeChild(iframe);
-    throw new Error("Could not access iframe document");
-  }
-
-  iframeDoc.open();
-  iframeDoc.write(htmlContent);
-  iframeDoc.close();
-
-  // Wait for content to load then print
-  await new Promise<void>((resolve) => {
-    let printed = false;
-    const doPrint = () => {
-      if (printed) return;
-      printed = true;
-      clearTimeout(fallbackTimer);
-      iframe.contentWindow?.print();
-      setTimeout(() => {
-        document.body.removeChild(iframe);
-        resolve();
-      }, 1000);
-    };
-    iframe.onload = doPrint;
-    // Fallback if onload doesn't fire
-    const fallbackTimer = setTimeout(doPrint, 500);
-  });
 }
 
 // --- DOCX / ODT Export ---

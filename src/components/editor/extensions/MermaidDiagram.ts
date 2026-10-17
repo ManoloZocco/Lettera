@@ -32,12 +32,11 @@ function isDarkTheme(): boolean {
   return false;
 }
 
-async function getMermaid() {
+async function getMermaid(dark = isDarkTheme()) {
   if (!mermaidReady) {
     mermaidReady = import("mermaid").then((m) => m.default);
   }
   const mermaid = await mermaidReady;
-  const dark = isDarkTheme();
   mermaid.initialize({
     startOnLoad: false,
     theme: dark ? "dark" : "default",
@@ -60,6 +59,18 @@ async function getMermaid() {
     },
   });
   return mermaid;
+}
+
+let printRenderCounter = 0;
+
+/**
+ * Draws a diagram in the light theme, whatever the app's theme: for paper.
+ * Rejects when the source is not a valid diagram.
+ */
+export async function renderMermaidForPrint(source: string): Promise<string> {
+  const mermaid = await getMermaid(false);
+  const { svg } = await mermaid.render(`mermaid-print-${++printRenderCounter}`, source);
+  return svg;
 }
 
 let renderCounter = 0;

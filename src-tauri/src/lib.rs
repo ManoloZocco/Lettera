@@ -277,6 +277,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            commands::print::print_page,
             files::read_directory,
             files::open_folder_dialog,
             files::open_file_dialog,

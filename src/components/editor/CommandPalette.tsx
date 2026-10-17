@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import type { Editor } from "@tiptap/react";
 import { readClipboardText, writeClipboardText, writeFile, writeBinaryFile, pickSavePath } from "@/lib/tauri";
 import { composeMarkdownFile, htmlToMarkdown } from "@/lib/markdown";
-import { exportHtml, exportPdf, exportDocx, exportOdt } from "@/lib/export";
+import { exportHtml, exportDocx, exportOdt } from "@/lib/export";
 import { printCurrentDocument } from "@/lib/print";
 import { openSettingsWindow } from "@/lib/settings-window";
 import {
@@ -240,16 +240,8 @@ const COMMANDS_DEF = [
     pickSavePath({ filters: [{ name: "HTML", extensions: ["html"] }], defaultPath: `${title}.html` })
       .then((path) => { if (path) writeFile(path, html); });
   }},
-  { id: "export-pdf", labelKey: "command.exportPDF", icon: <Download size={14} aria-hidden="true" />, categoryKey: "command.category.export", requiresEditor: true, action: (editor: Editor) => {
-    const title = useAppStore.getState().documentTitle;
-    const settings = useAppStore.getState().settings;
-    exportPdf(editor, title, {
-      margins: settings.exportPdfMargins,
-      fontSizePt: settings.exportPdfFontSizePt,
-      lineSpacing: settings.exportPdfLineSpacing,
-    });
-  }},
-  { id: "print", labelKey: "command.print", shortcut: "Ctrl+P", icon: <Printer size={14} aria-hidden="true" />, categoryKey: "command.category.export", keywords: ["print", "stampa", "stampante", "printer"], requiresEditor: true, action: (editor: Editor) => printCurrentDocument(editor) },
+  { id: "export-pdf", labelKey: "command.exportPDF", icon: <Download size={14} aria-hidden="true" />, categoryKey: "command.category.export", requiresEditor: true, action: (editor: Editor) => void printCurrentDocument(editor) },
+  { id: "print", labelKey: "command.print", shortcut: "Ctrl+P", icon: <Printer size={14} aria-hidden="true" />, categoryKey: "command.category.export", keywords: ["print", "stampa", "stampante", "printer"], requiresEditor: true, action: (editor: Editor) => void printCurrentDocument(editor) },
   { id: "export-docx", labelKey: "command.exportWord", icon: <Download size={14} aria-hidden="true" />, categoryKey: "command.category.export", requiresEditor: true, action: (editor: Editor) => {
     void exportOfficeDocument(editor, "docx");
   }},

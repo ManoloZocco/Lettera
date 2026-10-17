@@ -307,7 +307,7 @@ async function dispatchMenuCommand(id: string): Promise<void> {
     }
 
     case "file.print":
-      if (store.editor) printCurrentDocument(store.editor);
+      if (store.editor) await printCurrentDocument(store.editor);
       return;
 
     case "file.compile":

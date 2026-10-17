@@ -3315,6 +3315,7 @@ dependencies = [
  "ignore",
  "lewton",
  "log",
+ "objc2 0.6.4",
  "once_cell",
  "percent-encoding",
  "reqwest 0.12.28",

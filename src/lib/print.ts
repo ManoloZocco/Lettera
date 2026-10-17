@@ -7,20 +7,108 @@ import {
 } from "./export";
 import { sanitizeHtml } from "./sanitize";
 import { useAppStore } from "@/stores/app-store";
+import { getDesktopPlatform } from "./platform";
 
 const ROOT_ID = "lettera-print-root";
 const STYLE_ID = "lettera-print-style";
+/** Marks a table too wide for the page, laid out in equal columns instead. */
+const FIT_CLASS = "lettera-print-fit";
+
+/** Page and text settings of a printed copy. */
+export interface PrintLayout {
+  /** CSS length of the page margin, e.g. "1in". */
+  margin: string;
+  /** CSS `font-family` value. */
+  fontFamily: string;
+  fontSizePt: number;
+  lineHeight: number;
+}
+
+/** Points in a CSS length such as "1in" or "2cm"; 0 when it is not one. */
+export function cssLengthToPt(length: string): number {
+  const match = /^(\d*\.?\d+)(in|cm|mm|pt|px)$/.exec(length.trim());
+  if (!match) return 0;
+  const perUnit = { in: 72, cm: 72 / 2.54, mm: 72 / 25.4, pt: 1, px: 0.75 } as const;
+  return Number(match[1]) * perUnit[match[2] as keyof typeof perUnit];
+}
+
+/** The layout of a single document printed with the PDF export settings. */
+export function documentPrintLayout(defaults: PdfExportDefaults): PrintLayout {
+  return {
+    margin: marginsToCss(defaults.margins),
+    fontFamily: "'Literata', Georgia, serif",
+    fontSizePt: defaults.fontSizePt,
+    lineHeight: lineSpacingToNumber(defaults.lineSpacing),
+  };
+}
 
 /**
- * The stylesheet that, on paper only, hides the app and shows the copy of the
- * document. On screen the copy stays hidden.
+ * The stylesheet of the printed copy. On paper it hides the app and shows only
+ * the copy. On screen the copy stays invisible and off-screen but is laid out
+ * as on paper (same type, same text width): WebKit counts the pages on that
+ * layout, and a copy laid out differently loses its last pages.
+ *
+ * With `pageMargin` false the page has no margin of its own: the native side
+ * adds it (see `print_page`).
  */
-export function printCss(defaults: PdfExportDefaults): string {
+export function printCss(layout: PrintLayout, pageMargin = true): string {
   const root = `#${ROOT_ID}`;
   return `
-    ${root} { display: none; }
+    ${root} {
+      position: fixed;
+      top: 0;
+      left: -10000px;
+      /* The width of the text on an A4 page, so the copy wraps on screen as on paper. */
+      width: calc(8.27in - 2 * ${layout.margin});
+      visibility: hidden;
+      pointer-events: none;
+      font-family: ${layout.fontFamily};
+      font-size: ${layout.fontSizePt}pt;
+      line-height: ${layout.lineHeight};
+      color: #1a1a1a;
+      background: #fff;
+    }
+    ${root} { overflow-wrap: break-word; }
+    ${root} p { margin: 0 0 0.8em; }
+    ${root} ul { list-style: disc; padding-left: 1.5em; margin: 0 0 0.8em; }
+    ${root} ol { list-style: decimal; padding-left: 1.5em; margin: 0 0 0.8em; }
+    ${root} li > p { margin: 0; }
+    ${root} ul[data-type="taskList"] { list-style: none; padding-left: 0; }
+    ${root} ul[data-type="taskList"] li { display: flex; gap: 0.5em; align-items: baseline; }
+    ${root} ul[data-type="taskList"] li > div { flex: 1; }
+    ${root} .lettera-callout {
+      margin: 0 0 0.8em;
+      padding: 0.5em 0.9em;
+      border-left: 3px solid #9ca3af;
+      border-radius: 4px;
+      background: #f6f6f6;
+    }
+    ${root} .lettera-callout > :last-child { margin-bottom: 0; }
+    ${root} .lettera-callout[data-callout-type="info"] { border-left-color: #3b82f6; }
+    ${root} .lettera-callout[data-callout-type="tip"],
+    ${root} .lettera-callout[data-callout-type="success"] { border-left-color: #22c55e; }
+    ${root} .lettera-callout[data-callout-type="warning"],
+    ${root} .lettera-callout[data-callout-type="caution"] { border-left-color: #f59e0b; }
+    ${root} .lettera-callout[data-callout-type="error"] { border-left-color: #ef4444; }
+    ${root} .lettera-callout[data-callout-type="important"] { border-left-color: #8b5cf6; }
+    ${root} .lettera-math-block,
+    ${root} .lettera-mermaid-diagram { display: block; margin: 1em 0; text-align: center; }
+    ${root} .lettera-mermaid-diagram svg { max-width: 100%; height: auto; }
+    ${root} :not(.lettera-footnote-content) + .lettera-footnote-content {
+      margin-top: 1.5em;
+      padding-top: 0.6em;
+      border-top: 1px solid #e5e7eb;
+    }
+    ${root} .lettera-footnote-content { font-size: 0.85em; }
+    ${documentContentCss(root)}
+    ${root} > :first-child { margin-top: 0; }
+    ${root} pre { white-space: pre-wrap; overflow: visible; }
+    ${root} table { width: 100%; table-layout: auto; }
+    ${root} col { width: auto !important; }
+    ${root} table.${FIT_CLASS} { table-layout: fixed; }
+    ${root} table.${FIT_CLASS} :is(td, th) { overflow-wrap: anywhere; }
     @media print {
-      @page { margin: ${marginsToCss(defaults.margins)}; }
+      @page { margin: ${pageMargin ? layout.margin : "0"}; }
       html, body {
         height: auto !important;
         min-height: 0 !important;
@@ -28,23 +116,7 @@ export function printCss(defaults: PdfExportDefaults): string {
         background: #fff !important;
       }
       body > *:not(${root}) { display: none !important; }
-      ${root} {
-        display: block;
-        font-family: 'Literata', Georgia, serif;
-        font-size: ${defaults.fontSizePt}pt;
-        line-height: ${lineSpacingToNumber(defaults.lineSpacing)};
-        color: #1a1a1a;
-        background: #fff;
-      }
-      ${root} p { margin: 0 0 0.8em; }
-      ${root} ul { list-style: disc; padding-left: 1.5em; margin: 0 0 0.8em; }
-      ${root} ol { list-style: decimal; padding-left: 1.5em; margin: 0 0 0.8em; }
-      ${root} ul[data-type="taskList"] { list-style: none; padding-left: 0; }
-      ${root} li > p { margin: 0; }
-      ${root} h1, ${root} h2, ${root} h3 { break-after: avoid; }
-      ${root} img, ${root} tr, ${root} pre, ${root} blockquote { break-inside: avoid; }
-      ${documentContentCss(root)}
-      ${root} > :first-child { margin-top: 0; }
+      ${root} { position: static; width: auto; visibility: visible; }
     }
   `;
 }
@@ -62,30 +134,155 @@ function ensureElement<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
+/** Image sources the copy may load: local files, app assets and the web. */
+const PRINTABLE_SRC = /^(localfile:|asset:|https?:|data:image\/)/i;
+
 /**
- * Opens the system print dialog for the document in `editor`.
- *
- * WKWebView ignores `print()` called on an iframe, so the document is printed
- * from the app window itself: a hidden copy is appended to `<body>` and a
- * print stylesheet shows only that copy. The copy is left in place (hidden on
- * screen) because macOS renders the preview lazily while the print panel is
- * open; the next print replaces it.
+ * Puts back what the sanitizer drops but the page needs: local image sources
+ * (it only keeps web URLs, the editor points local images at `localfile://`)
+ * and the first number of an ordered list. `html` is the unsanitized source;
+ * both have the same images and lists in the same order.
  */
-export function printDocument(editor: Editor, defaults: PdfExportDefaults): void {
-  ensureElement("style", STYLE_ID, document.head).textContent = printCss(defaults);
+function restoreDroppedAttributes(copy: HTMLElement, html: string): void {
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  const images = template.content.querySelectorAll("img");
+  copy.querySelectorAll("img").forEach((img, i) => {
+    const src = images[i]?.getAttribute("src");
+    if (src && PRINTABLE_SRC.test(src)) img.setAttribute("src", src);
+  });
+  const lists = template.content.querySelectorAll("ol");
+  copy.querySelectorAll("ol").forEach((list, i) => {
+    const start = lists[i]?.getAttribute("start");
+    if (start && Number.isInteger(Number(start))) list.start = Number(start);
+  });
+}
+
+/** Node views whose drawing is copied as is, and the element they draw into. */
+const RENDERED_NODES: ReadonlyArray<[type: string, preview: string]> = [
+  ["math-inline", ".lettera-math-inline-preview"],
+  ["math-block", ".lettera-math-preview"],
+];
+
+/**
+ * Replaces the source of formulas in the copy with what the editor has drawn
+ * for them (KaTeX). The HTML of a document only holds the source; a formula
+ * whose drawing is missing or failed keeps it.
+ */
+function copyRenderedNodes(copy: HTMLElement, editorDom: HTMLElement): void {
+  for (const [type, previewSelector] of RENDERED_NODES) {
+    const selector = `[data-type="${type}"]`;
+    const drawn = editorDom.querySelectorAll(selector);
+    copy.querySelectorAll(selector).forEach((node, i) => {
+      const source = drawn[i];
+      const preview = source?.querySelector(previewSelector);
+      if (!source || !preview || source.classList.contains("has-error")) return;
+      if (preview.classList.contains("is-empty") || !preview.innerHTML.trim()) return;
+      node.replaceChildren(...[...preview.childNodes].map((child) => child.cloneNode(true)));
+    });
+  }
+}
+
+/**
+ * Draws the copy's diagrams again, in the light theme: the editor's drawing
+ * follows the app theme, which may be dark. A diagram that fails to draw
+ * keeps its source.
+ */
+async function drawDiagrams(copy: HTMLElement): Promise<void> {
+  const diagrams = [...copy.querySelectorAll<HTMLElement>('[data-type="mermaid-diagram"]')];
+  if (diagrams.length === 0) return;
+  const { renderMermaidForPrint } = await import("@/components/editor/extensions/MermaidDiagram");
+  for (const diagram of diagrams) {
+    const source = diagram.textContent ?? "";
+    if (!source.trim()) continue;
+    try {
+      diagram.innerHTML = await renderMermaidForPrint(source);
+    } catch {
+      // Keep the source.
+    }
+  }
+}
+
+/**
+ * Lays out in equal columns the tables that do not fit the text width: their
+ * columns are as wide as their longest word, and a word that cannot break
+ * (a long code or URL) pushes them past the margin.
+ */
+function fitWideTables(copy: HTMLElement): void {
+  copy.querySelectorAll("table").forEach((table) => {
+    if (table.scrollWidth > copy.clientWidth + 1) table.classList.add(FIT_CLASS);
+  });
+}
+
+/** Optional extras for `printHtml`. */
+export interface PrintOptions {
+  /** The editor showing `html`: formulas and diagrams are copied as drawn. */
+  editorDom?: HTMLElement;
+  /** Names the print job, and the file "Save as PDF" suggests. */
+  title?: string;
+}
+
+/**
+ * Opens the system print dialog for `html`, laid out with `layout`. Saving
+ * as PDF goes through the same dialog.
+ *
+ * The content is printed from the app window itself (WKWebView ignores
+ * `print()` called on an iframe): a copy is appended to `<body>` and a print
+ * stylesheet shows only that copy. The native side (`print_page`) does the
+ * rest; on macOS it lays the text area out into a PDF first and opens the
+ * print panel on that PDF, which centers it on the paper. The copy is left
+ * in place until the next print.
+ */
+export async function printHtml(
+  html: string,
+  layout: PrintLayout,
+  options: PrintOptions = {},
+): Promise<void> {
+  // On macOS the native side prints the text area and adds the margins
+  // around it: WebKit lays a page with `@page` margins out wrong there.
+  const nativeMargin = (await getDesktopPlatform()) === "macos";
+  ensureElement("style", STYLE_ID, document.head).textContent = printCss(layout, !nativeMargin);
   const root = ensureElement("div", ROOT_ID, document.body);
   root.setAttribute("aria-hidden", "true");
-  root.innerHTML = sanitizeHtml(editor.getHTML());
+  root.innerHTML = sanitizeHtml(html);
+  restoreDroppedAttributes(root, html);
+  if (options.editorDom) copyRenderedNodes(root, options.editorDom);
+  await drawDiagrams(root);
 
-  window.print();
+  // WebKit counts the pages when printing starts: a font or an image that
+  // arrives later makes the text longer and the end of it is cut off.
+  await Promise.all([
+    document.fonts?.ready,
+    ...[...root.querySelectorAll("img")].map((img) => Promise.resolve().then(() => img.decode()).catch(() => {})),
+  ]);
+  fitWideTables(root);
+
+  const { invoke } = await import("@tauri-apps/api/core");
+  await invoke("print_page", {
+    title: options.title ?? document.title,
+    marginPt: nativeMargin ? cssLengthToPt(layout.margin) : 0,
+  });
+}
+
+/** Opens the system print dialog for the document in `editor`. */
+export function printDocument(
+  editor: Editor,
+  defaults: PdfExportDefaults,
+  title?: string,
+): Promise<void> {
+  return printHtml(editor.getHTML(), documentPrintLayout(defaults), { editorDom: editor.view.dom, title });
 }
 
 /** Prints `editor` with the page settings chosen for PDF export. */
-export function printCurrentDocument(editor: Editor): void {
-  const { settings } = useAppStore.getState();
-  printDocument(editor, {
-    margins: settings.exportPdfMargins,
-    fontSizePt: settings.exportPdfFontSizePt,
-    lineSpacing: settings.exportPdfLineSpacing,
-  });
+export function printCurrentDocument(editor: Editor): Promise<void> {
+  const { settings, documentTitle } = useAppStore.getState();
+  return printDocument(
+    editor,
+    {
+      margins: settings.exportPdfMargins,
+      fontSizePt: settings.exportPdfFontSizePt,
+      lineSpacing: settings.exportPdfLineSpacing,
+    },
+    documentTitle,
+  );
 }

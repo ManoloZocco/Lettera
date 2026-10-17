@@ -3,6 +3,9 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { CommandPalette } from "./CommandPalette";
 import { useAppStore } from "@/stores/app-store";
+import { printCurrentDocument } from "@/lib/print";
+
+vi.mock("@/lib/print", () => ({ printCurrentDocument: vi.fn() }));
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -111,5 +114,21 @@ describe("CommandPalette semantics", () => {
     key(input(), "Enter");
     expect(useAppStore.getState().settings.ambientPlaying).toBe(!before);
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("exports to PDF through the print dialog of the app window", () => {
+    const editor = {} as never;
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    act(() => {
+      root?.render(<CommandPalette visible onClose={vi.fn()} editor={editor} />);
+    });
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input(), "command.exportPDF");
+      input().dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    key(input(), "Enter");
+    expect(printCurrentDocument).toHaveBeenCalledWith(editor);
   });
 });

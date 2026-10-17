@@ -2,6 +2,7 @@ import { readFile, fileExists } from "@/lib/tauri";
 import { joinPath } from "@/lib/path-utils";
 import { markdownToHtml, isMarkdownContent } from "@/lib/markdown";
 import type { BinderItem, CompileConfig } from "@/lib/binder";
+import type { PrintLayout } from "@/lib/print";
 
 export interface CompileDocument {
   id: string;
@@ -164,6 +165,23 @@ export function buildCompiledMarkdown(
 }
 
 /**
+ * Page and text settings of the compiled manuscript, shared by the HTML page
+ * and by printing.
+ */
+export function compilePrintLayout(config: CompileConfig): PrintLayout {
+  return {
+    margin: config.margins === "narrow" ? "0.7in"
+      : config.margins === "wide" ? "1.3in"
+      : "1in",
+    fontFamily: `'${config.fontFamily}', Georgia, serif`,
+    fontSizePt: config.fontSizePt,
+    lineHeight: config.lineSpacing === "single" ? 1.4
+      : config.lineSpacing === "double" ? 2
+      : 1.6,
+  };
+}
+
+/**
  * Build a full standalone HTML page for the compiled manuscript.
  */
 export function buildCompiledHtmlPage(
@@ -171,13 +189,7 @@ export function buildCompiledHtmlPage(
   title: string,
   config: CompileConfig,
 ): string {
-  const marginCss = config.margins === "narrow" ? "0.7in"
-    : config.margins === "wide" ? "1.3in"
-    : "1in";
-
-  const lineHeight = config.lineSpacing === "single" ? "1.4"
-    : config.lineSpacing === "double" ? "2.0"
-    : "1.6";
+  const layout = compilePrintLayout(config);
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -186,11 +198,11 @@ export function buildCompiledHtmlPage(
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${escapeHtml(title)}</title>
   <style>
-    @page { margin: ${marginCss}; }
+    @page { margin: ${layout.margin}; }
     body {
-      font-family: '${config.fontFamily}', Georgia, serif;
-      font-size: ${config.fontSizePt}pt;
-      line-height: ${lineHeight};
+      font-family: ${layout.fontFamily};
+      font-size: ${layout.fontSizePt}pt;
+      line-height: ${layout.lineHeight};
       color: #1a1a1a;
       max-width: 65ch;
       margin: 2rem auto;

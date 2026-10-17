@@ -6,6 +6,7 @@ pub mod files;
 pub mod fonts;
 pub mod images;
 pub mod menu;
+pub mod print;
 pub mod search;
 pub mod settings;
 pub mod thesaurus;
