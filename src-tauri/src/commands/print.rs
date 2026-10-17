@@ -39,11 +39,12 @@ mod macos {
     use std::cell::{Cell, RefCell};
     use std::ffi::{c_void, CString};
     use std::path::{Path, PathBuf};
+    use std::sync::atomic::{AtomicBool, Ordering};
 
     use objc2::encode::{Encode, Encoding};
     use objc2::rc::Retained;
     use objc2::runtime::{AnyObject, Bool, NSObject, Sel};
-    use objc2::{class, define_class, msg_send, sel, DefinedClass, MainThreadMarker, MainThreadOnly};
+    use objc2::{class, define_class, msg_send, sel, AllocAnyThread, DefinedClass, MainThreadMarker};
 
     // PDFDocument lives in PDFKit, which nothing else links.
     #[link(name = "PDFKit", kind = "framework")]
@@ -66,13 +67,17 @@ mod macos {
     type Done = Box<dyn FnOnce(bool)>;
 
     pub struct DelegateIvars {
+        /// Only touched on the main thread, in `finish`.
         done: Cell<Option<Done>>,
+        success: AtomicBool,
     }
 
     define_class!(
         // Receives the end of a print operation run modally for a window.
+        // AppKit reports it from the thread that ran the operation, which is
+        // not always the main one: the rest runs on the main thread, where
+        // windows (the print panel) can be opened.
         #[unsafe(super(NSObject))]
-        #[thread_kind = MainThreadOnly]
         #[name = "LetteraPrintDelegate"]
         #[ivars = DelegateIvars]
         pub struct PrintDelegate;
@@ -80,17 +85,32 @@ mod macos {
         impl PrintDelegate {
             #[unsafe(method(printOperationDidRun:success:contextInfo:))]
             fn did_run(&self, _operation: *mut AnyObject, success: Bool, _context: *mut c_void) {
+                self.ivars().success.store(success.as_bool(), Ordering::SeqCst);
+                let finish: Sel = sel!(finish);
+                unsafe {
+                    let _: () = msg_send![
+                        self,
+                        performSelectorOnMainThread: finish,
+                        withObject: std::ptr::null_mut::<AnyObject>(),
+                        waitUntilDone: false
+                    ];
+                }
+            }
+
+            #[unsafe(method(finish))]
+            fn finish(&self) {
                 if let Some(done) = self.ivars().done.take() {
-                    done(success.as_bool());
+                    done(self.ivars().success.load(Ordering::SeqCst));
                 }
             }
         }
     );
 
     impl PrintDelegate {
-        fn new(mtm: MainThreadMarker, done: impl FnOnce(bool) + 'static) -> Retained<Self> {
-            let this = Self::alloc(mtm).set_ivars(DelegateIvars {
+        fn new(done: impl FnOnce(bool) + 'static) -> Retained<Self> {
+            let this = Self::alloc().set_ivars(DelegateIvars {
                 done: Cell::new(Some(Box::new(done))),
+                success: AtomicBool::new(false),
             });
             unsafe { msg_send![super(this), init] }
         }
@@ -111,14 +131,15 @@ mod macos {
         unsafe { msg_send![class!(NSURL), fileURLWithPath: path] }
     }
 
-    /// Runs `operation` as a sheet on `window` and calls `done` when it ends.
+    /// Runs `operation` as a sheet on `window` and calls `done`, on the main
+    /// thread, when it ends.
     unsafe fn run_modal(
-        mtm: MainThreadMarker,
+        _on_main_thread: MainThreadMarker,
         operation: *mut AnyObject,
         window: *mut AnyObject,
         done: impl FnOnce(bool) + 'static,
     ) {
-        let delegate = PrintDelegate::new(mtm, done);
+        let delegate = PrintDelegate::new(done);
         let selector: Sel = sel!(printOperationDidRun:success:contextInfo:);
         let _: () = msg_send![
             operation,

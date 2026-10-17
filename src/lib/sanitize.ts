@@ -25,6 +25,8 @@ const config = {
     'data-type', 'data-key', 'data-callout-type', 'data-footnote-ref', 'data-footnote-id',
     'data-footnote-content', 'data-width', 'data-width-preset', 'data-caption',
     'data-relative-src', 'data-placeholder', 'data-ph-width', 'data-ph-height',
+    // OrderedList: the number it starts from
+    'start',
     // TaskList checkbox state
     'type', 'checked', 'data-checked',
     // Table cells

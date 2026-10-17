@@ -87,6 +87,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         description:
           "«Esporta come PDF» dalla palette dei comandi e l'esportazione PDF della compilazione del manoscritto non facevano nulla su macOS. Ora aprono la finestra di stampa del sistema, da cui salvi il PDF con il pulsante PDF.",
       },
+      {
+        tag: "fixed",
+        title: "Gli elenchi numerati tengono il loro primo numero",
+        description:
+          "Un elenco numerato che in un file Markdown partiva da un numero diverso da 1 (per esempio 7.) si apriva ricominciando da 1, e al salvataggio il file veniva riscritto così. Ora la numerazione resta quella del file, anche in stampa.",
+      },
     ],
   },
   {

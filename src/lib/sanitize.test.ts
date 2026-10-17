@@ -28,6 +28,10 @@ describe('sanitizeHtml', () => {
     expect(output).toBe(input);
   });
 
+  it('should keep the number an ordered list starts from', () => {
+    expect(sanitizeHtml('<ol start="7"><li>Sette</li></ol>')).toBe('<ol start="7"><li>Sette</li></ol>');
+  });
+
   it('should strip javascript: links', () => {
     const input = '<a href="javascript:alert(1)">Link</a>';
     const output = sanitizeHtml(input);

@@ -309,6 +309,14 @@ describe('markdownToHtml', () => {
   });
 });
 
+describe('ordered list start', () => {
+  it('keeps the number a list starts from, there and back', () => {
+    const html = markdownToHtml('7. Sette\n8. Otto\n');
+    expect(html).toContain('<ol start="7">');
+    expect(htmlToMarkdown(html).trim()).toMatch(/^7\.\s+Sette\n8\.\s+Otto$/);
+  });
+});
+
 describe('image placeholder round-trip', () => {
   it('serializes a placeholder image node to markdown with metadata comment', () => {
     const html = '<img src="" alt="" data-placeholder="true" data-ph-width="800" data-ph-height="450">';
