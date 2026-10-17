@@ -7,7 +7,7 @@ import {
   Heading1, Heading2, Heading3, List, ListOrdered, Quote,
   Settings, AlignCenter, Eye, Maximize, PanelLeft,
   FileText, Search, Replace, Minus, Download, Keyboard, LayoutTemplate, Layers,
-  Bug, Table2, Pilcrow, MessageSquareQuote, FolderOpen, Hash, Clipboard, BookOpen,
+  Bug, Printer, Table2, Pilcrow, MessageSquareQuote, FolderOpen, Hash, Clipboard, BookOpen,
   PlayCircle, Sparkles, Compass, CheckSquare, ImageIcon, Link, Square, AudioLines, BookA,
 } from "lucide-react";
 import { turnInto as turnIntoBlock } from "@/lib/turn-into";
@@ -16,6 +16,7 @@ import type { Editor } from "@tiptap/react";
 import { readClipboardText, writeClipboardText, writeFile, writeBinaryFile, pickSavePath } from "@/lib/tauri";
 import { composeMarkdownFile, htmlToMarkdown } from "@/lib/markdown";
 import { exportHtml, exportPdf, exportDocx, exportOdt } from "@/lib/export";
+import { printCurrentDocument } from "@/lib/print";
 import { openSettingsWindow } from "@/lib/settings-window";
 import {
   buildCardDocumentFromHtmlByParagraphs,
@@ -210,7 +211,7 @@ const COMMANDS_DEF = [
       void writeClipboardText(text);
     });
   }},
-  { id: "quick-switcher", labelKey: "command.quickSwitcher", shortcut: "Ctrl+P", icon: <FileText size={14} aria-hidden="true" />, categoryKey: "command.category.file", action: () => { /* handled via keyboard event */ } },
+  { id: "quick-switcher", labelKey: "command.quickSwitcher", icon: <FileText size={14} aria-hidden="true" />, categoryKey: "command.category.file", action: () => { /* handled via keyboard event */ } },
   { id: "go-to-line", labelKey: "command.goToLine", shortcut: "Ctrl+G", icon: <Hash size={14} aria-hidden="true" />, categoryKey: "command.category.edit", requiresEditor: true, action: () => useAppStore.getState().requestGoToLine() },
   { id: "thesaurus", labelKey: "command.thesaurus", shortcut: "Ctrl+Shift+T", icon: <BookA size={14} aria-hidden="true" />, categoryKey: "command.category.edit", keywords: ["sinonimi", "synonyms", "thesaurus", "dizionario", "parola", "word"], requiresEditor: true, action: () => useAppStore.getState().requestThesaurus() },
   { id: "paste-plain-text", labelKey: "command.pastePlainText", shortcut: "Ctrl+Shift+V", icon: <Clipboard size={14} aria-hidden="true" />, categoryKey: "command.category.edit", requiresEditor: true, action: (e: Editor) => {
@@ -248,6 +249,7 @@ const COMMANDS_DEF = [
       lineSpacing: settings.exportPdfLineSpacing,
     });
   }},
+  { id: "print", labelKey: "command.print", shortcut: "Ctrl+P", icon: <Printer size={14} aria-hidden="true" />, categoryKey: "command.category.export", keywords: ["print", "stampa", "stampante", "printer"], requiresEditor: true, action: (editor: Editor) => printCurrentDocument(editor) },
   { id: "export-docx", labelKey: "command.exportWord", icon: <Download size={14} aria-hidden="true" />, categoryKey: "command.category.export", requiresEditor: true, action: (editor: Editor) => {
     void exportOfficeDocument(editor, "docx");
   }},

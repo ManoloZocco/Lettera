@@ -128,7 +128,13 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .separator()
         .item(&MenuItemBuilder::with_id("file.import", "Import…").build(app)?)
         .item(&MenuItemBuilder::with_id("file.export", "Export…").build(app)?)
-        .item(&MenuItemBuilder::with_id("file.compile", "Compile Project…").build(app)?);
+        .item(&MenuItemBuilder::with_id("file.compile", "Compile Project…").build(app)?)
+        .separator()
+        .item(
+            &MenuItemBuilder::with_id("file.print", "Print…")
+                .accelerator("CmdOrCtrl+P")
+                .build(app)?,
+        );
 
     // On macOS, Quit lives in the application menu and should not appear in File.
     #[cfg(not(target_os = "macos"))]

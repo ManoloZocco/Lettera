@@ -7,6 +7,7 @@ import { runFormatAction } from "@/lib/format-actions";
 import { checkForUpdates } from "@/lib/updater";
 import { buildCrashReport, formatCrashReportForClipboard } from "@/lib/crash-reporter";
 import { NEW_FILE } from "@/lib/path-utils";
+import { printCurrentDocument } from "@/lib/print";
 
 // Guard against macOS native menu key-repeat: accelerators re-fire every ~50ms
 // while the key is held, just like JS keydown. Block zoom calls < 200ms apart.
@@ -63,6 +64,7 @@ const MENU_IDS_BY_CAPABILITY = {
   ],
   canTextEdit: [
     "file.export",
+    "file.print",
     "edit.undo",
     "edit.redo",
     "edit.find",
@@ -303,6 +305,10 @@ async function dispatchMenuCommand(id: string): Promise<void> {
       store.setCommandPaletteVisible(true);
       return;
     }
+
+    case "file.print":
+      if (store.editor) printCurrentDocument(store.editor);
+      return;
 
     case "file.compile":
       if (store.activeProjectDir) {

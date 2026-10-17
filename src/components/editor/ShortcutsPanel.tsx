@@ -203,6 +203,7 @@ export function ShortcutsPanel() {
       <div className="space-y-0.5">
         {(
           [
+            ["shortcuts.fixed.print", "Mod+P"],
             ["shortcuts.fixed.toolbar", "Alt+F10"],
             ["shortcuts.fixed.moveBlock", "Mod+Alt+Up"],
             ["shortcuts.fixed.cardAdd", "Mod+Shift+Enter"],

@@ -72,6 +72,18 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.43",
+    date: "2026-10-17",
+    highlights: [
+      {
+        tag: "new",
+        title: "Stampa",
+        description:
+          "Ora puoi mandare in stampa il documento da File › Stampa… o con ⌘P (Ctrl+P su Windows e Linux), anche dalla palette dei comandi. Si apre la finestra di stampa del sistema, da cui puoi scegliere la stampante o salvare un PDF. La pagina usa margini, dimensione del testo e interlinea scelti nelle Impostazioni di esportazione.",
+      },
+    ],
+  },
+  {
     version: "0.2.42",
     date: "2026-10-04",
     highlights: [

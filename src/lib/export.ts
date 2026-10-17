@@ -10,7 +10,7 @@ export interface PdfExportDefaults {
   lineSpacing: ExportPdfLineSpacing;
 }
 
-function marginsToCss(margins: PdfMargins): string {
+export function marginsToCss(margins: PdfMargins): string {
   switch (margins) {
     case "narrow":
       return "0.7in";
@@ -22,7 +22,7 @@ function marginsToCss(margins: PdfMargins): string {
   }
 }
 
-function lineSpacingToNumber(lineSpacing: ExportPdfLineSpacing): number {
+export function lineSpacingToNumber(lineSpacing: ExportPdfLineSpacing): number {
   switch (lineSpacing) {
     case "single":
       return 1;
@@ -35,6 +35,39 @@ function lineSpacingToNumber(lineSpacing: ExportPdfLineSpacing): number {
 }
 
 // --- HTML Export ---
+
+/**
+ * The stylesheet of the document body, shared by the HTML export and by
+ * printing. `scope` prefixes every selector, so printing can apply it inside
+ * the app window without restyling the app itself.
+ */
+export function documentContentCss(scope = ""): string {
+  const s = scope ? `${scope} ` : "";
+  return `
+    ${s}h1 { font-size: 2rem; font-weight: 700; margin-top: 2.5rem; }
+    ${s}h2 { font-size: 1.5rem; font-weight: 600; margin-top: 2rem; }
+    ${s}h3 { font-size: 1.25rem; font-weight: 600; margin-top: 1.5rem; }
+    ${s}blockquote { border-left: 3px solid #e5e7eb; padding-left: 1rem; color: #6b7280; font-style: italic; }
+    ${s}code { background: #f5f5f5; padding: 0.15em 0.35em; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 0.85em; }
+    ${s}pre { background: #f5f5f5; padding: 1rem; border-radius: 8px; overflow-x: auto; }
+    ${s}pre code { background: none; padding: 0; }
+    ${s}table { border-collapse: collapse; width: 100%; margin: 1.5rem 0; }
+    ${s}td, ${s}th {
+      border: var(--table-border-width, 1px) solid var(--table-border-color, #e5e7eb);
+      padding: var(--table-padding, 0.5rem);
+      text-align: var(--table-align, left);
+      vertical-align: var(--table-valign, top);
+    }
+    ${s}th { background: #f5f5f5; font-weight: 600; }
+    ${s}td > *, ${s}th > * { margin: 0; line-height: var(--table-line-height, 1.4); }
+    ${s}table[data-border-style="horizontal"] td, ${s}table[data-border-style="horizontal"] th { border-left: none; border-right: none; }
+    ${s}table[data-border-style="none"] td, ${s}table[data-border-style="none"] th { border: none; }
+    ${s}img { max-width: 100%; height: auto; border-radius: 6px; }
+    ${s}mark { background-color: rgba(255, 213, 79, 0.4); border-radius: 2px; padding: 0.05em 0.1em; }
+    ${s}hr { border: none; border-top: 1px solid #e5e7eb; margin: 2rem 0; }
+    ${s}a { color: #3b82f6; }
+  `;
+}
 
 export function exportHtml(editor: Editor, title: string, pdfDefaults?: PdfExportDefaults): string {
   const marginCss = pdfDefaults ? marginsToCss(pdfDefaults.margins) : "1in";
@@ -71,28 +104,7 @@ export function exportHtml(editor: Editor, title: string, pdfDefaults?: PdfExpor
       line-height: 1.7;
       color: #1a1a1a;
     }
-    h1 { font-size: 2rem; font-weight: 700; margin-top: 2.5rem; }
-    h2 { font-size: 1.5rem; font-weight: 600; margin-top: 2rem; }
-    h3 { font-size: 1.25rem; font-weight: 600; margin-top: 1.5rem; }
-    blockquote { border-left: 3px solid #e5e7eb; padding-left: 1rem; color: #6b7280; font-style: italic; }
-    code { background: #f5f5f5; padding: 0.15em 0.35em; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 0.85em; }
-    pre { background: #f5f5f5; padding: 1rem; border-radius: 8px; overflow-x: auto; }
-    pre code { background: none; padding: 0; }
-    table { border-collapse: collapse; width: 100%; margin: 1.5rem 0; }
-    td, th {
-      border: var(--table-border-width, 1px) solid var(--table-border-color, #e5e7eb);
-      padding: var(--table-padding, 0.5rem);
-      text-align: var(--table-align, left);
-      vertical-align: var(--table-valign, top);
-    }
-    th { background: #f5f5f5; font-weight: 600; }
-    td > *, th > * { margin: 0; line-height: var(--table-line-height, 1.4); }
-    table[data-border-style="horizontal"] td, table[data-border-style="horizontal"] th { border-left: none; border-right: none; }
-    table[data-border-style="none"] td, table[data-border-style="none"] th { border: none; }
-    img { max-width: 100%; height: auto; border-radius: 6px; }
-    mark { background-color: rgba(255, 213, 79, 0.4); border-radius: 2px; padding: 0.05em 0.1em; }
-    hr { border: none; border-top: 1px solid #e5e7eb; margin: 2rem 0; }
-    a { color: #3b82f6; }
+    ${documentContentCss()}
     ${printCss}
   </style>
 </head>
@@ -181,7 +193,7 @@ export async function exportOdt(
   return buildOdt(json, { ...documentOptions(title, style), images });
 }
 
-function escapeHtml(str: string): string {
+export function escapeHtml(str: string): string {
   return str
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
