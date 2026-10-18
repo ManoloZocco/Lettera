@@ -1968,12 +1968,14 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       });
 
       // Push the fresh content into any live editor showing this file.
+      // Without `emitUpdate: false` the editor's onUpdate would mark the tab
+      // as edited and auto-save would rewrite the user's Markdown on disk.
       const after = get();
       after.panes.forEach((pane, idx) => {
         const activeTab = pane.tabs.find((t) => t.id === pane.activeTabId);
         if (activeTab?.path === path && !activeTab.isCardMode) {
           const paneEditor = after.paneEditors[idx as 0 | 1];
-          paneEditor?.commands.setContent(content);
+          paneEditor?.commands.setContent(content, { emitUpdate: false });
         }
       });
     } catch (err) {
