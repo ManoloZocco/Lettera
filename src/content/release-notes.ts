@@ -72,6 +72,48 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.45",
+    date: "2026-10-18",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Riquadri con più paragrafi, elenchi e codice",
+        description:
+          "Un riquadro (> [!note], > [!tip] e simili) che nel file Markdown conteneva più di un paragrafo si apriva spezzato: il primo paragrafo restava nel riquadro e il resto finiva in una citazione a parte, mentre elenchi e blocchi di codice diventavano testo semplice. Ora il riquadro tiene tutto il suo contenuto, anche quando lo salvi e lo riapri. I tipi tip, caution e important hanno anche il loro colore nell'editor, come già in stampa.",
+      },
+      {
+        tag: "fixed",
+        title: "Le attività annidate restano annidate",
+        description:
+          "Salvando un elenco di attività con sotto-attività, le sotto-attività venivano scritte allo stesso livello di quella principale, e alla riapertura l'annidamento era perso. Ora il rientro viene salvato. Nell'editor, inoltre, le attività hanno la stessa spaziatura degli altri elenchi, senza il vuoto che restava sotto un gruppo di sotto-attività.",
+      },
+      {
+        tag: "fixed",
+        title: "Niente più formule al posto dei prezzi",
+        description:
+          "Una riga come «costa 5$ oggi e 10$ domani» veniva letta come una formula, e il testo tra i due simboli del dollaro compariva in corsivo matematico. Ora una formula in linea comincia solo con un $ seguito subito da un carattere, come in Pandoc, e i prezzi restano testo.",
+      },
+      {
+        tag: "fixed",
+        title: "Tabelle, variabili e formule non si rovinano al salvataggio",
+        description:
+          "Una barra verticale scritta dentro una cella di tabella spezzava la riga al salvataggio, spostando le celle successive. Una variabile da sola in una cella o dentro un grassetto ({{titolo}} in **{{titolo}}**) spariva dal file. Le formule a blocco su più righe venivano salvate tutte su una riga. Ora tutti e tre arrivano su disco come li vedi.",
+      },
+      {
+        tag: "fixed",
+        title: "Formattazione annidata disegnata per intero",
+        description:
+          "Un corsivo dentro un evidenziato spezzava lo sfondo giallo in tre pezzi staccati; il codice in linea dentro un collegamento veniva spinto fuori dal link; nelle citazioni il codice usciva in corsivo e ogni voce di un elenco citato aveva le sue virgolette. I titoli di quinto e sesto livello si confondevano con il testo normale, e due paragrafi nella stessa voce di elenco sembravano un semplice a capo. Ora la resa è quella attesa.",
+      },
+      {
+        tag: "fixed",
+        title: "Etichette sulle frecce dei diagrammi",
+        description:
+          "Nei diagrammi Mermaid le etichette sulle frecce (per esempio «sì» e «no» in un diagramma di flusso) comparivano come riquadri vuoti. Ora il testo si vede, su uno sfondo che la freccia non attraversa.",
+      },
+    ],
+  },
+  {
     version: "0.2.44",
     date: "2026-10-18",
     highlights: [

@@ -40,7 +40,9 @@ turndown.addRule("taskListItem", {
     );
     const checked = checkbox?.hasAttribute("checked") ?? false;
     const prefix = checked ? "- [x] " : "- [ ] ";
-    return prefix + content.trim() + "\n";
+    // Indent everything after the first line so a nested list (or a second
+    // paragraph) stays inside this item instead of becoming a sibling.
+    return prefix + content.trim().replace(/\n(?=.)/g, "\n  ") + "\n";
   },
 });
 
@@ -109,7 +111,12 @@ turndown.addRule("callout", {
   replacement: (content, node) => {
     const type =
       (node as HTMLElement).getAttribute("data-callout-type") || "info";
-    return `\n> [!${type}]\n> ${content.trim().replace(/\n/g, "\n> ")}\n\n`;
+    const body = content
+      .trim()
+      .split("\n")
+      .map((line) => (line ? `> ${line}` : ">"))
+      .join("\n");
+    return `\n> [!${type}]\n${body}\n\n`;
   },
 });
 
@@ -227,7 +234,12 @@ turndown.addRule("gfmTable", {
       matrix.push(
         cells.map((c) => {
           // Use turndown to convert cell HTML → inline markdown
-          const cellMd = turndown.turndown(c.innerHTML).replace(/\n/g, " ").trim();
+          // A bare "|" would end the cell early and shift the rest of the row.
+          const cellMd = turndown
+            .turndown(c.innerHTML)
+            .replace(/\n/g, " ")
+            .replace(/\|/g, "\\|")
+            .trim();
           return cellMd;
         }),
       );
@@ -317,7 +329,28 @@ turndown.addRule("imageWithMetadata", {
 
 export function htmlToMarkdown(html: string): string {
   if (!html || html === "<p></p>") return "";
-  return turndown.turndown(html);
+  return turndown.turndown(prepareForTurndown(html));
+}
+
+/**
+ * Two things turndown gets wrong on the editor's HTML, fixed before it runs:
+ * - a variable is an empty <span>, so a mark or table cell holding only a
+ *   variable looks blank and is dropped whole (`**{{titolo}}**` → nothing);
+ *   giving the span its key as text keeps it, and the variable rule still
+ *   writes `{{key}}` from `data-key`.
+ * - turndown collapses whitespace everywhere but inside <pre>, which flattens
+ *   a multi-line math block onto one line.
+ */
+function prepareForTurndown(html: string): string {
+  return html
+    .replace(
+      /<span([^>]*\bdata-type="variable"[^>]*\bdata-key="([^"]*)"[^>]*)><\/span>/g,
+      (_m, attrs: string, key: string) => `<span${attrs}>{{${key}}}</span>`,
+    )
+    .replace(
+      /(<div[^>]*\bdata-type="math-block"[^>]*>)([\s\S]*?)<\/div>/g,
+      (_m, open: string, latex: string) => `${open}<pre>${latex}</pre></div>`,
+    );
 }
 
 // --- Markdown → HTML (for loading) ---
@@ -387,8 +420,10 @@ marked.use({
         return src.match(/^> \[!/)?.index;
       },
       tokenizer(this: TokenizerThis, src: string) {
+        // Body lines are any quote line, blank ones (a bare ">") included,
+        // so a callout can hold several paragraphs, lists and code blocks.
         const match = src.match(
-          /^> \[!(info|warning|error|success|note|tip|caution|important)\](?: +([^\n]*))?\n((?:> .*(?:\n|$))*)/
+          /^> \[!(info|warning|error|success|note|tip|caution|important)\](?: +([^\n]*))?(?:\n|$)((?:>(?: .*)?(?:\n|$))*)/i
         );
         if (match) {
           const title = match[2]?.trim();
@@ -397,19 +432,18 @@ marked.use({
           const token = {
             type: "callout",
             raw: match[0],
-            calloutType: match[1],
+            calloutType: match[1]!.toLowerCase(),
             text: content,
             tokens: [] as Token[],
           };
-          // Parse inline tokens so bold/italic/code/math render inside callouts
-          this.lexer.inlineTokens(content, token.tokens);
+          this.lexer.blockTokens(content, token.tokens);
           return token;
         }
         return undefined;
       },
       renderer(this: RendererThis, token: Tokens.Generic) {
-        const body = this.parser.parseInline(token.tokens ?? []);
-        return `<div data-type="callout" class="lettera-callout" data-callout-type="${token.calloutType}"><p>${body}</p></div>\n`;
+        const body = this.parser.parse(token.tokens ?? []) || "<p></p>";
+        return `<div data-type="callout" class="lettera-callout" data-callout-type="${token.calloutType}">${body}</div>\n`;
       },
     },
     // Math blocks: $$...$$
@@ -442,8 +476,11 @@ marked.use({
         return src.match(/\$/)?.index;
       },
       tokenizer(src: string) {
-        // Match $...$ but not $$...$$ (block) and not escaped \$
-        const match = src.match(/^\$([^$\n]+?)\$/);
+        // Match $...$ but not $$...$$ (block) and not escaped \$. As in
+        // Pandoc, the opening $ must be followed by a non-space, the closing
+        // one preceded by a non-space and not followed by a digit, so that
+        // "costa 5$ oggi e 10$ domani" stays plain text.
+        const match = src.match(/^\$(?=[^\s$])([^$\n]*?[^\s\\])\$(?!\d)/);
         if (match) {
           return {
             type: "mathInline",

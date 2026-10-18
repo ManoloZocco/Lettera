@@ -1,11 +1,10 @@
 import { useEditor, EditorContent } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import Underline from "@tiptap/extension-underline";
-import Highlight from "@tiptap/extension-highlight";
 import Link from "@tiptap/extension-link";
 import { ImageWithRelativeSrc } from "./extensions/ImageWithRelativeSrc";
+import { LetteraStarterKit, LetteraHighlight } from "./extensions/MarkNesting";
 import Superscript from "@tiptap/extension-superscript";
 import Subscript from "@tiptap/extension-subscript";
 import TextAlign from "@tiptap/extension-text-align";
@@ -245,7 +244,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
 
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({
+      LetteraStarterKit.configure({
         codeBlock: false,
         // Disabled here because we add our own custom-configured versions below.
         // StarterKit v3 includes both by default — omitting these flags causes
@@ -265,7 +264,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       SmartTypography,
       AutoCloseBrackets,
       Underline,
-      Highlight.configure({ multicolor: true }),
+      LetteraHighlight.configure({ multicolor: true }),
       Link.configure({
         openOnClick: false,
         HTMLAttributes: {

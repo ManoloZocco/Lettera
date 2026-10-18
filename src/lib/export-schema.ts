@@ -5,9 +5,7 @@
  * typography, focus…) are left out because they add nothing to the schema.
  */
 import { generateJSON, type Extensions } from "@tiptap/core";
-import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
-import Highlight from "@tiptap/extension-highlight";
 import Link from "@tiptap/extension-link";
 import Superscript from "@tiptap/extension-superscript";
 import Subscript from "@tiptap/extension-subscript";
@@ -18,6 +16,7 @@ import { TextStyle } from "@tiptap/extension-text-style";
 import { Color } from "@tiptap/extension-color";
 import { TableRow } from "@tiptap/extension-table-row";
 import { ImageWithRelativeSrc } from "@/components/editor/extensions/ImageWithRelativeSrc";
+import { LetteraStarterKit, LetteraHighlight } from "@/components/editor/extensions/MarkNesting";
 import { Table } from "@/components/editor/extensions/Table";
 import { TableCell } from "@/components/editor/extensions/TableCell";
 import { TableHeader } from "@/components/editor/extensions/TableHeader";
@@ -37,9 +36,9 @@ function exportExtensions(): Extensions {
   extensions ??= [
     // The editor swaps StarterKit's code block for a highlighted one with the
     // same node name and HTML, so the plain one parses identically.
-    StarterKit.configure({ link: false, underline: false }),
+    LetteraStarterKit.configure({ link: false, underline: false }),
     Underline,
-    Highlight.configure({ multicolor: true }),
+    LetteraHighlight.configure({ multicolor: true }),
     Link.configure({ openOnClick: false }),
     ImageWithRelativeSrc.configure({ inline: false, allowBase64: true }),
     Superscript,
