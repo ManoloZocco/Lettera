@@ -1083,26 +1083,21 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     editor.view.dispatch(editor.state.tr);
   }, [editor, viewReady, focusMode, focusModeScope]);
 
-  // Assign stable DOM ids to headings so scroll-spy can track them. The id
-  // attribute is set directly on the rendered DOM (not in the schema), so it
-  // does not round-trip into getHTML()/markdown output.
+  // Headings are known by their document position (`heading-<pos>`, the ids
+  // the outline uses). Nothing is written onto the rendered headings: ProseMirror
+  // takes any change to its DOM for an outside edit and redraws those nodes, so
+  // setting an id on every update redrew every heading, and with it most of the
+  // document, at each keystroke. Here we only drop an active id whose heading
+  // is gone.
   useEffect(() => {
     if (!editor || !viewReady) return;
     const sync = () => {
-      const seen = new Set<string>();
-      editor.state.doc.descendants((node, pos) => {
-        if (node.type.name !== "heading") return;
-        const el = editor.view.nodeDOM(pos) as HTMLElement | null;
-        if (!el || !(el instanceof HTMLElement)) return;
-        const id = `heading-${pos}`;
-        if (el.id !== id) el.id = id;
-        seen.add(id);
-      });
-      // Clear stale active id if its element no longer exists
       const { activeHeadingId } = useAppStore.getState();
-      if (activeHeadingId && !seen.has(activeHeadingId)) {
-        setActiveHeadingId(null);
-      }
+      if (!activeHeadingId) return;
+      const pos = Number(activeHeadingId.slice("heading-".length));
+      const { doc } = editor.state;
+      const node = Number.isInteger(pos) && pos >= 0 && pos < doc.content.size ? doc.nodeAt(pos) : null;
+      if (node?.type.name !== "heading") setActiveHeadingId(null);
     };
     sync();
     editor.on("update", sync);
@@ -1122,18 +1117,25 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       const headings = editor.view.dom.querySelectorAll<HTMLElement>(
         "h1, h2, h3, h4, h5, h6"
       );
+      const idOf = (h: HTMLElement) => {
+        try {
+          return `heading-${editor.view.posAtDOM(h, 0) - 1}`;
+        } catch {
+          return null;
+        }
+      };
       const threshold = 120;
       let activeId: string | null = null;
       for (const h of headings) {
         const top = h.getBoundingClientRect().top;
         if (top < threshold) {
-          activeId = h.id || null;
+          activeId = idOf(h);
         } else {
           break;
         }
       }
       if (activeId === null && headings.length > 0) {
-        activeId = headings[0]!.id || null;
+        activeId = idOf(headings[0]!);
       }
       setActiveHeadingId(activeId);
     };
