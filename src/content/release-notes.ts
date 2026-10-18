@@ -72,6 +72,18 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.44",
+    date: "2026-10-18",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Scrittura fluida nei documenti con titoli",
+        description:
+          "Nei documenti con titoli ogni tasto faceva ridisegnare all'editor buona parte della pagina: le lettere comparivano in ritardo, il suono del tasto arrivava tardi e, nei testi lunghi, l'input si impuntava per secondi. Ora a ogni tasto si aggiorna solo il paragrafo in cui scrivi.",
+      },
+    ],
+  },
+  {
     version: "0.2.43",
     date: "2026-10-17",
     highlights: [
