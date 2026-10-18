@@ -93,6 +93,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         description:
           "Un elenco numerato che in un file Markdown partiva da un numero diverso da 1 (per esempio 7.) si apriva ricominciando da 1, e al salvataggio il file veniva riscritto così. Ora la numerazione resta quella del file, anche in stampa.",
       },
+      {
+        tag: "fixed",
+        title: "Un file aggiornato da un'altra app non viene più riscritto",
+        description:
+          "Quando un documento aperto e senza modifiche veniva cambiato da un altro programma, Lettera lo ricaricava ma lo considerava modificato, e poco dopo il salvataggio automatico lo riscriveva su disco cambiando la formattazione del Markdown (per esempio i trattini degli elenchi o la numerazione). Ora il file ricaricato resta com'è finché non lo modifichi tu.",
+      },
     ],
   },
   {
