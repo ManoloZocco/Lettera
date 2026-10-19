@@ -6,7 +6,7 @@ Il codice sorgente dell'applicazione è privato, ma le release pubbliche e lo sc
 
 ## Installazione (macOS Arm64)
 
-Puoi installare rapidamente l'applicazione eseguendo il seguente comando nel Terminale. Lo script si occuperà di scaricare il file DMG dall'ultima release pubblica, installarlo in `/Applications` e rimuovere l'attributo di quarantena di macOS per consentire l'esecuzione immediata dell'applicazione.
+Puoi installare rapidamente l'applicazione eseguendo il seguente comando nel Terminale. Lo script scarica il file DMG dall'ultima release pubblica, copia l'app in `/Applications`, le toglie l'attributo di quarantena di macOS e la apre. Funziona su un Mac così com'è: non serve installare altro (né gli strumenti per sviluppatori né Python) e non tocca Gatekeeper, SIP o altre impostazioni di sicurezza.
 
 ```bash
 curl -fsSL https://github.com/ManoloZocco/lettera-releases/releases/latest/download/install-macos-aarch64.sh | bash
@@ -29,7 +29,7 @@ rm install.sh
 
 ---
 
-*Nota: Lo script richiede i privilegi di amministratore (`sudo`) per copiare l'app nella cartella `/Applications` e rimuovere i flag di quarantena di Gatekeeper.*
+*Nota: con un account amministratore, il tipo predefinito su un Mac personale, lo script non chiede la password. La chiede solo per sostituire una copia di Lettera installata come amministratore dalle versioni precedenti dello script. Con un account standard l'app viene installata nella cartella Applicazioni dell'utente (`~/Applications`).*
 
 ## Installazione (Windows)
 

@@ -1,10 +1,28 @@
 #!/usr/bin/env bash
+# Installs Lettera on an Apple Silicon Mac from the public GitHub releases:
+#
+#   curl -fsSL https://github.com/ManoloZocco/lettera-releases/releases/latest/download/install-macos-aarch64.sh | bash
+#
+# It has to work on a Mac nobody has tinkered with, run by someone who has
+# never opened Terminal before:
+#
+# - Only tools every macOS ships with: bash 3.2, curl, awk, tr, hdiutil, ditto,
+#   xattr. Nothing macOS answers with an "install the developer tools?" dialog
+#   (python3, git, gh, ...).
+# - No password for administrator accounts, the default on a personal Mac: the
+#   admin group can already write to /Applications, and an app the user owns
+#   can later update itself. Standard accounts get ~/Applications instead.
+# - Gatekeeper and SIP stay as they are. curl doesn't quarantine what it
+#   downloads; the script only clears the quarantine flag from Lettera itself,
+#   in case it got there some other way.
 set -euo pipefail
 
 REPO="ManoloZocco/lettera-releases"
 TAG="latest"
 APP_NAME="Lettera"
-TMP_DIR=""
+# The DMG is named after the product, whatever the app is installed as.
+PRODUCT_NAME="Lettera"
+BINARY_NAME="lettera"
 
 usage() {
   cat <<'EOF'
@@ -14,40 +32,26 @@ Usage:
   install-macos-aarch64.sh [--repo owner/name] [--tag vX.Y.Z] [--app AppName]
 
 Options:
-  --repo   GitHub repo slug. Default: ManoloZocco/Lettera
-  --tag    Release tag. Use "latest" (default) or explicit tag (for example v0.1.1).
-  --app    App bundle name in /Applications. Default: Lettera
+  --repo   GitHub repo slug. Default: ManoloZocco/lettera-releases
+  --tag    Release tag. Use "latest" (default) or an explicit tag (for example v0.1.1).
+  --app    App bundle name in Applications. Default: Lettera
   -h, --help  Show this help
-
-Notes:
-  - This script is meant for non-notarized beta builds.
-  - It removes com.apple.quarantine from /Applications/<App>.app.
 EOF
+}
+
+fail() {
+  echo "" >&2
+  echo "Error: $*" >&2
+  exit 1
 }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --repo)
-      REPO="${2:-}"
-      shift 2
-      ;;
-    --tag)
-      TAG="${2:-}"
-      shift 2
-      ;;
-    --app)
-      APP_NAME="${2:-}"
-      shift 2
-      ;;
-    -h|--help)
-      usage
-      exit 0
-      ;;
-    *)
-      echo "Unknown argument: $1" >&2
-      usage
-      exit 1
-      ;;
+    --repo) REPO="${2:-}"; shift 2 ;;
+    --tag) TAG="${2:-}"; shift 2 ;;
+    --app) APP_NAME="${2:-}"; shift 2 ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "Unknown argument: $1" >&2; usage; exit 1 ;;
   esac
 done
 
@@ -57,151 +61,173 @@ if [[ -z "$REPO" || -z "$TAG" || -z "$APP_NAME" ]]; then
   exit 1
 fi
 
-require_cmd() {
-  if ! command -v "$1" >/dev/null 2>&1; then
-    echo "Missing required command: $1" >&2
-    exit 1
+[[ "$(uname -s)" == "Darwin" ]] || fail "this installer is for macOS."
+
+# Asked of the hardware rather than of uname -m, which answers x86_64 when
+# Terminal itself runs under Rosetta, even on an M-series Mac.
+if [[ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" != "1" ]]; then
+  fail "this installer is for Macs with Apple Silicon (M1, M2, M3, M4 and later)."
+fi
+
+for cmd in curl awk tr hdiutil ditto xattr; do
+  command -v "$cmd" >/dev/null 2>&1 || fail "missing required command: $cmd"
+done
+
+# ── Where to install ─────────────────────────────────────
+
+if [[ " $(id -Gn) " == *" admin "* ]]; then
+  INSTALL_DIR="/Applications"
+else
+  # A standard account can't write to /Applications and can't use sudo.
+  INSTALL_DIR="$HOME/Applications"
+  mkdir -p "$INSTALL_DIR"
+fi
+TARGET_APP="${INSTALL_DIR}/${APP_NAME}.app"
+
+PASSWORD_NOTE_SHOWN=0
+as_admin() {
+  if [[ "$PASSWORD_NOTE_SHOWN" == 0 ]]; then
+    echo "Your Mac password is needed for this step."
+    echo "Nothing appears on screen while you type it: type it and press Return."
+    PASSWORD_NOTE_SHOWN=1
   fi
+  sudo "$@"
 }
 
-require_cmd curl
-require_cmd hdiutil
-require_cmd ditto
-require_cmd xattr
-require_cmd uname
-require_cmd mktemp
-
-ARCH="$(uname -m)"
-if [[ "$ARCH" != "arm64" ]]; then
-  echo "This installer supports Apple Silicon only (arm64). Current arch: $ARCH" >&2
-  exit 1
-fi
-
-# Determine DMG name dynamically by querying the GitHub API or CLI
-API_HEADERS=()
-if [[ -n "${GITHUB_TOKEN:-}" ]]; then
-  API_HEADERS=(-H "Authorization: token $GITHUB_TOKEN")
-fi
-
-API_URL="https://api.github.com/repos/${REPO}/releases"
+# ── Find the release ─────────────────────────────────────
 
 TMP_DIR="$(mktemp -d)"
+MOUNT_POINT="${TMP_DIR}/mnt"
+MOUNTED=0
 cleanup() {
-  if mount | grep -q "${TMP_DIR}/mnt"; then
-    hdiutil detach "${TMP_DIR}/mnt" >/dev/null 2>&1 || true
+  if [[ "$MOUNTED" == 1 ]]; then
+    hdiutil detach "$MOUNT_POINT" -quiet >/dev/null 2>&1 || true
   fi
-  rm -rf "${TMP_DIR}" >/dev/null 2>&1 || true
+  rm -rf "$TMP_DIR" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
-MOUNT_POINT="${TMP_DIR}/mnt"
-TARGET_APP="/Applications/${APP_NAME}.app"
-
-echo "Resolving release assets..."
-RESOLVED_TAG=""
-DMG_NAME=""
-ASSET_ID=""
-
-if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
-  if [[ "$TAG" == "latest" ]]; then
-    PARSED=$(gh api "repos/${REPO}/releases" --jq 'sort_by(.published_at) | reverse | .[] | select(.draft == false) | "\(.tag_name)\n\(.assets[] | select(.name | endswith("_aarch64.dmg")) | "\(.name)\n\(.id)")"' 2>/dev/null | head -n 3 || true)
+github_api() {
+  if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+    curl -fsSL -H "Authorization: token ${GITHUB_TOKEN}" "$1"
   else
-    PARSED=$(gh api "repos/${REPO}/releases" --jq ".[] | select(.tag_name == \"$TAG\") | \"\(.tag_name)\n\(.assets[] | select(.name | endswith(\"_aarch64.dmg\")) | \"\(.name)\n\(.id)\")\"" 2>/dev/null | head -n 3 || true)
+    curl -fsSL "$1"
   fi
-  
-  if [[ -n "$PARSED" ]]; then
-    RESOLVED_TAG=$(echo "$PARSED" | sed -n '1p')
-    DMG_NAME=$(echo "$PARSED" | sed -n '2p')
-    ASSET_ID=$(echo "$PARSED" | sed -n '3p')
-  fi
+}
+
+# Reads GitHub's releases JSON (a list, or a single release) on stdin and prints
+# "tag<TAB>dmg_url<TAB>asset_api_url" for the first non-draft release with an
+# Apple Silicon DMG. Splitting on commas puts one field per line whether the
+# JSON arrives pretty-printed or not. awk reads to the end instead of exiting
+# at the match: an early exit would kill tr with SIGPIPE, and under pipefail
+# and set -e that would end the whole script.
+find_dmg() {
+  tr ',' '\n' | awk '
+    function value(line) {
+      sub(/^[^:]*:[ \t]*"/, "", line)
+      sub(/".*$/, "", line)
+      return line
+    }
+    /"tag_name"[ \t]*:/ { tag = value($0); draft = 0; asset = "" }
+    /"draft"[ \t]*:[ \t]*true/ { draft = 1 }
+    /"url"[ \t]*:[ \t]*"[^"]*\/releases\/assets\/[0-9]+"/ { asset = value($0) }
+    /"browser_download_url"[ \t]*:/ {
+      url = value($0)
+      if (!found && !draft && url ~ /_aarch64\.dmg$/) { print tag "\t" url "\t" asset; found = 1 }
+    }
+  '
+}
+
+echo "Looking for the ${TAG} release of ${APP_NAME}..."
+
+if [[ "$TAG" == "latest" ]]; then
+  API_URL="https://api.github.com/repos/${REPO}/releases"
 else
-  # Use curl + python3 parser
-  if ! RELEASE_JSON=$(curl -fsSL "${API_HEADERS[@]+"${API_HEADERS[@]}"}" "$API_URL" 2>/dev/null); then
-    echo "Error: Failed to fetch release info. If this is a private repository, make sure GITHUB_TOKEN is set or gh CLI is authenticated." >&2
-    exit 1
-  fi
-  
-  PARSED=$(echo "$RELEASE_JSON" | TAG_TO_FIND="$TAG" python3 -c '
-import os, sys, json
-tag = os.environ.get("TAG_TO_FIND", "latest")
-try:
-    releases = json.load(sys.stdin)
-    if isinstance(releases, dict):
-        sys.exit(1)
-    releases.sort(key=lambda x: x.get("published_at", ""), reverse=True)
-    for r in releases:
-        match = False
-        if tag == "latest":
-            if not r.get("draft", False):
-                match = True
-        else:
-            if r.get("tag_name") == tag:
-                match = True
-        if match:
-            dmg_assets = [a for a in r.get("assets", []) if a.get("name", "").endswith("_aarch64.dmg")]
-            if dmg_assets:
-                print(r["tag_name"])
-                print(dmg_assets[0]["name"])
-                print(dmg_assets[0]["id"])
-                sys.exit(0)
-except Exception:
-    pass
-sys.exit(1)
-' 2>/dev/null || true)
+  API_URL="https://api.github.com/repos/${REPO}/releases/tags/${TAG}"
+fi
 
-  if [[ -n "$PARSED" ]]; then
-    RESOLVED_TAG=$(echo "$PARSED" | sed -n '1p')
-    DMG_NAME=$(echo "$PARSED" | sed -n '2p')
-    ASSET_ID=$(echo "$PARSED" | sed -n '3p')
+FOUND=""
+if RELEASE_JSON="$(github_api "$API_URL" 2>/dev/null)"; then
+  FOUND="$(printf '%s\n' "$RELEASE_JSON" | find_dmg || true)"
+fi
+
+if [[ -z "$FOUND" ]]; then
+  # The API allows 60 anonymous requests an hour per network, which a shared
+  # office or school connection can use up. Fall back on the plain release
+  # pages, which aren't counted, and on the DMG name tauri-action gives it.
+  if [[ "$TAG" == "latest" ]]; then
+    LATEST_URL="$(curl -fsSL -o /dev/null -w '%{url_effective}' "https://github.com/${REPO}/releases/latest" 2>/dev/null || true)"
+    RESOLVED="${LATEST_URL##*/}"
+  else
+    RESOLVED="$TAG"
+  fi
+  if [[ -n "$RESOLVED" && "$RESOLVED" != "latest" && "$RESOLVED" != "releases" ]]; then
+    FOUND="$(printf '%s\t%s\t' "$RESOLVED" \
+      "https://github.com/${REPO}/releases/download/${RESOLVED}/${PRODUCT_NAME}_${RESOLVED#v}_aarch64.dmg")"
   fi
 fi
 
-if [[ -z "$DMG_NAME" ]]; then
-  echo "Error: Could not find any suitable release or DMG asset." >&2
-  exit 1
-fi
+[[ -n "$FOUND" ]] || fail "could not find a release of ${APP_NAME} to download. Check the internet connection and try again."
 
-echo "Target release: $RESOLVED_TAG"
-echo "Target DMG asset: $DMG_NAME"
-
+IFS=$'\t' read -r RESOLVED_TAG DMG_URL ASSET_API_URL <<<"$FOUND"
+DMG_NAME="${DMG_URL##*/}"
 DMG_PATH="${TMP_DIR}/${DMG_NAME}"
+echo "Release: ${RESOLVED_TAG}"
 
-if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
-  echo "Downloading ${DMG_NAME} using gh CLI..."
-  gh release download "$RESOLVED_TAG" --repo "$REPO" -p "$DMG_NAME" -D "$TMP_DIR" --clobber >/dev/null
+# ── Download and install ─────────────────────────────────
+
+echo "Downloading ${DMG_NAME}..."
+if [[ -n "${GITHUB_TOKEN:-}" && -n "$ASSET_API_URL" ]]; then
+  curl -fL --retry 3 --retry-delay 2 --progress-bar \
+    -H "Authorization: token ${GITHUB_TOKEN}" -H "Accept: application/octet-stream" \
+    -o "$DMG_PATH" "$ASSET_API_URL" \
+    || fail "the download failed. Check the internet connection and try again."
 else
-  DOWNLOAD_URL="https://github.com/${REPO}/releases/download/${RESOLVED_TAG}/${DMG_NAME}"
-  
-  if [[ -n "${GITHUB_TOKEN:-}" && -n "$ASSET_ID" ]]; then
-    DOWNLOAD_URL="https://api.github.com/repos/${REPO}/releases/assets/${ASSET_ID}"
-    API_HEADERS+=(-H "Accept: application/octet-stream")
-  fi
-  
-  echo "Downloading: ${DMG_NAME}"
-  curl -fL "${API_HEADERS[@]+"${API_HEADERS[@]}"}" --retry 3 --retry-delay 2 -o "${DMG_PATH}" "${DOWNLOAD_URL}"
+  curl -fL --retry 3 --retry-delay 2 --progress-bar -o "$DMG_PATH" "$DMG_URL" \
+    || fail "the download failed. Check the internet connection and try again."
 fi
 
-echo "Mounting DMG..."
-hdiutil attach "${DMG_PATH}" -nobrowse -readonly -mountpoint "${MOUNT_POINT}" >/dev/null
+hdiutil attach "$DMG_PATH" -nobrowse -readonly -noautoopen -mountpoint "$MOUNT_POINT" >/dev/null \
+  || fail "the downloaded file could not be opened. Try again."
+MOUNTED=1
 
 SOURCE_APP=""
-for app in "${MOUNT_POINT}"/*.app; do
-  if [[ -e "${app}" ]]; then
-    SOURCE_APP="${app}"
+for app in "$MOUNT_POINT"/*.app; do
+  if [[ -e "$app" ]]; then
+    SOURCE_APP="$app"
     break
   fi
 done
-if [[ -z "${SOURCE_APP}" ]]; then
-  echo "No .app bundle found inside DMG." >&2
-  exit 1
+[[ -n "$SOURCE_APP" ]] || fail "no app found in the downloaded file."
+
+WAS_RUNNING=0
+if pgrep -x "$BINARY_NAME" >/dev/null 2>&1; then
+  WAS_RUNNING=1
 fi
 
-echo "Installing to ${TARGET_APP} (sudo may be required)..."
-sudo rm -rf "${TARGET_APP}"
-sudo ditto "${SOURCE_APP}" "${TARGET_APP}"
+echo "Installing into ${INSTALL_DIR}..."
+if [[ -e "$TARGET_APP" ]] && ! rm -rf "$TARGET_APP" 2>/dev/null; then
+  # A copy owned by the administrator, as earlier versions of this script
+  # (which always used sudo) left behind.
+  as_admin rm -rf "$TARGET_APP"
+fi
 
-echo "Removing quarantine attribute..."
-sudo xattr -dr com.apple.quarantine "${TARGET_APP}" || true
+if [[ -w "$INSTALL_DIR" ]]; then
+  ditto "$SOURCE_APP" "$TARGET_APP" || fail "the app could not be copied into ${INSTALL_DIR}."
+  xattr -dr com.apple.quarantine "$TARGET_APP" 2>/dev/null || true
+else
+  # An administrator account on a Mac whose /Applications is locked down.
+  as_admin ditto "$SOURCE_APP" "$TARGET_APP" || fail "the app could not be copied into ${INSTALL_DIR}."
+  as_admin xattr -dr com.apple.quarantine "$TARGET_APP" 2>/dev/null || true
+fi
 
-echo "Installed successfully: ${TARGET_APP}"
-echo "You can now launch ${APP_NAME} from Applications."
+[[ -d "$TARGET_APP/Contents/MacOS" ]] || fail "the app was not copied correctly. Try again."
+
+echo ""
+echo "${APP_NAME} ${RESOLVED_TAG} is installed in ${INSTALL_DIR}."
+if [[ "$WAS_RUNNING" == 1 ]]; then
+  echo "${APP_NAME} was open while it was being updated: quit it and open it again."
+else
+  echo "Opening ${APP_NAME}..."
+  open "$TARGET_APP" >/dev/null 2>&1 || echo "You can open it from the Applications folder."
+fi

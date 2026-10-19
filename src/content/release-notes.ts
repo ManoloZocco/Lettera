@@ -76,6 +76,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     date: "2026-10-19",
     highlights: [
       {
+        tag: "fixed",
+        title: "Installazione su Mac senza componenti aggiuntivi",
+        description:
+          "Il comando di installazione per Mac poteva far comparire la richiesta di installare gli strumenti da riga di comando per sviluppatori e, se la si rifiutava, si fermava senza installare nulla. Ora usa solo strumenti presenti su ogni Mac, non chiede la password agli account amministratore e apre Lettera appena installata.",
+      },
+      {
         tag: "improved",
         title: "Il focus sui dialoghi riconosce le convenzioni di ogni lingua",
         description:
