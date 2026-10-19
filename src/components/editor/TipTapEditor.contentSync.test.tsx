@@ -117,4 +117,58 @@ describe("TipTapEditor deferred content sync", () => {
     expect(storeTab(0, "a").content).toBe("<p>uno quattro</p>");
     expect(storeTab(0, "b").content).toBe("<p>altro</p>");
   });
+
+  describe("with the same file in both panes", () => {
+    async function mountBoth() {
+      const a = tab("a", "/doc/a.md", "<p>uno</p>");
+      const twin = tab("twin", "/doc/a.md", "<p>uno</p>");
+      const panes: [PaneState, PaneState] = [{ tabs: [a], activeTabId: "a" }, { tabs: [twin], activeTabId: "twin" }];
+      useAppStore.setState({ panes, tabs: panes[0].tabs, activeTabId: "a", activePaneIndex: 0, splitMode: "horizontal" });
+      container = document.createElement("div");
+      document.body.appendChild(container);
+      root = createRoot(container);
+      await act(async () => {
+        root!.render(
+          <>
+            <TipTapEditor content="<p>uno</p>" paneIndex={0} />
+            <TipTapEditor content="<p>uno</p>" paneIndex={1} />
+          </>,
+        );
+      });
+      await act(async () => {
+        await sleep(20);
+      });
+      const { editorsByPane } = useAppStore.getState();
+      return [editorsByPane[0]!, editorsByPane[1]!] as const;
+    }
+
+    function typeInto(editor: ReturnType<typeof useAppStore.getState>["editor"], text: string) {
+      editor!.view.dispatch(editor!.view.state.tr.insertText(text, editor!.state.doc.content.size - 1));
+    }
+
+    it("the other pane catches up with keystrokes that land inside its sync pause", async () => {
+      const [left, right] = await mountBoth();
+      await act(async () => {
+        for (const ch of " XYZ") typeInto(left, ch);
+      });
+      await act(async () => {
+        await sleep(120);
+      });
+      expect(right.getHTML()).toBe("<p>uno XYZ</p>");
+    });
+
+    it("keeps the twin's last keystroke when the split closes right after it", async () => {
+      const [left, right] = await mountBoth();
+      await act(async () => {
+        typeInto(right, " a");
+        typeInto(right, "b");
+        // Closing the split drops pane 1; its edits are already in pane 0's tab.
+        useAppStore.setState((s) => ({ panes: [s.panes[0], { tabs: [], activeTabId: null }] }));
+      });
+      await act(async () => {
+        await sleep(120);
+      });
+      expect(left.getHTML()).toBe("<p>uno ab</p>");
+    });
+  });
 });

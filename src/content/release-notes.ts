@@ -88,6 +88,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
           "Passando a un documento più lungo di quello da cui era partita la sessione, la differenza finiva tra le parole scritte oggi, e andando avanti e indietro tra le schede il conteggio poteva crescere ancora. Ora contano solo le parole che scrivi o cancelli tu.",
       },
       {
+        tag: "fixed",
+        title: "Vista divisa: nessuna lettera persa tra i due pannelli",
+        description:
+          "Con lo stesso documento aperto nei due pannelli, le lettere scritte molto in fretta in uno potevano non arrivare mai all'altro, e scrivendo poi nell'altro pannello andavano perse. Lo stesso poteva succedere all'ultima lettera chiudendo la vista divisa subito dopo averla scritta. Ora i due pannelli si riallineano sempre.",
+      },
+      {
         tag: "improved",
         title: "Meno lavoro a ogni tasto",
         description:

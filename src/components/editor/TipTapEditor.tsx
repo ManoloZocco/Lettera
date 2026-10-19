@@ -566,32 +566,52 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     if (!editor || paneIndex === undefined) return;
 
     const otherPaneIdx = paneIndex === 0 ? 1 : 0;
+    const twinContent = (state: ReturnType<typeof useAppStore.getState>) => {
+      const myPane = state.panes[paneIndex];
+      const myTab = myPane.tabs.find((t) => t.id === myPane.activeTabId);
+      if (!myTab) return null;
 
-    const unsub = useAppStore.subscribe(
-      (state) => {
-        const myPane = state.panes[paneIndex];
-        const myTab = myPane.tabs.find((t) => t.id === myPane.activeTabId);
-        if (!myTab) return null;
+      const otherPane = state.panes[otherPaneIdx];
+      const otherTab = otherPane.tabs.find((t) => t.path === myTab.path);
+      return otherTab?.content ?? null;
+    };
 
-        const otherPane = state.panes[otherPaneIdx];
-        const otherTab = otherPane.tabs.find((t) => t.path === myTab.path);
-        return otherTab?.content ?? null;
-      },
-      (otherContent) => {
-        if (syncLockRef.current || !otherContent || !editor) return;
-        // Typing here writes the same HTML into the twin tab, which echoes back
-        // through this subscription: skip it without serializing the document again.
-        if (otherContent === lastSavedContentRef.current) return;
-        const currentHtml = editor.getHTML();
-        if (otherContent !== currentHtml) {
-          syncLockRef.current = true;
-          editor.commands.setContent(otherContent, { emitUpdate: false });
-          lastSavedContentRef.current = otherContent;
-          if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
-          syncTimerRef.current = setTimeout(() => { syncLockRef.current = false; }, 50);
+    // After applying a change, further ones are held for 50 ms so two panes
+    // can't bounce the same document back and forth. A change that arrives in
+    // that window used to be dropped for good, leaving this pane behind (and
+    // its next edit overwriting the other pane's text): now the latest one is
+    // applied as soon as the window closes.
+    let missedWhileLocked = false;
+    const apply = (otherContent: string | null) => {
+      if (!otherContent || editor.isDestroyed) return;
+      if (syncLockRef.current) {
+        missedWhileLocked = true;
+        return;
+      }
+      // Typing here writes the same HTML into the twin tab, which echoes back
+      // through this subscription: skip it without serializing the document again.
+      if (otherContent === lastSavedContentRef.current) return;
+      if (otherContent === editor.getHTML()) return;
+
+      syncLockRef.current = true;
+      editor.commands.setContent(otherContent, { emitUpdate: false });
+      lastSavedContentRef.current = otherContent;
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = setTimeout(() => {
+        syncLockRef.current = false;
+        if (missedWhileLocked) {
+          missedWhileLocked = false;
+          // The twin may be gone by now (split closed right after typing in
+          // it); its last edit was already copied into this pane's own tab.
+          const state = useAppStore.getState();
+          const myPane = state.panes[paneIndex];
+          const ownContent = myPane.tabs.find((t) => t.id === myPane.activeTabId)?.content ?? null;
+          apply(twinContent(state) ?? ownContent);
         }
-      },
-    );
+      }, 50);
+    };
+
+    const unsub = useAppStore.subscribe(twinContent, apply);
 
     return () => {
       unsub();
