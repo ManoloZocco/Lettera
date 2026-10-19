@@ -179,7 +179,19 @@ fn read_dir_recursive(path: &Path, depth: usize, max_depth: usize) -> Result<Vec
             continue;
         }
 
-        let is_dir = entry_path.is_dir();
+        // At most one stat per entry: DirEntry::file_type usually comes with the
+        // listing itself, and only a symlink has to be followed to learn what it
+        // points to (a broken one ends up as a file without a date, as before).
+        let file_type = entry.file_type().ok();
+        let metadata = if file_type.is_some_and(|ft| ft.is_dir()) {
+            None
+        } else if file_type.is_some_and(|ft| !ft.is_symlink()) {
+            entry.metadata().ok()
+        } else {
+            fs::metadata(&entry_path).ok()
+        };
+        let is_dir = file_type.is_some_and(|ft| ft.is_dir())
+            || metadata.as_ref().is_some_and(|m| m.is_dir());
         let children = if is_dir && depth < max_depth {
             Some(read_dir_recursive(&entry_path, depth + 1, max_depth).unwrap_or_default())
         } else if is_dir {
@@ -189,8 +201,7 @@ fn read_dir_recursive(path: &Path, depth: usize, max_depth: usize) -> Result<Vec
         };
 
         let modified_at = if !is_dir {
-            fs::metadata(&entry_path)
-                .ok()
+            metadata
                 .and_then(|m| m.modified().ok())
                 .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
                 .map(|d| d.as_secs())
@@ -207,14 +218,9 @@ fn read_dir_recursive(path: &Path, depth: usize, max_depth: usize) -> Result<Vec
         });
     }
 
-    // Sort: directories first, then alphabetically
-    entries.sort_by(|a, b| {
-        match (a.is_directory, b.is_directory) {
-            (true, false) => std::cmp::Ordering::Less,
-            (false, true) => std::cmp::Ordering::Greater,
-            _ => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
-        }
-    });
+    // Sort: directories first, then alphabetically. The cached key lowercases
+    // each name once, instead of twice per comparison.
+    entries.sort_by_cached_key(|e| (!e.is_directory, e.name.to_lowercase()));
 
     Ok(entries)
 }
@@ -806,6 +812,34 @@ mod tests {
             .filter(|n| n.ends_with(".tmp"))
             .collect();
         assert!(leftovers.is_empty(), "temp files left behind: {:?}", leftovers);
+    }
+
+    #[test]
+    fn read_dir_lists_folders_first_then_names_ignoring_case() {
+        let dir = tempdir().unwrap();
+        fs::write(dir.path().join("beta.md"), "b").unwrap();
+        fs::write(dir.path().join("Alpha.md"), "a").unwrap();
+        fs::create_dir(dir.path().join("zeta")).unwrap();
+        fs::write(dir.path().join("zeta").join("inner.md"), "i").unwrap();
+        fs::write(dir.path().join(".hidden"), "h").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(dir.path().join("zeta"), dir.path().join("link")).unwrap();
+
+        let entries = read_dir_recursive(dir.path(), 0, 3).unwrap();
+        let names: Vec<&str> = entries.iter().map(|e| e.name.as_str()).collect();
+        #[cfg(unix)]
+        assert_eq!(names, ["link", "zeta", "Alpha.md", "beta.md"]);
+        #[cfg(not(unix))]
+        assert_eq!(names, ["zeta", "Alpha.md", "beta.md"]);
+
+        for entry in &entries {
+            if entry.is_directory {
+                assert!(entry.modified_at.is_none());
+                assert_eq!(entry.children.as_ref().unwrap().len(), 1);
+            } else {
+                assert!(entry.modified_at.is_some(), "{} has no date", entry.name);
+            }
+        }
     }
 
     #[test]

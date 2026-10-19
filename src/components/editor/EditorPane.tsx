@@ -1,5 +1,6 @@
 import { useEffect, useCallback, lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
+import { useShallow } from "zustand/react/shallow";
 import { useAppStore } from "@/stores/app-store";
 import { NEW_FILE } from "@/lib/path-utils";
 import { TipTapEditor } from "./TipTapEditor";
@@ -14,20 +15,46 @@ interface EditorPaneProps {
   paneIndex: 0 | 1;
 }
 
+/** The active tab's content, read without subscribing (see the selector above). */
+function readTabContent(paneIndex: 0 | 1): string {
+  const pane = useAppStore.getState().panes[paneIndex];
+  return pane.tabs.find((t) => t.id === pane.activeTabId)?.content ?? "";
+}
+
 export function EditorPane({ paneIndex }: EditorPaneProps) {
   const { t } = useTranslation();
-  const pane = useAppStore((s) => s.panes[paneIndex]);
+  // Primitives only, compared shallowly: the active tab object is replaced on
+  // every keystroke, and selecting it (or the pane) would re-render the whole
+  // rich-text editor each time. Its content is selected only for the views
+  // that draw from it; TipTapEditor reads it once on mount and then follows
+  // the store by itself.
+  const activeTab = useAppStore(
+    useShallow((s) => {
+      const pane = s.panes[paneIndex];
+      const tab = pane.tabs.find((t) => t.id === pane.activeTabId);
+      if (!tab) return null;
+      const content = tab.content ?? "";
+      const isImage = content.startsWith("__IMAGE__:") || content === "__IMAGE_ERROR__";
+      const isCardMode = tab.isCardMode ?? false;
+      return {
+        id: tab.id,
+        path: tab.path,
+        hasContent: Boolean(tab.content),
+        isImage,
+        isCardMode,
+        viewContent: isImage || isCardMode ? content : null,
+      };
+    }),
+  );
   const activePaneIndex = useAppStore((s) => s.activePaneIndex);
   const setActivePaneIndex = useAppStore((s) => s.setActivePaneIndex);
   const splitMode = useAppStore((s) => s.splitMode);
   const isActive = activePaneIndex === paneIndex;
   const isSplit = splitMode !== "none";
 
-  const activeTab = pane.tabs.find((t) => t.id === pane.activeTabId);
-
   // Load file content when needed
   useEffect(() => {
-    if (activeTab && activeTab.path !== NEW_FILE && !activeTab.content) {
+    if (activeTab && activeTab.path !== NEW_FILE && !activeTab.hasContent) {
       useAppStore.getState().openFileInPane(activeTab.path, paneIndex);
     }
   }, [activeTab, paneIndex]);
@@ -50,8 +77,6 @@ export function EditorPane({ paneIndex }: EditorPaneProps) {
     );
   }
 
-  const content = activeTab.content ?? "";
-  const isImage = content.startsWith("__IMAGE__:") || content === "__IMAGE_ERROR__";
 
   // ImageViewer and CardModeView need a key per-tab so they remount on file change.
   // TipTapEditor must NOT remount on tab switch — it manages tabs internally via
@@ -71,14 +96,14 @@ export function EditorPane({ paneIndex }: EditorPaneProps) {
       onClick={handleClick}
     >
       {isSplit && <PaneTabBar paneIndex={paneIndex} />}
-      {isImage ? (
-        <ImageViewer key={mediaKey} content={content} filePath={activeTab.path} />
+      {activeTab.isImage ? (
+        <ImageViewer key={mediaKey} content={activeTab.viewContent ?? ""} filePath={activeTab.path} />
       ) : activeTab.isCardMode ? (
         <Suspense fallback={<div role="status" className="flex-1 flex items-center justify-center text-muted-foreground text-sm">{t("common.loading")}</div>}>
-          <CardModeView key={mediaKey} content={content} filePath={activeTab.path} />
+          <CardModeView key={mediaKey} content={activeTab.viewContent ?? ""} filePath={activeTab.path} />
         </Suspense>
       ) : (
-        <TipTapEditor key={tiptapKey} content={content} paneIndex={paneIndex} />
+        <TipTapEditor key={tiptapKey} content={readTabContent(paneIndex)} paneIndex={paneIndex} />
       )}
     </div>
   );

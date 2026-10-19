@@ -87,6 +87,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         description:
           "Passando a un documento più lungo di quello da cui era partita la sessione, la differenza finiva tra le parole scritte oggi, e andando avanti e indietro tra le schede il conteggio poteva crescere ancora. Ora contano solo le parole che scrivi o cancelli tu.",
       },
+      {
+        tag: "improved",
+        title: "Meno lavoro a ogni tasto",
+        description:
+          "Mentre scrivi, l'editor, la barra del titolo e le palette dei comandi non vengono più ridisegnati a ogni lettera, e parole, caratteri e posizione del cursore si calcolano una volta sola. Indice del documento e frequenza delle parole si aggiornano quando fai una piccola pausa invece che a ogni tasto. Nei testi lunghi la differenza dovrebbe sentirsi.",
+      },
     ],
   },
   {

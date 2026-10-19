@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
-import { useAppStore } from "@/stores/app-store";
+import { useAppStore, type Tab } from "@/stores/app-store";
 import {
   Bold, Italic, Underline, Strikethrough, Code, Highlighter,
   Heading1, Heading2, Heading3, List, ListOrdered, Quote,
@@ -304,6 +304,8 @@ interface CommandPaletteProps {
   initialQuery?: string;
 }
 
+const NO_TABS: Tab[] = [];
+
 export function CommandPalette({
   visible,
   onClose,
@@ -328,7 +330,9 @@ export function CommandPalette({
   const restoreFocusRef = useRef(false);
   const listId = useId();
 
-  const tabs = useAppStore((s) => s.tabs);
+  // Both palettes stay mounted while hidden; reading the tabs only when open
+  // keeps them from rebuilding the command list on every keystroke.
+  const tabs = useAppStore((s) => (visible ? s.tabs : NO_TABS));
   const recentFiles = useAppStore((s) => s.settings.recentFiles);
 
   const isGoToLine = query.startsWith(":");

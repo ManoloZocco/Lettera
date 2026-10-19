@@ -50,6 +50,7 @@ import { saveCurrentDocument, saveDocumentAs, readClipboardText } from "@/lib/ta
 import { runFormatAction } from "@/lib/format-actions";
 import { NEW_FILE } from "@/lib/path-utils";
 import { isBlankHtml } from "@/lib/html-content";
+import { cursorLineCol } from "@/lib/doc-stats";
 import { BubbleToolbar } from "./BubbleToolbar";
 import { BlockHandle } from "./BlockHandle";
 import { TableHandles } from "./TableHandles";
@@ -170,11 +171,12 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     }
     return s.activeTabId;
   });
-  const tabs = useAppStore((s) => {
-    if (paneIndex !== undefined) {
-      return s.panes[paneIndex].tabs;
-    }
-    return s.tabs;
+  // Only the ids, joined: the tab objects are replaced on every keystroke (the
+  // active one carries the content), and subscribing to the array would
+  // re-render the whole editor each time just to garbage-collect the cache.
+  const openTabIds = useAppStore((s) => {
+    const tabs = paneIndex !== undefined ? s.panes[paneIndex].tabs : s.tabs;
+    return tabs.map((t) => t.id).join("\n");
   });
 
   const [viewReady, setViewReady] = useState(false);
@@ -507,6 +509,9 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       },
       (otherContent) => {
         if (syncLockRef.current || !otherContent || !editor) return;
+        // Typing here writes the same HTML into the twin tab, which echoes back
+        // through this subscription: skip it without serializing the document again.
+        if (otherContent === lastSavedContentRef.current) return;
         const currentHtml = editor.getHTML();
         if (otherContent !== currentHtml) {
           syncLockRef.current = true;
@@ -672,14 +677,14 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
 
   // Garbage Collection: clean up cache entries for tabs that are no longer open
   useEffect(() => {
-    const openIds = tabs.map((t) => t.id);
+    const openIds = new Set(openTabIds.split("\n"));
     const cachedIds = Object.keys(tabCacheRef.current);
     cachedIds.forEach((id) => {
-      if (!openIds.includes(id)) {
+      if (!openIds.has(id)) {
         delete tabCacheRef.current[id];
       }
     });
-  }, [tabs]);
+  }, [openTabIds]);
 
   // Thesaurus: the selection or the word under the cursor, in the document's language.
   const openThesaurus = useCallback(() => {
@@ -1002,13 +1007,8 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   useEffect(() => {
     if (!editor) return;
     const update = () => {
-      const { from } = editor.state.selection;
-      const text = editor.state.doc.textBetween(0, from, "\n", "\n");
-      const lines = text.split("\n");
-      const line = lines.length;
-      const col = (lines[lines.length - 1]?.length ?? 0) + 1;
       if (paneIndex !== undefined) {
-        setPaneCursorPosition(paneIndex, { line, col });
+        setPaneCursorPosition(paneIndex, cursorLineCol(editor.state));
       }
     };
     update();

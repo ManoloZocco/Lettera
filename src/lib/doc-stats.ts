@@ -1,4 +1,5 @@
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import type { EditorState } from "@tiptap/pm/state";
 
 // Same text extraction and counting as TipTap's CharacterCount defaults, but
 // cached per document. ProseMirror documents are immutable, so the node itself
@@ -25,4 +26,16 @@ export function countCharacters(doc: ProseMirrorNode): number {
     charCache.set(doc, chars);
   }
   return chars;
+}
+
+/** 1-based line and column of the cursor, counting block breaks as new lines. */
+export function cursorLineCol(state: EditorState): { line: number; col: number } {
+  const text = state.doc.textBetween(0, state.selection.from, "\n", "\n");
+  let line = 1;
+  let lastBreak = -1;
+  for (let i = text.indexOf("\n"); i !== -1; i = text.indexOf("\n", i + 1)) {
+    line++;
+    lastBreak = i;
+  }
+  return { line, col: text.length - lastBreak };
 }

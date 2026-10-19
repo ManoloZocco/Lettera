@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
 import { AmbientPanelButton } from "@/components/ambient/AmbientPanelButton";
 import { useSessionStats } from "@/hooks/useSessionStats";
+import { countCharacters, countWords } from "@/lib/doc-stats";
 import { markManualLanguageOverride } from "@/lib/language-detect";
 import { usePlatform } from "@/hooks/usePlatform";
 import { revealLabelKey } from "@/lib/platform";
@@ -31,16 +32,6 @@ interface StatusBarProps {
 
 /** Matches the popover's old `w-56`. */
 const POMODORO_POPOVER_WIDTH = 224;
-
-function computeCursorPosition(editor: Editor): { line: number; col: number } {
-  const { from } = editor.state.selection;
-  const text = editor.state.doc.textBetween(0, from, "\n", "\n");
-  const lines = text.split("\n");
-  return {
-    line: lines.length,
-    col: (lines[lines.length - 1]?.length ?? 0) + 1,
-  };
-}
 
 const SPELLCHECK_OPTIONS: { value: SpellcheckLanguage; labelKey: string; fallback: string }[] = [
   { value: "disabled", labelKey: "statusBar.spellcheck.disabled", fallback: "Disabled" },
@@ -73,7 +64,10 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
       editor.off("selectionUpdate", rerender);
     };
   }, [editor]);
-  const { line, col } = computeCursorPosition(editor);
+  // The editor already publishes the cursor position on every selection or
+  // content change (TipTapEditor); computing it again here would walk the text
+  // up to the cursor twice per keystroke.
+  const { line, col } = useAppStore((s) => s.paneCursorPositions[paneIndex ?? s.activePaneIndex]);
   const isUnsaved = useAppStore((s) => s.isUnsaved);
   const saveState = useAppStore((s) => s.saveState);
   const currentFile = useAppStore((s) => {
@@ -189,8 +183,8 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
     return () => clearInterval(interval);
   }, [getStats]);
 
-  const chars = editor.storage.characterCount.characters();
-  const words = editor.storage.characterCount.words();
+  const chars = countCharacters(editor.state.doc);
+  const words = countWords(editor.state.doc);
   const readingTime = Math.max(1, Math.ceil(words / 200));
 
   // Selection stats

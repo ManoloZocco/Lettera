@@ -1,9 +1,10 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { Editor } from "@tiptap/react";
 import { List, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/stores/app-store";
+import { useEditorDocVersion } from "@/hooks/useEditorDocVersion";
 
 interface HeadingItem {
   id: string;
@@ -66,20 +67,12 @@ interface DocumentOutlineProps {
 export function DocumentOutline({ editor }: DocumentOutlineProps) {
   const { t } = useTranslation();
 
-  // Re-extract headings whenever the editor's identity changes (tab switch) or it
-  // fires an "update" event. `version` bumps on each update; useMemo derives the
-  // fresh list. This avoids calling setState synchronously inside useEffect.
-  const [version, setVersion] = useState(0);
+  // Re-extract headings whenever the editor's identity changes or its document
+  // does. `version` bumps once typing pauses (at once on a tab switch); useMemo
+  // derives the fresh list. This avoids calling setState synchronously inside useEffect.
+  const version = useEditorDocVersion(editor);
   const activeHeadingId = useAppStore((s) => s.activeHeadingId);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
-
-  useEffect(() => {
-    const handleUpdate = () => setVersion((v) => v + 1);
-    editor.on("update", handleUpdate);
-    return () => {
-      editor.off("update", handleUpdate);
-    };
-  }, [editor]);
 
   const headings = useMemo(
     () => extractHeadings(editor),

@@ -1,6 +1,7 @@
 import { useCallback, useRef, useMemo, useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { usePlatform } from "@/hooks/usePlatform";
+import { useShallow } from "zustand/react/shallow";
 import { useAppStore } from "@/stores/app-store";
 import { WindowControls } from "./WindowControls";
 import { TitlebarActions } from "./TitlebarActions";
@@ -35,17 +36,24 @@ export function Titlebar() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   // ── Tab state ──────────────────────────────────────────
-  const rawTabs = useAppStore((s) => s.tabs);
-  const tabs = useMemo(
-    () =>
-      rawTabs.map(({ id, path, title, isUnsaved }) => ({
-        id,
-        path,
-        title,
-        isUnsaved,
-      })),
-    [rawTabs],
+  // Flattened to primitives and compared shallowly, so typing (which replaces
+  // the active tab object with new content) doesn't re-render the titlebar;
+  // only a change to one of these four fields does.
+  const tabFields = useAppStore(
+    useShallow((s) => s.tabs.flatMap((t) => [t.id, t.path, t.title, t.isUnsaved])),
   );
+  const tabs = useMemo(() => {
+    const result: { id: string; path: string; title: string; isUnsaved: boolean }[] = [];
+    for (let i = 0; i < tabFields.length; i += 4) {
+      result.push({
+        id: tabFields[i] as string,
+        path: tabFields[i + 1] as string,
+        title: tabFields[i + 2] as string,
+        isUnsaved: tabFields[i + 3] as boolean,
+      });
+    }
+    return result;
+  }, [tabFields]);
   const activeTabId = useAppStore((s) => s.activeTabId);
   const switchTab = useAppStore((s) => s.switchTab);
   const closeTab = useAppStore((s) => s.safeCloseTab);
@@ -56,7 +64,7 @@ export function Titlebar() {
 
   const handleOpenInOtherPane = useCallback(
     (tabId: string) => {
-      const tab = rawTabs.find((t) => t.id === tabId);
+      const tab = tabs.find((t) => t.id === tabId);
       if (!tab || tab.path === NEW_FILE) return;
 
       const store = useAppStore.getState();
@@ -73,7 +81,7 @@ export function Titlebar() {
           : t("split.openedInOtherPane"),
       );
     },
-    [openFileInPane, rawTabs, t],
+    [openFileInPane, tabs, t],
   );
 
   const hasOpenTabs = tabs.length > 0;
@@ -397,7 +405,7 @@ export function Titlebar() {
 
             {/* Context menu */}
             {contextMenu && (() => {
-              const ctxTab = rawTabs.find((t) => t.id === contextMenu.tabId);
+              const ctxTab = tabs.find((t) => t.id === contextMenu.tabId);
               return (
                 <PointContextMenu
                   x={contextMenu.x}
