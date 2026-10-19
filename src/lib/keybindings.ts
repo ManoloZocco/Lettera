@@ -207,14 +207,6 @@ export function eventToKeyCombo(e: KeyboardEvent): string | null {
 }
 
 /**
- * Checks if a KeyboardEvent matches a stored key combo string.
- */
-export function matchesKeyCombo(e: KeyboardEvent, combo: string): boolean {
-  if (!combo) return false;
-  return eventToKeyCombo(e) === combo;
-}
-
-/**
  * Finds which action (if any) is bound to a given key combo.
  */
 export function findConflict(

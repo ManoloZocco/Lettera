@@ -18,6 +18,7 @@ use sync as sync_commands;
 
 use tauri::Manager;
 use tauri::http::Response;
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 use tauri::Emitter;
 use std::sync::Mutex;
 use once_cell::sync::Lazy;
@@ -279,9 +280,6 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::print::print_page,
             files::read_directory,
-            files::open_folder_dialog,
-            files::open_file_dialog,
-            files::get_platform,
             files::read_file,
             files::write_file,
             files::create_file,

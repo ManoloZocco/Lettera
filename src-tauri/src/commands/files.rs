@@ -226,28 +226,6 @@ fn read_dir_recursive(path: &Path, depth: usize, max_depth: usize) -> Result<Vec
 }
 
 #[tauri::command]
-pub fn open_folder_dialog() -> Result<Option<String>, String> {
-    // Dialog is handled on the frontend side via @tauri-apps/plugin-dialog
-    Ok(None)
-}
-
-#[tauri::command]
-pub fn open_file_dialog() -> Result<Option<String>, String> {
-    Ok(None)
-}
-
-#[tauri::command]
-pub fn get_platform() -> String {
-    if cfg!(target_os = "macos") {
-        "macos".to_string()
-    } else if cfg!(target_os = "windows") {
-        "windows".to_string()
-    } else {
-        "linux".to_string()
-    }
-}
-
-#[tauri::command]
 pub async fn read_file(path: String) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let validated = validate_path(&path)?;

@@ -38,7 +38,7 @@ fn sanitize_basename(url: &str) -> String {
     let from_path = url::Url::parse(url).ok().map(|parsed| {
         let segment = parsed
             .path_segments()
-            .and_then(|segments| segments.filter(|s| !s.is_empty()).next_back())
+            .and_then(|mut segments| segments.rfind(|s| !s.is_empty()))
             .unwrap_or("");
 
         percent_encoding::percent_decode_str(segment)

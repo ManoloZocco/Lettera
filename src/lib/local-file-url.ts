@@ -30,13 +30,3 @@ export function fromLocalFileUrl(url: string): string | null {
   }
   return null;
 }
-
-/**
- * Checks if a URL is a localfile:// protocol URL.
- */
-export function isLocalFileUrl(url: string): boolean {
-  return (
-    url.startsWith("localfile://localhost/") ||
-    url.startsWith("http://localfile.localhost/")
-  );
-}
