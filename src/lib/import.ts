@@ -6,6 +6,7 @@ import { readFile, writeBinaryFile, createDirectory } from "@/lib/tauri";
 import { parseOdt } from "@/lib/import-odt";
 import { getFileName, getFolderPath, stripExtension, getExtension, joinPath } from "@/lib/path-utils";
 import { NATIVE_TEXT_EXTENSIONS } from "@/lib/document-formats";
+import { sanitizeHtml } from "@/lib/sanitize";
 
 // ── Shared types ──────────────────────────────────────────
 
@@ -29,58 +30,6 @@ export interface ImportResult {
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB
 export const IMG_PLACEHOLDER_PREFIX = "__IMPORT_IMG__";
-
-// ── HTML Sanitization ─────────────────────────────────────
-
-const DANGEROUS_TAGS = [
-  "script", "iframe", "object", "embed", "form", "input",
-  "textarea", "select", "button", "meta", "link", "base",
-  "applet", "math", "svg", "video", "audio", "source",
-  "template", "slot", "portal",
-];
-
-/**
- * Sanitize HTML by removing dangerous tags, event handler attributes,
- * javascript: URLs, and data: URLs in sensitive attributes.
- * Uses DOMParser (does not execute scripts).
- */
-export function sanitizeHtml(html: string): string {
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(html, "text/html");
-
-  for (const tag of DANGEROUS_TAGS) {
-    const elements = doc.querySelectorAll(tag);
-    elements.forEach((el) => el.remove());
-  }
-
-  const allElements = doc.querySelectorAll("*");
-  allElements.forEach((el) => {
-    const attrs = Array.from(el.attributes);
-    for (const attr of attrs) {
-      // Remove all event handler attributes (onclick, onload, onerror, etc.)
-      if (attr.name.startsWith("on")) {
-        el.removeAttribute(attr.name);
-      }
-      // Remove dangerous URL schemes from href, src, action, formaction, xlink:href
-      const urlAttrs = ["href", "src", "action", "formaction", "xlink:href", "data", "poster"];
-      if (urlAttrs.includes(attr.name)) {
-        const val = attr.value.trim().toLowerCase();
-        if (val.startsWith("javascript:") || val.startsWith("vbscript:") || val.startsWith("data:text/html")) {
-          el.removeAttribute(attr.name);
-        }
-      }
-      // Remove style attributes that could contain expressions
-      if (attr.name === "style") {
-        const val = attr.value.toLowerCase();
-        if (val.includes("expression(") || val.includes("url(") || val.includes("import")) {
-          el.removeAttribute(attr.name);
-        }
-      }
-    }
-  });
-
-  return doc.body.innerHTML;
-}
 
 // ── Dedicated Turndown instance for import ────────────────
 
@@ -269,6 +218,10 @@ export async function importFile(filePath: string): Promise<ImportResult> {
       throw new Error("UNSUPPORTED_FORMAT");
   }
 
+  // The same DOMPurify allow-list the editor's own HTML goes through. The
+  // result is only ever parsed inertly by Turndown, and the Markdown it yields
+  // is sanitized again on its way into the editor (markdownToHtml); this pass
+  // keeps the intermediate HTML clean as well.
   const sanitizedHtml = sanitizeHtml(parseResult.html);
 
   let assetsDir: string | undefined;

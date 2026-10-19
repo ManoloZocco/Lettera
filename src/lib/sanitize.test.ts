@@ -44,4 +44,19 @@ describe('sanitizeHtml', () => {
     expect(output).toContain('--table-padding: 16px');
     expect(output).toContain('data-border-style="none"');
   });
+
+  // Document import (docx, odt, rtf, html) runs its HTML through this function
+  // before converting it to Markdown, with images still pointing at placeholders.
+  it('keeps import image placeholders and drops active content around them', () => {
+    const input =
+      '<p><img src="__IMPORT_IMG__image1.png" alt="Fig" onerror="alert(1)"></p>' +
+      '<iframe src="https://example.com"></iframe>' +
+      '<table><tfoot><tr><td>Totale</td></tr></tfoot></table>';
+    const output = sanitizeHtml(input);
+    expect(output).toContain('src="__IMPORT_IMG__image1.png"');
+    expect(output).toContain('alt="Fig"');
+    expect(output).not.toContain('onerror');
+    expect(output).not.toContain('iframe');
+    expect(output).toContain('<td>Totale</td>');
+  });
 });
