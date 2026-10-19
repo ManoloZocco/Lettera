@@ -239,7 +239,7 @@ impl English {
             .collect();
         (!items.is_empty()).then(|| Group {
             pos: g.pos.to_string(),
-            labels: g.labels.iter().map(|l| l.to_string()).collect(),
+            labels: g.labels.iter().map(|l| (*l).to_string()).collect(),
             items,
         })
     }
@@ -267,7 +267,7 @@ impl English {
             .map(|v| v.iter().map(String::as_str).collect())
             .unwrap_or_default();
         let form = match (pos, inflection) {
-            ('n', Inflection::Plural) => irregular.first().map(|s| s.to_string()).unwrap_or_else(|| plural(word)),
+            ('n', Inflection::Plural) => irregular.first().map(|s| (*s).to_string()).unwrap_or_else(|| plural(word)),
             ('v', Inflection::Third) => match word {
                 "be" => "is".to_string(),
                 "have" => "has".to_string(),
@@ -276,7 +276,7 @@ impl English {
             ('v', Inflection::Ing) => irregular
                 .iter()
                 .find(|f| f.ends_with("ing"))
-                .map(|s| s.to_string())
+                .map(|s| (*s).to_string())
                 .unwrap_or_else(|| ing(word)),
             ('v', Inflection::Past) => {
                 // Past and participle are told apart only by irregular verbs:
@@ -288,23 +288,23 @@ impl English {
                 match (word, pasts.len()) {
                     ("be", _) => return None,
                     (_, 0) => past(word),
-                    (_, 1) => pasts[0].to_string(),
+                    (_, 1) => (*pasts[0]).to_string(),
                     _ => return None,
                 }
             }
             ('a', Inflection::Comparative) => irregular
                 .iter()
                 .find(|f| f.ends_with("er"))
-                .map(|s| s.to_string())
+                .map(|s| (*s).to_string())
                 .unwrap_or_else(|| compare(word, "er", "more")),
             ('a', Inflection::Superlative) => irregular
                 .iter()
                 .find(|f| f.ends_with("st"))
-                .map(|s| s.to_string())
+                .map(|s| (*s).to_string())
                 .unwrap_or_else(|| compare(word, "est", "most")),
             _ => return None,
         };
-        let mut out: Vec<String> = words.iter().map(|w| w.to_string()).collect();
+        let mut out: Vec<String> = words.iter().map(|w| (*w).to_string()).collect();
         out[index] = form;
         Some(out.join(" "))
     }

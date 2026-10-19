@@ -13,7 +13,7 @@ export interface SettingsSearchCtx {
 
 export const SettingsSearchContext = createContext<SettingsSearchCtx>({ query: "" });
 
-export function useSettingsSearch(): SettingsSearchCtx {
+function useSettingsSearch(): SettingsSearchCtx {
   return useContext(SettingsSearchContext);
 }
 

@@ -26,7 +26,7 @@ export interface FocusScopeOptions {
   getScope: () => FocusScopeValue;
 }
 
-export const FocusScopeKey = new PluginKey<DecorationSet>("focus-scope");
+const FocusScopeKey = new PluginKey<DecorationSet>("focus-scope");
 
 // Sentence terminator: one or more of .!?… optionally followed by closing
 // quotes/brackets, then whitespace or end-of-block.

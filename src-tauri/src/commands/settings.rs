@@ -104,10 +104,10 @@ fn default_auto_close_brackets() -> bool { false }
 fn default_daily_word_goal() -> u32 { 0 }
 fn default_auto_save_interval() -> u32 { 2000 }
 fn default_restore_session() -> bool { true }
-fn default_backup_folder() -> String { "".to_string() }
+fn default_backup_folder() -> String { String::new() }
 fn default_backup_interval() -> u32 { 300000 }
-fn default_sync_folder() -> String { "".to_string() }
-fn default_vault_folder() -> String { "".to_string() }
+fn default_sync_folder() -> String { String::new() }
+fn default_vault_folder() -> String { String::new() }
 fn default_config_location() -> String { "app".to_string() }
 fn default_language() -> String { "it".to_string() }
 fn default_update_channel() -> String { "stable".to_string() }

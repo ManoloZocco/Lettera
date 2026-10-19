@@ -174,21 +174,6 @@ export const DEFAULT_CARD_SETTINGS: CardSettings = {
   },
 };
 
-export const DEFAULT_WATERMARK: WatermarkOptions = {
-  enabled: false,
-  text: "Lettera",
-  position: "bottom-right",
-  opacity: 0.8,
-};
-
-export const WATERMARK_POSITIONS: WatermarkPosition[] = [
-  "bottom-right",
-  "bottom-left",
-  "top-right",
-  "top-left",
-  "center",
-];
-
 // Background color presets
 export const BACKGROUND_PRESETS = [
   { name: "White", color: "#ffffff" },

@@ -1,3 +1,4 @@
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::collections::HashMap;
@@ -253,12 +254,13 @@ pub async fn compile_project_to_pdf(
         let substituted_html = substitute_variables(&doc.html, &escaped_variables);
 
         if config.auto_heading {
-            combined_html.push_str(&format!(
+            let _ = write!(
+                combined_html,
                 "<h{}>{}</h{}>",
                 heading_level,
                 escape_html(&substituted_title),
                 heading_level
-            ));
+            );
         }
 
         combined_html.push_str(&substituted_html);
@@ -286,7 +288,7 @@ pub async fn compile_project_to_pdf(
             align, font_family
         )
     } else {
-        "".to_string()
+        String::new()
     };
 
     let full_html = format!(

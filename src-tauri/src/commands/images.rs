@@ -196,6 +196,6 @@ mod tests {
         assert!(copy_image_file("/tmp/a.png".to_string(), "/tmp".to_string(), "../evil.png".to_string()).is_err());
         assert!(copy_image_file("/tmp/a.png".to_string(), "/tmp".to_string(), "sub/evil.png".to_string()).is_err());
         assert!(copy_image_file("/tmp/a.png".to_string(), "/tmp".to_string(), "sub\\evil.png".to_string()).is_err());
-        assert!(copy_image_file("/tmp/a.png".to_string(), "/tmp".to_string(), "".to_string()).is_err());
+        assert!(copy_image_file("/tmp/a.png".to_string(), "/tmp".to_string(), String::new()).is_err());
     }
 }

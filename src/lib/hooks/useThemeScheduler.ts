@@ -22,7 +22,7 @@ function parseTimeString(hhmm: string): number | null {
  * in which case "inside" means now >= from OR now < to.
  * An empty window (from === to) is treated as "never dark".
  */
-export function isWithinDarkWindow(nowMinutes: number, from: number, to: number): boolean {
+function isWithinDarkWindow(nowMinutes: number, from: number, to: number): boolean {
   if (from === to) return false;
   if (from < to) return nowMinutes >= from && nowMinutes < to;
   return nowMinutes >= from || nowMinutes < to;

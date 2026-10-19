@@ -142,7 +142,7 @@ pub fn run() {
     // Panic hook: log panic info before crashing
     std::panic::set_hook(Box::new(|info| {
         let payload = if let Some(s) = info.payload().downcast_ref::<&str>() {
-            s.to_string()
+            (*s).to_string()
         } else if let Some(s) = info.payload().downcast_ref::<String>() {
             s.clone()
         } else {
@@ -397,7 +397,7 @@ mod tests {
         fs::write(&file_path, "fake png data").unwrap();
 
         let uri = if cfg!(windows) {
-            format!("http://localfile.localhost/{}", file_path.to_str().unwrap().replace("\\", "/"))
+            format!("http://localfile.localhost/{}", file_path.to_str().unwrap().replace('\\', "/"))
         } else {
             format!("localfile://localhost{}", file_path.to_str().unwrap())
         };
@@ -430,7 +430,7 @@ mod tests {
         commands::files::add_trusted_scope(dir.path().to_path_buf());
 
         let uri = if cfg!(windows) {
-            format!("http://localfile.localhost/{}", file_path.to_str().unwrap().replace("\\", "/"))
+            format!("http://localfile.localhost/{}", file_path.to_str().unwrap().replace('\\', "/"))
         } else {
             format!("localfile://localhost{}", file_path.to_str().unwrap())
         };
@@ -453,7 +453,7 @@ mod tests {
         commands::files::add_trusted_scope(dir.path().to_path_buf());
 
         let uri = if cfg!(windows) {
-            format!("http://localfile.localhost/{}", file_path.to_str().unwrap().replace("\\", "/"))
+            format!("http://localfile.localhost/{}", file_path.to_str().unwrap().replace('\\', "/"))
         } else {
             format!("localfile://localhost{}", file_path.to_str().unwrap())
         };
@@ -479,7 +479,7 @@ mod tests {
         let uri = if cfg!(windows) {
             format!(
                 "http://localfile.localhost/{}",
-                traversing.to_str().unwrap().replace("\\", "/")
+                traversing.to_str().unwrap().replace('\\', "/")
             )
         } else {
             format!("localfile://localhost{}", traversing.to_str().unwrap())

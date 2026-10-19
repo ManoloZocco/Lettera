@@ -126,7 +126,7 @@ export function isRecordedAmbient(value: string): value is RecordedAmbientId {
   return (RECORDED_AMBIENT_IDS as readonly string[]).includes(value);
 }
 
-export function isNoise(value: string): value is NoiseId {
+function isNoise(value: string): value is NoiseId {
   return (NOISE_IDS as readonly string[]).includes(value);
 }
 

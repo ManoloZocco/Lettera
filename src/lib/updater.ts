@@ -119,6 +119,6 @@ export async function silentCheckForUpdates(
 }
 
 /** True when the updater plugin is reachable (i.e., we're in Tauri). */
-export function isUpdaterAvailable(): boolean {
+function isUpdaterAvailable(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }

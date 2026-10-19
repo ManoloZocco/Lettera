@@ -3,6 +3,7 @@ import { marked } from "marked";
 import type { TokenizerThis, RendererThis, Tokens, Token } from "marked";
 import { toLocalFileUrl } from "@/lib/local-file-url";
 import { sanitizeHtml } from "./sanitize";
+import { escapeHtml } from "@/lib/html-content";
 
 // --- HTML → Markdown (for saving) ---
 
@@ -322,16 +323,6 @@ export function htmlToMarkdown(html: string): string {
 
 // --- Markdown → HTML (for loading) ---
 
-// --- HTML escaping for safe rendering ---
-
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#x27;");
-}
 
 // Maps a footnote label (arbitrary text, e.g. "rischio") to the sequential
 // integer shown to the reader and stored in the TipTap node's `index` attr.

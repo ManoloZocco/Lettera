@@ -175,7 +175,7 @@ function replaceImagePlaceholders(
 
 // ── Main import function ──────────────────────────────────
 
-export async function importFile(filePath: string): Promise<ImportResult> {
+async function importFile(filePath: string): Promise<ImportResult> {
   const fileName = getFileName(filePath);
   const ext = getExtension(filePath);
   const title = stripExtension(fileName);
@@ -248,7 +248,7 @@ export async function importFile(filePath: string): Promise<ImportResult> {
 
 // ── Supported import extensions ───────────────────────────
 
-export const IMPORT_EXTENSIONS = ["docx", "rtf", "odt", "html", "htm"];
+const IMPORT_EXTENSIONS = ["docx", "rtf", "odt", "html", "htm"];
 
 const MD_EXTENSIONS = NATIVE_TEXT_EXTENSIONS;
 const ALL_SUPPORTED_EXTENSIONS = [...MD_EXTENSIONS, ...IMPORT_EXTENSIONS];

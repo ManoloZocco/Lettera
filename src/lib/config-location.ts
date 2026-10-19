@@ -27,7 +27,7 @@ export const CONFIG_FILES = [
 export type ConfigFile = (typeof CONFIG_FILES)[number];
 
 /** Reserved key prefix for configuration that belongs to the app, not a vault. */
-export const APP_CONFIG_KEY_PREFIX = ".lettera-config";
+const APP_CONFIG_KEY_PREFIX = ".lettera-config";
 
 /** The vault's own folder, where vault-bound configuration lives. */
 export const VAULT_CONFIG_DIR = ".lettera";
@@ -40,7 +40,7 @@ export const VAULT_CONFIG_DIR = ".lettera";
  * would point this one at a path that does not exist here, and in the case of
  * `vaultFolder` it would do so through the very file it just read.
  */
-export const MACHINE_LOCAL_SETTINGS_KEYS = [
+const MACHINE_LOCAL_SETTINGS_KEYS = [
   "vaultFolder",
   "configLocation",
   "syncFolder",

@@ -84,7 +84,7 @@ export function buildSnippet(
  * Escape a string for safe inclusion in a RegExp. Handles all standard
  * metacharacters so plain-text queries don't accidentally become patterns.
  */
-export function escapeRegExp(source: string): string {
+function escapeRegExp(source: string): string {
   return source.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 

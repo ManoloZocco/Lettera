@@ -27,7 +27,7 @@ function fileToBase64(file: File): Promise<string> {
 }
 
 /** Resolves the assets/ directory for the currently open document, or null if unsaved. */
-export function getAssetsDirForCurrentDoc(): { docDir: string; assetsDir: string } | null {
+function getAssetsDirForCurrentDoc(): { docDir: string; assetsDir: string } | null {
   const { currentFile } = useAppStore.getState();
   if (!currentFile || currentFile === NEW_FILE) return null;
   const docDir = getFolderPath(currentFile);
