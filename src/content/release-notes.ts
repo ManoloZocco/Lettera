@@ -72,6 +72,24 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.45",
+    date: "2026-10-19",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Tempo di scrittura conteggiato davvero",
+        description:
+          "Chi scriveva di fila, senza pause, vedeva il tempo attivo della sessione restare quasi fermo e le parole al minuto a zero, perché ogni pausa tra un tasto e l'altro sotto il mezzo secondo veniva contata come zero. Ora il tempo si accumula anche durante la scrittura continua.",
+      },
+      {
+        tag: "fixed",
+        title: "Aprire un documento non conta più come parole scritte",
+        description:
+          "Passando a un documento più lungo di quello da cui era partita la sessione, la differenza finiva tra le parole scritte oggi, e andando avanti e indietro tra le schede il conteggio poteva crescere ancora. Ora contano solo le parole che scrivi o cancelli tu.",
+      },
+    ],
+  },
+  {
     version: "0.2.44",
     date: "2026-10-18",
     highlights: [
