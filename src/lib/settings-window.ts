@@ -6,8 +6,8 @@ import {
 } from "@/components/settings/settings-tab-ids";
 
 export const SETTINGS_WINDOW_LABEL = "settings";
-export const SETTINGS_WINDOW_PARAM = "window";
-export const SETTINGS_WINDOW_TAB_PARAM = "tab";
+const SETTINGS_WINDOW_PARAM = "window";
+const SETTINGS_WINDOW_TAB_PARAM = "tab";
 export const SETTINGS_CHANGED_EVENT = "settings://changed";
 export const SETTINGS_OPEN_TAB_EVENT = "settings://open-tab";
 

@@ -1,6 +1,7 @@
 import i18n from "@/i18n";
 import { createDirectory, readDirectory, readFile, writeFile } from "@/lib/tauri";
 import { joinPath } from "@/lib/path-utils";
+import { VAULT_CONFIG_DIR } from "@/lib/config-location";
 
 export interface CommunityLanguage {
   code: string;
@@ -21,9 +22,6 @@ function displayNameFor(code: string): string {
   }
   return code.toUpperCase();
 }
-
-/** Name of the Lettera-owned directory inside a vault folder. */
-export const VAULT_CONFIG_DIR = ".lettera";
 
 /**
  * Where new community translations are written.

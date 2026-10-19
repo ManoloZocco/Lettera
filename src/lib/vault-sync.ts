@@ -15,7 +15,7 @@ import { normalizeVaultPath, toVaultRelativePath } from "./vault";
  * character-level CRDT has nothing useful to say about them, and the
  * settings say so plainly rather than letting it look like a defect.
  */
-export const SYNCABLE_EXTENSIONS = [
+const SYNCABLE_EXTENSIONS = [
   "md",
   "markdown",
   "mdown",
@@ -27,10 +27,10 @@ export const SYNCABLE_EXTENSIONS = [
 ] as const;
 
 /** The vault's own house-keeping folder, never a document. */
-export const VAULT_INTERNAL_DIR = ".lettera";
+const VAULT_INTERNAL_DIR = ".lettera";
 
 /** Where content that could not be written to disk is parked. */
-export const PENDING_DIR = `${VAULT_INTERNAL_DIR}/pending`;
+const PENDING_DIR = `${VAULT_INTERNAL_DIR}/pending`;
 
 /** Per-device version history, deliberately kept off the network. */
 export const HISTORY_DIR = `${VAULT_INTERNAL_DIR}/history`;

@@ -53,7 +53,7 @@ async function isCaseInsensitive(): Promise<boolean> {
 }
 
 /** The absolute directory holding one document's versions. */
-export async function historyPathForFile(filePath: string): Promise<string | null> {
+async function historyPathForFile(filePath: string): Promise<string | null> {
   const { useAppStore } = await import("@/stores/app-store");
   const { vaultFolder } = useAppStore.getState().settings;
   if (!vaultFolder) return null;

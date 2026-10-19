@@ -39,24 +39,12 @@ export async function pickSavePath(options: SaveDialogOptions): Promise<string |
   return path;
 }
 
-export async function openFolderDialog(): Promise<string | null> {
-  return invoke<string | null>("open_folder_dialog");
-}
-
-export async function openFileDialog(): Promise<string | null> {
-  return invoke<string | null>("open_file_dialog");
-}
-
 export async function loadSettings(): Promise<AppSettings> {
   return invoke<AppSettings>("load_settings");
 }
 
 export async function saveSettings(settings: AppSettings): Promise<void> {
   return invoke<void>("save_settings", { settings });
-}
-
-export async function getPlatform(): Promise<string> {
-  return invoke<string>("get_platform");
 }
 
 function isTauriDesktop(): boolean {

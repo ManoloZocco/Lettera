@@ -15,7 +15,7 @@
 import { HISTORY_DIR, isValidVaultKey } from "./vault-sync";
 
 /** File extension every version is written with. */
-export const VERSION_EXTENSION = "md";
+const VERSION_EXTENSION = "md";
 
 /** A document has to sit still this long before its state is worth keeping. */
 export const IDLE_BEFORE_VERSION_MS = 60_000;

@@ -18,6 +18,7 @@ use sync as sync_commands;
 
 use tauri::Manager;
 use tauri::http::Response;
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 use tauri::Emitter;
 use std::sync::Mutex;
 use once_cell::sync::Lazy;
@@ -141,7 +142,7 @@ pub fn run() {
     // Panic hook: log panic info before crashing
     std::panic::set_hook(Box::new(|info| {
         let payload = if let Some(s) = info.payload().downcast_ref::<&str>() {
-            s.to_string()
+            (*s).to_string()
         } else if let Some(s) = info.payload().downcast_ref::<String>() {
             s.clone()
         } else {
@@ -279,9 +280,6 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::print::print_page,
             files::read_directory,
-            files::open_folder_dialog,
-            files::open_file_dialog,
-            files::get_platform,
             files::read_file,
             files::write_file,
             files::create_file,
@@ -399,7 +397,7 @@ mod tests {
         fs::write(&file_path, "fake png data").unwrap();
 
         let uri = if cfg!(windows) {
-            format!("http://localfile.localhost/{}", file_path.to_str().unwrap().replace("\\", "/"))
+            format!("http://localfile.localhost/{}", file_path.to_str().unwrap().replace('\\', "/"))
         } else {
             format!("localfile://localhost{}", file_path.to_str().unwrap())
         };
@@ -432,7 +430,7 @@ mod tests {
         commands::files::add_trusted_scope(dir.path().to_path_buf());
 
         let uri = if cfg!(windows) {
-            format!("http://localfile.localhost/{}", file_path.to_str().unwrap().replace("\\", "/"))
+            format!("http://localfile.localhost/{}", file_path.to_str().unwrap().replace('\\', "/"))
         } else {
             format!("localfile://localhost{}", file_path.to_str().unwrap())
         };
@@ -455,7 +453,7 @@ mod tests {
         commands::files::add_trusted_scope(dir.path().to_path_buf());
 
         let uri = if cfg!(windows) {
-            format!("http://localfile.localhost/{}", file_path.to_str().unwrap().replace("\\", "/"))
+            format!("http://localfile.localhost/{}", file_path.to_str().unwrap().replace('\\', "/"))
         } else {
             format!("localfile://localhost{}", file_path.to_str().unwrap())
         };
@@ -481,7 +479,7 @@ mod tests {
         let uri = if cfg!(windows) {
             format!(
                 "http://localfile.localhost/{}",
-                traversing.to_str().unwrap().replace("\\", "/")
+                traversing.to_str().unwrap().replace('\\', "/")
             )
         } else {
             format!("localfile://localhost{}", traversing.to_str().unwrap())

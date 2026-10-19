@@ -1,6 +1,7 @@
 import { readFile, fileExists } from "@/lib/tauri";
 import { joinPath } from "@/lib/path-utils";
 import { markdownToHtml, isMarkdownContent } from "@/lib/markdown";
+import { escapeHtml } from "@/lib/html-content";
 import type { BinderItem, CompileConfig } from "@/lib/binder";
 import type { PrintLayout } from "@/lib/print";
 
@@ -229,10 +230,3 @@ ${compiledHtml}
 </html>`;
 }
 
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}

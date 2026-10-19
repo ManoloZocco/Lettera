@@ -3,6 +3,7 @@ import type { DocxStyle, ExportPdfLineSpacing, PdfMargins } from "@/stores/app-s
 import { useAppStore } from "@/stores/app-store";
 import type { DocNode, DocumentExportOptions } from "./export-document";
 import { loadExportImages } from "./export-images";
+import { escapeHtml } from "@/lib/html-content";
 
 export interface PdfExportDefaults {
   margins: PdfMargins;
@@ -130,10 +131,3 @@ export async function exportOdt(
   return buildOdt(json, { ...documentOptions(title, style), images });
 }
 
-export function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}

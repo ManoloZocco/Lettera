@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
+import { flushEditorContent } from "@/lib/editor-content-flush";
 import { FileText, X, Plus, Columns2, ArrowRightLeft, FolderOpen } from "lucide-react";
 import { NEW_FILE, getFolderPath, joinPath, stripExtension } from "@/lib/path-utils";
 import { renamePath, revealPath } from "@/lib/tauri";
@@ -148,7 +149,10 @@ export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
   const otherPaneIdx = paneIndex === 0 ? 1 : 0;
   const handleOpenInOtherPane = useCallback(
     (tabId: string) => {
-      const tab = pane.tabs.find((t) => t.id === tabId);
+      // The clone below copies the tab's content, which may still be waiting
+      // to be written from the editor.
+      flushEditorContent();
+      const tab = useAppStore.getState().panes[paneIndex].tabs.find((t) => t.id === tabId);
       if (!tab) return;
 
       // Unsaved tabs don't have a real filesystem path, so `openFileInPane`
@@ -178,7 +182,7 @@ export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
           : t("split.openedInOtherPane"),
       );
     },
-    [activePaneIndex, newFile, openFileInPane, otherPaneIdx, pane.tabs, setActivePaneIndex, t],
+    [activePaneIndex, newFile, openFileInPane, otherPaneIdx, paneIndex, setActivePaneIndex, t],
   );
 
   // Same keyboard model as the title bar tabs: arrows and Home/End move, Enter

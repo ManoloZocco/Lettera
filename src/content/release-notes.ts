@@ -72,6 +72,36 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.45",
+    date: "2026-10-19",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Tempo di scrittura conteggiato davvero",
+        description:
+          "Chi scriveva di fila, senza pause, vedeva il tempo attivo della sessione restare quasi fermo e le parole al minuto a zero, perché ogni pausa tra un tasto e l'altro sotto il mezzo secondo veniva contata come zero. Ora il tempo si accumula anche durante la scrittura continua.",
+      },
+      {
+        tag: "fixed",
+        title: "Aprire un documento non conta più come parole scritte",
+        description:
+          "Passando a un documento più lungo di quello da cui era partita la sessione, la differenza finiva tra le parole scritte oggi, e andando avanti e indietro tra le schede il conteggio poteva crescere ancora. Ora contano solo le parole che scrivi o cancelli tu.",
+      },
+      {
+        tag: "fixed",
+        title: "Vista divisa: nessuna lettera persa tra i due pannelli",
+        description:
+          "Con lo stesso documento aperto nei due pannelli, le lettere scritte molto in fretta in uno potevano non arrivare mai all'altro, e scrivendo poi nell'altro pannello andavano perse. Lo stesso poteva succedere all'ultima lettera chiudendo la vista divisa subito dopo averla scritta. Ora i due pannelli si riallineano sempre.",
+      },
+      {
+        tag: "improved",
+        title: "Meno lavoro a ogni tasto",
+        description:
+          "Mentre scrivi, l'editor, la barra del titolo e le palette dei comandi non vengono più ridisegnati a ogni lettera, e parole, caratteri e posizione del cursore si calcolano una volta sola. Anche la conversione dell'intero documento, che prima avveniva a ogni tasto, ora si fa quando ti fermi un attimo (e comunque ogni due secondi al massimo); con lo stesso file aperto nei due pannelli della vista divisa l'altro pannello resta aggiornato in tempo reale. Indice del documento e frequenza delle parole si aggiornano anch'essi dopo una piccola pausa. Nei testi lunghi la differenza dovrebbe sentirsi.",
+      },
+    ],
+  },
+  {
     version: "0.2.44",
     date: "2026-10-18",
     highlights: [

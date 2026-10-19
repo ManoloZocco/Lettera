@@ -7,8 +7,10 @@
  * behaviour is testable in isolation.
  */
 
+import { escapeHtml } from "@/lib/html-content";
+
 /** Words per minute used for the preview's reading-time estimate. */
-export const READING_WPM = 200;
+const READING_WPM = 200;
 
 /**
  * Escape a string for safe interpolation into the preview's HTML.
@@ -17,14 +19,7 @@ export const READING_WPM = 200;
  * (see `useCommunityLocales`), so translated strings are not fully trusted
  * markup — always escape before building the sheet's `innerHTML`.
  */
-export function escapeHtml(input: string): string {
-  return input
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+export { escapeHtml };
 
 export interface PreviewCounts {
   words: number;

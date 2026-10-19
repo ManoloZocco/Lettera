@@ -1,10 +1,12 @@
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef } from "react";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import type { Transaction } from "@tiptap/pm/state";
 import { useAppStore } from "@/stores/app-store";
 import { upsertDailyRecord, todayKey, calculateLongestStreak } from "@/lib/writing-stats";
 import { NEW_FILE } from "@/lib/path-utils";
+import { countWords } from "@/lib/doc-stats";
 
 interface SessionStats {
-  wordsAtStart: number;
   wordsWritten: number;
   sessionStartTime: number;
   lastActivityTime: number;
@@ -14,27 +16,92 @@ const IDLE_THRESHOLD = 30_000; // 30 seconds without typing = idle
 const FLUSH_INTERVAL = 60_000; // flush to store every 60 seconds
 
 let sessionStats: SessionStats = {
-  wordsAtStart: 0,
   wordsWritten: 0,
   sessionStartTime: Date.now(),
   lastActivityTime: Date.now(),
 };
 
-/** Accumulated active seconds from completed activity windows */
-let accumulatedActiveSeconds = 0;
+/**
+ * Net words added this session, summed edit by edit. Measuring each edit
+ * against its own "before" document, instead of the whole document against a
+ * word count taken at session start, keeps tab switches out of the total: the
+ * editor instance is shared by every tab, so a start-of-session baseline would
+ * count opening a longer document as words written.
+ */
+let sessionNetWords = 0;
+
+/**
+ * Accumulated active time from completed activity windows, in milliseconds.
+ * Kept unrounded: keystrokes usually land well under a second apart, and
+ * rounding each gap to whole seconds turned continuous typing into zero.
+ */
+let accumulatedActiveMs = 0;
 
 /** Track what was last flushed so we only add deltas */
 let lastFlushedWords = -1;
 let lastFlushedSeconds = 0;
 
 /** Compute total active seconds: accumulated + current window if not idle */
-function getTotalActiveSeconds(): number {
-  let total = accumulatedActiveSeconds;
-  const sinceLastActivity = Date.now() - sessionStats.lastActivityTime;
+function getTotalActiveSeconds(now = Date.now()): number {
+  let totalMs = accumulatedActiveMs;
+  const sinceLastActivity = now - sessionStats.lastActivityTime;
   if (sinceLastActivity < IDLE_THRESHOLD) {
-    total += Math.round(sinceLastActivity / 1000);
+    totalMs += sinceLastActivity;
   }
-  return total;
+  return Math.round(totalMs / 1000);
+}
+
+export function resetSession(now = Date.now()) {
+  sessionStats = {
+    wordsWritten: 0,
+    sessionStartTime: now,
+    lastActivityTime: now,
+  };
+  sessionNetWords = 0;
+  accumulatedActiveMs = 0;
+  lastFlushedWords = -1;
+  lastFlushedSeconds = 0;
+}
+
+/**
+ * Account for one editor "update". `before` is the document the edit started
+ * from, `after` the editor's document once it (and any appended transactions)
+ * applied. Tab switches re-emit "update" with an empty transaction (see
+ * notifyEditorContentSwapped), which is neither writing nor activity.
+ */
+export function recordEditorUpdate(
+  before: ProseMirrorNode,
+  after: ProseMirrorNode,
+  docChanged: boolean,
+  now = Date.now(),
+) {
+  if (!docChanged) return;
+
+  sessionNetWords += countWords(after) - countWords(before);
+  sessionStats.wordsWritten = Math.max(0, sessionNetWords);
+
+  // Accumulate active time from last activity window
+  const elapsed = now - sessionStats.lastActivityTime;
+  if (elapsed < IDLE_THRESHOLD) {
+    accumulatedActiveMs += elapsed;
+  }
+
+  sessionStats.lastActivityTime = now;
+}
+
+export function getSessionStats(now = Date.now()) {
+  const totalActive = getTotalActiveSeconds(now);
+  const minutes = Math.floor(totalActive / 60);
+  const wordsPerMinute = minutes > 0
+    ? Math.round(sessionStats.wordsWritten / minutes)
+    : 0;
+
+  return {
+    wordsWritten: sessionStats.wordsWritten,
+    activeMinutes: minutes,
+    activeSeconds: totalActive,
+    wordsPerMinute,
+  };
 }
 
 function flushToStore() {
@@ -92,36 +159,15 @@ export function useSessionStats() {
   useEffect(() => {
     if (!editor || initializedRef.current) return;
     initializedRef.current = true;
-
-    const currentWords = editor.storage.characterCount?.words() ?? 0;
-    sessionStats = {
-      wordsAtStart: currentWords,
-      wordsWritten: 0,
-      sessionStartTime: Date.now(),
-      lastActivityTime: Date.now(),
-    };
-    accumulatedActiveSeconds = 0;
-    lastFlushedWords = -1;
-    lastFlushedSeconds = 0;
+    resetSession();
   }, [editor]);
 
   // Track word count changes and active time
   useEffect(() => {
     if (!editor) return;
 
-    const handleUpdate = () => {
-      const now = Date.now();
-      const currentWords = editor.storage.characterCount?.words() ?? 0;
-      const net = currentWords - sessionStats.wordsAtStart;
-      sessionStats.wordsWritten = Math.max(0, net);
-
-      // Accumulate active time from last activity window
-      const elapsed = now - sessionStats.lastActivityTime;
-      if (elapsed < IDLE_THRESHOLD) {
-        accumulatedActiveSeconds += Math.round(elapsed / 1000);
-      }
-
-      sessionStats.lastActivityTime = now;
+    const handleUpdate = ({ transaction }: { transaction: Transaction }) => {
+      recordEditorUpdate(transaction.before, editor.state.doc, transaction.docChanged);
     };
 
     editor.on("update", handleUpdate);
@@ -149,20 +195,5 @@ export function useSessionStats() {
     };
   }, []);
 
-  const getStats = useCallback(() => {
-    const totalActive = getTotalActiveSeconds();
-    const minutes = Math.floor(totalActive / 60);
-    const wordsPerMinute = minutes > 0
-      ? Math.round(sessionStats.wordsWritten / minutes)
-      : 0;
-
-    return {
-      wordsWritten: sessionStats.wordsWritten,
-      activeMinutes: minutes,
-      activeSeconds: totalActive,
-      wordsPerMinute,
-    };
-  }, []);
-
-  return { getStats };
+  return { getStats: getSessionStats };
 }

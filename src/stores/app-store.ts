@@ -31,6 +31,7 @@ import type { CardSettings, CardPreset } from "@/components/card-mode/types";
 import type { SettingsTabId } from "@/components/settings/settings-sections";
 import i18n from "@/i18n";
 import { DEFAULT_COMPILE_CONFIG } from "@/lib/binder";
+import { flushEditorContent } from "@/lib/editor-content-flush";
 
 let _lastNewFileMs = 0;
 
@@ -428,6 +429,12 @@ interface AppState {
     patch: Partial<Tab>,
     options?: { syncMatchingPath?: boolean },
   ) => void;
+  /**
+   * Writes the editor's HTML into one tab, found by id in either pane (it may
+   * no longer be the active one when a deferred write lands), and into every
+   * tab open on the same file. A tab that has been closed is simply skipped.
+   */
+  updateTabContent: (tabId: string, content: string) => void;
   openFileInPane: (path: string, paneIndex: 0 | 1) => Promise<void>;
   moveTabToOtherPane: (tabId: string) => void;
   getPaneTabs: (paneIndex: 0 | 1) => Tab[];
@@ -1411,6 +1418,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   ] as [PaneCursorPosition, PaneCursorPosition],
 
   toggleSplit: () => {
+    flushEditorContent();
     const state = get();
     if (state.splitMode !== "none") {
       // Close split — merge pane 1 into pane 0
@@ -1430,6 +1438,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   },
 
   closeSplit: () => {
+    flushEditorContent();
     const state = get();
     // Merge pane 1 tabs into pane 0, avoiding duplicates by path. Reuse the
     // existing pane 0 tabs array when there's nothing new to merge (the
@@ -1532,6 +1541,32 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     });
   },
 
+  updateTabContent: (tabId, content) => {
+    set((state) => {
+      const source = state.panes.flatMap((pane) => pane.tabs).find((t) => t.id === tabId);
+      if (!source) return state;
+
+      const syncPath = source.path !== NEW_FILE ? source.path : null;
+      const newPanes = state.panes.map((pane) => {
+        if (!pane.tabs.some((t) => t.id === tabId || (syncPath !== null && t.path === syncPath))) return pane;
+        return {
+          ...pane,
+          tabs: pane.tabs.map((tab) =>
+            tab.id === tabId || (syncPath !== null && tab.path === syncPath) ? { ...tab, content } : tab,
+          ),
+        };
+      }) as [PaneState, PaneState];
+
+      const activePane = newPanes[state.activePaneIndex];
+      const activeTab = activePane.tabs.find((t) => t.id === activePane.activeTabId);
+      return {
+        panes: newPanes,
+        tabs: activePane.tabs,
+        fileContent: activeTab?.content ?? null,
+      };
+    });
+  },
+
   openFileInPane: async (path, paneIndex) => {
     // Check if the file is already open in this pane
     const state = get();
@@ -1598,6 +1633,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   },
 
   moveTabToOtherPane: (tabId) => {
+    flushEditorContent();
     const state = get();
     if (state.splitMode === "none") return;
     const srcIdx = state.activePaneIndex;

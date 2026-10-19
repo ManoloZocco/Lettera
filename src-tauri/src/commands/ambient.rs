@@ -12,6 +12,7 @@
 //! which breaks a seamless loop; lewton decodes Vorbis sample-exact on every
 //! platform, and the webview receives plain samples.
 
+use std::fmt::Write as _;
 use std::fs;
 use std::io::{Cursor, Write};
 use std::path::PathBuf;
@@ -77,7 +78,11 @@ fn cached_path(s: &CatalogSound) -> PathBuf {
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
-    Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
+    // One buffer for the whole digest, rather than a String per byte.
+    Sha256::digest(bytes).iter().fold(String::with_capacity(64), |mut out, b| {
+        let _ = write!(out, "{b:02x}");
+        out
+    })
 }
 
 /// Decodes an Ogg Vorbis loop into `[sample rate: u32 LE][channels: u32 LE]`

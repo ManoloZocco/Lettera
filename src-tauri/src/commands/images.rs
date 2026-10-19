@@ -38,7 +38,7 @@ fn sanitize_basename(url: &str) -> String {
     let from_path = url::Url::parse(url).ok().map(|parsed| {
         let segment = parsed
             .path_segments()
-            .and_then(|segments| segments.filter(|s| !s.is_empty()).next_back())
+            .and_then(|mut segments| segments.rfind(|s| !s.is_empty()))
             .unwrap_or("");
 
         percent_encoding::percent_decode_str(segment)
@@ -196,6 +196,6 @@ mod tests {
         assert!(copy_image_file("/tmp/a.png".to_string(), "/tmp".to_string(), "../evil.png".to_string()).is_err());
         assert!(copy_image_file("/tmp/a.png".to_string(), "/tmp".to_string(), "sub/evil.png".to_string()).is_err());
         assert!(copy_image_file("/tmp/a.png".to_string(), "/tmp".to_string(), "sub\\evil.png".to_string()).is_err());
-        assert!(copy_image_file("/tmp/a.png".to_string(), "/tmp".to_string(), "".to_string()).is_err());
+        assert!(copy_image_file("/tmp/a.png".to_string(), "/tmp".to_string(), String::new()).is_err());
     }
 }

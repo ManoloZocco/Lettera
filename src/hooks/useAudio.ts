@@ -58,7 +58,7 @@ export function shouldPlayTypingSound(
  * to omit keyup while active. Therefore, every keydown for these keys represents
  * an intentional physical press (both activating and deactivating CapsLock).
  */
-export const NON_REPEATING_KEYS = new Set([
+const NON_REPEATING_KEYS = new Set([
   "CapsLock",
   "ShiftLeft",
   "ShiftRight",

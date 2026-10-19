@@ -12,3 +12,16 @@ export function isBlankHtml(content: string): boolean {
   if (NON_TEXT_CONTENT.test(content)) return false;
   return content.replace(/<[^>]*>/g, "").replace(/&nbsp;/gi, " ").trim() === "";
 }
+
+/**
+ * Escapes text for use inside HTML, in element content or in a quoted
+ * attribute value alike.
+ */
+export function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}

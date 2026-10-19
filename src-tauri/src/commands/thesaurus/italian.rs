@@ -224,7 +224,7 @@ impl Italian {
             .collect();
         (!items.is_empty()).then(|| Group {
             pos: g.pos.to_string(),
-            labels: g.labels.iter().map(|l| l.to_string()).collect(),
+            labels: g.labels.iter().map(|l| (*l).to_string()).collect(),
             items,
         })
     }

@@ -65,7 +65,7 @@ pub fn read_crash_logs(max_lines: Option<usize>) -> Result<String, String> {
         let remaining = limit - collected_lines.len();
         let start = lines.len().saturating_sub(remaining);
         for line in &lines[start..] {
-            collected_lines.push(line.to_string());
+            collected_lines.push((*line).to_string());
         }
     }
 

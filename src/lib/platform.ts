@@ -1,6 +1,6 @@
 export type Platform = "macos" | "windows" | "linux";
 
-export function platformFromFamily(family: string): Platform {
+function platformFromFamily(family: string): Platform {
   if (family === "macos") return "macos";
   if (family === "windows") return "windows";
   return "linux";

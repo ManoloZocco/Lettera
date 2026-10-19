@@ -1,7 +1,8 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { motion, useReducedMotion } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
+import { useEditorDocVersion } from "@/hooks/useEditorDocVersion";
 import {
   getLastNDays,
   getAllTimeWords,
@@ -104,20 +105,11 @@ export function StatsPanel() {
 
   // Word frequency analysis. The editor instance is reused across tab
   // switches (and stays alive for the whole session while typing), so its
-  // identity never changes — recompute on its "update" event instead, the
-  // same signal the document outline listens for.
+  // identity never changes: recompute when its document changes instead,
+  // and only while the frequency view is the one showing.
   const editor = useAppStore((s) => s.editor);
   const language = useAppStore((s) => s.settings.language);
-  const [docVersion, setDocVersion] = useState(0);
-
-  useEffect(() => {
-    if (!editor) return;
-    const handleUpdate = () => setDocVersion((v) => v + 1);
-    editor.on("update", handleUpdate);
-    return () => {
-      editor.off("update", handleUpdate);
-    };
-  }, [editor]);
+  const docVersion = useEditorDocVersion(editor, viewMode === "frequency");
 
   const wordFrequency = useMemo(() => {
     if (viewMode !== "frequency" || !editor) return null;
