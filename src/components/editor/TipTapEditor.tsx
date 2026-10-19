@@ -51,6 +51,7 @@ import { runFormatAction } from "@/lib/format-actions";
 import { NEW_FILE } from "@/lib/path-utils";
 import { isBlankHtml } from "@/lib/html-content";
 import { cursorLineCol } from "@/lib/doc-stats";
+import { registerContentFlusher } from "@/lib/editor-content-flush";
 import { BubbleToolbar } from "./BubbleToolbar";
 import { BlockHandle } from "./BlockHandle";
 import { TableHandles } from "./TableHandles";
@@ -78,6 +79,11 @@ import { resolveEditorFontCss, LINE_HEIGHT_VALUES, EDITOR_WIDTH_VALUES, SPACING_
 import { perfMonitor } from "@/lib/debug/perf-monitor";
 
 const lowlight = createLowlight(common);
+
+/** Pause in typing after which the editor's HTML is written into the store. */
+const CONTENT_SETTLE_MS = 300;
+/** Longest the store may lag behind the editor during uninterrupted typing. */
+const CONTENT_MAX_WAIT_MS = 2000;
 
 interface TipTapEditorProps {
   content?: string;
@@ -159,6 +165,36 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   const isSwitchingRef = useRef<boolean>(false);
   const editorRef = useRef<ReturnType<typeof useEditor> | null>(null);
   const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // ── Deferred HTML sync ──────────
+  // Serializing the whole document is the most expensive thing an edit sets
+  // off, so the store gets the HTML once typing pauses (and at least every
+  // CONTENT_MAX_WAIT_MS during a long burst), not on every keystroke. Only the
+  // "unsaved" flag is set at once. Saves read the live editor, so they never
+  // see the lag; actions that copy or move tabs flush first (editor-content-flush).
+  const editorInstanceRef = useRef<Editor | null>(null);
+  const pendingTabIdRef = useRef<string | null>(null);
+  const pendingSinceRef = useRef(0);
+  const pendingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const flushPendingContent = useCallback(() => {
+    if (pendingTimerRef.current) {
+      clearTimeout(pendingTimerRef.current);
+      pendingTimerRef.current = null;
+    }
+    const tabId = pendingTabIdRef.current;
+    const ed = editorInstanceRef.current;
+    pendingTabIdRef.current = null;
+    if (!tabId || !ed || ed.isDestroyed) return;
+
+    const html = ed.getHTML();
+    lastSavedContentRef.current = html;
+    if (paneIndex !== undefined) {
+      useAppStore.getState().updateTabContent(tabId, html);
+    } else {
+      useAppStore.getState().setFileContent(html);
+    }
+  }, [paneIndex]);
 
   // Two-phase rendering: HTML preview shown while DOMParser runs async
   const [htmlPreview, setHtmlPreview] = useState<string | null>(null);
@@ -415,27 +451,61 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       },
     },
     onUpdate: ({ editor: e }) => {
-      const html = e.getHTML();
-      lastSavedContentRef.current = html;
-      
-      if (isSwitchingRef.current) {
-        onUpdate?.(html);
-        return;
+      if (onUpdate) onUpdate(e.getHTML());
+      // A tab swap re-emits "update" (notifyEditorContentSwapped): nothing was typed.
+      if (isSwitchingRef.current) return;
+
+      const s = useAppStore.getState();
+      const tab = paneIndex !== undefined
+        ? s.panes[paneIndex].tabs.find((t) => t.id === s.panes[paneIndex].activeTabId)
+        : s.tabs.find((t) => t.id === s.activeTabId);
+      if (!tab) return;
+
+      if (!tab.isUnsaved) {
+        if (paneIndex !== undefined) {
+          s.updateActiveTabInPane(paneIndex, { isUnsaved: true }, { syncMatchingPath: true });
+        } else {
+          s.setUnsaved(true);
+        }
       }
 
-      if (paneIndex !== undefined) {
-        useAppStore.getState().updateActiveTabInPane(
-          paneIndex,
-          { content: html, isUnsaved: true },
-          { syncMatchingPath: true },
-        );
-      } else {
-        useAppStore.getState().setFileContent(html);
-        useAppStore.getState().setUnsaved(true);
+      if (pendingTabIdRef.current !== tab.id) {
+        flushPendingContent();
+        pendingTabIdRef.current = tab.id;
+        pendingSinceRef.current = Date.now();
       }
-      onUpdate?.(html);
+
+      // The same file open in the other pane mirrors every keystroke, as before.
+      const twinOpen = paneIndex !== undefined && tab.path !== NEW_FILE &&
+        s.panes[paneIndex === 0 ? 1 : 0].tabs.some((t) => t.path === tab.path);
+      if (twinOpen || Date.now() - pendingSinceRef.current >= CONTENT_MAX_WAIT_MS) {
+        flushPendingContent();
+        return;
+      }
+      if (pendingTimerRef.current) clearTimeout(pendingTimerRef.current);
+      pendingTimerRef.current = setTimeout(flushPendingContent, CONTENT_SETTLE_MS);
     },
   });
+
+  useEffect(() => {
+    editorInstanceRef.current = editor;
+    if (!editor) return;
+    const unregister = registerContentFlusher(flushPendingContent);
+    // Leaving the window is a natural pause: hand over what's pending, so
+    // backups and anything else reading the store see the latest text.
+    const handleBlur = () => flushPendingContent();
+    const handleVisibility = () => {
+      if (document.hidden) flushPendingContent();
+    };
+    window.addEventListener("blur", handleBlur);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      flushPendingContent();
+      unregister();
+      window.removeEventListener("blur", handleBlur);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [editor, flushPendingContent]);
 
   useEffect(() => {
     if (!editor) return;
@@ -542,8 +612,10 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
 
     const prevTabId = prevTabIdRef.current;
 
-    // 1. Save state of the previous tab
+    // 1. Save state of the previous tab. The view still shows it, so this is
+    // the last moment its pending HTML can be written to the right tab.
     if (prevTabId && prevTabId !== activeTabId) {
+      flushPendingContent();
       const scrollEl = scrollRef.current;
       const scrollTop = scrollEl ? scrollEl.scrollTop : 0;
       tabCacheRef.current[prevTabId] = {
@@ -673,7 +745,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     } else {
       setTimeout(doParse, 0);
     }
-  }, [editor, viewReady, activeTabId, paneIndex]);
+  }, [editor, viewReady, activeTabId, paneIndex, flushPendingContent]);
 
   // Garbage Collection: clean up cache entries for tabs that are no longer open
   useEffect(() => {

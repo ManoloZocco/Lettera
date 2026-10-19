@@ -91,7 +91,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         tag: "improved",
         title: "Meno lavoro a ogni tasto",
         description:
-          "Mentre scrivi, l'editor, la barra del titolo e le palette dei comandi non vengono più ridisegnati a ogni lettera, e parole, caratteri e posizione del cursore si calcolano una volta sola. Indice del documento e frequenza delle parole si aggiornano quando fai una piccola pausa invece che a ogni tasto. Nei testi lunghi la differenza dovrebbe sentirsi.",
+          "Mentre scrivi, l'editor, la barra del titolo e le palette dei comandi non vengono più ridisegnati a ogni lettera, e parole, caratteri e posizione del cursore si calcolano una volta sola. Anche la conversione dell'intero documento, che prima avveniva a ogni tasto, ora si fa quando ti fermi un attimo (e comunque ogni due secondi al massimo); con lo stesso file aperto nei due pannelli della vista divisa l'altro pannello resta aggiornato in tempo reale. Indice del documento e frequenza delle parole si aggiornano anch'essi dopo una piccola pausa. Nei testi lunghi la differenza dovrebbe sentirsi.",
       },
     ],
   },
