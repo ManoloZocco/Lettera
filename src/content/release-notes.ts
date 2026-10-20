@@ -72,6 +72,24 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.46",
+    date: "2026-10-19",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Installazione su Mac senza componenti aggiuntivi",
+        description:
+          "Il comando di installazione per Mac poteva far comparire la richiesta di installare gli strumenti da riga di comando per sviluppatori e, se la si rifiutava, si fermava senza installare nulla. Ora usa solo strumenti presenti su ogni Mac, non chiede la password agli account amministratore e apre Lettera appena installata.",
+      },
+      {
+        tag: "improved",
+        title: "Il focus sui dialoghi riconosce le convenzioni di ogni lingua",
+        description:
+          "La modalità Dialoghi ora riconosce le virgolette basse e alte tedesche („…“ e »…«), gli apici all'inglese anche quando la battuta contiene un apostrofo (‘I don’t know’, ‘Dov’è?’), la raya spagnola attaccata alle parole, il trattino medio usato al posto della lineetta e le battute che proseguono su più paragrafi. L'inciso del narratore tra due lineette, o dopo una virgola come in «rispose lei», resta fuori dal dialogo, e le lineette usate nella narrazione per un inciso non vengono più scambiate per battute. Una battuta con una parola in corsivo o in grassetto viene riconosciuta intera.",
+      },
+    ],
+  },
+  {
     version: "0.2.45",
     date: "2026-10-19",
     highlights: [
