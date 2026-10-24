@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppStore } from "@/stores/app-store";
 import { NEW_FILE } from "@/lib/path-utils";
 import { todayKey, upsertDailyRecord } from "@/lib/writing-stats";
+import i18n from "@/i18n";
 
 export type PomodoroPhase = "idle" | "work" | "break" | "longBreak";
 
@@ -126,7 +127,10 @@ export function usePomodoro() {
         const nextDur = isLongBreak ? durationsSec.longBreak : durationsSec.break;
         setTimeLeftSec(nextDur);
         targetTimeMsRef.current = Date.now() + nextDur * 1000;
-        void maybeNotify("Pomodoro", isLongBreak ? "Work completed. Long break!" : "Work completed. Short break!");
+        void maybeNotify(
+          "Pomodoro",
+          i18n.t(isLongBreak ? "pomodoro.notify.workDoneLong" : "pomodoro.notify.workDone"),
+        );
         return;
       }
 
@@ -135,7 +139,7 @@ export function usePomodoro() {
         const nextDur = durationsSec.work;
         setTimeLeftSec(nextDur);
         targetTimeMsRef.current = Date.now() + nextDur * 1000;
-        void maybeNotify("Pomodoro", "Break completed. Back to work!");
+        void maybeNotify("Pomodoro", i18n.t("pomodoro.notify.breakDone"));
         return;
       }
     }, 250);
