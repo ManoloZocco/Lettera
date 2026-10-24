@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useMemo, useCallback, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
-import { useAppStore, type Tab } from "@/stores/app-store";
+import { useAppStore, isCodeTab, type Tab } from "@/stores/app-store";
+import { getCodeView } from "@/lib/code-view-registry";
 import {
   Bold, Italic, Underline, Strikethrough, Code, Highlighter,
   Heading1, Heading2, Heading3, List, ListOrdered, Quote,
@@ -443,10 +444,19 @@ export function CommandPalette({
   }, [visible, mode, closePalette]);
 
   // ":<number>" jumps to that line, counted the way the status bar counts
-  // them. Anything that is not a line number leaves the palette open.
+  // them. Anything that is not a line number leaves the palette open. A code
+  // tab has no TipTap editor: its own view counts the lines and moves there.
   const goToLine = useCallback(() => {
     const line = Number(query.slice(1).trim());
-    if (!editor || !Number.isInteger(line) || line < 1) return;
+    if (!Number.isInteger(line) || line < 1) return;
+    const { panes, activePaneIndex } = useAppStore.getState();
+    const pane = panes[activePaneIndex];
+    if (isCodeTab(pane.tabs.find((tab) => tab.id === pane.activeTabId))) {
+      getCodeView(activePaneIndex)?.handle.revealLine(line);
+      closePalette();
+      return;
+    }
+    if (!editor) return;
     const pos = positionOfLine(editor.state.doc, line);
     editor.chain().focus().setTextSelection(pos).scrollIntoView().run();
     closePalette();

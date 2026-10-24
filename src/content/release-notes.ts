@@ -133,7 +133,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         tag: "fixed",
         title: "Vai alla riga porta alla riga",
         description:
-          "Scrivendo «:» e un numero nella palette e premendo Invio non succedeva niente, e quando il comando partiva il cursore finiva sempre sull'ultimo paragrafo. Ora porta alla riga indicata, contata come nel numero di riga della barra di stato, che a sua volta non conta più come a capo le variabili e le immagini in linea.",
+          "Scrivendo «:» e un numero nella palette e premendo Invio non succedeva niente, e quando il comando partiva il cursore finiva sempre sull'ultimo paragrafo. Ora porta alla riga indicata, contata come nel numero di riga della barra di stato, che a sua volta non conta più come a capo le variabili e le immagini in linea. Nei file di codice porta alla riga del file.",
       },
       {
         tag: "fixed",

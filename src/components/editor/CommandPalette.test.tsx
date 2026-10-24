@@ -4,7 +4,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { CommandPalette } from "./CommandPalette";
-import { useAppStore } from "@/stores/app-store";
+import { useAppStore, type Tab } from "@/stores/app-store";
+import { registerCodeView } from "@/lib/code-view-registry";
 import { printCurrentDocument } from "@/lib/print";
 
 vi.mock("@/lib/print", () => ({ printCurrentDocument: vi.fn() }));
@@ -185,5 +186,55 @@ describe("CommandPalette go to line", () => {
     expect(() => pressEnter()).not.toThrow();
     expect(ed.state.selection.from).toBe(1);
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("con una scheda codice attiva «:3» e Invio portano la vista codice alla riga 3", () => {
+    const code: Tab = {
+      id: "code-1",
+      path: "/x/a.py",
+      title: "a",
+      content: "uno\ndue\ntre\n",
+      isUnsaved: false,
+      kind: "code",
+      codeLanguage: "python",
+      textEncoding: { encoding: "utf-8", bom: false },
+    };
+    const s = useAppStore.getState();
+    useAppStore.setState({
+      panes: [{ tabs: [code], activeTabId: code.id }, s.panes[1]],
+      tabs: [code],
+      activeTabId: code.id,
+      activePaneIndex: 0,
+      editor: null,
+    });
+    const revealLine = vi.fn();
+    const unregister = registerCodeView(0, code.id, {
+      getText: () => code.content,
+      undo: vi.fn(),
+      redo: vi.fn(),
+      openSearch: vi.fn(),
+      gotoLine: vi.fn(),
+      revealLine,
+      replaceText: vi.fn(),
+      setReadOnly: vi.fn(),
+    });
+    const onClose = vi.fn();
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    act(() => {
+      root?.render(<CommandPalette visible onClose={onClose} editor={null} initialQuery=":" />);
+    });
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input(), ":3");
+      input().dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+    pressEnter();
+    unregister();
+    useAppStore.setState(useAppStore.getInitialState());
+
+    expect(revealLine).toHaveBeenCalledExactlyOnceWith(3);
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });
