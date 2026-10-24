@@ -217,6 +217,73 @@ export async function getConfigDir(): Promise<string> {
 }
 
 /**
+ * Writes a code tab's text exactly as it is, in the encoding it was read in.
+ * Sync and version history work on UTF-8 strings, so they only hear about the
+ * save when that is what reached the disk: pushing a Windows-1252 file as
+ * UTF-8 would rewrite it in another encoding on the other devices.
+ */
+export async function saveCodeFile(path: string, text: string, enc: TextFileEncoding | undefined): Promise<void> {
+  const encoding = enc ?? { encoding: "utf-8", bom: false };
+  await writeTextFile(path, text, encoding);
+  if (encoding.encoding === "utf-8" && !encoding.bom) {
+    const { noteDocumentSaved } = await import("@/lib/document-saved");
+    noteDocumentSaved(path, text);
+  }
+}
+
+export async function reportCodeSaveError(err: unknown, enc: TextFileEncoding | undefined): Promise<void> {
+  console.error("Save failed:", err);
+  const [{ toast }, { default: i18n }] = await Promise.all([import("sonner"), import("i18next")]);
+  const code = err instanceof Error ? err.message : String(err);
+  toast.error(
+    code === "UNMAPPABLE_CHARACTER"
+      ? i18n.t("code.unmappableCharacter", { encoding: enc?.encoding ?? "utf-8" })
+      : i18n.t("code.saveFailed"),
+  );
+}
+
+/** "Save as" for a code tab: same extension, same encoding, still a code tab. */
+async function saveCodeTabAs(tab: import("@/stores/app-store").Tab): Promise<boolean> {
+  const [{ useAppStore }, { save: saveDialog }, i18nMod, paths, { liveCodeText }, { codeLanguageForPath }] = await Promise.all([
+    import("@/stores/app-store"),
+    import("@tauri-apps/plugin-dialog"),
+    import("i18next"),
+    import("@/lib/path-utils"),
+    import("@/lib/code-view-registry"),
+    import("@/lib/code-languages"),
+  ]);
+  const fileName = paths.getFileName(tab.path);
+  const ext = paths.getExtension(tab.path);
+  const path = await saveDialog({
+    filters: [
+      ...(ext ? [{ name: `*.${ext}`, extensions: [ext] }] : []),
+      { name: i18nMod.default.t("dialog.allFiles"), extensions: ["*"] },
+    ],
+    defaultPath: fileName,
+  });
+  if (!path) return false;
+
+  const text = liveCodeText(tab.id) ?? tab.content;
+  try {
+    await registerTrustedScope(paths.getFolderPath(path));
+    await saveCodeFile(path, text, tab.textEncoding);
+  } catch (err) {
+    await reportCodeSaveError(err, tab.textEncoding);
+    return false;
+  }
+  const state = useAppStore.getState();
+  state.updateActiveTabInPane(state.activePaneIndex, {
+    path,
+    title: paths.stripExtension(paths.getFileName(path)),
+    content: text,
+    isUnsaved: false,
+    codeLanguage: codeLanguageForPath(path),
+  });
+  void useAppStore.getState().refreshTabMtime(path);
+  return true;
+}
+
+/**
  * Saves the current editor content to disk as markdown.
  * Shared by auto-save, close guard, and manual save (Ctrl+S).
  * Returns true if saved successfully, false otherwise.
@@ -227,10 +294,25 @@ export async function saveCurrentDocument(): Promise<boolean> {
   const { NEW_FILE } = await import("@/lib/path-utils");
 
   const { isUnsaved, currentFile, editor, tabs, activeTabId, activePaneIndex, updateActiveTabInPane } = useAppStore.getState();
-  if (!currentFile || currentFile === NEW_FILE || !isUnsaved || !editor) return false;
+  if (!currentFile || currentFile === NEW_FILE || !isUnsaved) return false;
+
+  const activeTab = tabs.find((t) => t.id === activeTabId);
+  if (activeTab?.kind === "code") {
+    const { liveCodeText } = await import("@/lib/code-view-registry");
+    const text = liveCodeText(activeTab.id) ?? activeTab.content;
+    try {
+      await saveCodeFile(currentFile, text, activeTab.textEncoding);
+    } catch (err) {
+      await reportCodeSaveError(err, activeTab.textEncoding);
+      return false;
+    }
+    updateActiveTabInPane(activePaneIndex, { content: text, isUnsaved: false }, { syncMatchingPath: true });
+    void useAppStore.getState().refreshTabMtime(currentFile);
+    return true;
+  }
+  if (!editor) return false;
 
   // Skip Card Mode tabs — they manage their own save pipeline
-  const activeTab = tabs.find((t) => t.id === activeTabId);
   if (activeTab?.isCardMode) return false;
 
   try {
@@ -262,6 +344,10 @@ export async function saveDocumentAs(): Promise<boolean> {
     import("@/lib/path-utils"),
   ]);
   const state = useAppStore.getState();
+  const activeTab = state.tabs.find((t) => t.id === state.activeTabId);
+  if (activeTab?.kind === "code") {
+    return saveCodeTabAs(activeTab);
+  }
   if (!state.editor) return false;
 
   const path = await saveDialog({
@@ -272,7 +358,6 @@ export async function saveDocumentAs(): Promise<boolean> {
 
   try {
     const html = state.editor.getHTML();
-    const activeTab = state.tabs.find((t) => t.id === state.activeTabId);
     await registerTrustedScope(paths.getFolderPath(path));
     await saveDocumentHtml(path, html, activeTab?.frontmatter);
     state.updateActiveTabInPane(state.activePaneIndex, {
@@ -297,6 +382,7 @@ export async function saveAllDocuments(): Promise<void> {
   const { useAppStore } = await import("@/stores/app-store");
   const { NEW_FILE } = await import("@/lib/path-utils");
 
+  const { liveCodeText } = await import("@/lib/code-view-registry");
   const { panes, editorsByPane, editor, activePaneIndex } = useAppStore.getState();
   // `tab.content` is only refreshed on save and on tab switches, so for the
   // tab each pane is showing, the live editor holds the latest text: saving
@@ -306,6 +392,7 @@ export async function saveAllDocuments(): Promise<void> {
     return pane.tabs
       .filter((t) => t.isUnsaved && t.path !== NEW_FILE)
       .map((tab) => {
+        if (tab.kind === "code") return { tab, html: liveCodeText(tab.id) ?? tab.content };
         const live = pane.activeTabId === tab.id ? paneEditor : null;
         return { tab, html: live && !live.isDestroyed ? live.getHTML() : tab.content };
       });
@@ -316,10 +403,11 @@ export async function saveAllDocuments(): Promise<void> {
     if (savedPaths.has(tab.path)) continue;
     // Skip Card Mode tabs — they manage their own save pipeline
     if (tab.isCardMode) continue;
-    if (!html) continue;
+    if (!html && tab.kind !== "code") continue;
 
     try {
-      await saveDocumentHtml(tab.path, html, tab.frontmatter);
+      if (tab.kind === "code") await saveCodeFile(tab.path, html, tab.textEncoding);
+      else await saveDocumentHtml(tab.path, html, tab.frontmatter);
       savedPaths.add(tab.path);
       void useAppStore.getState().refreshTabMtime(tab.path);
       useAppStore.setState((s) => {

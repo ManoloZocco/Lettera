@@ -1,6 +1,6 @@
 import { useEffect, useRef, useCallback } from "react";
 import { useAppStore } from "@/stores/app-store";
-import { saveDocumentHtml, getFileMtime } from "@/lib/tauri";
+import { saveDocumentHtml, saveCodeFile, reportCodeSaveError, getFileMtime } from "@/lib/tauri";
 import { NEW_FILE } from "@/lib/path-utils";
 import i18n from "@/i18n";
 
@@ -63,7 +63,8 @@ export function useAutoSave(getContent: () => string, paneIndex?: 0 | 1) {
 
       state.setSaveState("saving");
       const html = getContent();
-      await saveDocumentHtml(currentFile, html, tab?.frontmatter);
+      if (tab?.kind === "code") await saveCodeFile(currentFile, html, tab.textEncoding);
+      else await saveDocumentHtml(currentFile, html, tab?.frontmatter);
       state.updateActiveTabInPane(activePaneIndex, { content: html, isUnsaved: false }, { syncMatchingPath: true });
       await state.refreshTabMtime(currentFile);
       state.setSaveState("saved");
@@ -75,6 +76,7 @@ export function useAutoSave(getContent: () => string, paneIndex?: 0 | 1) {
       }, 2000);
     } catch (err) {
       console.error("Auto-save failed:", err);
+      if (tab?.kind === "code") void reportCodeSaveError(err, tab.textEncoding);
       useAppStore.getState().setSaveState("idle");
     } finally {
       savingRef.current = false;
