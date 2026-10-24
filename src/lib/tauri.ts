@@ -395,11 +395,21 @@ export async function saveDocumentAs(): Promise<boolean> {
   }
 }
 
+/** A tab `saveAllDocuments` could not write, and why. */
+export interface SaveFailure {
+  path: string;
+  title: string;
+  error: unknown;
+  /** The code tab's encoding, which the error message may name. */
+  encoding?: TextFileEncoding;
+}
+
 /**
- * Saves all unsaved tabs that have a file path (not NEW_FILE).
- * Used by the close guard to save all work before quitting.
+ * Saves all unsaved tabs that have a file path (not NEW_FILE), and returns
+ * the ones that could not be written, once per file. Used by the close guard
+ * and the update, which must not go on as if those were saved.
  */
-export async function saveAllDocuments(): Promise<void> {
+export async function saveAllDocuments(): Promise<SaveFailure[]> {
   const { useAppStore } = await import("@/stores/app-store");
   const { NEW_FILE } = await import("@/lib/path-utils");
 
@@ -420,8 +430,9 @@ export async function saveAllDocuments(): Promise<void> {
   });
 
   const savedPaths = new Set<string>();
+  const failures: SaveFailure[] = [];
   for (const { tab, html } of unsavedTabs) {
-    if (savedPaths.has(tab.path)) continue;
+    if (savedPaths.has(tab.path) || failures.some((f) => f.path === tab.path)) continue;
     // Skip Card Mode tabs — they manage their own save pipeline
     if (tab.isCardMode) continue;
     if (!html && tab.kind !== "code") continue;
@@ -448,8 +459,15 @@ export async function saveAllDocuments(): Promise<void> {
       });
     } catch (err) {
       console.error(`Save failed for ${tab.path}:`, err);
+      failures.push({
+        path: tab.path,
+        title: tab.title,
+        error: err,
+        encoding: tab.kind === "code" ? tab.textEncoding : undefined,
+      });
     }
   }
+  return failures;
 }
 
 // ── File previews (sidebar card view) ─────────────────────

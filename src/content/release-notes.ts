@@ -95,6 +95,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       },
       {
         tag: "fixed",
+        title: "Chiudere Lettera non fa più perdere le modifiche",
+        description:
+          "Con un'immagine, un file di codice o la Card Mode in primo piano, chiudere Lettera non chiedeva se salvare i documenti modificati, e le modifiche andavano perse. Ora lo chiede sempre. E se dopo «Salva e chiudi» un documento non si può salvare, per esempio perché è in sola lettura, la finestra resta aperta e ti dice quale.",
+      },
+      {
+        tag: "fixed",
         title: "I file .rtf si aprono come documenti formattati",
         description:
           "Un file .rtf veniva aperto come testo grezzo, pieno di codici di controllo. Ora viene importato come i .docx e gli .odt, con la sua formattazione.",
