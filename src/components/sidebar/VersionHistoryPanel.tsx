@@ -4,14 +4,14 @@ import { History, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "@/stores/app-store";
 import {
+  applyRestoredVersion,
   listVersions,
   readVersion,
   restoreVersion,
   type DocumentVersion,
 } from "@/lib/history-store";
-import { NEW_FILE, getFolderPath } from "@/lib/path-utils";
+import { NEW_FILE } from "@/lib/path-utils";
 import { composeMarkdownFile, htmlToMarkdown } from "@/lib/markdown";
-import { restoredVersionContent } from "@/lib/history";
 import { Button } from "@/components/ui/Button";
 
 /**
@@ -105,22 +105,7 @@ export function VersionHistoryPanel() {
       if (!confirmed) return;
 
       const restored = await restoreVersion(currentFile, version, currentFileText());
-      const { html, frontmatter } = restoredVersionContent(restored, getFolderPath(currentFile));
-      const store = useAppStore.getState();
-      store.updateActiveTabInPane(
-        store.activePaneIndex,
-        { content: html, frontmatter, isUnsaved: true, pmDocJson: undefined },
-        { syncMatchingPath: true },
-      );
-      // Without `emitUpdate: false` the restored text would count as words
-      // written in this session. Every pane showing the file gets it.
-      const after = useAppStore.getState();
-      after.panes.forEach((pane, idx) => {
-        const activeTab = pane.tabs.find((t) => t.id === pane.activeTabId);
-        if (activeTab?.path === currentFile) {
-          after.paneEditors[idx as 0 | 1]?.commands.setContent(html, { emitUpdate: false });
-        }
-      });
+      await applyRestoredVersion(currentFile, restored);
       toast.success(t("versions.restored"), { description: t("versions.restoredDesc") });
       await refresh();
     } catch (err) {

@@ -455,9 +455,6 @@ interface AppState {
   // Editor reference
   editor: Editor | null;
   setEditor: (editor: Editor | null) => void;
-  /** Per-pane editor instances. `editor` mirrors paneEditors[activePaneIndex]. */
-  paneEditors: [Editor | null, Editor | null];
-  setPaneEditor: (paneIndex: 0 | 1, editor: Editor | null) => void;
 
   // File operations
   openFile: (path: string) => Promise<void>;
@@ -1784,18 +1781,6 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   setIsCursorInTable: (value) =>
     set((state) => (state.isCursorInTable === value ? state : { isCursorInTable: value })),
 
-  paneEditors: [null, null] as [Editor | null, Editor | null],
-  setPaneEditor: (paneIndex, editor) =>
-    set((state) => {
-      const next = [...state.paneEditors] as [Editor | null, Editor | null];
-      next[paneIndex] = editor;
-      // Keep the global `editor` field in sync with the active pane.
-      const isActivePane = paneIndex === state.activePaneIndex;
-      return isActivePane
-        ? { paneEditors: next, editor }
-        : { paneEditors: next };
-    }),
-
   // File operations — pane-aware
   openFile: async (path: string) => {
     const state = get();
@@ -2010,7 +1995,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       after.panes.forEach((pane, idx) => {
         const activeTab = pane.tabs.find((t) => t.id === pane.activeTabId);
         if (activeTab?.path === path && !activeTab.isCardMode) {
-          const paneEditor = after.paneEditors[idx as 0 | 1];
+          const paneEditor = after.editorsByPane[idx as 0 | 1];
           paneEditor?.commands.setContent(content, { emitUpdate: false });
         }
       });

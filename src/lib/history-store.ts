@@ -14,7 +14,7 @@ import {
   readFile,
   registerTrustedScope,
 } from "@/lib/tauri";
-import { joinPath } from "@/lib/path-utils";
+import { getFolderPath, joinPath } from "@/lib/path-utils";
 import { getDesktopPlatform } from "@/lib/platform";
 import {
   CHANGE_THRESHOLD_CHARS,
@@ -23,6 +23,7 @@ import {
   formatVersionName,
   historyDirForKey,
   parseVersionName,
+  restoredVersionContent,
   versionsToPurge,
 } from "@/lib/history";
 import { vaultPathForKey, vaultSyncKey } from "@/lib/vault-sync";
@@ -184,4 +185,29 @@ export async function restoreVersion(
   }
 
   return readVersion(version);
+}
+
+/**
+ * Puts a restored version in the open document `filePath`: the frontmatter
+ * goes back to its tab, the body to every editor showing it. The editors only
+ * reload on a tab switch, so the text is pushed into them, without emitting
+ * an update so it does not count as words written. The tab is left unsaved,
+ * which arms the auto-save.
+ */
+export async function applyRestoredVersion(filePath: string, markdown: string): Promise<void> {
+  const { useAppStore } = await import("@/stores/app-store");
+  const { html, frontmatter } = restoredVersionContent(markdown, getFolderPath(filePath));
+  const store = useAppStore.getState();
+  store.updateActiveTabInPane(
+    store.activePaneIndex,
+    { content: html, frontmatter, isUnsaved: true, pmDocJson: undefined },
+    { syncMatchingPath: true },
+  );
+  const after = useAppStore.getState();
+  after.panes.forEach((pane, idx) => {
+    const activeTab = pane.tabs.find((t) => t.id === pane.activeTabId);
+    if (activeTab?.path === filePath) {
+      after.editorsByPane[idx as 0 | 1]?.commands.setContent(html, { emitUpdate: false });
+    }
+  });
 }

@@ -56,7 +56,7 @@ describe("reloadTabFromDisk", () => {
       activeTabId: tab.id,
       activePaneIndex: 0,
       isUnsaved: false,
-      paneEditors: [editor, null] as never,
+      editorsByPane: [editor, null] as never,
       editor: editor as never,
     } as never);
   });

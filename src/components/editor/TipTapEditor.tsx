@@ -542,7 +542,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   }, [editor]);
 
   // Register editor instance in store, scoped to this pane.
-  // setPaneEditor keeps the global `editor` in sync with the active pane.
+  // setEditorForPane keeps the global `editor` in sync with the active pane.
   useEffect(() => {
     if (paneIndex === undefined) {
       useAppStore.getState().setEditor(editor);
