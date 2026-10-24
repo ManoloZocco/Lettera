@@ -32,7 +32,7 @@
   "start.openFolder": "Open Folder",
   "start.openFolderDesc": "Open a project folder",
   "start.import": "Open or Import",
-  "start.importDesc": "Open a file or import .docx, .html, .rtf, .odt",
+  "start.importDesc": "Open a file or import .docx, .rtf, .odt",
   "start.importing": "Importing...",
   "start.subtitle": "What would you like to do today?",
   "start.recent": "Recent",
