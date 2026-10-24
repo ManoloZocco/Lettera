@@ -1146,6 +1146,14 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     editor.view.dispatch(editor.state.tr);
   }, [editor, viewReady, spellcheck, spellcheckLanguage]);
 
+  // The chosen font goes on the ProseMirror element itself: the `.tiptap` and
+  // `.prose` rules (globals.css) give that element a font of its own, which
+  // wins over the one inherited from the container.
+  useEffect(() => {
+    if (!editor || !viewReady) return;
+    editor.view.dom.style.fontFamily = resolveEditorFontCss(fontFamily);
+  }, [editor, viewReady, fontFamily]);
+
   // The writing surface is a bare contenteditable: give it the role and the
   // name a text field would have, named after the document when it has one.
   const activeTitle = useAppStore((st) => {

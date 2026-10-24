@@ -45,7 +45,9 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 const pageErrors = [];
 page.on("pageerror", (e) => pageErrors.push(e.message));
 page.on("console", (m) => {
-  // Tauri APIs are missing in a plain browser: those errors are expected.
+  // Tauri APIs are missing in a plain browser: those errors are expected, and
+  // so is the 404 for the favicon that a full Chrome asks for on its own.
+  if (m.location().url.endsWith("/favicon.ico")) return;
   if (m.type() === "error" && !/invoke|transformCallback|metadata|__TAURI/.test(m.text())) {
     pageErrors.push(m.text());
   }
@@ -158,6 +160,20 @@ const result = await page.evaluate(
 
     if (first.json !== second.json) failures.push("round-trip changed the document (open → save → open)");
     if (md2 !== md3) failures.push("saved Markdown is not stable (second save differs from the first)");
+
+    // Settings that change how the text looks must reach the text itself,
+    // not only the editor's container.
+    await load("Una riga sola.");
+    const paragraph = () => dom.querySelector("p");
+    const savedFont = useAppStore.getState().settings.fontFamily;
+    for (const font of ["Inter", "JetBrains Mono"]) {
+      useAppStore.getState().setFontFamily(font);
+      await settle();
+      const used = getComputedStyle(paragraph()).fontFamily.replace(/["']/g, "");
+      if (!used.startsWith(font)) failures.push(`font setting "${font}" did not reach the text (got ${used})`);
+    }
+    useAppStore.getState().setFontFamily(savedFont);
+    await settle();
 
     await load(markdown);
     return { failures, md2, md3, html: first.html, json1: first.json, json2: second.json, json3: third.json };
