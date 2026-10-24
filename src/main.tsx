@@ -4,7 +4,7 @@ import { MotionConfig } from "framer-motion";
 import App from "./App";
 import { useAppStore } from "./stores/app-store";
 import { perfMonitor } from "./lib/debug/perf-monitor";
-import { isSettingsWindow } from "./lib/settings-window";
+import { MAIN_WINDOW_LABEL, isSettingsWindow } from "./lib/settings-window";
 import "./styles/globals.css";
 
 perfMonitor.mark("lettera:bootstrap-start");
@@ -36,7 +36,7 @@ function Root() {
           return;
         }
 
-        if (label === "main") {
+        if (label === MAIN_WINDOW_LABEL) {
           if (import.meta.env.DEV && !debugBridgeStarted) {
             const { initDebugBridge } = await import("./lib/debug/debug-bridge");
             if (disposed) return;

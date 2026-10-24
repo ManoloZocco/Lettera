@@ -12,12 +12,11 @@
 
 import type { SoundType } from "@/lib/audio";
 import { audioManager } from "@/lib/audio";
-import { isSettingsWindow } from "@/lib/settings-window";
+import { MAIN_WINDOW_LABEL, isSettingsWindow } from "@/lib/settings-window";
 
 export const SOUND_PREVIEW_EVENT = "sound://preview";
 /** Sent when the sound settings open, so the first preview needs no decoding. */
 export const SOUND_PRELOAD_EVENT = "sound://preload";
-const EDITOR_WINDOW_LABEL = "main";
 const SOUNDS: readonly SoundType[] = ["cherrymx", "topre", "cherry-mx-brown"];
 
 export interface SoundPreview {
@@ -50,7 +49,7 @@ export async function previewTypingSound(preview: SoundPreview, windowLabel: str
 async function askEditor(event: string, payload: unknown): Promise<void> {
   try {
     const { emitTo } = await import("@tauri-apps/api/event");
-    await emitTo(EDITOR_WINDOW_LABEL, event, payload);
+    await emitTo(MAIN_WINDOW_LABEL, event, payload);
   } catch (err) {
     console.warn("The editor window could not play the sound preview:", err);
   }

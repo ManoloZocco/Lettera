@@ -5,6 +5,8 @@ import {
   type SettingsTabId,
 } from "@/components/settings/settings-tab-ids";
 
+/** The editor window: the one tauri.conf.json declares, which Tauri labels "main". */
+export const MAIN_WINDOW_LABEL = "main";
 export const SETTINGS_WINDOW_LABEL = "settings";
 const SETTINGS_WINDOW_PARAM = "window";
 const SETTINGS_WINDOW_TAB_PARAM = "tab";

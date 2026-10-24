@@ -4,6 +4,7 @@ import { relaunch } from "@tauri-apps/plugin-process";
 import type { Editor } from "@tiptap/core";
 import i18n from "@/i18n";
 import { NEW_FILE } from "@/lib/path-utils";
+import { MAIN_WINDOW_LABEL } from "@/lib/settings-window";
 import type { PaneState, UpdateChannel } from "@/stores/app-store";
 
 const STABLE_CHANNEL = "stable" as const;
@@ -114,7 +115,7 @@ export const UPDATE_AVAILABLE_EVENT = "update://available";
 
 export async function announceUpdateToEditor(version: string): Promise<void> {
   const { emitTo } = await import("@tauri-apps/api/event");
-  await emitTo("main", UPDATE_AVAILABLE_EVENT, { version });
+  await emitTo(MAIN_WINDOW_LABEL, UPDATE_AVAILABLE_EVENT, { version });
 }
 
 /**
