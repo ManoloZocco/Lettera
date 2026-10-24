@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { useAppStore, type Tab } from "@/stores/app-store";
-import { liveCodeText, setPendingReveal } from "@/lib/code-view-registry";
+import { getCodeView, liveCodeText, setPendingReveal } from "@/lib/code-view-registry";
 import { detectLineSeparator } from "@/lib/line-separator";
 import { activeDocumentFileText, applyRestoredVersion } from "@/lib/history-store";
 import { CodeView } from "./CodeView";
@@ -155,6 +155,17 @@ describe("CodeView", () => {
     expect(view.state.doc.toString()).toBe("---\n# commento\nk=9\n");
     expect(storedTab().isUnsaved).toBe(true);
     expect(storedTab().frontmatter).toBeUndefined();
+  });
+
+  it("can be made read-only and editable again", () => {
+    const view = mount();
+    const handle = getCodeView(0)!.handle;
+    act(() => handle.setReadOnly(true));
+    expect(view.state.readOnly).toBe(true);
+    expect(container.querySelector(".cm-content")!.getAttribute("contenteditable")).toBe("false");
+    act(() => handle.setReadOnly(false));
+    expect(view.state.readOnly).toBe(false);
+    expect(container.querySelector(".cm-content")!.getAttribute("contenteditable")).toBe("true");
   });
 
   it("the document is read for versions as raw text", () => {

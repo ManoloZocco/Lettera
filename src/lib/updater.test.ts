@@ -14,6 +14,7 @@ import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import i18n from "@/i18n";
 import { NEW_FILE } from "@/lib/path-utils";
+import { registerCodeView } from "@/lib/code-view-registry";
 import { useAppStore, type PaneState, type Tab } from "@/stores/app-store";
 import {
   checkForUpdates,
@@ -232,6 +233,35 @@ describe("installUpdateSafely", () => {
     expect(editableWhileInstalling).toBe(false);
     expect(editor.isEditable).toBe(true);
     editor.destroy();
+  });
+
+  it("durante l'installazione anche le viste codice sono in sola lettura", async () => {
+    setPanes([tab("b", "/b.md", false)]);
+    const readOnly: boolean[] = [];
+    const unregister = registerCodeView(0, "codice", {
+      getText: () => "",
+      undo: vi.fn(),
+      redo: vi.fn(),
+      openSearch: vi.fn(),
+      gotoLine: vi.fn(),
+      revealLine: vi.fn(),
+      replaceText: vi.fn(),
+      setReadOnly: (value: boolean) => readOnly.push(value),
+    });
+    let readOnlyWhileInstalling: boolean | undefined;
+    mockInvoke.mockImplementation(async (cmd) => {
+      if (cmd === "check_and_install_channel_update") {
+        readOnlyWhileInstalling = readOnly[readOnly.length - 1];
+        return null;
+      }
+      return cmd === "get_config_dir" ? "/config" : null;
+    });
+
+    await installUpdateSafely("stable", () => {}, async () => true);
+    unregister();
+
+    expect(readOnlyWhileInstalling).toBe(true);
+    expect(readOnly[readOnly.length - 1]).toBe(false);
   });
 
   it("la sessione viene salvata prima di installare", async () => {

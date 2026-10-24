@@ -162,7 +162,10 @@ export async function installUpdateSafely(
   const editors = [...new Set([...editorsByPane, editor])].filter(
     (e): e is Editor => !!e && !e.isDestroyed,
   );
+  const { liveCodeViews } = await import("@/lib/code-view-registry");
+  const codeViews = liveCodeViews();
   for (const e of editors) e.setEditable(false, false);
+  for (const view of codeViews) view.setReadOnly(true);
   let result: SafeInstallResult | null = null;
   try {
     if (pending.named > 0) {
@@ -183,6 +186,7 @@ export async function installUpdateSafely(
   } finally {
     if (result !== "installed") {
       for (const e of editors) if (!e.isDestroyed) e.setEditable(true, false);
+      for (const view of codeViews) view.setReadOnly(false);
     }
   }
 }
