@@ -52,8 +52,10 @@ export function useCloseGuard() {
           if (!save && !discard) return;
 
           if (save) {
-            const failures = await saveAllDocuments();
+            // Counted before saving: a save marks every tab of the same file
+            // saved, a Card Mode one included, whose cards it did not write.
             const { untitled, cardMode } = unsavedWorkBeforeRestart(useAppStore.getState().panes);
+            const failures = await saveAllDocuments();
             if (failures.length > 0 || untitled > 0 || cardMode.length > 0) {
               // What is not on disk exists nowhere else: closing now would
               // lose it. The window stays open and says what is left: files
@@ -62,10 +64,11 @@ export function useCloseGuard() {
               for (const failure of failures) {
                 await reportSaveError(failure.error, failure.path, failure.encoding);
               }
-              if (untitled > 0) toast.error(t("closeGuard.untitledBlocks"));
+              // Keyed, so that another attempt replaces the message.
+              if (untitled > 0) toast.error(t("closeGuard.untitledBlocks"), { id: "close-guard:untitled" });
               if (cardMode.length > 0) {
                 const documents = cardMode.map((name) => t("common.quotedName", { name }));
-                toast.error(t("closeGuard.cardModeBlocks", { documents }));
+                toast.error(t("closeGuard.cardModeBlocks", { documents }), { id: "close-guard:card-mode" });
               }
               return;
             }

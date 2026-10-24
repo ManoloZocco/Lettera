@@ -170,15 +170,47 @@ describe("useCloseGuard", () => {
     ]);
   });
 
-  it("un foglio senza titolo non salvato tiene aperta la finestra e lo dice", async () => {
+  it("un foglio senza titolo non salvato tiene aperta la finestra e lo dice, una volta sola", async () => {
     showTabs([{ ...doc, id: "nuovo", path: NEW_FILE }], "nuovo", true);
     answer("yes");
     await mountGuard();
 
     await requestClose();
+    await requestClose();
 
     expect(appWindow.destroy).not.toHaveBeenCalled();
-    expect(toastTexts()).toEqual([expect.stringContaining("senza titolo")]);
+    expect(toastTexts()[0]).toContain("senza titolo");
+    // The second attempt replaces the message instead of stacking another.
+    const [first, second] = vi.mocked(toast.error).mock.calls;
+    expect(first![1]).toMatchObject({ id: expect.any(String) });
+    expect(second![1]).toEqual(first![1]);
+  });
+
+  it("un documento in Card Mode resta da salvare anche se lo stesso file è aperto nell'editor", async () => {
+    const card: Tab = { ...doc, id: "card", path: "/x/Capitolo.md", isCardMode: true };
+    const sameFile: Tab = { ...doc, id: "testo", path: "/x/Capitolo.md" };
+    editor = new Editor({ extensions: [StarterKit], content: sameFile.content });
+    useAppStore.setState({
+      panes: [
+        { tabs: [card], activeTabId: card.id },
+        { tabs: [sameFile], activeTabId: sameFile.id },
+      ],
+      tabs: [card],
+      activeTabId: card.id,
+      activePaneIndex: 0,
+      currentFile: card.path,
+      isUnsaved: true,
+      editor: null,
+      editorsByPane: [null, editor as never],
+    });
+    answer("yes");
+    await mountGuard();
+
+    await requestClose();
+
+    // Saving the editor's copy marks the Card Mode tab saved too, but its cards were not written.
+    expect(appWindow.destroy).not.toHaveBeenCalled();
+    expect(toastTexts()).toEqual([expect.stringContaining("«Capitolo.md»")]);
   });
 
   it("un documento in Card Mode non salvato tiene aperta la finestra e lo nomina", async () => {
