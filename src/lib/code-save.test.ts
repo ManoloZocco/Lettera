@@ -51,7 +51,16 @@ function showTabs(tabs: Tab[], activeId: string) {
 }
 
 function fakeHandle(text: string): CodeViewHandle {
-  return { getText: () => text, undo: vi.fn(), redo: vi.fn(), openSearch: vi.fn(), gotoLine: vi.fn(), revealLine: vi.fn() };
+  return {
+    getText: () => text,
+    undo: vi.fn(),
+    redo: vi.fn(),
+    openSearch: vi.fn(),
+    gotoLine: vi.fn(),
+    revealLine: vi.fn(),
+    replaceText: vi.fn(),
+    setReadOnly: vi.fn(),
+  };
 }
 
 describe("saving code tabs", () => {

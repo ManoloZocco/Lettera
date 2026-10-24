@@ -4,6 +4,7 @@ import { History, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "@/stores/app-store";
 import {
+  activeDocumentFileText,
   applyRestoredVersion,
   listVersions,
   readVersion,
@@ -11,7 +12,6 @@ import {
   type DocumentVersion,
 } from "@/lib/history-store";
 import { NEW_FILE } from "@/lib/path-utils";
-import { composeMarkdownFile, htmlToMarkdown } from "@/lib/markdown";
 import { Button } from "@/components/ui/Button";
 
 /**
@@ -52,16 +52,9 @@ export function VersionHistoryPanel() {
     void refresh();
   }, [refresh]);
 
-  // The document as a file, frontmatter included, which is how versions are
-  // written: comparing or keeping anything less would show the frontmatter
-  // as a change, or lose it.
-  const currentFileText = () => {
-    const { editor, fileContent, panes, activePaneIndex } = useAppStore.getState();
-    const pane = panes[activePaneIndex];
-    const tab = pane.tabs.find((t) => t.id === pane.activeTabId);
-    const markdown = htmlToMarkdown(editor ? editor.getHTML() : (fileContent ?? ""));
-    return composeMarkdownFile(markdown, tab?.frontmatter);
-  };
+  // The document as a file, which is how versions are written: comparing or
+  // keeping anything less would show the frontmatter as a change, or lose it.
+  const currentFileText = () => activeDocumentFileText(useAppStore.getState());
 
   const handleToggle = async (version: DocumentVersion) => {
     if (openVersion === version.name) {

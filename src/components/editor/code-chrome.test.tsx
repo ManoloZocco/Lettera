@@ -43,7 +43,16 @@ function show(pane0: Tab[], active0: string | null, pane1: Tab[] = [], active1: 
 }
 
 function handle(): CodeViewHandle {
-  return { getText: () => "", undo: vi.fn(), redo: vi.fn(), openSearch: vi.fn(), gotoLine: vi.fn(), revealLine: vi.fn() };
+  return {
+    getText: () => "",
+    undo: vi.fn(),
+    redo: vi.fn(),
+    openSearch: vi.fn(),
+    gotoLine: vi.fn(),
+    revealLine: vi.fn(),
+    replaceText: vi.fn(),
+    setReadOnly: vi.fn(),
+  };
 }
 
 describe("code tab chrome", () => {

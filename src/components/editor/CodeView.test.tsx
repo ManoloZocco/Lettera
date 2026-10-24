@@ -6,6 +6,7 @@ import { EditorView } from "@codemirror/view";
 import { useAppStore, type Tab } from "@/stores/app-store";
 import { liveCodeText, setPendingReveal } from "@/lib/code-view-registry";
 import { detectLineSeparator } from "@/lib/line-separator";
+import { activeDocumentFileText, applyRestoredVersion } from "@/lib/history-store";
 import { CodeView } from "./CodeView";
 
 vi.mock("@/lib/tauri", async (importOriginal) => ({
@@ -142,6 +143,24 @@ describe("CodeView", () => {
     expect(slices.mock.calls.length).toBeLessThanOrEqual(1);
     expect(storedTab().isUnsaved).toBe(true);
     slices.mockRestore();
+  });
+
+  it("restoring a version puts the raw text back and leaves the tab unsaved", async () => {
+    const view = mount();
+    // A code file is text: a version of it must not go through Markdown,
+    // whose converter would read "---" as frontmatter and "#" as a heading.
+    await act(async () => {
+      await applyRestoredVersion(tab.path, "---\n# commento\nk=9\n");
+    });
+    expect(view.state.doc.toString()).toBe("---\n# commento\nk=9\n");
+    expect(storedTab().isUnsaved).toBe(true);
+    expect(storedTab().frontmatter).toBeUndefined();
+  });
+
+  it("the document is read for versions as raw text", () => {
+    const view = mount();
+    act(() => view.dispatch({ changes: { from: 0, insert: "# " } }));
+    expect(activeDocumentFileText(useAppStore.getState())).toBe("# [s]\nk=1\n");
   });
 
   it("puts the cursor on a pending reveal line", () => {

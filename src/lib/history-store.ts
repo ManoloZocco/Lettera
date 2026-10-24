@@ -27,6 +27,11 @@ import {
   versionsToPurge,
 } from "@/lib/history";
 import { vaultPathForKey, vaultSyncKey } from "@/lib/vault-sync";
+import { composeMarkdownFile, htmlToMarkdown } from "@/lib/markdown";
+import { liveCodeText } from "@/lib/code-view-registry";
+import { isCodeTab, type useAppStore as AppStore } from "@/stores/app-store";
+
+type AppState = ReturnType<typeof AppStore.getState>;
 
 /** One kept state of a document. */
 export interface DocumentVersion {
@@ -188,6 +193,20 @@ export async function restoreVersion(
 }
 
 /**
+ * The active document as a version keeps it, which is how it is saved: the
+ * raw text for a code tab, Markdown with its frontmatter otherwise.
+ */
+export function activeDocumentFileText(
+  state: Pick<AppState, "panes" | "activePaneIndex" | "editor" | "fileContent">,
+): string {
+  const pane = state.panes[state.activePaneIndex];
+  const tab = pane.tabs.find((t) => t.id === pane.activeTabId);
+  if (tab && isCodeTab(tab)) return liveCodeText(tab.id) ?? tab.content;
+  const markdown = htmlToMarkdown(state.editor ? state.editor.getHTML() : (state.fileContent ?? ""));
+  return composeMarkdownFile(markdown, tab?.frontmatter);
+}
+
+/**
  * Puts a restored version in the open document `filePath`: the frontmatter
  * goes back to its tab, the body to every editor showing it. The editors only
  * reload on a tab switch, so the text is pushed into them, without emitting
@@ -195,7 +214,33 @@ export async function restoreVersion(
  * which arms the auto-save.
  */
 export async function applyRestoredVersion(filePath: string, markdown: string): Promise<void> {
-  const { useAppStore } = await import("@/stores/app-store");
+  const { useAppStore, isCodeTab } = await import("@/stores/app-store");
+
+  // A code file is text, not Markdown: the version goes back exactly as it
+  // was kept, into the code view as an edit (undo can take it back), or into
+  // the tab when no view shows it.
+  const codeTabs = useAppStore.getState().panes.flatMap((pane) =>
+    pane.tabs.filter((tab) => tab.path === filePath && isCodeTab(tab)),
+  );
+  if (codeTabs.length > 0) {
+    const { codeViewFor } = await import("@/lib/code-view-registry");
+    const hidden = new Set<string>();
+    for (const tab of codeTabs) {
+      const view = codeViewFor(tab.id);
+      if (view) view.replaceText(markdown);
+      else hidden.add(tab.id);
+    }
+    if (hidden.size > 0) {
+      useAppStore.setState((s) => ({
+        panes: s.panes.map((pane) => ({
+          ...pane,
+          tabs: pane.tabs.map((t) => (hidden.has(t.id) ? { ...t, content: markdown, isUnsaved: true } : t)),
+        })) as typeof s.panes,
+      }));
+    }
+    return;
+  }
+
   const { html, frontmatter } = restoredVersionContent(markdown, getFolderPath(filePath));
   const store = useAppStore.getState();
   store.updateActiveTabInPane(

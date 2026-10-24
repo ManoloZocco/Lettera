@@ -14,6 +14,9 @@ export interface CodeViewHandle {
   openSearch(replace: boolean): void;
   gotoLine(): void;
   revealLine(line: number): void;
+  /** Replaces the whole text as an edit: the tab turns unsaved, undo can take it back. */
+  replaceText(text: string): void;
+  setReadOnly(readOnly: boolean): void;
 }
 
 const views: [{ tabId: string; handle: CodeViewHandle } | null, { tabId: string; handle: CodeViewHandle } | null] = [null, null];
@@ -31,10 +34,19 @@ export function getCodeView(paneIndex: 0 | 1): { tabId: string; handle: CodeView
   return views[paneIndex];
 }
 
+/** The mounted view showing `tabId`, or null when none shows it. */
+export function codeViewFor(tabId: string): CodeViewHandle | null {
+  return views.find((v) => v?.tabId === tabId)?.handle ?? null;
+}
+
+/** Every mounted code view. */
+export function liveCodeViews(): CodeViewHandle[] {
+  return views.flatMap((v) => (v ? [v.handle] : []));
+}
+
 /** The text of the mounted view showing `tabId`, or null when none shows it. */
 export function liveCodeText(tabId: string): string | null {
-  const entry = views.find((v) => v?.tabId === tabId);
-  return entry ? entry.handle.getText() : null;
+  return codeViewFor(tabId)?.getText() ?? null;
 }
 
 /** Asks the code view that will show `path` to put the cursor on `line` once mounted. */

@@ -59,6 +59,7 @@ export function CodeView({ tabId, paneIndex, path, content, language }: CodeView
     const host = hostRef.current;
     if (!host) return;
     const languageSlot = new Compartment();
+    const editableSlot = new Compartment();
 
     const view = new EditorView({
       parent: host,
@@ -78,6 +79,7 @@ export function CodeView({ tabId, paneIndex, path, content, language }: CodeView
           codeViewTheme,
           EditorView.contentAttributes.of({ spellcheck: "false", autocorrect: "off", autocapitalize: "off" }),
           languageSlot.of([]),
+          editableSlot.of([]),
           EditorView.updateListener.of((update) => {
             if (update.docChanged && findTab(tabId)?.isUnsaved === false) {
               patchTab(tabId, { isUnsaved: true });
@@ -105,6 +107,11 @@ export function CodeView({ tabId, paneIndex, path, content, language }: CodeView
       openSearch: () => openSearchPanel(view),
       gotoLine: () => gotoLine(view),
       revealLine: (line) => revealLine(view, line),
+      replaceText: (text) => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } }),
+      setReadOnly: (readOnly) =>
+        view.dispatch({
+          effects: editableSlot.reconfigure([EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)]),
+        }),
     });
 
     const pending = takePendingReveal(path);
