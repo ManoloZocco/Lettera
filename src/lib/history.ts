@@ -12,6 +12,7 @@
  * Pure on purpose. The writing and the pruning happen in `useVersionHistory`.
  */
 
+import { extractFrontmatter, markdownToHtml, resolveImagePaths } from "./markdown";
 import { HISTORY_DIR, isValidVaultKey } from "./vault-sync";
 
 /** File extension every version is written with. */
@@ -161,4 +162,21 @@ export function versionsToPurge(names: string[], now: number = Date.now()): stri
   }
 
   return purge;
+}
+
+/**
+ * What a restored version puts back in the editor. A version is the whole
+ * file as it was saved, frontmatter included: the frontmatter goes back to
+ * the tab, the body to the editor, with image paths resolved against the
+ * document's folder the way opening the file does.
+ */
+export function restoredVersionContent(
+  markdown: string,
+  folderPath: string,
+): { html: string; frontmatter: string | undefined } {
+  const { frontmatter, body } = extractFrontmatter(markdown);
+  return {
+    html: resolveImagePaths(markdownToHtml(body), folderPath),
+    frontmatter: frontmatter || undefined,
+  };
 }

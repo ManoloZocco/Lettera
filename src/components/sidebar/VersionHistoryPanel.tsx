@@ -9,8 +9,9 @@ import {
   restoreVersion,
   type DocumentVersion,
 } from "@/lib/history-store";
-import { NEW_FILE } from "@/lib/path-utils";
-import { markdownToHtml, htmlToMarkdown } from "@/lib/markdown";
+import { NEW_FILE, getFolderPath } from "@/lib/path-utils";
+import { composeMarkdownFile, htmlToMarkdown } from "@/lib/markdown";
+import { restoredVersionContent } from "@/lib/history";
 import { Button } from "@/components/ui/Button";
 
 /**
@@ -51,9 +52,15 @@ export function VersionHistoryPanel() {
     void refresh();
   }, [refresh]);
 
-  const currentMarkdown = () => {
-    const { editor, fileContent } = useAppStore.getState();
-    return htmlToMarkdown(editor ? editor.getHTML() : (fileContent ?? ""));
+  // The document as a file, frontmatter included, which is how versions are
+  // written: comparing or keeping anything less would show the frontmatter
+  // as a change, or lose it.
+  const currentFileText = () => {
+    const { editor, fileContent, panes, activePaneIndex } = useAppStore.getState();
+    const pane = panes[activePaneIndex];
+    const tab = pane.tabs.find((t) => t.id === pane.activeTabId);
+    const markdown = htmlToMarkdown(editor ? editor.getHTML() : (fileContent ?? ""));
+    return composeMarkdownFile(markdown, tab?.frontmatter);
   };
 
   const handleToggle = async (version: DocumentVersion) => {
@@ -67,7 +74,7 @@ export function VersionHistoryPanel() {
     setComparison(null);
     try {
       const past = (await readVersion(version)).split("\n").map((line) => line.trim());
-      const now = currentMarkdown().split("\n").map((line) => line.trim());
+      const now = currentFileText().split("\n").map((line) => line.trim());
 
       const nowSet = new Set(now);
       const pastSet = new Set(past);
@@ -97,11 +104,23 @@ export function VersionHistoryPanel() {
       );
       if (!confirmed) return;
 
-      const restored = await restoreVersion(currentFile, version, currentMarkdown());
+      const restored = await restoreVersion(currentFile, version, currentFileText());
+      const { html, frontmatter } = restoredVersionContent(restored, getFolderPath(currentFile));
       const store = useAppStore.getState();
-      store.editor?.commands.setContent(markdownToHtml(restored));
-      store.setFileContent(markdownToHtml(restored));
-      store.setUnsaved(true);
+      store.updateActiveTabInPane(
+        store.activePaneIndex,
+        { content: html, frontmatter, isUnsaved: true, pmDocJson: undefined },
+        { syncMatchingPath: true },
+      );
+      // Without `emitUpdate: false` the restored text would count as words
+      // written in this session. Every pane showing the file gets it.
+      const after = useAppStore.getState();
+      after.panes.forEach((pane, idx) => {
+        const activeTab = pane.tabs.find((t) => t.id === pane.activeTabId);
+        if (activeTab?.path === currentFile) {
+          after.paneEditors[idx as 0 | 1]?.commands.setContent(html, { emitUpdate: false });
+        }
+      });
       toast.success(t("versions.restored"), { description: t("versions.restoredDesc") });
       await refresh();
     } catch (err) {

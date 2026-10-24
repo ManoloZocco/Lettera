@@ -6,9 +6,24 @@ import {
   formatVersionName,
   historyDirForKey,
   parseVersionName,
+  restoredVersionContent,
   shouldWriteVersion,
   versionsToPurge,
 } from "./history";
+
+describe("restoredVersionContent", () => {
+  it("il frontmatter resta frontmatter", () => {
+    const restored = restoredVersionContent("---\ntitle: Prova\ntags: [a, b]\n---\n\nTesto\n", "/vault");
+    expect(restored.frontmatter).toBe("---\ntitle: Prova\ntags: [a, b]\n---");
+    expect(restored.html.trim()).toBe("<p>Testo</p>");
+  });
+
+  it("una versione senza frontmatter non ne inventa uno", () => {
+    const restored = restoredVersionContent("Testo\n", "/vault");
+    expect(restored.frontmatter).toBeUndefined();
+    expect(restored.html.trim()).toBe("<p>Testo</p>");
+  });
+});
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
