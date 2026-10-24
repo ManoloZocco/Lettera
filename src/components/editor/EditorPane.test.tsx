@@ -17,6 +17,10 @@ vi.mock("./TipTapEditor", () => ({
   },
 }));
 
+vi.mock("./CodeView", () => ({
+  CodeView: ({ tabId }: { tabId: string }) => <div data-testid={`code-${tabId}`} />,
+}));
+
 const { EditorPane } = await import("./EditorPane");
 
 const tab: Tab = {
@@ -63,5 +67,13 @@ describe("EditorPane", () => {
     });
 
     expect(renderCount).toBe(afterMount);
+  });
+
+  it("shows the code view, not the rich-text editor, for a code tab", async () => {
+    const code: Tab = { id: "code-1", path: "/test/app.ini", content: "k=1\n", title: "app", isUnsaved: false, kind: "code", codeLanguage: "ini" };
+    useAppStore.setState({ panes: [{ tabs: [code], activeTabId: code.id }, { tabs: [], activeTabId: null }], tabs: [code], activeTabId: code.id });
+    await act(async () => root!.render(<EditorPane paneIndex={0} />));
+    expect(container!.querySelector('[data-testid="code-code-1"]')).not.toBeNull();
+    expect(container!.querySelector('[data-testid="tiptap-0"]')).toBeNull();
   });
 });

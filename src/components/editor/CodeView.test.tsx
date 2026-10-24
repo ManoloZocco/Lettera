@@ -1,0 +1,127 @@
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { EditorState } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
+import { useAppStore, type Tab } from "@/stores/app-store";
+import { liveCodeText, setPendingReveal } from "@/lib/code-view-registry";
+import { detectLineSeparator } from "@/lib/line-separator";
+import { CodeView } from "./CodeView";
+
+vi.mock("@/lib/tauri", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/tauri")>()),
+  saveCodeFile: vi.fn(),
+  getFileMtime: vi.fn().mockResolvedValue(null),
+}));
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+describe("detectLineSeparator", () => {
+  it("finds the file's line break", () => {
+    expect(detectLineSeparator("a\r\nb")).toBe("\r\n");
+    expect(detectLineSeparator("a\nb")).toBe("\n");
+    expect(detectLineSeparator("a")).toBe("\n");
+  });
+
+  it.each(["a\r\nb\r\n", "a\nb", "x", "", "a\r\nb\nc"])("round-trips %j byte for byte", (s) => {
+    const state = EditorState.create({ doc: s, extensions: [EditorState.lineSeparator.of(detectLineSeparator(s))] });
+    expect(state.sliceDoc()).toBe(s);
+  });
+});
+
+const tab: Tab = {
+  id: "code-1",
+  path: "/x/app.ini",
+  title: "app",
+  content: "[s]\nk=1\n",
+  isUnsaved: false,
+  kind: "code",
+  codeLanguage: "ini",
+  textEncoding: { encoding: "utf-8", bom: false },
+};
+
+function storedTab(): Tab {
+  return useAppStore.getState().panes[0].tabs[0]!;
+}
+
+describe("CodeView", () => {
+  let root: Root;
+  let container: HTMLDivElement;
+
+  beforeEach(() => {
+    useAppStore.setState(useAppStore.getInitialState());
+    useAppStore.setState({ panes: [{ tabs: [tab], activeTabId: tab.id }, { tabs: [], activeTabId: null }], tabs: [tab], activeTabId: tab.id });
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  function mount() {
+    act(() => root.render(<CodeView tabId={tab.id} paneIndex={0} path={tab.path} content={tab.content} language="ini" />));
+    return EditorView.findFromDOM(container.querySelector(".cm-editor") as HTMLElement)!;
+  }
+
+  it("renders the text with line numbers and no spellcheck", () => {
+    mount();
+    expect(container.querySelector(".cm-lineNumbers")).not.toBeNull();
+    expect(container.textContent).toContain("k=1");
+    const content = container.querySelector(".cm-content")!;
+    expect(content.getAttribute("spellcheck")).toBe("false");
+    expect(content.getAttribute("contenteditable")).toBe("true");
+  });
+
+  it("typing marks the tab unsaved and exposes the live text", () => {
+    const view = mount();
+    act(() => view.dispatch({ changes: { from: 0, insert: "x" } }));
+    expect(storedTab().isUnsaved).toBe(true);
+    expect(liveCodeText(tab.id)).toBe("x[s]\nk=1\n");
+  });
+
+  it("unmount flushes the text to the store", () => {
+    const view = mount();
+    act(() => view.dispatch({ changes: { from: 0, insert: "x" } }));
+    act(() => root.unmount());
+    expect(storedTab().content).toBe("x[s]\nk=1\n");
+    expect(storedTab().isUnsaved).toBe(true);
+    root = createRoot(container);
+  });
+
+  it("a reload from disk replaces the text without marking the tab edited", () => {
+    const view = mount();
+    act(() => useAppStore.setState((s) => ({
+      panes: [{ ...s.panes[0], tabs: [{ ...storedTab(), content: "[s]\nk=2\n", diskVersion: 1, isUnsaved: false }] }, s.panes[1]],
+    })));
+    expect(view.state.doc.toString()).toBe("[s]\nk=2\n");
+    expect(storedTab().isUnsaved).toBe(false);
+  });
+
+  it("a save that lands after more typing leaves the tab edited", () => {
+    const view = mount();
+    act(() => view.dispatch({ changes: { from: 0, insert: "x" } }));
+    act(() => view.dispatch({ changes: { from: 0, insert: "y" } }));
+    // The save wrote "x…" while the view already holds "yx…".
+    act(() => useAppStore.setState((s) => ({
+      panes: [{ ...s.panes[0], tabs: [{ ...storedTab(), content: "x[s]\nk=1\n", isUnsaved: false }] }, s.panes[1]],
+    })));
+    expect(storedTab().isUnsaved).toBe(true);
+    expect(view.state.doc.toString()).toBe("yx[s]\nk=1\n");
+  });
+
+  it("keeps CRLF line breaks", () => {
+    act(() => root.render(<CodeView tabId={tab.id} paneIndex={0} path={tab.path} content={"a\r\nb\r\n"} language="plain" />));
+    const view = EditorView.findFromDOM(container.querySelector(".cm-editor") as HTMLElement)!;
+    act(() => view.dispatch({ changes: { from: view.state.doc.line(2).to, insert: "c" } }));
+    expect(liveCodeText(tab.id)).toBe("a\r\nbc\r\n");
+  });
+
+  it("puts the cursor on a pending reveal line", () => {
+    setPendingReveal(tab.path, 2);
+    const view = mount();
+    expect(view.state.doc.lineAt(view.state.selection.main.head).number).toBe(2);
+  });
+});

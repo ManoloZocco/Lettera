@@ -253,6 +253,8 @@ export interface Tab {
   codeLanguage?: CodeLanguageId;
   /** Encoding the file was read in; a code tab is written back in the same one. */
   textEncoding?: TextFileEncoding;
+  /** Bumped when a code tab is reloaded from disk, so a live code view replaces its text. */
+  diskVersion?: number;
 }
 
 export function isCodeTab(tab: Pick<Tab, "kind"> | null | undefined): boolean {
@@ -2030,7 +2032,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
             ...pane,
             tabs: pane.tabs.map((t) =>
               t.path === path && isCodeTab(t)
-                ? { ...t, content, textEncoding, isUnsaved: false, lastKnownMtime: mtime ?? t.lastKnownMtime }
+                ? { ...t, content, textEncoding, isUnsaved: false, lastKnownMtime: mtime ?? t.lastKnownMtime, diskVersion: (t.diskVersion ?? 0) + 1 }
                 : t,
             ),
           })) as [PaneState, PaneState];

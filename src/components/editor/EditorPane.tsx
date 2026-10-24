@@ -8,6 +8,7 @@ import { ImageViewer } from "./ImageViewer";
 const CardModeView = lazy(() =>
   import("../card-mode/CardModeView").then((m) => ({ default: m.CardModeView }))
 );
+const CodeView = lazy(() => import("./CodeView").then((m) => ({ default: m.CodeView })));
 import { PaneTabBar } from "./PaneTabBar";
 import { cn } from "@/lib/utils";
 
@@ -36,12 +37,16 @@ export function EditorPane({ paneIndex }: EditorPaneProps) {
       const content = tab.content ?? "";
       const isImage = content.startsWith("__IMAGE__:") || content === "__IMAGE_ERROR__";
       const isCardMode = tab.isCardMode ?? false;
+      const isCode = tab.kind === "code";
       return {
         id: tab.id,
         path: tab.path,
-        hasContent: Boolean(tab.content),
+        hasContent: Boolean(tab.content) || isCode,
         isImage,
         isCardMode,
+        isCode,
+        codeLanguage: tab.codeLanguage ?? "plain",
+        // A code view reads its text once on mount and then follows the store.
         viewContent: isImage || isCardMode ? content : null,
       };
     }),
@@ -98,6 +103,17 @@ export function EditorPane({ paneIndex }: EditorPaneProps) {
       {isSplit && <PaneTabBar paneIndex={paneIndex} />}
       {activeTab.isImage ? (
         <ImageViewer key={mediaKey} content={activeTab.viewContent ?? ""} filePath={activeTab.path} />
+      ) : activeTab.isCode ? (
+        <Suspense fallback={<div role="status" className="flex-1 flex items-center justify-center text-muted-foreground text-sm">{t("common.loading")}</div>}>
+          <CodeView
+            key={mediaKey}
+            tabId={activeTab.id}
+            paneIndex={paneIndex}
+            path={activeTab.path}
+            content={readTabContent(paneIndex)}
+            language={activeTab.codeLanguage}
+          />
+        </Suspense>
       ) : activeTab.isCardMode ? (
         <Suspense fallback={<div role="status" className="flex-1 flex items-center justify-center text-muted-foreground text-sm">{t("common.loading")}</div>}>
           <CardModeView key={mediaKey} content={activeTab.viewContent ?? ""} filePath={activeTab.path} />
