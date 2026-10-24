@@ -239,9 +239,11 @@ async function dispatchMenuCommand(id: string): Promise<void> {
       store.setWhatsNewOpen(true);
       return;
 
-    case "help.checkForUpdates":
-      await checkForUpdates({ channel: store.settings.updateChannel });
+    case "help.checkForUpdates": {
+      const version = await checkForUpdates({ channel: store.settings.updateChannel });
+      if (version) store.setPendingUpdate({ version });
       return;
+    }
 
     case "help.about":
       await openSettingsWindow("about");

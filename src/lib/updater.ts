@@ -2,7 +2,8 @@ import { toast } from "sonner";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { relaunch } from "@tauri-apps/plugin-process";
 import i18n from "@/i18n";
-import type { UpdateChannel } from "@/stores/app-store";
+import { NEW_FILE } from "@/lib/path-utils";
+import type { PaneState, UpdateChannel } from "@/stores/app-store";
 
 const STABLE_CHANNEL = "stable" as const;
 
@@ -80,26 +81,85 @@ export async function installUpdate(
 }
 
 /**
- * Check-and-install flow for the menu and the About pane, reported through a
- * single toast that follows the download. Returns true if an update was
- * installed (the app is then relaunching).
+ * Check-only flow for the menu and the About pane, reported through a single
+ * toast. Returns the newer version on `channel`, or null. Installing is a
+ * separate step the user starts from the update banner, because it restarts
+ * the app.
  */
-export async function checkForUpdates(opts?: { channel?: UpdateChannel }): Promise<boolean> {
+export async function checkForUpdates(opts?: { channel?: UpdateChannel }): Promise<string | null> {
   const toastId = toast.loading(i18n.t("update.connecting"));
   try {
-    const version = await installUpdate(opts?.channel ?? STABLE_CHANNEL, (progress) => {
-      toast.loading(describeUpdateProgress(progress), { id: toastId });
+    const version = await invoke<string | null>("check_channel_update_available", {
+      channel: opts?.channel ?? STABLE_CHANNEL,
     });
     if (!version) {
       toast.success(i18n.t("update.upToDate"), { id: toastId });
-      return false;
+      return null;
     }
-    return true;
+    toast.success(i18n.t("update.available", { version }), { id: toastId });
+    return version;
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     toast.error(i18n.t("update.failed", { message }), { id: toastId });
-    return false;
+    return null;
   }
+}
+
+/**
+ * Sent by the settings window, which has a store of its own, so that the
+ * editor window shows its update banner.
+ */
+export const UPDATE_AVAILABLE_EVENT = "update://available";
+
+export async function announceUpdateToEditor(version: string): Promise<void> {
+  const { emitTo } = await import("@tauri-apps/api/event");
+  await emitTo("main", UPDATE_AVAILABLE_EVENT, { version });
+}
+
+/**
+ * Unsaved tabs a restart would affect. Untitled sheets have no file to be
+ * saved to and are not kept across a restart; named documents can be saved
+ * first.
+ */
+export function unsavedWorkBeforeRestart(
+  panes: readonly PaneState[],
+): { untitled: number; named: number } {
+  let untitled = 0;
+  let named = 0;
+  for (const pane of panes) {
+    for (const tab of pane.tabs) {
+      if (!tab.isUnsaved) continue;
+      if (tab.path === NEW_FILE) untitled++;
+      else named++;
+    }
+  }
+  return { untitled, named };
+}
+
+export type SafeInstallResult = "installed" | "none" | "blocked" | "cancelled" | "saveFailed";
+
+/**
+ * Installs the newest build on `channel` without losing work. The relaunch
+ * does not go through the window's close guard, so the saving happens here:
+ * untitled sheets block the update, unsaved documents are saved once the
+ * user agrees through `confirm`, and a save that fails stops the update.
+ */
+export async function installUpdateSafely(
+  channel: UpdateChannel,
+  onProgress: (progress: UpdateProgress) => void,
+  confirm: (message: string) => Promise<boolean>,
+): Promise<SafeInstallResult> {
+  const { useAppStore } = await import("@/stores/app-store");
+  const pending = unsavedWorkBeforeRestart(useAppStore.getState().panes);
+  if (pending.untitled > 0) return "blocked";
+  if (pending.named > 0) {
+    if (!(await confirm(i18n.t("update.saveBeforeRestart")))) return "cancelled";
+    const { saveAllDocuments } = await import("@/lib/tauri");
+    await saveAllDocuments();
+    if (unsavedWorkBeforeRestart(useAppStore.getState().panes).named > 0) return "saveFailed";
+  }
+  const version = await installUpdate(channel, onProgress);
+  return version ? "installed" : "none";
 }
 
 /**

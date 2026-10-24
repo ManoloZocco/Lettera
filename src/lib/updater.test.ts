@@ -11,9 +11,14 @@ vi.mock("@tauri-apps/plugin-process", () => ({ relaunch: vi.fn() }));
 import { invoke } from "@tauri-apps/api/core";
 import { relaunch } from "@tauri-apps/plugin-process";
 import i18n from "@/i18n";
+import { NEW_FILE } from "@/lib/path-utils";
+import { useAppStore, type PaneState, type Tab } from "@/stores/app-store";
 import {
+  checkForUpdates,
   describeUpdateProgress,
   installUpdate,
+  installUpdateSafely,
+  unsavedWorkBeforeRestart,
   updateProgressFraction,
   type UpdateProgress,
 } from "./updater";
@@ -114,5 +119,106 @@ describe("installUpdate", () => {
       "Update install failed: connection reset",
     );
     expect(mockRelaunch).not.toHaveBeenCalled();
+  });
+});
+
+function tab(id: string, path: string, isUnsaved: boolean): Tab {
+  return { id, path, title: id, content: `<p>${id}</p>`, isUnsaved };
+}
+
+function setPanes(left: Tab[], right: Tab[] = []) {
+  const panes: [PaneState, PaneState] = [
+    { tabs: left, activeTabId: left[0]?.id ?? null },
+    { tabs: right, activeTabId: right[0]?.id ?? null },
+  ];
+  useAppStore.setState({ panes, tabs: left, activePaneIndex: 0, editor: null, editorsByPane: [null, null] });
+}
+
+/** Records native commands and the relaunch in the order they happen. */
+function recordCalls(installs: string | null): string[] {
+  const calls: string[] = [];
+  mockInvoke.mockImplementation(async (cmd) => {
+    calls.push(cmd);
+    return cmd === "check_and_install_channel_update" ? installs : null;
+  });
+  mockRelaunch.mockImplementation(async () => {
+    calls.push("relaunch");
+  });
+  return calls;
+}
+
+describe("checkForUpdates", () => {
+  it("chiede solo se c'è una versione e non installa", async () => {
+    const calls = recordCalls(null);
+    mockInvoke.mockImplementation(async (cmd) => {
+      calls.push(cmd);
+      return cmd === "check_channel_update_available" ? "0.2.48" : null;
+    });
+
+    await expect(checkForUpdates({ channel: "stable" })).resolves.toBe("0.2.48");
+
+    expect(mockInvoke).toHaveBeenCalledWith("check_channel_update_available", { channel: "stable" });
+    expect(calls).not.toContain("check_and_install_channel_update");
+    expect(mockRelaunch).not.toHaveBeenCalled();
+  });
+});
+
+describe("unsavedWorkBeforeRestart", () => {
+  it("conta fogli senza titolo e documenti", () => {
+    const panes: PaneState[] = [
+      { tabs: [tab("nuovo", NEW_FILE, true), tab("a", "/a.md", true)], activeTabId: "nuovo" },
+      { tabs: [tab("b", "/b.md", false)], activeTabId: "b" },
+    ];
+    expect(unsavedWorkBeforeRestart(panes)).toEqual({ untitled: 1, named: 1 });
+  });
+});
+
+describe("installUpdateSafely", () => {
+  it("con un foglio senza titolo non salvato l'aggiornamento non parte", async () => {
+    setPanes([tab("nuovo", NEW_FILE, true)]);
+    const calls = recordCalls("0.2.48");
+    const confirm = vi.fn(async () => true);
+
+    await expect(installUpdateSafely("stable", () => {}, confirm)).resolves.toBe("blocked");
+
+    expect(calls).toEqual([]);
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("con documenti non salvati prima salva, poi installa", async () => {
+    setPanes([tab("a", "/a.md", true)]);
+    const calls = recordCalls("0.2.48");
+    const confirm = vi.fn(async () => true);
+
+    await expect(installUpdateSafely("stable", () => {}, confirm)).resolves.toBe("installed");
+
+    expect(confirm).toHaveBeenCalledOnce();
+    const saved = calls.indexOf("atomic_write_file");
+    const installed = calls.indexOf("check_and_install_channel_update");
+    expect(saved).toBeGreaterThanOrEqual(0);
+    expect(installed).toBeGreaterThan(saved);
+    expect(calls.indexOf("relaunch")).toBeGreaterThan(installed);
+  });
+
+  it("se l'utente annulla non installa", async () => {
+    setPanes([tab("a", "/a.md", true)]);
+    const calls = recordCalls("0.2.48");
+
+    await expect(installUpdateSafely("stable", () => {}, async () => false)).resolves.toBe("cancelled");
+
+    expect(calls).not.toContain("check_and_install_channel_update");
+    expect(calls).not.toContain("atomic_write_file");
+    expect(mockRelaunch).not.toHaveBeenCalled();
+  });
+
+  it("senza modifiche in sospeso installa senza chiedere", async () => {
+    setPanes([tab("b", "/b.md", false)]);
+    const calls = recordCalls("0.2.48");
+    const confirm = vi.fn(async () => true);
+
+    await expect(installUpdateSafely("stable", () => {}, confirm)).resolves.toBe("installed");
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(calls).toEqual(["check_and_install_channel_update", "relaunch"]);
   });
 });

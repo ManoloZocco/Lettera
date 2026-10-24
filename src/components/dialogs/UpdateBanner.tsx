@@ -6,7 +6,7 @@ import { useAppStore } from "@/stores/app-store";
 import { Button } from "@/components/ui/Button";
 import {
   describeUpdateProgress,
-  installUpdate,
+  installUpdateSafely,
   updateProgressFraction,
   type UpdateProgress,
 } from "@/lib/updater";
@@ -14,7 +14,7 @@ import {
 type BannerState =
   | { phase: "idle" }
   | { phase: "working"; progress: UpdateProgress }
-  | { phase: "failed"; message: string };
+  | { phase: "failed"; title: string; message: string };
 
 export function UpdateBanner() {
   const { t } = useTranslation();
@@ -25,19 +25,43 @@ export function UpdateBanner() {
 
   const working = state.phase === "working";
 
+  const confirmSave = async (message: string) => {
+    const { ask } = await import("@tauri-apps/plugin-dialog");
+    return ask(message, {
+      title: "Lettera",
+      kind: "warning",
+      okLabel: t("update.saveAndRestart"),
+      cancelLabel: t("common.cancel", "Cancel"),
+    });
+  };
+
   const handleUpdate = async () => {
     setState({ phase: "working", progress: { type: "checking" } });
     try {
-      const version = await installUpdate(updateChannel, (progress) =>
-        setState({ phase: "working", progress }),
+      const result = await installUpdateSafely(
+        updateChannel,
+        (progress) => setState({ phase: "working", progress }),
+        confirmSave,
       );
-      // Null means the release vanished between the check and the click.
-      if (!version) {
+      if (result === "blocked" || result === "saveFailed") {
+        setState({
+          phase: "failed",
+          title: t("updateBanner.postponed"),
+          message: t(result === "blocked" ? "update.untitledBlocks" : "update.saveFailed"),
+        });
+      } else if (result === "cancelled") {
+        setState({ phase: "idle" });
+      } else if (result === "none") {
+        // The release vanished between the check and the click.
         setPendingUpdate(null);
         setState({ phase: "idle" });
       }
     } catch (e) {
-      setState({ phase: "failed", message: e instanceof Error ? e.message : String(e) });
+      setState({
+        phase: "failed",
+        title: t("updateBanner.failed", "Aggiornamento non riuscito"),
+        message: e instanceof Error ? e.message : String(e),
+      });
     }
   };
 
@@ -81,14 +105,14 @@ export function UpdateBanner() {
                   {state.phase === "working"
                     ? describeUpdateProgress(state.progress)
                     : state.phase === "failed"
-                      ? t("updateBanner.failed", "Aggiornamento non riuscito")
+                      ? state.title
                       : t("updateBanner.available", "Lettera {{version}} è disponibile", {
                           version: pendingUpdate.version,
                         })}
                 </p>
                 {state.phase === "failed" && (
                   <p
-                    className="mt-0.5 truncate text-xs text-muted-foreground"
+                    className="mt-0.5 line-clamp-3 break-words text-xs text-muted-foreground"
                     title={state.message}
                   >
                     {state.message}

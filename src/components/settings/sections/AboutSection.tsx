@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ExternalLink, Sparkles, RefreshCw } from "lucide-react";
 import { useAppStore, type UpdateChannel } from "@/stores/app-store";
 import { CURRENT_VERSION } from "@/content/release-notes";
-import { checkForUpdates } from "@/lib/updater";
+import { announceUpdateToEditor, checkForUpdates } from "@/lib/updater";
 import { getDesktopSystemInfo } from "@/lib/platform";
 import { SettingRow } from "../shared";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -81,7 +81,8 @@ export function AboutSection() {
   );
 
   const handleCheckForUpdates = async () => {
-    await checkForUpdates({ channel: updateChannel });
+    const version = await checkForUpdates({ channel: updateChannel });
+    if (version) await announceUpdateToEditor(version).catch(() => {});
   };
 
   return (
