@@ -64,7 +64,7 @@ afterEach(() => {
 });
 
 describe("UpdateBanner", () => {
-  it("mentre chiede conferma non dice di contattare il server; appena confermato sì", async () => {
+  it("mentre chiede conferma non dice di contattare il server; confermato, dice che salva", async () => {
     const answer = deferred<boolean>();
     vi.mocked(ask).mockReturnValue(answer.promise);
     const save = deferred<void>();
@@ -90,7 +90,7 @@ describe("UpdateBanner", () => {
     });
 
     // Saving the documents is already part of the update.
-    expect(statusText()).toBe("Contatto il server degli aggiornamenti…");
+    expect(statusText()).toBe("Salvo i documenti…");
     expect(closeButton().disabled).toBe(true);
 
     // Let the flow end here rather than in the next test.
@@ -127,6 +127,35 @@ describe("UpdateBanner", () => {
     const message = document.querySelector('[role="status"] p + p')?.textContent;
     expect(message).toContain("«Capitolo 1» e «Note»");
     expect(ask).not.toHaveBeenCalled();
+    expect(invoke).not.toHaveBeenCalledWith("check_and_install_channel_update", expect.anything());
+  });
+
+  it("nomina i documenti in sola lettura che fermano l'aggiornamento", async () => {
+    const chapter: Tab = { id: "c", path: "/c.md", title: "Capitolo", content: "<p>c</p>", isUnsaved: true };
+    useAppStore.setState({
+      panes: [{ tabs: [chapter], activeTabId: "c" }, useAppStore.getInitialState().panes[1]],
+      tabs: [chapter],
+      activeTabId: "c",
+    });
+    vi.mocked(ask).mockResolvedValue(true);
+    vi.mocked(invoke).mockImplementation(async (cmd, args) => {
+      if (cmd === "atomic_write_file" && (args as { path: string }).path === "/c.md") throw "READ_ONLY_FILE";
+      return cmd === "get_config_dir" ? "/config" : null;
+    });
+    await renderBanner();
+
+    await act(async () => {
+      updateButton()!.click();
+      await vi.waitFor(() =>
+        expect(invoke).toHaveBeenCalledWith("atomic_write_file", expect.objectContaining({ path: "/c.md" })),
+      );
+      // From the failed write to the banner it is promises only.
+      await new Promise((r) => setTimeout(r, 0));
+    });
+
+    expect(statusText()).toBe("Aggiornamento rimandato");
+    const message = document.querySelector('[role="status"] p + p')?.textContent;
+    expect(message).toMatch(/«Capitolo».*sola lettura/);
     expect(invoke).not.toHaveBeenCalledWith("check_and_install_channel_update", expect.anything());
   });
 

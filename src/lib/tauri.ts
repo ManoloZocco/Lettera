@@ -240,6 +240,16 @@ export async function saveCodeFile(path: string, text: string, enc: TextFileEnco
   }
 }
 
+/** The code a failed write rejects with ("READ_ONLY_FILE", …), or its message. */
+function saveErrorCode(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+/** True when a write failed because the file is read-only (or locked). */
+export function isReadOnlyError(err: unknown): boolean {
+  return saveErrorCode(err) === "READ_ONLY_FILE";
+}
+
 /**
  * Tells the user that saving `path` failed, and why when the backend says so:
  * a read-only file, or (for a code tab) a character its encoding cannot store.
@@ -253,7 +263,7 @@ export async function reportSaveError(err: unknown, path: string, enc?: TextFile
     import("i18next"),
     import("@/lib/path-utils"),
   ]);
-  const code = err instanceof Error ? err.message : String(err);
+  const code = saveErrorCode(err);
   const message =
     code === "READ_ONLY_FILE"
       ? i18n.t("save.readOnly", { name: getFileName(path) })

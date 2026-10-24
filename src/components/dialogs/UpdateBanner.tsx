@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/Button";
 import {
   describeUpdateProgress,
   installUpdateSafely,
-  unsavedWorkBeforeRestart,
   updateProgressFraction,
   type UpdateProgress,
 } from "@/lib/updater";
@@ -37,15 +36,9 @@ export function UpdateBanner() {
     });
   };
 
-  const postponedMessage = (result: "blocked" | "cardModeUnsaved" | "saveFailed") => {
-    if (result === "blocked") return t("update.untitledBlocks");
-    if (result === "saveFailed") return t("update.saveFailed");
-    // Read right after the check, with no timer in between: the same documents.
-    const { cardMode } = unsavedWorkBeforeRestart(useAppStore.getState().panes);
-    return t("update.cardModeUnsaved", {
-      documents: cardMode.map((name) => t("common.quotedName", { name })),
-    });
-  };
+  const quoted = (names: string[]) => names.map((name) => t("common.quotedName", { name }));
+  const postpone = (message: string) =>
+    setState({ phase: "failed", title: t("updateBanner.postponed"), message });
 
   // The banner shows progress from the first step reported, which comes after
   // the confirmation: while the dialog is open nothing has started yet. Until
@@ -60,14 +53,29 @@ export function UpdateBanner() {
         (progress) => setState({ phase: "working", progress }),
         confirmSave,
       );
-      if (result === "blocked" || result === "cardModeUnsaved" || result === "saveFailed") {
-        setState({ phase: "failed", title: t("updateBanner.postponed"), message: postponedMessage(result) });
-      } else if (result === "cancelled") {
-        setState({ phase: "idle" });
-      } else if (result === "none") {
-        // The release vanished between the check and the click.
-        setPendingUpdate(null);
-        setState({ phase: "idle" });
+      switch (result.status) {
+        case "blocked":
+          postpone(t("update.untitledBlocks"));
+          break;
+        case "cardModeUnsaved":
+          postpone(t("update.cardModeUnsaved", { documents: quoted(result.documents) }));
+          break;
+        case "saveFailed":
+          // Saving by hand cannot help a read-only file: say which ones they are.
+          postpone(
+            result.readOnly.length > 0
+              ? t("update.readOnlyBlocks", { count: result.readOnly.length, documents: quoted(result.readOnly) })
+              : t("update.saveFailed"),
+          );
+          break;
+        case "cancelled":
+          setState({ phase: "idle" });
+          break;
+        case "none":
+          // The release vanished between the check and the click.
+          setPendingUpdate(null);
+          setState({ phase: "idle" });
+          break;
       }
     } catch (e) {
       setState({

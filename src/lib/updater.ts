@@ -10,11 +10,13 @@ import type { PaneState, UpdateChannel } from "@/stores/app-store";
 const STABLE_CHANNEL = "stable" as const;
 
 /**
- * Where an in-app update has got to. The first three come from the native
- * side (`UpdateEvent` in src-tauri/src/commands/updates.rs); `restarting` is
- * added here, right before the relaunch.
+ * Where an in-app update has got to. `checking`, `downloading` and
+ * `installing` come from the native side (`UpdateEvent` in
+ * src-tauri/src/commands/updates.rs); `saving` is added here while the open
+ * documents are saved, and `restarting` right before the relaunch.
  */
 export type UpdateProgress =
+  | { type: "saving" }
   | { type: "checking" }
   | { type: "downloading"; version: string; downloaded: number; total: number | null }
   | { type: "installing"; version: string }
@@ -36,6 +38,8 @@ function megabytes(bytes: number): string {
 /** One line saying what the update is doing right now. */
 export function describeUpdateProgress(progress: UpdateProgress): string {
   switch (progress.type) {
+    case "saving":
+      return i18n.t("update.saving");
     case "checking":
       return i18n.t("update.connecting");
     case "downloading": {
@@ -142,13 +146,15 @@ export function unsavedWorkBeforeRestart(
   return { untitled, named, cardMode: [...cardMode.values()] };
 }
 
+/**
+ * How `installUpdateSafely` ended. The ones that stop it name the documents
+ * that did: the Card Mode ones to save, and the read-only ones among those
+ * that could not be saved (their titles; empty when the cause was another).
+ */
 export type SafeInstallResult =
-  | "installed"
-  | "none"
-  | "blocked"
-  | "cardModeUnsaved"
-  | "cancelled"
-  | "saveFailed";
+  | { status: "installed" | "none" | "blocked" | "cancelled" }
+  | { status: "cardModeUnsaved"; documents: string[] }
+  | { status: "saveFailed"; readOnly: string[] };
 
 /**
  * Installs the newest build on `channel` without losing work. The relaunch
@@ -157,7 +163,8 @@ export type SafeInstallResult =
  * documents are saved once the user agrees through `confirm`, and a save
  * that fails stops the update.
  * Progress is reported from the moment nothing more is asked of the user:
- * a first `checking` comes before the documents are saved.
+ * `saving` comes before the documents are saved (or `checking`, with none
+ * to save).
  */
 export async function installUpdateSafely(
   channel: UpdateChannel,
@@ -166,10 +173,10 @@ export async function installUpdateSafely(
 ): Promise<SafeInstallResult> {
   const { useAppStore } = await import("@/stores/app-store");
   const pending = unsavedWorkBeforeRestart(useAppStore.getState().panes);
-  if (pending.untitled > 0) return "blocked";
-  if (pending.cardMode.length > 0) return "cardModeUnsaved";
-  if (pending.named > 0 && !(await confirm(i18n.t("update.saveBeforeRestart")))) return "cancelled";
-  onProgress({ type: "checking" });
+  if (pending.untitled > 0) return { status: "blocked" };
+  if (pending.cardMode.length > 0) return { status: "cardModeUnsaved", documents: pending.cardMode };
+  if (pending.named > 0 && !(await confirm(i18n.t("update.saveBeforeRestart")))) return { status: "cancelled" };
+  onProgress({ type: pending.named > 0 ? "saving" : "checking" });
 
   // From the save to the restart, anything typed would be lost (on Windows the
   // installer closes the app by itself): the editors stay read-only until the
@@ -185,10 +192,11 @@ export async function installUpdateSafely(
   let result: SafeInstallResult | null = null;
   try {
     if (pending.named > 0) {
-      const { saveAllDocuments } = await import("@/lib/tauri");
-      await saveAllDocuments();
-      if (unsavedWorkBeforeRestart(useAppStore.getState().panes).named > 0) {
-        result = "saveFailed";
+      const { saveAllDocuments, isReadOnlyError } = await import("@/lib/tauri");
+      const failures = await saveAllDocuments();
+      if (failures.length > 0 || unsavedWorkBeforeRestart(useAppStore.getState().panes).named > 0) {
+        const readOnly = failures.filter((f) => isReadOnlyError(f.error)).map((f) => f.title);
+        result = { status: "saveFailed", readOnly };
         return result;
       }
     }
@@ -197,10 +205,10 @@ export async function installUpdateSafely(
     const { persistSessionNow } = await import("@/lib/session");
     await persistSessionNow(useAppStore.getState()).catch(() => {});
     const version = await installUpdate(channel, onProgress);
-    result = version ? "installed" : "none";
+    result = { status: version ? "installed" : "none" };
     return result;
   } finally {
-    if (result !== "installed") {
+    if (result?.status !== "installed") {
       for (const e of editors) if (!e.isDestroyed) e.setEditable(true, false);
       for (const view of codeViews) view.setReadOnly(false);
     }

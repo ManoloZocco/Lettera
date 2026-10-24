@@ -191,7 +191,7 @@ describe("installUpdateSafely", () => {
     const calls = recordCalls("0.2.48");
     const confirm = vi.fn(async () => true);
 
-    await expect(installUpdateSafely("stable", () => {}, confirm)).resolves.toBe("blocked");
+    await expect(installUpdateSafely("stable", () => {}, confirm)).resolves.toEqual({ status: "blocked" });
 
     expect(calls).toEqual([]);
     expect(confirm).not.toHaveBeenCalled();
@@ -202,7 +202,10 @@ describe("installUpdateSafely", () => {
     const calls = recordCalls("0.2.48");
     const confirm = vi.fn(async () => true);
 
-    await expect(installUpdateSafely("stable", () => {}, confirm)).resolves.toBe("cardModeUnsaved");
+    await expect(installUpdateSafely("stable", () => {}, confirm)).resolves.toEqual({
+      status: "cardModeUnsaved",
+      documents: ["c"],
+    });
 
     expect(confirm).not.toHaveBeenCalled();
     expect(calls).toEqual([]);
@@ -213,7 +216,7 @@ describe("installUpdateSafely", () => {
     const calls = recordCalls("0.2.48");
     const confirm = vi.fn(async () => true);
 
-    await expect(installUpdateSafely("stable", () => {}, confirm)).resolves.toBe("installed");
+    await expect(installUpdateSafely("stable", () => {}, confirm)).resolves.toEqual({ status: "installed" });
 
     expect(confirm).toHaveBeenCalledOnce();
     const saved = calls.indexOf("atomic_write_file");
@@ -223,11 +226,43 @@ describe("installUpdateSafely", () => {
     expect(calls.indexOf("relaunch")).toBeGreaterThan(installed);
   });
 
+  it("un documento in sola lettura ferma l'aggiornamento, che lo nomina", async () => {
+    setPanes([tab("a", "/a.md", true), tab("b", "/b.md", true)]);
+    const calls: string[] = [];
+    mockInvoke.mockImplementation(async (cmd, args) => {
+      calls.push(cmd);
+      if (cmd === "atomic_write_file" && (args as { path: string }).path === "/a.md") throw "READ_ONLY_FILE";
+      return null;
+    });
+
+    await expect(installUpdateSafely("stable", () => {}, async () => true)).resolves.toEqual({
+      status: "saveFailed",
+      readOnly: ["a"],
+    });
+    expect(calls).not.toContain("check_and_install_channel_update");
+  });
+
+  it("un salvataggio fallito per un altro motivo ferma l'aggiornamento", async () => {
+    setPanes([tab("a", "/a.md", true)]);
+    const calls: string[] = [];
+    mockInvoke.mockImplementation(async (cmd) => {
+      calls.push(cmd);
+      if (cmd === "atomic_write_file") throw "Failed to write temp file /a.md.1.0.tmp: No space left on device";
+      return null;
+    });
+
+    await expect(installUpdateSafely("stable", () => {}, async () => true)).resolves.toEqual({
+      status: "saveFailed",
+      readOnly: [],
+    });
+    expect(calls).not.toContain("check_and_install_channel_update");
+  });
+
   it("se l'utente annulla non installa", async () => {
     setPanes([tab("a", "/a.md", true)]);
     const calls = recordCalls("0.2.48");
 
-    await expect(installUpdateSafely("stable", () => {}, async () => false)).resolves.toBe("cancelled");
+    await expect(installUpdateSafely("stable", () => {}, async () => false)).resolves.toEqual({ status: "cancelled" });
 
     expect(calls).not.toContain("check_and_install_channel_update");
     expect(calls).not.toContain("atomic_write_file");
@@ -247,7 +282,7 @@ describe("installUpdateSafely", () => {
       return cmd === "get_config_dir" ? "/config" : null;
     });
 
-    await expect(installUpdateSafely("stable", () => {}, async () => true)).resolves.toBe("none");
+    await expect(installUpdateSafely("stable", () => {}, async () => true)).resolves.toEqual({ status: "none" });
 
     // Whatever is typed while downloading would be lost at the restart.
     expect(editableWhileInstalling).toBe(false);
@@ -303,7 +338,7 @@ describe("installUpdateSafely", () => {
     const calls = recordCalls("0.2.48");
     const confirm = vi.fn(async () => true);
 
-    await expect(installUpdateSafely("stable", () => {}, confirm)).resolves.toBe("installed");
+    await expect(installUpdateSafely("stable", () => {}, confirm)).resolves.toEqual({ status: "installed" });
 
     expect(confirm).not.toHaveBeenCalled();
     expect(calls.filter((c) => c === "check_and_install_channel_update" || c === "relaunch")).toEqual([
