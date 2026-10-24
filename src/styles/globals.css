@@ -947,6 +947,20 @@
   font-style: italic;
 }
 
+/* Code keeps its upright monospace face inside the italic quote. */
+.tiptap blockquote code,
+.tiptap blockquote pre {
+  font-style: normal;
+}
+
+/* The typography plugin wraps each first paragraph of a quote in quotation
+   marks; only the quote's own paragraphs, not those of a list, callout or
+   table nested in it, where every item would get its own pair. */
+.tiptap blockquote :not(p):not(blockquote) p::before,
+.tiptap blockquote :not(p):not(blockquote) p::after {
+  content: none;
+}
+
 /* Task list */
 .tiptap ul[data-type="taskList"] {
   list-style: none;
@@ -1017,6 +1031,22 @@
   line-height: 1.4;
 }
 
+/* The typography plugin stops at h4, so h5 and h6 came out as plain body
+   text. Bold at body size, h6 a step smaller and muted. */
+.tiptap h5,
+.tiptap h6 {
+  font-size: 1em;
+  font-weight: 600;
+  margin-top: 1.25rem;
+  margin-bottom: calc(0.5rem * var(--sp-heading, 1));
+  line-height: 1.5;
+}
+
+.tiptap h6 {
+  font-size: 0.9em;
+  color: var(--muted-foreground);
+}
+
 /* Paragraph spacing.
    margin-top must stay zeroed explicitly: the typography plugin's prose-lg
    rules (unlayered @plugin output, so it beats these rules on any property
@@ -1079,9 +1109,24 @@
    single <p>, which is both first and last child, so it caught the full
    amount both ways. Zero out all four sides on the nested <p> and rely
    entirely on `.tiptap li`'s own margin for list rhythm. */
-.tiptap li > p {
+.tiptap li > p,
+.tiptap ul[data-type="taskList"] li > div > p {
   margin-top: 0;
   margin-bottom: 0;
+}
+
+/* A task item wraps its content in a <div>, so the rules above for nested
+   lists need repeating one level down. */
+.tiptap ul[data-type="taskList"] li > div > ul,
+.tiptap ul[data-type="taskList"] li > div > ol {
+  margin-bottom: 0;
+}
+
+/* With every item paragraph at zero, a second paragraph in the same item
+   read as a soft line break. */
+.tiptap li > p + p,
+.tiptap ul[data-type="taskList"] li > div > p + p {
+  margin-top: calc(0.5rem * var(--sp-paragraph, 1));
 }
 
 /* Syntax colors. One set per theme, each picked for 4.5:1 against both the
@@ -1343,9 +1388,17 @@
   display: block;
 }
 
-/* Give edge labels (e.g. "Sì", "No" on arrows) more breathing room and visibility */
-.tiptap .lettera-mermaid-preview .edgeLabel {
-  padding: 4px 8px;
+/* Mermaid sizes each label's foreignObject by measuring it outside the
+   editor, so nothing here may make a label bigger: the editor's paragraph
+   margins (and an old 4px 8px padding on .edgeLabel) pushed the text of
+   arrow labels ("sì", "no") out of their box, leaving them blank. */
+.tiptap .lettera-mermaid-preview svg p {
+  margin: 0;
+  text-indent: 0;
+}
+
+.tiptap .lettera-mermaid-preview svg foreignObject {
+  overflow: visible;
 }
 
 /* Force edge label text to be visible in dark themes */
@@ -1353,6 +1406,11 @@
 .tiptap .lettera-mermaid-preview .edgeLabel p {
   color: var(--foreground) !important;
   background: transparent !important;
+}
+
+/* …on the preview's own background, so the arrow does not run through it. */
+.tiptap .lettera-mermaid-preview .edgeLabel .labelBkg {
+  background: color-mix(in srgb, var(--foreground) 2%, var(--background)) !important;
 }
 
 /* Make edge label background match the preview area */
@@ -1455,6 +1513,23 @@
 }
 
 .tiptap .lettera-callout[data-callout-type="note"] {
+  background: rgba(139, 92, 246, 0.08);
+  border-left-color: #8b5cf6;
+}
+
+/* The other Obsidian/GitHub types the Markdown importer accepts, in the
+   colours the print stylesheet gives them. */
+.tiptap .lettera-callout[data-callout-type="tip"] {
+  background: rgba(34, 197, 94, 0.08);
+  border-left-color: #22c55e;
+}
+
+.tiptap .lettera-callout[data-callout-type="caution"] {
+  background: rgba(245, 158, 11, 0.08);
+  border-left-color: #f59e0b;
+}
+
+.tiptap .lettera-callout[data-callout-type="important"] {
   background: rgba(139, 92, 246, 0.08);
   border-left-color: #8b5cf6;
 }

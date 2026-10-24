@@ -361,3 +361,58 @@ describe('image placeholder round-trip', () => {
     expect(resolved).toContain('data-caption="hello"');
   });
 });
+
+// Cases found by the headless stress test (scripts/editor-stress).
+describe('nested content round-trip', () => {
+  it('keeps a nested task list inside its parent task on save', () => {
+    const md = '- [ ] Principale\n  - [x] Figlia\n    - [ ] Nipote\n- [x] Seconda';
+    const back = htmlToMarkdown(markdownToHtml(md));
+    expect(back).toMatch(/^- \[ \] Principale\n\n? {2}- \[x\] Figlia\n\n? {4}- \[ \] Nipote\n- \[x\] Seconda$/m);
+    const again = markdownToHtml(back);
+    expect(again.match(/data-type="taskList"/g)).toHaveLength(3);
+  });
+
+  it('parses a callout holding several paragraphs, a list and code', () => {
+    const md = '> [!note]\n> Primo.\n>\n> Secondo.\n>\n> - uno\n>   - annidato\n>\n> ```js\n> x();\n> ```';
+    const html = markdownToHtml(md);
+    expect(html.match(/data-type="callout"/g)).toHaveLength(1);
+    expect(html).not.toContain('<blockquote');
+    expect(html).toMatch(/data-type="callout"[^>]*><p>Primo\.<\/p>\s*<p>Secondo\.<\/p>/);
+    expect(html).toMatch(/<ul>\s*<li>uno\s*<ul>\s*<li>annidato<\/li>/);
+    expect(html).toContain('<pre><code class="language-js">x();');
+    const back = htmlToMarkdown(html);
+    expect(back).toContain('> [!note]\n> Primo.\n>\n> Secondo.');
+    expect(markdownToHtml(back).match(/data-type="callout"/g)).toHaveLength(1);
+  });
+
+  it('accepts GitHub-style uppercase callout types', () => {
+    expect(markdownToHtml('> [!NOTE]\n> Testo')).toContain('data-callout-type="note"');
+  });
+
+  it('does not read dollar prices as inline math', () => {
+    const html = markdownToHtml('Costa 5$ oggi e 10$ domani.');
+    expect(html).not.toContain('math-inline');
+    expect(html).toContain('5$ oggi e 10$ domani');
+    expect(markdownToHtml('Sia $x$ e $\\frac{1}{2}$.').match(/data-type="math-inline"/g)).toHaveLength(2);
+  });
+
+  it('escapes a pipe inside a table cell on save', () => {
+    const md = '| A | B |\n| --- | --- |\n| uno \\| due | tre |';
+    const html = markdownToHtml(md);
+    expect(html).toContain('uno | due');
+    const back = htmlToMarkdown(html);
+    expect(back).toContain('uno \\| due');
+    expect(markdownToHtml(back).match(/<td>/g)).toHaveLength(2);
+  });
+
+  it('keeps a variable that is the only content of a mark or a cell', () => {
+    expect(htmlToMarkdown(markdownToHtml('In grassetto: **{{titolo}}**.'))).toBe('In grassetto: **{{titolo}}**.');
+    const table = '| A |\n| --- |\n| {{autore}} |';
+    expect(htmlToMarkdown(markdownToHtml(table))).toContain('{{autore}}');
+  });
+
+  it('keeps the line breaks of a multi-line math block', () => {
+    const md = '$$\n\\begin{aligned}\na &= b \\\\\nc &= d\n\\end{aligned}\n$$';
+    expect(htmlToMarkdown(markdownToHtml(md)).trim()).toBe(md);
+  });
+});
