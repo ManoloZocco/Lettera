@@ -5,7 +5,7 @@ import { readFile as readBinaryFile, stat } from "@tauri-apps/plugin-fs";
 import { readFile, writeBinaryFile, createDirectory } from "@/lib/tauri";
 import { parseOdt } from "@/lib/import-odt";
 import { getFileName, getFolderPath, stripExtension, getExtension, joinPath } from "@/lib/path-utils";
-import { NATIVE_TEXT_EXTENSIONS } from "@/lib/document-formats";
+import { RICH_TEXT_EXTENSIONS, IMPORT_EXTENSIONS, CODE_EXTENSIONS } from "@/lib/document-formats";
 import { sanitizeHtml } from "@/lib/sanitize";
 
 // ── Shared types ──────────────────────────────────────────
@@ -248,10 +248,7 @@ async function importFile(filePath: string): Promise<ImportResult> {
 
 // ── Supported import extensions ───────────────────────────
 
-const IMPORT_EXTENSIONS = ["docx", "rtf", "odt", "html", "htm"];
-
-const MD_EXTENSIONS = NATIVE_TEXT_EXTENSIONS;
-const ALL_SUPPORTED_EXTENSIONS = [...MD_EXTENSIONS, ...IMPORT_EXTENSIONS];
+const ALL_SUPPORTED_EXTENSIONS = [...RICH_TEXT_EXTENSIONS, ...IMPORT_EXTENSIONS, ...CODE_EXTENSIONS];
 
 // ── Shared open/import UI flow ───────────────────────────
 
@@ -270,8 +267,8 @@ export async function handleOpenOrImportFlow(
     multiple: false,
     filters: [
       { name: t("dialog.allSupportedFormats"), extensions: ALL_SUPPORTED_EXTENSIONS },
-      { name: t("dialog.markdown"), extensions: MD_EXTENSIONS },
-      { name: t("dialog.importFormats"), extensions: IMPORT_EXTENSIONS },
+      { name: t("dialog.markdown"), extensions: [...RICH_TEXT_EXTENSIONS] },
+      { name: t("dialog.importFormats"), extensions: [...IMPORT_EXTENSIONS] },
       { name: t("dialog.allFiles"), extensions: ["*"] },
     ],
     title: t("dialog.openTitle"),
@@ -282,13 +279,13 @@ export async function handleOpenOrImportFlow(
   const filePath = selected as string;
   const ext = getExtension(filePath);
 
-  // Markdown files → open directly (existing behaviour)
-  if (MD_EXTENSIONS.includes(ext)) {
+  // Everything that is not an import format (Markdown, plain text, code) → open directly
+  if (!(IMPORT_EXTENSIONS as readonly string[]).includes(ext)) {
     await useAppStore.getState().openFile(filePath);
     return;
   }
 
-  // Everything else → import pipeline
+  // Import formats → import pipeline
   const { markdownToHtml } = await import("@/lib/markdown");
   const { toast } = await import("sonner");
 

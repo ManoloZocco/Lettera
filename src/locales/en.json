@@ -1312,5 +1312,6 @@
   "thesaurus.hint": "Arrows to choose, Enter to replace, Esc to close",
   "thesaurus.replaced": "Replaced “{{from}}” with “{{to}}”.",
   "thesaurus.replacedBase": "Replaced “{{from}}” with “{{to}}”, in its base form: check the agreement.",
-  "thesaurus.changed": "The text changed meanwhile: open the synonyms again."
+  "thesaurus.changed": "The text changed meanwhile: open the synonyms again.",
+  "code.language.plain": "Plain text"
 }

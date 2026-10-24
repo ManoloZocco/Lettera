@@ -1312,5 +1312,6 @@
   "thesaurus.hint": "Frecce per scegliere, Invio per sostituire, Esc per chiudere",
   "thesaurus.replaced": "«{{from}}» sostituito con «{{to}}».",
   "thesaurus.replacedBase": "«{{from}}» sostituito con «{{to}}», in forma base: controlla la concordanza.",
-  "thesaurus.changed": "Il testo è cambiato nel frattempo: riapri i sinonimi."
+  "thesaurus.changed": "Il testo è cambiato nel frattempo: riapri i sinonimi.",
+  "code.language.plain": "Testo semplice"
 }
