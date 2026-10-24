@@ -3308,6 +3308,7 @@ dependencies = [
  "brotli",
  "brotli-decompressor",
  "dirs 5.0.1",
+ "encoding_rs",
  "font-kit",
  "grep-matcher",
  "grep-regex",

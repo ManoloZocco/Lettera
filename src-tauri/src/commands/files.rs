@@ -1,3 +1,4 @@
+use super::text_codec::{decode_text, encode_text, DecodedText, TextEncoding};
 use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -378,7 +379,7 @@ static TMP_SEQ: AtomicU64 = AtomicU64::new(0);
 /// session snapshot does routinely: every writer truncates the same temp file,
 /// so a rename can publish a blend of two payloads, and whoever renames second
 /// fails with ENOENT because the first already moved it away.
-fn atomic_write(target: &Path, content: &str) -> Result<(), String> {
+fn atomic_write(target: &Path, content: &[u8]) -> Result<(), String> {
     let tmp_path = PathBuf::from(format!(
         "{}.{}.{}.tmp",
         target.display(),
@@ -403,7 +404,46 @@ fn atomic_write(target: &Path, content: &str) -> Result<(), String> {
 pub async fn atomic_write_file(path: String, content: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
         let validated = validate_write_path(&path)?;
-        atomic_write(&validated, &content)
+        atomic_write(&validated, content.as_bytes())
+    })
+    .await
+    .map_err(|e| format!("Task join error: {}", e))?
+}
+
+/// Largest file `read_text_file` will load into memory.
+const MAX_TEXT_FILE_BYTES: u64 = 50 * 1024 * 1024;
+
+/// Reads a source/plain-text file verbatim and reports the encoding it was
+/// stored in, so `write_text_file` can put it back byte-for-byte.
+#[tauri::command]
+pub async fn read_text_file(path: String) -> Result<DecodedText, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let validated = validate_path(&path)?;
+        let size = fs::metadata(&validated)
+            .map_err(|e| format!("Failed to read file {}: {}", path, e))?
+            .len();
+        if size > MAX_TEXT_FILE_BYTES {
+            return Err("FILE_TOO_LARGE".to_string());
+        }
+        let bytes = fs::read(&validated)
+            .map_err(|e| format!("Failed to read file {}: {}", path, e))?;
+        decode_text(&bytes)
+    })
+    .await
+    .map_err(|e| format!("Task join error: {}", e))?
+}
+
+#[tauri::command]
+pub async fn write_text_file(
+    path: String,
+    text: String,
+    encoding: TextEncoding,
+    bom: bool,
+) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let validated = validate_write_path(&path)?;
+        let bytes = encode_text(&text, encoding, bom)?;
+        atomic_write(&validated, &bytes)
     })
     .await
     .map_err(|e| format!("Task join error: {}", e))?
@@ -768,7 +808,7 @@ mod tests {
                 .iter()
                 .map(|c| {
                     let target = target.clone();
-                    scope.spawn(move || atomic_write(&target, c))
+                    scope.spawn(move || atomic_write(&target, c.as_bytes()))
                 })
                 .collect();
             handles

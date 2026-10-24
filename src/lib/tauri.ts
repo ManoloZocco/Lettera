@@ -74,6 +74,27 @@ export async function readFile(path: string): Promise<string> {
   return invoke<string>("read_file", { path });
 }
 
+export type TextEncodingName = "utf-8" | "utf-16le" | "utf-16be" | "windows-1252";
+
+/** How a text file was encoded on disk, so a save can write it back the same way. */
+export interface TextFileEncoding {
+  encoding: TextEncodingName;
+  bom: boolean;
+}
+
+/**
+ * Reads a source/plain-text file verbatim (no line-ending or BOM normalisation)
+ * and reports its encoding. Rejects with "BINARY_FILE" or "FILE_TOO_LARGE".
+ */
+export async function readTextFile(path: string): Promise<{ text: string } & TextFileEncoding> {
+  return invoke<{ text: string } & TextFileEncoding>("read_text_file", { path });
+}
+
+/** Writes `text` in the given encoding. Rejects with "UNMAPPABLE_CHARACTER" rather than lose a character. */
+export async function writeTextFile(path: string, text: string, enc: TextFileEncoding): Promise<void> {
+  return invoke<void>("write_text_file", { path, text, encoding: enc.encoding, bom: enc.bom });
+}
+
 export async function writeFile(path: string, content: string): Promise<void> {
   return invoke<void>("write_file", { path, content });
 }
