@@ -112,20 +112,37 @@ export function CodeView({ tabId, paneIndex, path, content, language }: CodeView
 
     // A reload from disk replaces the text; a save only confirms it. When a
     // save lands after more typing, the tab must stay marked as edited.
-    let lastDiskVersion = findTab(tabId)?.diskVersion;
+    // The store changes on every keystroke (the cursor position goes through
+    // it), and copying the document is linear in its size: it is read only
+    // when this tab's text, saved state or disk version actually changed.
+    const initial = findTab(tabId);
+    let lastDiskVersion = initial?.diskVersion;
+    let lastContent = initial?.content;
+    let lastUnsaved = initial?.isUnsaved;
     const unsubscribe = useAppStore.subscribe((state) => {
       const tab = state.panes.flatMap((p) => p.tabs).find((t) => t.id === tabId);
       if (!tab) return;
+      if (
+        tab.diskVersion === lastDiskVersion &&
+        tab.content === lastContent &&
+        tab.isUnsaved === lastUnsaved
+      ) {
+        return;
+      }
+      const diskChanged = tab.diskVersion !== lastDiskVersion;
+      lastDiskVersion = tab.diskVersion;
+      lastContent = tab.content;
+      lastUnsaved = tab.isUnsaved;
+      if (!diskChanged && tab.isUnsaved) return;
       const text = view.state.sliceDoc();
-      if (tab.diskVersion !== lastDiskVersion) {
-        lastDiskVersion = tab.diskVersion;
+      if (diskChanged) {
         if (tab.content !== text) {
           view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: tab.content } });
           patchTab(tabId, { isUnsaved: false });
         }
         return;
       }
-      if (!tab.isUnsaved && tab.content !== text) patchTab(tabId, { isUnsaved: true });
+      if (tab.content !== text) patchTab(tabId, { isUnsaved: true });
     });
 
     return () => {

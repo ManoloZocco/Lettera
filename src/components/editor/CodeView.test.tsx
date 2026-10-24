@@ -119,6 +119,31 @@ describe("CodeView", () => {
     expect(liveCodeText(tab.id)).toBe("a\r\nbc\r\n");
   });
 
+  it("store updates that do not touch the tab never copy the document", () => {
+    mount();
+    // Copying a 50 MB file on every keystroke (the cursor position goes
+    // through the store each time) is what made typing lag in big files.
+    const slices = vi.spyOn(EditorState.prototype, "sliceDoc");
+    act(() => {
+      for (let col = 1; col <= 50; col++) {
+        useAppStore.getState().setPaneCursorPosition(0, { line: 1, col });
+      }
+    });
+    expect(slices).not.toHaveBeenCalled();
+    slices.mockRestore();
+  });
+
+  it("typing copies the document only when the tab first turns unsaved", () => {
+    const view = mount();
+    const slices = vi.spyOn(EditorState.prototype, "sliceDoc");
+    act(() => {
+      for (let i = 0; i < 20; i++) view.dispatch({ changes: { from: 0, insert: "x" } });
+    });
+    expect(slices.mock.calls.length).toBeLessThanOrEqual(1);
+    expect(storedTab().isUnsaved).toBe(true);
+    slices.mockRestore();
+  });
+
   it("puts the cursor on a pending reveal line", () => {
     setPendingReveal(tab.path, 2);
     const view = mount();
