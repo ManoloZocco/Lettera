@@ -51,6 +51,15 @@ function isTauriDesktop(): boolean {
   return typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window);
 }
 
+/**
+ * Opens an http(s) or mailto address in the system's browser or mail app.
+ * A plain `target="_blank"` link does nothing inside the webview, which has
+ * no handler for new windows.
+ */
+export async function openExternalUrl(url: string): Promise<void> {
+  return invoke<void>("open_external_url", { url });
+}
+
 export async function readClipboardText(): Promise<string> {
   if (isTauriDesktop()) {
     return invoke<string>("read_clipboard_text");

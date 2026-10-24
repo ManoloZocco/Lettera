@@ -10,6 +10,7 @@ import {
   type ReleaseTag,
 } from "@/content/release-notes";
 import { Button } from "@/components/ui/Button";
+import { openExternalUrl } from "@/lib/tauri";
 import { Dialog, DialogClose, DialogTitle } from "@/components/ui/Dialog";
 
 const ALL_RELEASES_URL = "https://github.com/ManoloZocco/lettera-releases/releases";
@@ -171,8 +172,10 @@ export function WhatsNewDialog() {
       >
         <a
           href={ALL_RELEASES_URL}
-          target="_blank"
-          rel="noreferrer noopener"
+          onClick={(e) => {
+            e.preventDefault();
+            void openExternalUrl(ALL_RELEASES_URL).catch((err) => console.error("Failed to open URL:", err));
+          }}
           className="inline-flex h-6 items-center gap-1.5 text-caption text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
         >
           {t("whatsNew.seeAll", "See all releases")}

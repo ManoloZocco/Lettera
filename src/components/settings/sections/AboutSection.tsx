@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ExternalLink, Sparkles, RefreshCw } from "lucide-react";
 import { useAppStore, type UpdateChannel } from "@/stores/app-store";
 import { CURRENT_VERSION } from "@/content/release-notes";
 import { announceUpdateToEditor, checkForUpdates } from "@/lib/updater";
+import { openExternalUrl } from "@/lib/tauri";
 import { getDesktopSystemInfo } from "@/lib/platform";
 import { SettingRow } from "../shared";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -21,6 +22,12 @@ const COMMIT_SHA: string =
 // the installers and the installation guide live.
 const RELEASES_URL = "https://github.com/ManoloZocco/lettera-releases/releases";
 const INSTALL_GUIDE_URL = "https://github.com/ManoloZocco/lettera-releases#readme";
+
+/** The webview opens no new windows: links go to the system's browser. */
+const openInBrowser = (url: string) => (e: MouseEvent) => {
+  e.preventDefault();
+  void openExternalUrl(url).catch((err) => console.error("Failed to open URL:", err));
+};
 
 type OsInfo = {
   /** Human-readable OS family, e.g. "macOS", "Linux". */
@@ -145,8 +152,7 @@ export function AboutSection() {
       <div className="pt-4 border-t border-border flex flex-col items-start gap-1">
         <a
           href={RELEASES_URL}
-          target="_blank"
-          rel="noreferrer noopener"
+          onClick={openInBrowser(RELEASES_URL)}
           className="inline-flex h-6 items-center gap-1.5 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
         >
           {t("about.links.releases", "Downloads and releases")}
@@ -155,8 +161,7 @@ export function AboutSection() {
         </a>
         <a
           href={INSTALL_GUIDE_URL}
-          target="_blank"
-          rel="noreferrer noopener"
+          onClick={openInBrowser(INSTALL_GUIDE_URL)}
           className="inline-flex h-6 items-center gap-1.5 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
         >
           {t("about.links.installGuide", "Installation guide")}
