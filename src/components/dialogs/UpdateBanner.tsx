@@ -137,7 +137,7 @@ export function UpdateBanner() {
                 </p>
                 {state.phase === "failed" && (
                   <p
-                    className="mt-0.5 line-clamp-3 break-words text-xs text-muted-foreground"
+                    className="mt-0.5 line-clamp-6 break-words text-xs text-muted-foreground"
                     title={state.message}
                   >
                     {state.message}

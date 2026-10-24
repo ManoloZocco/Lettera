@@ -183,6 +183,14 @@ describe("UpdateBanner", () => {
     expect(message).toContain("«Capitolo.md» e «Note.md», che sono in sola lettura");
   });
 
+  it("con più documenti non salvati per altri motivi il messaggio va al plurale", async () => {
+    const message = await updateWithFailedSaves({
+      "/x/Capitolo.md": "Failed to rename: Input/output error",
+      "/x/Note.md": "Failed to rename: Input/output error",
+    });
+    expect(message).toContain("«Capitolo.md» e «Note.md»: salvali a mano");
+  });
+
   it("con cause diverse nomina tutti i documenti non salvati", async () => {
     const message = await updateWithFailedSaves({
       "/x/Capitolo.md": "READ_ONLY_FILE",
