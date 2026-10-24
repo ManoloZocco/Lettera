@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo, useCallback, useId } from "react"
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore, isCodeTab, type Tab } from "@/stores/app-store";
-import { getCodeView } from "@/lib/code-view-registry";
+import { getCodeView, setPendingReveal } from "@/lib/code-view-registry";
 import {
   Bold, Italic, Underline, Strikethrough, Code, Highlighter,
   Heading1, Heading2, Heading3, List, ListOrdered, Quote,
@@ -451,8 +451,12 @@ export function CommandPalette({
     if (!Number.isInteger(line) || line < 1) return;
     const { panes, activePaneIndex } = useAppStore.getState();
     const pane = panes[activePaneIndex];
-    if (isCodeTab(pane.tabs.find((tab) => tab.id === pane.activeTabId))) {
-      getCodeView(activePaneIndex)?.handle.revealLine(line);
+    const tab = pane.tabs.find((t) => t.id === pane.activeTabId);
+    if (tab && isCodeTab(tab)) {
+      // The view may still be loading: it then takes the line once mounted.
+      const view = getCodeView(activePaneIndex);
+      if (view?.tabId === tab.id) view.handle.revealLine(line);
+      else setPendingReveal(tab.path, line);
       closePalette();
       return;
     }
