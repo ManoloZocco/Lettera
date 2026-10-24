@@ -371,6 +371,29 @@ pub async fn delete_path(path: String, permanently: Option<bool>) -> Result<(), 
 /// Distinguishes the temp files of concurrent writers within this process.
 static TMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
+/// The error for a file the user has protected against writing; the frontend
+/// tells them it is read-only.
+const READ_ONLY_FILE: &str = "READ_ONLY_FILE";
+
+/// True when the user has protected the file against writing: no write
+/// permission (the read-only attribute on Windows) or, on macOS, locked in
+/// the Finder.
+fn is_write_protected(meta: &fs::Metadata) -> bool {
+    if meta.permissions().readonly() {
+        return true;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        use std::os::macos::fs::MetadataExt;
+        // UF_IMMUTABLE | SF_IMMUTABLE from <sys/stat.h>: `chflags uchg` and `schg`.
+        const IMMUTABLE: u32 = 0x0000_0002 | 0x0002_0000;
+        if meta.st_flags() & IMMUTABLE != 0 {
+            return true;
+        }
+    }
+    false
+}
+
 /// Writes `content` to `target` via a temporary file and a rename, so a reader
 /// never observes a half-written file.
 ///
@@ -389,14 +412,21 @@ fn atomic_write(target: &Path, content: &[u8]) -> Result<(), String> {
     // A fresh temp file gets default permissions; carry the existing file's over
     // so saving does not strip, say, the executable bit of a script. A new
     // target has nothing to carry. A target that exists but cannot be inspected
-    // is an error, not something to paper over.
+    // is an error, not something to paper over. A protected one is refused
+    // before anything is written: the rename would replace it all the same on
+    // macOS and Linux, and on Windows it fails. So the temp file is never
+    // read-only, and Windows always lets it be deleted.
     let permissions = match fs::metadata(target) {
+        Ok(meta) if is_write_protected(&meta) => return Err(READ_ONLY_FILE.to_string()),
         Ok(meta) => Some(meta.permissions()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
         Err(e) => return Err(format!("Failed to read permissions of {}: {}", target.display(), e)),
     };
-    fs::write(&tmp_path, content)
-        .map_err(|e| format!("Failed to write temp file {}: {}", tmp_path.display(), e))?;
+    if let Err(e) = fs::write(&tmp_path, content) {
+        // A write that fails halfway (a full disk) still leaves the file there.
+        let _ = fs::remove_file(&tmp_path);
+        return Err(format!("Failed to write temp file {}: {}", tmp_path.display(), e));
+    }
     if let Some(permissions) = permissions {
         if let Err(e) = fs::set_permissions(&tmp_path, permissions) {
             let _ = fs::remove_file(&tmp_path);
@@ -856,6 +886,65 @@ mod tests {
         assert_eq!(mode, 0o755);
     }
 
+    fn set_read_only(path: &Path, read_only: bool) {
+        let mut permissions = fs::metadata(path).unwrap().permissions();
+        #[allow(clippy::permissions_set_readonly_false)]
+        permissions.set_readonly(read_only);
+        fs::set_permissions(path, permissions).unwrap();
+    }
+
+    fn temp_files_in(dir: &Path) -> Vec<String> {
+        fs::read_dir(dir)
+            .unwrap()
+            .filter_map(|e| e.ok().map(|e| e.file_name().to_string_lossy().into_owned()))
+            .filter(|n| n.ends_with(".tmp"))
+            .collect()
+    }
+
+    // On macOS and Linux the rename would replace a read-only file without a
+    // word; on Windows it fails, and used to leave the temp file behind.
+    #[test]
+    fn atomic_write_refuses_a_read_only_file_and_leaves_no_temp() {
+        let dir = tempdir().unwrap();
+        let target = dir.path().join("protetto.md");
+        fs::write(&target, "originale").unwrap();
+        set_read_only(&target, true);
+
+        let result = atomic_write(&target, b"nuovo");
+
+        // Writable again before the checks, so the temp dir can go on Windows too.
+        set_read_only(&target, false);
+        assert_eq!(result, Err("READ_ONLY_FILE".to_string()));
+        assert_eq!(fs::read_to_string(&target).unwrap(), "originale");
+        assert_eq!(temp_files_in(dir.path()), Vec::<String>::new());
+    }
+
+    #[cfg(target_os = "macos")]
+    fn chflags(flags: &str, path: &Path) {
+        let status = std::process::Command::new("chflags")
+            .arg(flags)
+            .arg(path)
+            .status()
+            .unwrap();
+        assert!(status.success(), "chflags {} failed", flags);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn atomic_write_refuses_a_file_locked_in_the_finder() {
+        let dir = tempdir().unwrap();
+        let target = dir.path().join("bloccato.md");
+        fs::write(&target, "originale").unwrap();
+        chflags("uchg", &target);
+
+        let result = atomic_write(&target, b"nuovo");
+
+        chflags("nouchg", &target);
+        assert_eq!(result, Err("READ_ONLY_FILE".to_string()));
+        assert_eq!(fs::read_to_string(&target).unwrap(), "originale");
+        assert_eq!(temp_files_in(dir.path()), Vec::<String>::new());
+    }
+
     #[test]
     fn previews_cover_every_markdown_spelling_and_plain_text() {
         let dir = tempdir().unwrap();
@@ -879,7 +968,10 @@ mod tests {
             .filter(|(_, path)| previews.contains_key(*path))
             .map(|(name, _)| *name)
             .collect();
-        assert_eq!(with_preview, ["a.md", "b.mdx", "c.mdown", "d.MKD", "e.text"]);
+        assert_eq!(
+            with_preview,
+            ["a.md", "b.mdx", "c.mdown", "d.MKD", "e.text"]
+        );
         assert_eq!(previews[&paths[2]], "Titolo\nPrima riga");
     }
 

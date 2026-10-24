@@ -1329,6 +1329,7 @@
   "code.openFailed": "Couldn't open the file as text.",
   "code.unmappableCharacter": "Not saved: the text contains characters that the file's encoding ({{encoding}}) can't store.",
   "code.saveFailed": "Couldn't save the file.",
+  "save.readOnly": "“{{name}}” is read-only, so Lettera won't overwrite it. To keep your changes, use Save As.",
   "code.status.position": "Ln {{line}}, Col {{col}}",
   "code.status.language": "Language",
   "dialog.codeFormats": "Code and Plain Text"

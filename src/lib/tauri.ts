@@ -240,15 +240,27 @@ export async function saveCodeFile(path: string, text: string, enc: TextFileEnco
   }
 }
 
-export async function reportCodeSaveError(err: unknown, enc: TextFileEncoding | undefined): Promise<void> {
+/**
+ * Tells the user that saving `path` failed, and why when the backend says so:
+ * a read-only file, or (for a code tab) a character its encoding cannot store.
+ * The message is keyed by file, so an auto-save that keeps failing replaces
+ * it instead of stacking a new one each time.
+ */
+export async function reportSaveError(err: unknown, path: string, enc?: TextFileEncoding): Promise<void> {
   console.error("Save failed:", err);
-  const [{ toast }, { default: i18n }] = await Promise.all([import("sonner"), import("i18next")]);
+  const [{ toast }, { default: i18n }, { getFileName }] = await Promise.all([
+    import("sonner"),
+    import("i18next"),
+    import("@/lib/path-utils"),
+  ]);
   const code = err instanceof Error ? err.message : String(err);
-  toast.error(
-    code === "UNMAPPABLE_CHARACTER"
-      ? i18n.t("code.unmappableCharacter", { encoding: enc?.encoding ?? "utf-8" })
-      : i18n.t("code.saveFailed"),
-  );
+  const message =
+    code === "READ_ONLY_FILE"
+      ? i18n.t("save.readOnly", { name: getFileName(path) })
+      : code === "UNMAPPABLE_CHARACTER"
+        ? i18n.t("code.unmappableCharacter", { encoding: enc?.encoding ?? "utf-8" })
+        : i18n.t("code.saveFailed");
+  toast.error(message, { id: `save-error:${path}` });
 }
 
 /** "Save as" for a code tab: same extension, same encoding, still a code tab. */
@@ -277,7 +289,7 @@ async function saveCodeTabAs(tab: import("@/stores/app-store").Tab): Promise<boo
     await registerTrustedScope(paths.getFolderPath(path));
     await saveCodeFile(path, text, tab.textEncoding);
   } catch (err) {
-    await reportCodeSaveError(err, tab.textEncoding);
+    await reportSaveError(err, path, tab.textEncoding);
     return false;
   }
   const state = useAppStore.getState();
@@ -312,7 +324,7 @@ export async function saveCurrentDocument(): Promise<boolean> {
     try {
       await saveCodeFile(currentFile, text, activeTab.textEncoding);
     } catch (err) {
-      await reportCodeSaveError(err, activeTab.textEncoding);
+      await reportSaveError(err, currentFile, activeTab.textEncoding);
       return false;
     }
     updateActiveTabInPane(activePaneIndex, { content: text, isUnsaved: false }, { syncMatchingPath: true });
@@ -335,7 +347,7 @@ export async function saveCurrentDocument(): Promise<boolean> {
     void useAppStore.getState().refreshTabMtime(currentFile);
     return true;
   } catch (err) {
-    console.error("Save failed:", err);
+    await reportSaveError(err, currentFile);
     return false;
   }
 }
@@ -378,7 +390,7 @@ export async function saveDocumentAs(): Promise<boolean> {
     void useAppStore.getState().refreshTabMtime(path);
     return true;
   } catch (err) {
-    console.error("Save as failed:", err);
+    await reportSaveError(err, path);
     return false;
   }
 }

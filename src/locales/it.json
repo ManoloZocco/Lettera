@@ -1329,6 +1329,7 @@
   "code.openFailed": "Impossibile aprire il file come testo.",
   "code.unmappableCharacter": "Non salvato: il testo contiene caratteri che la codifica del file ({{encoding}}) non può memorizzare.",
   "code.saveFailed": "Impossibile salvare il file.",
+  "save.readOnly": "«{{name}}» è in sola lettura e Lettera non lo sovrascrive. Per tenere le modifiche usa Salva con nome.",
   "code.status.position": "Rg {{line}}, Col {{col}}",
   "code.status.language": "Linguaggio",
   "dialog.codeFormats": "Codice e testo semplice"

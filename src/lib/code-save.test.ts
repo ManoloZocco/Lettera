@@ -1,7 +1,9 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { act } from "react";
+import { Editor } from "@tiptap/core";
+import StarterKit from "@tiptap/starter-kit";
 import { invoke } from "@tauri-apps/api/core";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
@@ -127,7 +129,18 @@ describe("saving code tabs", () => {
       return undefined;
     });
     await expect(saveCurrentDocument()).resolves.toBe(false);
-    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("windows-1252"));
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("windows-1252"), expect.anything());
+    expect(useAppStore.getState().panes[0].tabs[0]!.isUnsaved).toBe(true);
+  });
+
+  it("un file di codice in sola lettura non si salva e lo dice", async () => {
+    showTabs([codeTab()], "code-1");
+    vi.mocked(invoke).mockImplementation(async (cmd) => {
+      if (cmd === "write_text_file") throw "READ_ONLY_FILE";
+      return undefined;
+    });
+    await expect(saveCurrentDocument()).resolves.toBe(false);
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/«a\.ini».*sola lettura/), expect.anything());
     expect(useAppStore.getState().panes[0].tabs[0]!.isUnsaved).toBe(true);
   });
 
@@ -145,6 +158,76 @@ describe("saving code tabs", () => {
     });
     expect(invokeCalls("write_text_file")[0]![1]).toMatchObject({ path: "/x/a.ini", text: "x\n" });
     expect(invokeCalls("atomic_write_file")).toHaveLength(0);
+    await act(async () => root.unmount());
+  });
+});
+
+describe("saving documents that cannot be written", () => {
+  const md: Tab = { id: "md-1", path: "/x/b.md", title: "b", content: "<p>ciao</p>", isUnsaved: true };
+  let editor: Editor | null = null;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useAppStore.setState(useAppStore.getInitialState());
+  });
+
+  afterEach(() => {
+    editor?.destroy();
+    editor = null;
+  });
+
+  function failWrites(error: string) {
+    vi.mocked(invoke).mockImplementation(async (cmd) => {
+      if (cmd === "atomic_write_file") throw error;
+      return undefined;
+    });
+  }
+
+  it("un documento in sola lettura non si salva e lo dice", async () => {
+    showTabs([md], "md-1");
+    editor = new Editor({ extensions: [StarterKit], content: md.content });
+    useAppStore.setState({ editor: editor as never });
+    failWrites("READ_ONLY_FILE");
+
+    await expect(saveCurrentDocument()).resolves.toBe(false);
+
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/«b\.md».*sola lettura/), expect.anything());
+    expect(useAppStore.getState().panes[0].tabs[0]!.isUnsaved).toBe(true);
+  });
+
+  it("un documento che non si salva per un altro motivo lo dice comunque", async () => {
+    showTabs([md], "md-1");
+    editor = new Editor({ extensions: [StarterKit], content: md.content });
+    useAppStore.setState({ editor: editor as never });
+    failWrites("Failed to rename /x/b.md.1.0.tmp to /x/b.md: Input/output error");
+
+    await expect(saveCurrentDocument()).resolves.toBe(false);
+
+    expect(toast.error).toHaveBeenCalledWith("Impossibile salvare il file.", expect.anything());
+  });
+
+  it("l'autosalvataggio di un documento in sola lettura lo dice, con un avviso solo per file", async () => {
+    showTabs([md], "md-1");
+    failWrites("READ_ONLY_FILE");
+    function Harness() {
+      useAutoSave(() => "<p>nuovo</p>", 0);
+      return null;
+    }
+    const root = createRoot(document.createElement("div"));
+    await act(async () => root.render(createElement(Harness)));
+
+    for (const attempt of [1, 2]) {
+      await act(async () => {
+        window.dispatchEvent(new Event("blur"));
+        await vi.waitFor(() => expect(toast.error).toHaveBeenCalledTimes(attempt));
+      });
+    }
+
+    const [first, second] = vi.mocked(toast.error).mock.calls;
+    expect(first![0]).toMatch(/«b\.md».*sola lettura/);
+    // The same id: the second failure replaces the first message instead of stacking.
+    expect(first![1]).toMatchObject({ id: expect.any(String) });
+    expect(second![1]).toEqual(first![1]);
     await act(async () => root.unmount());
   });
 });
