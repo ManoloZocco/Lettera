@@ -79,7 +79,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         tag: "new",
         title: "I file di codice si aprono così come sono",
         description:
-          "I file di testo semplice e di codice (.txt, .ini, .bat, .py, .rs, .cpp, .json, .html e molti altri) si aprono in una vista apposita, come in un editor di codice: carattere a spaziatura fissa, numeri di riga, sintassi colorata e una barra in basso con il linguaggio e la posizione del cursore. Niente viene interpretato come formattazione, e il file si salva esattamente come l'hai scritto, con gli stessi a capo e la stessa codifica, anche per i file creati su Windows. I .txt che fanno parte di un progetto restano capitoli di testo normali.",
+          "I file di testo semplice e di codice (.txt, .ini, .bat, .py, .rs, .cpp, .json, .html e molti altri) si aprono in una vista apposita, come in un editor di codice: carattere a spaziatura fissa, numeri di riga, sintassi colorata e una barra in basso con il linguaggio e la posizione del cursore; dalla palette, «:» e un numero portano a quella riga. Niente viene interpretato come formattazione, e il file si salva esattamente come l'hai scritto, con gli stessi a capo e la stessa codifica, anche per i file creati su Windows. I .txt che fanno parte di un progetto restano capitoli di testo normali.",
       },
       {
         tag: "fixed",
@@ -115,7 +115,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         tag: "improved",
         title: "Tutti i file Markdown trattati allo stesso modo",
         description:
-          "Anche i .mdown e i .mkd si aprono come documenti Markdown, e Lettera compare tra le app con cui aprirli. La ricerca nei file, le anteprime nella barra laterale e i progetti riconoscono ora tutte le estensioni del Markdown (.md, .markdown, .mdx, .mdown, .mkd) e i testi .txt e .text, e i .mdx si sincronizzano come gli altri.",
+          "I .mdown e i .mkd ora si aprono come documenti Markdown, anche con un doppio clic dal Finder o da Esplora file. La ricerca nei file, le anteprime nella barra laterale e i progetti riconoscono tutte le estensioni del Markdown (.md, .markdown, .mdx, .mdown, .mkd) e i testi .txt e .text, e i .mdx si sincronizzano come gli altri.",
       },
       {
         tag: "fixed",
@@ -157,7 +157,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         tag: "fixed",
         title: "Vai alla riga porta alla riga",
         description:
-          "Scrivendo «:» e un numero nella palette e premendo Invio non succedeva niente, e quando il comando partiva il cursore finiva sempre sull'ultimo paragrafo. Ora porta alla riga indicata, contata come nel numero di riga della barra di stato, che a sua volta non conta più come a capo le variabili e le immagini in linea. Nei file di codice porta alla riga del file.",
+          "Scrivendo «:» e un numero nella palette e premendo Invio non succedeva niente, e quando il comando partiva il cursore finiva sempre sull'ultimo paragrafo. Ora porta alla riga indicata, contata come nel numero di riga della barra di stato, che a sua volta non conta più come a capo le variabili e le immagini in linea.",
       },
       {
         tag: "fixed",
