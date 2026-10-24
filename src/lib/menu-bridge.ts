@@ -1,4 +1,5 @@
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { getCodeView, type CodeViewHandle } from "@/lib/code-view-registry";
 import { invoke } from "@tauri-apps/api/core";
 import { useAppStore } from "@/stores/app-store";
 import { readClipboardText, saveCurrentDocument, saveDocumentAs, writeClipboardText } from "@/lib/tauri";
@@ -30,10 +31,13 @@ interface MenuAvailabilityState {
   hasWorkspace: boolean;
   isCardMode: boolean;
   isImageTab: boolean;
+  isCodeTab: boolean;
   isSplit: boolean;
   canSave: boolean;
   canSaveAs: boolean;
   canTextEdit: boolean;
+  /** Undo/redo, find/replace and go-to-line: available in the rich-text editor and the code view. */
+  canCodeEdit: boolean;
   canToggleCardMode: boolean;
   canUseWritingModes: boolean;
 }
@@ -62,14 +66,16 @@ const MENU_IDS_BY_CAPABILITY = {
   canSaveAs: [
     "file.save-as",
   ],
-  canTextEdit: [
-    "file.export",
-    "file.print",
+  canCodeEdit: [
     "edit.undo",
     "edit.redo",
     "edit.find",
     "edit.replace",
     "edit.gotoLine",
+  ],
+  canTextEdit: [
+    "file.export",
+    "file.print",
     "edit.duplicateSelection",
     "edit.pastePlainText",
     "edit.thesaurus",
@@ -117,7 +123,17 @@ type MenuCapability = keyof typeof MENU_IDS_BY_CAPABILITY;
 
 let lastMenuAvailabilitySignature: string | null = null;
 
-function computeMenuAvailability(): MenuAvailabilityState {
+/** The code view of the active pane, when the active tab is a code tab. */
+function activeCodeView(): CodeViewHandle | null {
+  const state = useAppStore.getState();
+  const pane = state.panes[state.activePaneIndex];
+  const tab = pane.tabs.find((t) => t.id === pane.activeTabId);
+  if (tab?.kind !== "code") return null;
+  const view = getCodeView(state.activePaneIndex);
+  return view?.tabId === tab.id ? view.handle : null;
+}
+
+export function computeMenuAvailability(): MenuAvailabilityState {
   const state = useAppStore.getState();
   const activeTab = state.tabs.find((tab) => tab.id === state.activeTabId) ?? null;
   const hasOpenTabs = state.tabs.length > 0;
@@ -125,14 +141,15 @@ function computeMenuAvailability(): MenuAvailabilityState {
   const hasSidebarSurface = hasWorkspace || hasOpenTabs;
   const isCardMode = Boolean(activeTab?.isCardMode);
   const isImageTab = Boolean(activeTab?.content?.startsWith("__IMAGE__"));
+  const isCodeTab = activeTab?.kind === "code";
   const hasEditor = Boolean(state.editor);
-  const canTextEdit = hasEditor && !isCardMode && !isImageTab;
+  const canTextEdit = hasEditor && !isCardMode && !isImageTab && !isCodeTab;
   const canSave =
-    canTextEdit &&
+    (canTextEdit || isCodeTab) &&
     state.isUnsaved &&
     Boolean(state.currentFile) &&
     state.currentFile !== NEW_FILE;
-  const canSaveAs = canTextEdit;
+  const canSaveAs = canTextEdit || isCodeTab;
 
   return {
     hasOpenTabs,
@@ -142,12 +159,14 @@ function computeMenuAvailability(): MenuAvailabilityState {
     hasWorkspace,
     isCardMode,
     isImageTab,
+    isCodeTab,
     isSplit: state.splitMode !== "none",
     canSave,
     canSaveAs,
     canTextEdit,
-    canToggleCardMode: Boolean(activeTab) && !isImageTab,
-    canUseWritingModes: hasOpenTabs && !isCardMode && !isImageTab,
+    canCodeEdit: canTextEdit || isCodeTab,
+    canToggleCardMode: Boolean(activeTab) && !isImageTab && !isCodeTab,
+    canUseWritingModes: hasOpenTabs && !isCardMode && !isImageTab && !isCodeTab,
   };
 }
 
@@ -222,7 +241,7 @@ export async function initMenuBridge(): Promise<UnlistenFn> {
   };
 }
 
-async function dispatchMenuCommand(id: string): Promise<void> {
+export async function dispatchMenuCommand(id: string): Promise<void> {
   const store = useAppStore.getState();
 
   switch (id) {
@@ -330,12 +349,16 @@ async function dispatchMenuCommand(id: string): Promise<void> {
       store.requestThesaurus();
       return;
     case "edit.undo": {
+      const codeView = activeCodeView();
+      if (codeView) return codeView.undo();
       const editor = store.editor;
       if (!editor) return;
       editor.chain().focus().undo().run();
       return;
     }
     case "edit.redo": {
+      const codeView = activeCodeView();
+      if (codeView) return codeView.redo();
       const editor = store.editor;
       if (!editor) return;
       editor.chain().focus().redo().run();
