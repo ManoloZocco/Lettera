@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
+import { TableRow } from "@tiptap/extension-table-row";
+import { TableMap } from "@tiptap/pm/tables";
+import { Table } from "@/components/editor/extensions/Table";
+import { TableCell } from "@/components/editor/extensions/TableCell";
+import { TableHeader } from "@/components/editor/extensions/TableHeader";
 import { duplicateSelection, insertPlainText } from "./format-actions";
 
 let editor: Editor | null = null;
@@ -45,6 +50,16 @@ describe("insertPlainText", () => {
     ]);
   });
 
+  it("in un blocco di codice il testo resta nel blocco, con i suoi a capo", () => {
+    const ed = make("<pre><code>let a;</code></pre>");
+    ed.commands.setTextSelection(7);
+    insertPlainText(ed, "\nlet b;\r\nlet c;");
+    const [first, ...rest] = blocks(ed);
+    expect(first).toEqual(["codeBlock", "let a;\nlet b;\nlet c;", false]);
+    // StarterKit keeps an empty paragraph after a trailing code block.
+    expect(rest.every(([type, text]) => type === "paragraph" && text === "")).toBe(true);
+  });
+
   it("una riga sola entra nel paragrafo dove si trova il cursore", () => {
     const ed = make("<p>ab</p>");
     ed.commands.setTextSelection(2);
@@ -64,6 +79,27 @@ describe("duplicateSelection", () => {
       ["paragraph", "uno", true],
       ["paragraph", "due", false],
     ]);
+  });
+
+  it("una selezione di celle non cambia la forma della tabella", () => {
+    editor = new Editor({
+      extensions: [StarterKit, Table, TableRow, TableCell, TableHeader],
+      content: "<table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr><tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table>",
+    });
+    const ed = editor;
+    let tableStart = 0;
+    ed.state.doc.descendants((node, pos) => {
+      if (node.type.name === "table") tableStart = pos + 1;
+    });
+    const table = ed.state.doc.nodeAt(tableStart - 1)!;
+    const map = TableMap.get(table);
+    ed.commands.setCellSelection({
+      anchorCell: tableStart + map.positionAt(0, 0, table),
+      headCell: tableStart + map.positionAt(0, 0, table),
+    });
+    const before = ed.getHTML();
+    duplicateSelection(ed);
+    expect(ed.getHTML()).toBe(before);
   });
 
   it("dentro un paragrafo la copia segue la selezione", () => {

@@ -1,5 +1,6 @@
 import type { ChainedCommands, Editor } from "@tiptap/core";
 import { Fragment, Slice } from "@tiptap/pm/model";
+import { CellSelection } from "@tiptap/pm/tables";
 
 /** The editor command behind each format menu/keybinding action id, shared by the native menu and the editor. */
 const FORMAT_COMMANDS: Record<string, (chain: ChainedCommands) => ChainedCommands> = {
@@ -38,6 +39,12 @@ export function runFormatAction(editor: Editor, id: string): boolean {
  * ProseMirror pastes plain text.
  */
 export function insertPlainText(editor: Editor, text: string): void {
+  if (editor.state.selection.$from.parent.type.spec.code) {
+    // In code the text keeps its line breaks, as in ProseMirror's own paste.
+    editor.view.dispatch(editor.state.tr.insertText(text.replace(/\r\n?/g, "\n")).scrollIntoView());
+    editor.commands.focus();
+    return;
+  }
   const { schema } = editor.state;
   const paragraph = schema.nodes.paragraph;
   if (!paragraph) return;
@@ -48,10 +55,14 @@ export function insertPlainText(editor: Editor, text: string): void {
   editor.commands.focus();
 }
 
-/** Puts a copy of the selection right after it, with its formatting and blocks. */
+/**
+ * Puts a copy of the selection right after it, with its formatting and
+ * blocks. A selection of table cells is left alone: its copy is a smaller
+ * table, which pasted inside the table would change its shape.
+ */
 export function duplicateSelection(editor: Editor): void {
   const { selection, tr } = editor.state;
-  if (selection.empty) return;
+  if (selection.empty || selection instanceof CellSelection) return;
   editor.view.dispatch(tr.replaceRange(selection.to, selection.to, selection.content()).scrollIntoView());
   editor.commands.focus();
 }
