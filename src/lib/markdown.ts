@@ -419,7 +419,11 @@ marked.use({
         if (match) {
           const title = match[2]?.trim();
           const body = match[3]!.replace(/^> ?/gm, "").trim();
-          const content = title ? `**${title}:** ${body}` : body;
+          // The title is a bold paragraph of its own, as GitHub and Obsidian
+          // show it: glued to the body, it swallowed a leading list item or
+          // turned a leading code block into inline code. The callout node
+          // has no title attribute, so this is also how it is saved.
+          const content = title ? `**${title}**\n\n${body}` : body;
           const token = {
             type: "callout",
             raw: match[0],

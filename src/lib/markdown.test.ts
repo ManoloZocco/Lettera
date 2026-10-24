@@ -385,6 +385,29 @@ describe('nested content round-trip', () => {
     expect(markdownToHtml(back).match(/data-type="callout"/g)).toHaveLength(1);
   });
 
+  it('keeps a callout title on its own line before a list', () => {
+    const html = markdownToHtml('> [!tip] Consiglio\n> - uno\n> - due\n');
+    expect(html).toMatch(
+      /data-type="callout"[^>]*><p><strong>Consiglio<\/strong><\/p>\s*<ul>\s*<li>uno<\/li>\s*<li>due<\/li>\s*<\/ul>/,
+    );
+  });
+
+  it('keeps a code block after a callout title', () => {
+    const html = markdownToHtml('> [!note] Titolo\n> ```js\n> let x = 1;\n> ```\n');
+    expect(html).toContain('<pre><code class="language-js">let x = 1;');
+  });
+
+  it('reads a callout that has only a title', () => {
+    const html = markdownToHtml('> [!tip] Solo titolo');
+    expect(html).toMatch(/data-type="callout"[^>]*><p><strong>Solo titolo<\/strong><\/p>\s*<\/div>/);
+  });
+
+  it('saves a titled callout to Markdown that stays the same', () => {
+    const once = htmlToMarkdown(markdownToHtml('> [!tip] Consiglio\n> - uno\n> - due\n'));
+    expect(once).toContain('**Consiglio**');
+    expect(htmlToMarkdown(markdownToHtml(once))).toBe(once);
+  });
+
   it('accepts GitHub-style uppercase callout types', () => {
     expect(markdownToHtml('> [!NOTE]\n> Testo')).toContain('data-callout-type="note"');
   });
