@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { getCodeView, setPendingReveal } from "@/lib/code-view-registry";
 import { useTranslation } from "react-i18next";
 import { FolderOpen, Search as SearchIcon } from "lucide-react";
 import { useAppStore } from "@/stores/app-store";
@@ -233,6 +234,16 @@ export function WorkspaceSearch() {
   const handleHitClick = useCallback(
     async (path: string, line: number) => {
       await openFile(path);
+      const state = useAppStore.getState();
+      const pane = state.panes[state.activePaneIndex];
+      const tab = pane.tabs.find((t) => t.id === pane.activeTabId);
+      if (tab?.kind === "code") {
+        // A code view counts real lines; it may still be loading.
+        const view = getCodeView(state.activePaneIndex);
+        if (view?.tabId === tab.id) view.handle.revealLine(line);
+        else setPendingReveal(path, line);
+        return;
+      }
       // Small delay gives the editor a frame to mount / load new content
       // before we jump. Navigate through the live ProseMirror editor without
       // touching TipTapEditor.tsx (which is out of scope for this task).

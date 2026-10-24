@@ -283,6 +283,8 @@ pub fn run() {
             files::read_directory,
             files::read_file,
             files::write_file,
+            files::read_text_file,
+            files::write_text_file,
             files::create_file,
             files::read_image_base64,
             files::write_binary_file,

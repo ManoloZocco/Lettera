@@ -230,7 +230,7 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
 
       const store = useAppStore.getState();
       const activeTab = store.tabs.find((tab) => tab.id === store.activeTabId) ?? null;
-      if (!activeTab || activeTab.isCardMode || activeTab.content.startsWith("__IMAGE__")) {
+      if (!activeTab || activeTab.isCardMode || activeTab.kind === "code" || activeTab.content.startsWith("__IMAGE__")) {
         return;
       }
 

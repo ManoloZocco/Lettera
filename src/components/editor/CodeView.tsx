@@ -1,0 +1,160 @@
+import { useEffect, useRef } from "react";
+import { EditorState, Compartment } from "@codemirror/state";
+import {
+  EditorView,
+  keymap,
+  lineNumbers,
+  highlightActiveLine,
+  highlightActiveLineGutter,
+  drawSelection,
+} from "@codemirror/view";
+import { defaultKeymap, history, historyKeymap, indentWithTab, undo, redo } from "@codemirror/commands";
+import { search, searchKeymap, openSearchPanel, gotoLine } from "@codemirror/search";
+import { indentOnInput, syntaxHighlighting } from "@codemirror/language";
+import { useAppStore, type Tab } from "@/stores/app-store";
+import { loadCodeLanguage, type CodeLanguageId } from "@/lib/code-languages";
+import { registerCodeView, takePendingReveal } from "@/lib/code-view-registry";
+import { useAutoSave } from "@/hooks/useAutoSave";
+import { detectLineSeparator } from "@/lib/line-separator";
+import { codeViewHighlightStyle, codeViewTheme } from "./code-view-theme";
+
+interface CodeViewProps {
+  tabId: string;
+  paneIndex: 0 | 1;
+  path: string;
+  content: string;
+  language: CodeLanguageId;
+}
+
+function findTab(tabId: string): Tab | undefined {
+  return useAppStore.getState().panes.flatMap((p) => p.tabs).find((t) => t.id === tabId);
+}
+
+function patchTab(tabId: string, patch: Partial<Tab>): void {
+  useAppStore.setState((s) => {
+    const panes = s.panes.map((pane) => ({
+      ...pane,
+      tabs: pane.tabs.map((t) => (t.id === tabId ? { ...t, ...patch } : t)),
+    })) as typeof s.panes;
+    const activePane = panes[s.activePaneIndex];
+    const activeTab = activePane.tabs.find((t) => t.id === activePane.activeTabId);
+    return { panes, tabs: activePane.tabs, isUnsaved: activeTab?.isUnsaved ?? false };
+  });
+}
+
+function revealLine(view: EditorView, line: number): void {
+  const target = view.state.doc.line(Math.min(Math.max(1, line), view.state.doc.lines));
+  view.dispatch({ selection: { anchor: target.from }, scrollIntoView: true });
+  view.focus();
+}
+
+/** A plain-text or source file, shown and edited exactly as it is on disk. */
+export function CodeView({ tabId, paneIndex, path, content, language }: CodeViewProps) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const viewRef = useRef<EditorView | null>(null);
+
+  useAutoSave(() => viewRef.current?.state.sliceDoc() ?? findTab(tabId)?.content ?? "", paneIndex);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    const languageSlot = new Compartment();
+
+    const view = new EditorView({
+      parent: host,
+      state: EditorState.create({
+        doc: content,
+        extensions: [
+          EditorState.lineSeparator.of(detectLineSeparator(content)),
+          lineNumbers(),
+          highlightActiveLineGutter(),
+          highlightActiveLine(),
+          drawSelection(),
+          history(),
+          indentOnInput(),
+          search({ top: true }),
+          keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
+          syntaxHighlighting(codeViewHighlightStyle),
+          codeViewTheme,
+          EditorView.contentAttributes.of({ spellcheck: "false", autocorrect: "off", autocapitalize: "off" }),
+          languageSlot.of([]),
+          EditorView.updateListener.of((update) => {
+            if (update.docChanged && findTab(tabId)?.isUnsaved === false) {
+              patchTab(tabId, { isUnsaved: true });
+            }
+            if (update.docChanged || update.selectionSet) {
+              const head = update.state.selection.main.head;
+              const line = update.state.doc.lineAt(head);
+              useAppStore.getState().setPaneCursorPosition(paneIndex, { line: line.number, col: head - line.from + 1 });
+            }
+          }),
+        ],
+      }),
+    });
+    viewRef.current = view;
+
+    let cancelled = false;
+    void loadCodeLanguage(language).then((ext) => {
+      if (!cancelled && ext) view.dispatch({ effects: languageSlot.reconfigure(ext) });
+    });
+
+    const unregister = registerCodeView(paneIndex, tabId, {
+      getText: () => view.state.sliceDoc(),
+      undo: () => undo(view),
+      redo: () => redo(view),
+      openSearch: () => openSearchPanel(view),
+      gotoLine: () => gotoLine(view),
+      revealLine: (line) => revealLine(view, line),
+    });
+
+    const pending = takePendingReveal(path);
+    if (pending !== null) revealLine(view, pending);
+
+    // A reload from disk replaces the text; a save only confirms it. When a
+    // save lands after more typing, the tab must stay marked as edited.
+    let lastDiskVersion = findTab(tabId)?.diskVersion;
+    const unsubscribe = useAppStore.subscribe((state) => {
+      const tab = state.panes.flatMap((p) => p.tabs).find((t) => t.id === tabId);
+      if (!tab) return;
+      const text = view.state.sliceDoc();
+      if (tab.diskVersion !== lastDiskVersion) {
+        lastDiskVersion = tab.diskVersion;
+        if (tab.content !== text) {
+          view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: tab.content } });
+          patchTab(tabId, { isUnsaved: false });
+        }
+        return;
+      }
+      if (!tab.isUnsaved && tab.content !== text) patchTab(tabId, { isUnsaved: true });
+    });
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+      unregister();
+      const text = view.state.sliceDoc();
+      if (findTab(tabId) && findTab(tabId)?.content !== text) patchTab(tabId, { content: text });
+      view.destroy();
+      viewRef.current = null;
+    };
+    // The view is created once per tab (EditorPane keys it by tab id); later
+    // content changes reach it through the store subscription above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tabId, paneIndex]);
+
+  // Find / go-to-line requests from the menu and the palette, as TipTapEditor handles them.
+  const findRequest = useAppStore((s) => s.findRequest);
+  const goToLineRequest = useAppStore((s) => s.goToLineRequest);
+  useEffect(() => {
+    if (!findRequest || !viewRef.current) return;
+    if (useAppStore.getState().activePaneIndex !== paneIndex) return;
+    openSearchPanel(viewRef.current);
+  }, [findRequest, paneIndex]);
+  useEffect(() => {
+    if (!goToLineRequest || !viewRef.current) return;
+    if (useAppStore.getState().activePaneIndex !== paneIndex) return;
+    gotoLine(viewRef.current);
+  }, [goToLineRequest, paneIndex]);
+
+  return <div ref={hostRef} className="code-view flex-1 min-h-0 overflow-hidden" data-testid="code-view" />;
+}

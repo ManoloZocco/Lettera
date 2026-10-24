@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
 import { EditorPane } from "./EditorPane";
 import { StatusBar } from "./StatusBar";
+import { CodeStatusBar } from "./CodeStatusBar";
 
 function PaneDivider({
   orientation,
@@ -87,6 +88,10 @@ export function SplitContainer() {
   const splitRatio = useAppStore((s) => s.splitRatio);
   const activePaneIndex = useAppStore((s) => s.activePaneIndex);
   const activeEditor = useAppStore((s) => s.editorsByPane[s.activePaneIndex]);
+  const isCodeTab = useAppStore((s) => {
+    const pane = s.panes[s.activePaneIndex];
+    return pane.tabs.find((t) => t.id === pane.activeTabId)?.kind === "code";
+  });
 
   const isSplit = splitMode !== "none";
   const isHorizontal = splitMode === "horizontal";
@@ -106,7 +111,9 @@ export function SplitContainer() {
           </>
         )}
       </div>
-      {activeEditor && (
+      {isCodeTab ? (
+        <CodeStatusBar paneIndex={activePaneIndex} />
+      ) : activeEditor && (
         <StatusBar editor={activeEditor} paneIndex={activePaneIndex} />
       )}
     </div>

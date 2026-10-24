@@ -5,7 +5,7 @@ import { readFile as readBinaryFile, stat } from "@tauri-apps/plugin-fs";
 import { readFile, writeBinaryFile, createDirectory } from "@/lib/tauri";
 import { parseOdt } from "@/lib/import-odt";
 import { getFileName, getFolderPath, stripExtension, getExtension, joinPath } from "@/lib/path-utils";
-import { NATIVE_TEXT_EXTENSIONS } from "@/lib/document-formats";
+import { RICH_TEXT_EXTENSIONS, IMPORT_EXTENSIONS, CODE_EXTENSIONS } from "@/lib/document-formats";
 import { sanitizeHtml } from "@/lib/sanitize";
 
 // ── Shared types ──────────────────────────────────────────
@@ -248,17 +248,15 @@ async function importFile(filePath: string): Promise<ImportResult> {
 
 // ── Supported import extensions ───────────────────────────
 
-const IMPORT_EXTENSIONS = ["docx", "rtf", "odt", "html", "htm"];
-
-const MD_EXTENSIONS = NATIVE_TEXT_EXTENSIONS;
-const ALL_SUPPORTED_EXTENSIONS = [...MD_EXTENSIONS, ...IMPORT_EXTENSIONS];
+const ALL_SUPPORTED_EXTENSIONS = [...RICH_TEXT_EXTENSIONS, ...IMPORT_EXTENSIONS, ...CODE_EXTENSIONS];
 
 // ── Shared open/import UI flow ───────────────────────────
 
 /**
  * Unified "Open file" workflow: opens a file dialog that accepts ALL supported
- * formats. If the user picks a Markdown file it is opened normally; any other
- * format is imported (converted to MD) and opened as a new unsaved tab.
+ * formats and hands the choice to `openFile`, which decides by extension:
+ * Markdown opens in the editor, plain text and code in the code view, and
+ * docx/odt/rtf go through `openImportedFile`.
  */
 export async function handleOpenOrImportFlow(
   t: (key: string, opts?: Record<string, string>) => string,
@@ -270,25 +268,27 @@ export async function handleOpenOrImportFlow(
     multiple: false,
     filters: [
       { name: t("dialog.allSupportedFormats"), extensions: ALL_SUPPORTED_EXTENSIONS },
-      { name: t("dialog.markdown"), extensions: MD_EXTENSIONS },
-      { name: t("dialog.importFormats"), extensions: IMPORT_EXTENSIONS },
+      { name: t("dialog.markdown"), extensions: [...RICH_TEXT_EXTENSIONS] },
+      { name: t("dialog.codeFormats"), extensions: [...CODE_EXTENSIONS] },
+      { name: t("dialog.importFormats"), extensions: [...IMPORT_EXTENSIONS] },
       { name: t("dialog.allFiles"), extensions: ["*"] },
     ],
     title: t("dialog.openTitle"),
   });
 
   if (!selected) return;
+  await useAppStore.getState().openFile(selected as string);
+}
 
-  const filePath = selected as string;
-  const ext = getExtension(filePath);
-
-  // Markdown files → open directly (existing behaviour)
-  if (MD_EXTENSIONS.includes(ext)) {
-    await useAppStore.getState().openFile(filePath);
-    return;
-  }
-
-  // Everything else → import pipeline
+/**
+ * Converts a docx/odt/rtf file to Markdown and opens it as a new, unsaved tab;
+ * the original file is never written.
+ */
+export async function openImportedFile(
+  filePath: string,
+  t: (key: string, opts?: Record<string, string>) => string,
+): Promise<void> {
+  const { useAppStore } = await import("@/stores/app-store");
   const { markdownToHtml } = await import("@/lib/markdown");
   const { toast } = await import("sonner");
 

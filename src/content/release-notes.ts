@@ -76,6 +76,24 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     date: "2026-10-24",
     highlights: [
       {
+        tag: "new",
+        title: "I file di codice si aprono così come sono",
+        description:
+          "I file di testo semplice e di codice (.txt, .ini, .bat, .py, .rs, .cpp, .json, .html e molti altri) si aprono in una vista apposita, come in un editor di codice: carattere a spaziatura fissa, numeri di riga, sintassi colorata e una barra in basso con il linguaggio e la posizione del cursore. Niente viene interpretato come formattazione, e il file si salva esattamente come l'hai scritto, con gli stessi a capo e la stessa codifica, anche per i file creati su Windows. I .txt che fanno parte di un progetto restano capitoli di testo normali.",
+      },
+      {
+        tag: "fixed",
+        title: "Salvare un file di codice non lo trasforma più in Markdown",
+        description:
+          "Aprire e salvare con Lettera un file .ini, .json, .py o .html lo riscriveva in Markdown, rovinandolo: un # diventava un titolo, gli asterischi corsivo, i rientri sparivano. Ora questi file non passano più dalla conversione.",
+      },
+      {
+        tag: "fixed",
+        title: "I file .rtf si aprono come documenti formattati",
+        description:
+          "Un file .rtf veniva aperto come testo grezzo, pieno di codici di controllo. Ora viene importato come i .docx e gli .odt, con la sua formattazione.",
+      },
+      {
         tag: "fixed",
         title: "Le azioni sulle tabelle non rovinano più le celle",
         description:

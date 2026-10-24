@@ -36,7 +36,10 @@ export function isImageFile(filename: string): boolean {
   return IMAGE_EXTENSIONS.has(getExtension(filename));
 }
 
-export function isOpenable(filename: string): boolean {
-  const ext = getExtension(filename);
-  return MARKDOWN_EXTENSIONS.has(ext) || IMAGE_EXTENSIONS.has(ext);
+/**
+ * Whether Lettera has a view for the file. Every file has one now: images,
+ * documents, imports, and everything else in the code view.
+ */
+export function isOpenable(_filename: string): boolean {
+  return true;
 }

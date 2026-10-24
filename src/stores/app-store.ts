@@ -2,7 +2,9 @@ import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 import type { ThemeMode } from "@/hooks/useTheme";
 import type { Editor } from "@tiptap/react";
-import { readFile, registerTrustedScope } from "@/lib/tauri";
+import { readFile, registerTrustedScope, type TextFileEncoding } from "@/lib/tauri";
+import type { CodeLanguageId } from "@/lib/code-languages";
+import { resolveOpenKind, loadCodeTabFields, codeOpenErrorMessage } from "@/lib/code-file-open";
 import { toLocalFileUrl } from "@/lib/local-file-url";
 import { markdownToHtml, isMarkdownContent, resolveImagePaths, extractFrontmatter, sanitizeStoredHtml } from "@/lib/markdown";
 import type { KeybindingsMap, ActionId } from "@/lib/keybindings";
@@ -234,7 +236,7 @@ function isDiscardableDraft(tab: Tab, editor: Editor | null, isActive: boolean):
 export interface Tab {
   id: string;
   path: string;        // file path or NEW_FILE sentinel
-  content: string;     // HTML content for TipTap, or raw markdown for Card Mode
+  content: string;     // HTML content for TipTap, raw markdown for Card Mode, exact file text for code tabs
   title: string;       // display title (filename without extension)
   isUnsaved: boolean;
   isCardMode?: boolean; // true if file has cardMode: true in frontmatter
@@ -246,6 +248,17 @@ export interface Tab {
    * was changed outside the editor (external change detection).
    */
   lastKnownMtime?: number;
+  /** "code": a plain-text or source file shown verbatim in the code view and saved byte for byte. */
+  kind?: "code";
+  codeLanguage?: CodeLanguageId;
+  /** Encoding the file was read in; a code tab is written back in the same one. */
+  textEncoding?: TextFileEncoding;
+  /** Bumped when a code tab is reloaded from disk, so a live code view replaces its text. */
+  diskVersion?: number;
+}
+
+export function isCodeTab(tab: Pick<Tab, "kind"> | null | undefined): boolean {
+  return tab?.kind === "code";
 }
 
 export interface PaneState {
@@ -1585,6 +1598,30 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       let tabFrontmatter: string | undefined;
       if (isImageFile(name)) {
         content = `__IMAGE__:${toLocalFileUrl(path)}`;
+      } else if ((await resolveOpenKind(path, get().activeProjectDir)) === "code") {
+        let fields: Awaited<ReturnType<typeof loadCodeTabFields>>;
+        try {
+          fields = await loadCodeTabFields(path);
+        } catch (err) {
+          const { toast } = await import("sonner");
+          toast.error(codeOpenErrorMessage(err));
+          return;
+        }
+        const newTab: Tab = { id: generateTabId(), path, title, isUnsaved: false, ...fields };
+        const newPanes = [...get().panes] as [PaneState, PaneState];
+        newPanes[paneIndex] = { tabs: [...newPanes[paneIndex].tabs, newTab], activeTabId: newTab.id };
+        const update: Partial<AppState> = { panes: newPanes };
+        if (paneIndex === get().activePaneIndex) {
+          update.tabs = newPanes[paneIndex].tabs;
+          update.activeTabId = newTab.id;
+          update.currentFile = path;
+          update.fileContent = newTab.content;
+          update.documentTitle = title;
+          update.isUnsaved = false;
+        }
+        set(update);
+        void get().refreshTabMtime(path);
+        return;
       } else {
         const raw = await readFile(path);
         const { isCardModeDocument } = await import("@/components/card-mode/useCardDocument");
@@ -1803,10 +1840,27 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
 
       let content: string;
       let tabFrontmatter: string | undefined;
+      let codeFields: Awaited<ReturnType<typeof loadCodeTabFields>> | undefined;
+      const openKind = isImageFile(name) ? null : await resolveOpenKind(path, get().activeProjectDir);
 
       if (isImageFile(name)) {
         // Image files: use localfile:// protocol directly to bypass slow Base64 IPC
         content = `__IMAGE__:${toLocalFileUrl(path)}`;
+      } else if (openKind === "import") {
+        // docx / odt / rtf: converted into a new, unsaved Markdown document
+        const { openImportedFile } = await import("@/lib/import");
+        await openImportedFile(path, i18n.t.bind(i18n));
+        return;
+      } else if (openKind === "code") {
+        // Plain text and source code: kept verbatim for the code view
+        try {
+          codeFields = await loadCodeTabFields(path);
+        } catch (err) {
+          const { toast } = await import("sonner");
+          toast.error(codeOpenErrorMessage(err));
+          return;
+        }
+        content = codeFields.content;
       } else {
         // Text files: read as string
         const raw = await readFile(path);
@@ -1897,6 +1951,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
         title,
         isUnsaved: false,
         ...(tabFrontmatter ? { frontmatter: tabFrontmatter } : {}),
+        ...codeFields,
       };
 
       set((state) => {
@@ -1951,6 +2006,36 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       pane.tabs.some((t) => t.path === path && !t.isCardMode && !t.content.startsWith("__IMAGE__")),
     );
     if (!hasTab) return;
+
+    if (state.panes.some((pane) => pane.tabs.some((t) => t.path === path && isCodeTab(t)))) {
+      try {
+        const { content, textEncoding } = await loadCodeTabFields(path);
+        const mtime = await import("@/lib/tauri").then((m) => m.getFileMtime(path));
+        // The code view follows the store, so updating the tab is enough.
+        set((s) => {
+          const newPanes = s.panes.map((pane) => ({
+            ...pane,
+            tabs: pane.tabs.map((t) =>
+              t.path === path && isCodeTab(t)
+                ? { ...t, content, textEncoding, isUnsaved: false, lastKnownMtime: mtime ?? t.lastKnownMtime, diskVersion: (t.diskVersion ?? 0) + 1 }
+                : t,
+            ),
+          })) as [PaneState, PaneState];
+          const activePane = newPanes[s.activePaneIndex];
+          const activeTab = activePane.tabs.find((t) => t.id === activePane.activeTabId);
+          return {
+            panes: newPanes,
+            tabs: activePane.tabs,
+            currentFile: activeTab?.path ?? null,
+            fileContent: activeTab?.content ?? null,
+            isUnsaved: activeTab?.isUnsaved ?? false,
+          };
+        });
+      } catch (err) {
+        console.error("Failed to reload file from disk:", err);
+      }
+      return;
+    }
 
     try {
       const raw = await readFile(path);

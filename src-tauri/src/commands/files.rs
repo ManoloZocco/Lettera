@@ -1,3 +1,4 @@
+use super::text_codec::{decode_text, encode_text, DecodedText, TextEncoding};
 use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -378,15 +379,30 @@ static TMP_SEQ: AtomicU64 = AtomicU64::new(0);
 /// session snapshot does routinely: every writer truncates the same temp file,
 /// so a rename can publish a blend of two payloads, and whoever renames second
 /// fails with ENOENT because the first already moved it away.
-fn atomic_write(target: &Path, content: &str) -> Result<(), String> {
+fn atomic_write(target: &Path, content: &[u8]) -> Result<(), String> {
     let tmp_path = PathBuf::from(format!(
         "{}.{}.{}.tmp",
         target.display(),
         std::process::id(),
         TMP_SEQ.fetch_add(1, Ordering::Relaxed)
     ));
+    // A fresh temp file gets default permissions; carry the existing file's over
+    // so saving does not strip, say, the executable bit of a script. A new
+    // target has nothing to carry. A target that exists but cannot be inspected
+    // is an error, not something to paper over.
+    let permissions = match fs::metadata(target) {
+        Ok(meta) => Some(meta.permissions()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Err(format!("Failed to read permissions of {}: {}", target.display(), e)),
+    };
     fs::write(&tmp_path, content)
         .map_err(|e| format!("Failed to write temp file {}: {}", tmp_path.display(), e))?;
+    if let Some(permissions) = permissions {
+        if let Err(e) = fs::set_permissions(&tmp_path, permissions) {
+            let _ = fs::remove_file(&tmp_path);
+            return Err(format!("Failed to set permissions on {}: {}", tmp_path.display(), e));
+        }
+    }
     fs::rename(&tmp_path, target).map_err(|e| {
         // Leave no debris next to the user's file if the rename fails.
         let _ = fs::remove_file(&tmp_path);
@@ -403,7 +419,46 @@ fn atomic_write(target: &Path, content: &str) -> Result<(), String> {
 pub async fn atomic_write_file(path: String, content: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
         let validated = validate_write_path(&path)?;
-        atomic_write(&validated, &content)
+        atomic_write(&validated, content.as_bytes())
+    })
+    .await
+    .map_err(|e| format!("Task join error: {}", e))?
+}
+
+/// Largest file `read_text_file` will load into memory.
+const MAX_TEXT_FILE_BYTES: u64 = 50 * 1024 * 1024;
+
+/// Reads a source/plain-text file verbatim and reports the encoding it was
+/// stored in, so `write_text_file` can put it back byte-for-byte.
+#[tauri::command]
+pub async fn read_text_file(path: String) -> Result<DecodedText, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let validated = validate_path(&path)?;
+        let size = fs::metadata(&validated)
+            .map_err(|e| format!("Failed to read file {}: {}", path, e))?
+            .len();
+        if size > MAX_TEXT_FILE_BYTES {
+            return Err("FILE_TOO_LARGE".to_string());
+        }
+        let bytes = fs::read(&validated)
+            .map_err(|e| format!("Failed to read file {}: {}", path, e))?;
+        decode_text(&bytes)
+    })
+    .await
+    .map_err(|e| format!("Task join error: {}", e))?
+}
+
+#[tauri::command]
+pub async fn write_text_file(
+    path: String,
+    text: String,
+    encoding: TextEncoding,
+    bom: bool,
+) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let validated = validate_write_path(&path)?;
+        let bytes = encode_text(&text, encoding, bom)?;
+        atomic_write(&validated, &bytes)
     })
     .await
     .map_err(|e| format!("Task join error: {}", e))?
@@ -768,7 +823,7 @@ mod tests {
                 .iter()
                 .map(|c| {
                     let target = target.clone();
-                    scope.spawn(move || atomic_write(&target, c))
+                    scope.spawn(move || atomic_write(&target, c.as_bytes()))
                 })
                 .collect();
             handles
@@ -790,6 +845,43 @@ mod tests {
             .filter(|n| n.ends_with(".tmp"))
             .collect();
         assert!(leftovers.is_empty(), "temp files left behind: {:?}", leftovers);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn atomic_write_keeps_the_permissions_of_an_existing_file() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempdir().unwrap();
+        let target = dir.path().join("run.sh");
+        fs::write(&target, "#!/bin/sh\n").unwrap();
+        fs::set_permissions(&target, fs::Permissions::from_mode(0o755)).unwrap();
+
+        atomic_write(&target, b"#!/bin/sh\necho hi\n").unwrap();
+
+        assert_eq!(fs::read(&target).unwrap(), b"#!/bin/sh\necho hi\n");
+        let mode = fs::metadata(&target).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o755);
+    }
+
+    // The write commands canonicalize the path (validate_write_path) before
+    // calling atomic_write, so a symlink is written through to its target.
+    #[cfg(unix)]
+    #[test]
+    fn writing_through_a_symlink_path_keeps_the_link() {
+        let dir = tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        add_trusted_scope(root.clone());
+        let real = root.join("real.txt");
+        let link = root.join("link.txt");
+        fs::write(&real, "old").unwrap();
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+
+        let validated = validate_write_path(link.to_str().unwrap()).unwrap();
+        atomic_write(&validated, b"new").unwrap();
+
+        assert!(fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
+        assert_eq!(fs::read_to_string(&real).unwrap(), "new");
+        assert_eq!(fs::read_to_string(&link).unwrap(), "new");
     }
 
     #[test]
