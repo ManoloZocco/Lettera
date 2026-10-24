@@ -78,6 +78,9 @@ pub async fn workspace_search(
             .standard_filters(true)
             .follow_links(false)
             .hidden(false)
+            // The vault's own folder (src/lib/vault-sync.ts): version history
+            // and parked copies are .md files, but not documents.
+            .filter_entry(|entry| entry.file_name() != ".lettera")
             .build_parallel();
 
         walker.run(|| {
@@ -95,8 +98,11 @@ pub async fn workspace_search(
                     Err(_) => return WalkState::Continue,
                 };
                 let path = entry.path();
-                // The extension first: it costs nothing, while is_file() is a stat.
-                if !is_text_document(path) || !path.is_file() {
+                // The entry's own type, not its target's: a link to a file is
+                // not followed, as it may lead out of the folder. The walker
+                // already knows it, so this costs no stat either.
+                let is_file = entry.file_type().is_some_and(|t| t.is_file());
+                if !is_file || !is_text_document(path) {
                     return WalkState::Continue;
                 }
 
@@ -363,5 +369,31 @@ mod tests {
         }
 
         assert_eq!(files_with_hits(dir.path(), "zibaldone"), documents);
+    }
+
+    // A link may lead out of the folder, where nothing else in Lettera reads.
+    #[cfg(unix)]
+    #[test]
+    fn a_link_to_a_file_is_not_searched() {
+        let outside = tempfile::tempdir().unwrap();
+        let secret = outside.path().join("segreto.txt");
+        std::fs::write(&secret, "password: zibaldone\n").unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("a.md"), "zibaldone\n").unwrap();
+        std::os::unix::fs::symlink(&secret, dir.path().join("appunti.md")).unwrap();
+
+        assert_eq!(files_with_hits(dir.path(), "zibaldone"), ["a.md"]);
+    }
+
+    // Version history and parked copies are .md files too, but not documents.
+    #[test]
+    fn lettera_s_own_folder_is_not_searched() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("capitolo.md"), "zibaldone\n").unwrap();
+        let versions = dir.path().join(".lettera").join("history").join("capitolo.md");
+        std::fs::create_dir_all(&versions).unwrap();
+        std::fs::write(versions.join("2026-10-24_120000.md"), "zibaldone\n").unwrap();
+
+        assert_eq!(files_with_hits(dir.path(), "zibaldone"), ["capitolo.md"]);
     }
 }

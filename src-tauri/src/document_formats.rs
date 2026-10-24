@@ -27,6 +27,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn only_markdown_and_plain_text_are_text_documents() {
+        for name in ["a.md", "a.MD", "a.markdown", "a.mdx", "a.mdown", "a.mkd", "a.txt", "a.text"] {
+            assert!(is_text_document(Path::new(name)), "{}", name);
+        }
+        for name in ["a.rmd", "a.org", "a.py", "a.docx", "Makefile", ".md"] {
+            assert!(!is_text_document(Path::new(name)), "{}", name);
+        }
+    }
+
+    #[test]
     fn the_markdown_association_lists_exactly_the_markdown_extensions() {
         let conf: serde_json::Value =
             serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();

@@ -106,6 +106,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
           "Un file .rtf veniva aperto come testo grezzo, pieno di codici di controllo. Ora viene importato come i .docx e gli .odt, con la sua formattazione.",
       },
       {
+        tag: "fixed",
+        title: "La ricerca nei file mostra solo i tuoi documenti",
+        description:
+          "La ricerca nella barra laterale trovava anche le copie della cronologia delle versioni: lo stesso testo compariva più volte, e un clic apriva una versione vecchia come se fosse il documento. Ora le versioni restano fuori, e la ricerca non segue più i collegamenti a file che stanno fuori dalla cartella.",
+      },
+      {
         tag: "improved",
         title: "Tutti i file Markdown trattati allo stesso modo",
         description:
