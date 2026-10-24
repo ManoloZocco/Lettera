@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X, Download, AlertCircle, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -22,6 +22,7 @@ export function UpdateBanner() {
   const setPendingUpdate = useAppStore((s) => s.setPendingUpdate);
   const updateChannel = useAppStore((s) => s.settings.updateChannel);
   const [state, setState] = useState<BannerState>({ phase: "idle" });
+  const startedRef = useRef(false);
 
   const working = state.phase === "working";
 
@@ -35,8 +36,13 @@ export function UpdateBanner() {
     });
   };
 
+  // The banner shows progress from the first step reported, which comes after
+  // the confirmation: while the dialog is open nothing has started yet. Until
+  // then the button stays on screen, so a second click must not start a
+  // second update.
   const handleUpdate = async () => {
-    setState({ phase: "working", progress: { type: "checking" } });
+    if (startedRef.current) return;
+    startedRef.current = true;
     try {
       const result = await installUpdateSafely(
         updateChannel,
@@ -62,6 +68,8 @@ export function UpdateBanner() {
         title: t("updateBanner.failed", "Aggiornamento non riuscito"),
         message: e instanceof Error ? e.message : String(e),
       });
+    } finally {
+      startedRef.current = false;
     }
   };
 

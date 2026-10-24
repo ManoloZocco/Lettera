@@ -145,6 +145,8 @@ export type SafeInstallResult = "installed" | "none" | "blocked" | "cancelled" |
  * does not go through the window's close guard, so the saving happens here:
  * untitled sheets block the update, unsaved documents are saved once the
  * user agrees through `confirm`, and a save that fails stops the update.
+ * Progress is reported from the moment nothing more is asked of the user:
+ * a first `checking` comes before the documents are saved.
  */
 export async function installUpdateSafely(
   channel: UpdateChannel,
@@ -155,6 +157,7 @@ export async function installUpdateSafely(
   const pending = unsavedWorkBeforeRestart(useAppStore.getState().panes);
   if (pending.untitled > 0) return "blocked";
   if (pending.named > 0 && !(await confirm(i18n.t("update.saveBeforeRestart")))) return "cancelled";
+  onProgress({ type: "checking" });
 
   // From the save to the restart, anything typed would be lost (on Windows the
   // installer closes the app by itself): the editors stay read-only until the
