@@ -121,30 +121,41 @@ export async function announceUpdateToEditor(version: string): Promise<void> {
 /**
  * Unsaved tabs a restart would affect. Untitled sheets have no file to be
  * saved to and are not kept across a restart; named documents can be saved
- * first.
+ * first. Card Mode documents are saved by their own view, out of reach of
+ * the update: they are listed by title, once per file, so the user can be
+ * told which ones to save.
  */
 export function unsavedWorkBeforeRestart(
   panes: readonly PaneState[],
-): { untitled: number; named: number } {
+): { untitled: number; named: number; cardMode: string[] } {
   let untitled = 0;
   let named = 0;
+  const cardMode = new Map<string, string>();
   for (const pane of panes) {
     for (const tab of pane.tabs) {
       if (!tab.isUnsaved) continue;
       if (tab.path === NEW_FILE) untitled++;
+      else if (tab.isCardMode) cardMode.set(tab.path, tab.title);
       else named++;
     }
   }
-  return { untitled, named };
+  return { untitled, named, cardMode: [...cardMode.values()] };
 }
 
-export type SafeInstallResult = "installed" | "none" | "blocked" | "cancelled" | "saveFailed";
+export type SafeInstallResult =
+  | "installed"
+  | "none"
+  | "blocked"
+  | "cardModeUnsaved"
+  | "cancelled"
+  | "saveFailed";
 
 /**
  * Installs the newest build on `channel` without losing work. The relaunch
  * does not go through the window's close guard, so the saving happens here:
- * untitled sheets block the update, unsaved documents are saved once the
- * user agrees through `confirm`, and a save that fails stops the update.
+ * untitled sheets and unsaved Card Mode documents block the update, unsaved
+ * documents are saved once the user agrees through `confirm`, and a save
+ * that fails stops the update.
  * Progress is reported from the moment nothing more is asked of the user:
  * a first `checking` comes before the documents are saved.
  */
@@ -156,6 +167,7 @@ export async function installUpdateSafely(
   const { useAppStore } = await import("@/stores/app-store");
   const pending = unsavedWorkBeforeRestart(useAppStore.getState().panes);
   if (pending.untitled > 0) return "blocked";
+  if (pending.cardMode.length > 0) return "cardModeUnsaved";
   if (pending.named > 0 && !(await confirm(i18n.t("update.saveBeforeRestart")))) return "cancelled";
   onProgress({ type: "checking" });
 

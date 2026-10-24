@@ -93,7 +93,41 @@ describe("UpdateBanner", () => {
     expect(statusText()).toBe("Contatto il server degli aggiornamenti…");
     expect(closeButton().disabled).toBe(true);
 
-    await act(async () => save.resolve());
+    // Let the flow end here rather than in the next test.
+    await act(async () => {
+      save.resolve();
+      await vi.waitFor(() =>
+        expect(invoke).toHaveBeenCalledWith("check_and_install_channel_update", expect.anything()),
+      );
+      await new Promise((r) => setTimeout(r, 0));
+    });
+  });
+
+  it("nomina i documenti in Card Mode che l'aggiornamento non può salvare", async () => {
+    const cards: Tab[] = [
+      { id: "c1", path: "/c1.md", title: "Capitolo 1", content: "", isUnsaved: true, isCardMode: true },
+      { id: "c2", path: "/c2.md", title: "Note", content: "", isUnsaved: true, isCardMode: true },
+    ];
+    useAppStore.setState({
+      panes: [{ tabs: cards, activeTabId: "c1" }, useAppStore.getInitialState().panes[1]],
+      tabs: cards,
+      activeTabId: "c1",
+    });
+    vi.mocked(ask).mockResolvedValue(true);
+    vi.mocked(invoke).mockImplementation(async (cmd) => (cmd === "get_config_dir" ? "/config" : null));
+    await renderBanner();
+
+    // Inside act React holds the updates until the end: wait, then read the DOM.
+    await act(async () => {
+      updateButton()!.click();
+      await new Promise((r) => setTimeout(r, 50));
+    });
+
+    expect(statusText()).toBe("Aggiornamento rimandato");
+    const message = document.querySelector('[role="status"] p + p')?.textContent;
+    expect(message).toContain("«Capitolo 1» e «Note»");
+    expect(ask).not.toHaveBeenCalled();
+    expect(invoke).not.toHaveBeenCalledWith("check_and_install_channel_update", expect.anything());
   });
 
   it("un secondo clic mentre chiede conferma non avvia un altro aggiornamento", async () => {

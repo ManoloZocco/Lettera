@@ -172,7 +172,16 @@ describe("unsavedWorkBeforeRestart", () => {
       { tabs: [tab("nuovo", NEW_FILE, true), tab("a", "/a.md", true)], activeTabId: "nuovo" },
       { tabs: [tab("b", "/b.md", false)], activeTabId: "b" },
     ];
-    expect(unsavedWorkBeforeRestart(panes)).toEqual({ untitled: 1, named: 1 });
+    expect(unsavedWorkBeforeRestart(panes)).toEqual({ untitled: 1, named: 1, cardMode: [] });
+  });
+
+  it("conta a parte i documenti in Card Mode, per titolo e una volta per file", () => {
+    const card: Tab = { ...tab("c", "/c.md", true), title: "Capitolo", isCardMode: true };
+    const panes: PaneState[] = [
+      { tabs: [card, tab("a", "/a.md", true)], activeTabId: "c" },
+      { tabs: [{ ...card, id: "c-destra" }, { ...tab("n", NEW_FILE, true), isCardMode: true }], activeTabId: "n" },
+    ];
+    expect(unsavedWorkBeforeRestart(panes)).toEqual({ untitled: 1, named: 1, cardMode: ["Capitolo"] });
   });
 });
 
@@ -186,6 +195,17 @@ describe("installUpdateSafely", () => {
 
     expect(calls).toEqual([]);
     expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("con un documento in Card Mode non salvato l'aggiornamento non parte e non chiede conferma", async () => {
+    setPanes([{ ...tab("c", "/c.md", true), isCardMode: true }, tab("a", "/a.md", true)]);
+    const calls = recordCalls("0.2.48");
+    const confirm = vi.fn(async () => true);
+
+    await expect(installUpdateSafely("stable", () => {}, confirm)).resolves.toBe("cardModeUnsaved");
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(calls).toEqual([]);
   });
 
   it("con documenti non salvati prima salva, poi installa", async () => {

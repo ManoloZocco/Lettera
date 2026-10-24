@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import {
   describeUpdateProgress,
   installUpdateSafely,
+  unsavedWorkBeforeRestart,
   updateProgressFraction,
   type UpdateProgress,
 } from "@/lib/updater";
@@ -36,6 +37,16 @@ export function UpdateBanner() {
     });
   };
 
+  const postponedMessage = (result: "blocked" | "cardModeUnsaved" | "saveFailed") => {
+    if (result === "blocked") return t("update.untitledBlocks");
+    if (result === "saveFailed") return t("update.saveFailed");
+    // Read right after the check, with no timer in between: the same documents.
+    const { cardMode } = unsavedWorkBeforeRestart(useAppStore.getState().panes);
+    return t("update.cardModeUnsaved", {
+      documents: cardMode.map((name) => t("common.quotedName", { name })),
+    });
+  };
+
   // The banner shows progress from the first step reported, which comes after
   // the confirmation: while the dialog is open nothing has started yet. Until
   // then the button stays on screen, so a second click must not start a
@@ -49,12 +60,8 @@ export function UpdateBanner() {
         (progress) => setState({ phase: "working", progress }),
         confirmSave,
       );
-      if (result === "blocked" || result === "saveFailed") {
-        setState({
-          phase: "failed",
-          title: t("updateBanner.postponed"),
-          message: t(result === "blocked" ? "update.untitledBlocks" : "update.saveFailed"),
-        });
+      if (result === "blocked" || result === "cardModeUnsaved" || result === "saveFailed") {
+        setState({ phase: "failed", title: t("updateBanner.postponed"), message: postponedMessage(result) });
       } else if (result === "cancelled") {
         setState({ phase: "idle" });
       } else if (result === "none") {
