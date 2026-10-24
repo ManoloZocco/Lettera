@@ -254,8 +254,9 @@ const ALL_SUPPORTED_EXTENSIONS = [...RICH_TEXT_EXTENSIONS, ...IMPORT_EXTENSIONS,
 
 /**
  * Unified "Open file" workflow: opens a file dialog that accepts ALL supported
- * formats. If the user picks a Markdown file it is opened normally; any other
- * format is imported (converted to MD) and opened as a new unsaved tab.
+ * formats and hands the choice to `openFile`, which decides by extension:
+ * Markdown opens in the editor, plain text and code in the code view, and
+ * docx/odt/rtf go through `openImportedFile`.
  */
 export async function handleOpenOrImportFlow(
   t: (key: string, opts?: Record<string, string>) => string,
@@ -268,6 +269,7 @@ export async function handleOpenOrImportFlow(
     filters: [
       { name: t("dialog.allSupportedFormats"), extensions: ALL_SUPPORTED_EXTENSIONS },
       { name: t("dialog.markdown"), extensions: [...RICH_TEXT_EXTENSIONS] },
+      { name: t("dialog.codeFormats"), extensions: [...CODE_EXTENSIONS] },
       { name: t("dialog.importFormats"), extensions: [...IMPORT_EXTENSIONS] },
       { name: t("dialog.allFiles"), extensions: ["*"] },
     ],
@@ -275,17 +277,18 @@ export async function handleOpenOrImportFlow(
   });
 
   if (!selected) return;
+  await useAppStore.getState().openFile(selected as string);
+}
 
-  const filePath = selected as string;
-  const ext = getExtension(filePath);
-
-  // Everything that is not an import format (Markdown, plain text, code) → open directly
-  if (!(IMPORT_EXTENSIONS as readonly string[]).includes(ext)) {
-    await useAppStore.getState().openFile(filePath);
-    return;
-  }
-
-  // Import formats → import pipeline
+/**
+ * Converts a docx/odt/rtf file to Markdown and opens it as a new, unsaved tab;
+ * the original file is never written.
+ */
+export async function openImportedFile(
+  filePath: string,
+  t: (key: string, opts?: Record<string, string>) => string,
+): Promise<void> {
+  const { useAppStore } = await import("@/stores/app-store");
   const { markdownToHtml } = await import("@/lib/markdown");
   const { toast } = await import("sonner");
 

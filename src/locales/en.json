@@ -1313,5 +1313,12 @@
   "thesaurus.replaced": "Replaced “{{from}}” with “{{to}}”.",
   "thesaurus.replacedBase": "Replaced “{{from}}” with “{{to}}”, in its base form: check the agreement.",
   "thesaurus.changed": "The text changed meanwhile: open the synonyms again.",
-  "code.language.plain": "Plain text"
+  "code.language.plain": "Plain text",
+  "code.binaryFile": "This file is not text (it looks binary), so Lettera can't open it.",
+  "code.openFailed": "Couldn't open the file as text.",
+  "code.unmappableCharacter": "Not saved: the text contains characters that the file's encoding ({{encoding}}) can't store.",
+  "code.saveFailed": "Couldn't save the file.",
+  "code.status.position": "Ln {{line}}, Col {{col}}",
+  "code.status.language": "Language",
+  "dialog.codeFormats": "Code and Plain Text"
 }

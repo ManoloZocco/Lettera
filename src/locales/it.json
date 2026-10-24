@@ -1313,5 +1313,12 @@
   "thesaurus.replaced": "«{{from}}» sostituito con «{{to}}».",
   "thesaurus.replacedBase": "«{{from}}» sostituito con «{{to}}», in forma base: controlla la concordanza.",
   "thesaurus.changed": "Il testo è cambiato nel frattempo: riapri i sinonimi.",
-  "code.language.plain": "Testo semplice"
+  "code.language.plain": "Testo semplice",
+  "code.binaryFile": "Questo file non è testo (sembra binario), quindi Lettera non può aprirlo.",
+  "code.openFailed": "Impossibile aprire il file come testo.",
+  "code.unmappableCharacter": "Non salvato: il testo contiene caratteri che la codifica del file ({{encoding}}) non può memorizzare.",
+  "code.saveFailed": "Impossibile salvare il file.",
+  "code.status.position": "Rg {{line}}, Col {{col}}",
+  "code.status.language": "Linguaggio",
+  "dialog.codeFormats": "Codice e testo semplice"
 }
