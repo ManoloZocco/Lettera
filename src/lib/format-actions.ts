@@ -1,4 +1,5 @@
 import type { ChainedCommands, Editor } from "@tiptap/core";
+import { Fragment, Slice } from "@tiptap/pm/model";
 
 /** The editor command behind each format menu/keybinding action id, shared by the native menu and the editor. */
 const FORMAT_COMMANDS: Record<string, (chain: ChainedCommands) => ChainedCommands> = {
@@ -28,4 +29,29 @@ export function runFormatAction(editor: Editor, id: string): boolean {
   if (!command) return false;
   command(editor.chain().focus()).run();
   return true;
+}
+
+/**
+ * Inserts `text` exactly as written: nothing in it is read as HTML or
+ * Markdown. Each line becomes a paragraph, blank lines only separate, and the
+ * first and last lines join the paragraph around the cursor, which is how
+ * ProseMirror pastes plain text.
+ */
+export function insertPlainText(editor: Editor, text: string): void {
+  const { schema } = editor.state;
+  const paragraph = schema.nodes.paragraph;
+  if (!paragraph) return;
+  const lines = text.split(/(?:\r\n?|\n)+/);
+  const paragraphs = lines.map((line) => paragraph.create(null, line ? schema.text(line) : undefined));
+  const slice = new Slice(Fragment.from(paragraphs), 1, 1);
+  editor.view.dispatch(editor.state.tr.replaceSelection(slice).scrollIntoView());
+  editor.commands.focus();
+}
+
+/** Puts a copy of the selection right after it, with its formatting and blocks. */
+export function duplicateSelection(editor: Editor): void {
+  const { selection, tr } = editor.state;
+  if (selection.empty) return;
+  editor.view.dispatch(tr.replaceRange(selection.to, selection.to, selection.content()).scrollIntoView());
+  editor.commands.focus();
 }

@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useAppStore } from "@/stores/app-store";
 import { readClipboardText, saveCurrentDocument, saveDocumentAs, writeClipboardText } from "@/lib/tauri";
 import { openSettingsWindow } from "@/lib/settings-window";
-import { runFormatAction } from "@/lib/format-actions";
+import { duplicateSelection, insertPlainText, runFormatAction } from "@/lib/format-actions";
 import { checkForUpdates } from "@/lib/updater";
 import { buildCrashReport, formatCrashReportForClipboard } from "@/lib/crash-reporter";
 import { NEW_FILE } from "@/lib/path-utils";
@@ -346,17 +346,14 @@ async function dispatchMenuCommand(id: string): Promise<void> {
     case "edit.duplicateSelection": {
       const editor = store.editor;
       if (!editor) return;
-      const { from, to } = editor.state.selection;
-      const text = editor.state.doc.textBetween(from, to, "\n");
-      if (text) editor.chain().focus().insertContentAt(to, text).run();
+      duplicateSelection(editor);
       return;
     }
     case "edit.pastePlainText": {
       const editor = store.editor;
       if (!editor) return;
       const text = await readClipboardText();
-      if (!text) return;
-      editor.chain().focus().insertContent(text).run();
+      if (text) insertPlainText(editor, text);
       return;
     }
 

@@ -46,7 +46,7 @@ import { useAutoLanguageDetect } from "@/hooks/useAutoLanguageDetect";
 import { useKeybindings } from "@/hooks/useKeybindings";
 import type { ActionId } from "@/lib/keybindings";
 import { saveCurrentDocument, saveDocumentAs, readClipboardText } from "@/lib/tauri";
-import { runFormatAction } from "@/lib/format-actions";
+import { duplicateSelection, insertPlainText, runFormatAction } from "@/lib/format-actions";
 import { NEW_FILE } from "@/lib/path-utils";
 import { isBlankHtml } from "@/lib/html-content";
 import { cursorLineCol } from "@/lib/doc-stats";
@@ -875,17 +875,13 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
         case "format.highlight":
           if (!findVisible) editor.chain().focus().toggleHighlight().run();
           break;
-        case "edit.duplicateSelection": {
-          const { from, to } = editor.state.selection;
-          const text = editor.state.doc.textBetween(from, to, "\n");
-          if (text) editor.chain().focus().insertContentAt(to, text).run();
+        case "edit.duplicateSelection":
+          duplicateSelection(editor);
           break;
-        }
         case "edit.pastePlainText":
           void readClipboardText()
             .then((text) => {
-              if (!text) return;
-              editor.chain().focus().insertContent(text).run();
+              if (text) insertPlainText(editor, text);
             })
             .catch((err) => {
               console.warn("Plain text paste failed:", err);

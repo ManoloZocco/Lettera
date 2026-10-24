@@ -16,6 +16,7 @@ import type { Editor } from "@tiptap/react";
 import { readClipboardText, writeClipboardText, writeFile, writeBinaryFile, pickSavePath } from "@/lib/tauri";
 import { composeMarkdownFile, htmlToMarkdown } from "@/lib/markdown";
 import { positionOfLine } from "@/lib/doc-stats";
+import { insertPlainText } from "@/lib/format-actions";
 import { exportHtml, exportDocx, exportOdt } from "@/lib/export";
 import { printCurrentDocument } from "@/lib/print";
 import { openSettingsWindow } from "@/lib/settings-window";
@@ -217,8 +218,7 @@ const COMMANDS_DEF = [
   { id: "thesaurus", labelKey: "command.thesaurus", shortcut: "Ctrl+Shift+T", icon: <BookA size={14} aria-hidden="true" />, categoryKey: "command.category.edit", keywords: ["sinonimi", "synonyms", "thesaurus", "dizionario", "parola", "word"], requiresEditor: true, action: () => useAppStore.getState().requestThesaurus() },
   { id: "paste-plain-text", labelKey: "command.pastePlainText", shortcut: "Ctrl+Shift+V", icon: <Clipboard size={14} aria-hidden="true" />, categoryKey: "command.category.edit", requiresEditor: true, action: (e: Editor) => {
     readClipboardText().then(text => {
-      if (!text) return;
-      e.chain().focus().insertContent(text).run();
+      if (text) insertPlainText(e, text);
     });
   }},
   { id: "copy-as-html", labelKey: "command.copyAsHtml", icon: <Code size={14} aria-hidden="true" />, categoryKey: "command.category.edit", requiresEditor: true, action: (e: Editor) => {
