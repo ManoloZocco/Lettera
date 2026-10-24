@@ -1,4 +1,4 @@
-import { act } from "react";
+import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
@@ -26,6 +26,15 @@ let root: Root | null = null;
 let container: HTMLDivElement | null = null;
 let editor: Editor | null = null;
 
+/** Hands the hook's latest value to the test after every render. */
+function Probe({ editor, onValue }: { editor: Editor; onValue: (value: Controller) => void }) {
+  const controller = useTableSelectionController(editor as never, true);
+  useEffect(() => {
+    onValue(controller);
+  });
+  return null;
+}
+
 afterEach(() => {
   act(() => root?.unmount());
   container?.remove();
@@ -41,14 +50,13 @@ async function mount(html: string): Promise<{ editor: Editor; controller: () => 
     content: html,
   });
   let controller: Controller | null = null;
-  function Probe() {
-    controller = useTableSelectionController(editor as never, true);
-    return null;
-  }
+  const ed = editor;
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
-  await act(async () => root!.render(<Probe />));
+  await act(async () =>
+    root!.render(<Probe editor={ed} onValue={(value) => (controller = value)} />),
+  );
   // Put the cursor inside the table, in the first cell.
   editor.commands.setTextSelection(4);
   return { editor, controller: () => controller! };

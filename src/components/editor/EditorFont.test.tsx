@@ -6,6 +6,9 @@ import { TipTapEditor } from "./TipTapEditor";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => null), convertFileSrc: (p: string) => p }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}), emit: vi.fn() }));
+// In development the editor loads the debug bridge once it is ready; this test
+// ends before that import would, so the bridge is stubbed.
+vi.mock("@/lib/debug/debug-bridge", () => ({ initDebugBridge: vi.fn(), sendPerformanceReport: vi.fn() }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
