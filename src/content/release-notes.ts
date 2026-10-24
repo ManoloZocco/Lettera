@@ -85,7 +85,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         tag: "fixed",
         title: "Aggiornare non fa più perdere le modifiche",
         description:
-          "«Controlla aggiornamenti», dal menu e da Impostazioni › Info, installava la versione nuova e riavviava subito, senza salvare. Ora controlla soltanto: se c'è una versione nuova compare il banner in basso, e da lì l'aggiornamento chiede conferma e salva i documenti aperti prima di riavviare. Con fogli senza titolo non salvati aspetta che tu li salvi.",
+          "«Controlla aggiornamenti», dal menu e da Impostazioni › Info, installava la versione nuova e riavviava subito, senza salvare. Ora controlla soltanto: se c'è una versione nuova compare il banner in basso, e da lì l'aggiornamento chiede conferma e salva i documenti aperti prima di riavviare; mentre scarica e installa, l'editor resta in sola lettura. Con fogli senza titolo non salvati aspetta che tu li salvi.",
       },
       {
         tag: "fixed",
@@ -109,7 +109,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         tag: "fixed",
         title: "Codice e anteprima affiancati nei diagrammi",
         description:
-          "L'opzione «Diagrammi: mostra codice e anteprima» restava sempre spenta. Ora, quando la attivi, i diagrammi Mermaid mostrano il codice accanto al disegno.",
+          "L'opzione «Diagrammi: mostra codice e anteprima» restava sempre spenta. Ora i diagrammi Mermaid mostrano il codice accanto al disegno; per quelli già aperti quando la attivi, riapri il documento.",
       },
       {
         tag: "fixed",

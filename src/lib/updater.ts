@@ -1,6 +1,7 @@
 import { toast } from "sonner";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { relaunch } from "@tauri-apps/plugin-process";
+import type { Editor } from "@tiptap/core";
 import i18n from "@/i18n";
 import { NEW_FILE } from "@/lib/path-utils";
 import type { PaneState, UpdateChannel } from "@/stores/app-store";
@@ -152,14 +153,38 @@ export async function installUpdateSafely(
   const { useAppStore } = await import("@/stores/app-store");
   const pending = unsavedWorkBeforeRestart(useAppStore.getState().panes);
   if (pending.untitled > 0) return "blocked";
-  if (pending.named > 0) {
-    if (!(await confirm(i18n.t("update.saveBeforeRestart")))) return "cancelled";
-    const { saveAllDocuments } = await import("@/lib/tauri");
-    await saveAllDocuments();
-    if (unsavedWorkBeforeRestart(useAppStore.getState().panes).named > 0) return "saveFailed";
+  if (pending.named > 0 && !(await confirm(i18n.t("update.saveBeforeRestart")))) return "cancelled";
+
+  // From the save to the restart, anything typed would be lost (on Windows the
+  // installer closes the app by itself): the editors stay read-only until the
+  // app restarts, or until the flow stops short of it.
+  const { editor, editorsByPane } = useAppStore.getState();
+  const editors = [...new Set([...editorsByPane, editor])].filter(
+    (e): e is Editor => !!e && !e.isDestroyed,
+  );
+  for (const e of editors) e.setEditable(false, false);
+  let result: SafeInstallResult | null = null;
+  try {
+    if (pending.named > 0) {
+      const { saveAllDocuments } = await import("@/lib/tauri");
+      await saveAllDocuments();
+      if (unsavedWorkBeforeRestart(useAppStore.getState().panes).named > 0) {
+        result = "saveFailed";
+        return result;
+      }
+    }
+    // The session is written a second after each change: write it now, or
+    // the restart could reopen an older set of tabs.
+    const { persistSessionNow } = await import("@/lib/session");
+    await persistSessionNow(useAppStore.getState()).catch(() => {});
+    const version = await installUpdate(channel, onProgress);
+    result = version ? "installed" : "none";
+    return result;
+  } finally {
+    if (result !== "installed") {
+      for (const e of editors) if (!e.isDestroyed) e.setEditable(true, false);
+    }
   }
-  const version = await installUpdate(channel, onProgress);
-  return version ? "installed" : "none";
 }
 
 /**

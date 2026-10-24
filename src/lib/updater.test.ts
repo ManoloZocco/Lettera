@@ -10,6 +10,8 @@ vi.mock("@tauri-apps/plugin-process", () => ({ relaunch: vi.fn() }));
 
 import { invoke } from "@tauri-apps/api/core";
 import { relaunch } from "@tauri-apps/plugin-process";
+import { Editor } from "@tiptap/core";
+import StarterKit from "@tiptap/starter-kit";
 import i18n from "@/i18n";
 import { NEW_FILE } from "@/lib/path-utils";
 import { useAppStore, type PaneState, type Tab } from "@/stores/app-store";
@@ -211,6 +213,41 @@ describe("installUpdateSafely", () => {
     expect(mockRelaunch).not.toHaveBeenCalled();
   });
 
+  it("durante l'installazione l'editor non accetta modifiche, poi torna modificabile", async () => {
+    setPanes([tab("b", "/b.md", false)]);
+    const editor = new Editor({ extensions: [StarterKit], content: "<p>testo</p>" });
+    useAppStore.setState({ editor: editor as never, editorsByPane: [editor as never, null] });
+    let editableWhileInstalling: boolean | null = null;
+    mockInvoke.mockImplementation(async (cmd) => {
+      if (cmd === "check_and_install_channel_update") {
+        editableWhileInstalling = editor.isEditable;
+        return null; // nothing to install: the app keeps running
+      }
+      return cmd === "get_config_dir" ? "/config" : null;
+    });
+
+    await expect(installUpdateSafely("stable", () => {}, async () => true)).resolves.toBe("none");
+
+    // Whatever is typed while downloading would be lost at the restart.
+    expect(editableWhileInstalling).toBe(false);
+    expect(editor.isEditable).toBe(true);
+    editor.destroy();
+  });
+
+  it("la sessione viene salvata prima di installare", async () => {
+    setPanes([tab("b", "/b.md", false)]);
+    const writes: string[] = [];
+    mockInvoke.mockImplementation(async (cmd, args) => {
+      if (cmd === "atomic_write_file") writes.push((args as { path: string }).path);
+      if (cmd === "check_and_install_channel_update") writes.push("install");
+      return cmd === "get_config_dir" ? "/config" : cmd === "check_and_install_channel_update" ? "0.2.48" : null;
+    });
+
+    await installUpdateSafely("stable", () => {}, async () => true);
+
+    expect(writes).toEqual(["/config/session.json", "install"]);
+  });
+
   it("senza modifiche in sospeso installa senza chiedere", async () => {
     setPanes([tab("b", "/b.md", false)]);
     const calls = recordCalls("0.2.48");
@@ -219,6 +256,9 @@ describe("installUpdateSafely", () => {
     await expect(installUpdateSafely("stable", () => {}, confirm)).resolves.toBe("installed");
 
     expect(confirm).not.toHaveBeenCalled();
-    expect(calls).toEqual(["check_and_install_channel_update", "relaunch"]);
+    expect(calls.filter((c) => c === "check_and_install_channel_update" || c === "relaunch")).toEqual([
+      "check_and_install_channel_update",
+      "relaunch",
+    ]);
   });
 });
