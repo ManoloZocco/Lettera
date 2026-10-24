@@ -210,7 +210,11 @@ export const MathInline = Node.create<MathInlineOptions>({
   addPasteRules() {
     return [
       nodePasteRule({
-        find: /(?<!\$)\$([^$\n]+?)\$(?!\$)/g,
+        // The same rule as opening a file (markdown.ts, mathInline): as in
+        // Pandoc, the opening $ is followed by a non-space and the closing
+        // one preceded by a non-space and not followed by a digit, so a price
+        // like "5$ oggi e 10$ domani" stays text.
+        find: /(?<![\\$])\$(?=[^\s$])([^$\n]*?[^\s\\])\$(?![\d$])/g,
         type: this.type,
         getAttributes: (match) => ({ latex: match[1] }),
         getContent: (attrs) =>

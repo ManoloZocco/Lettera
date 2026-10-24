@@ -80,3 +80,22 @@ describe("math paste rules — inline vs. display promotion", () => {
     expect(JSON.stringify(json)).toContain("mathInline");
   });
 });
+
+describe("math paste rules — dollar prices", () => {
+  it("incollare un prezzo non crea una formula", () => {
+    const ed = createEditor();
+    paste(ed, "Costa 5$ oggi e 10$ domani.");
+    expect(JSON.stringify(ed.getJSON())).not.toContain("mathInline");
+    expect(ed.state.doc.textContent).toBe("Costa 5$ oggi e 10$ domani.");
+  });
+
+  it("una formula vera accanto al testo resta una formula", () => {
+    const ed = createEditor();
+    paste(ed, "area $x^2$ qui");
+    const inline: string[] = [];
+    ed.state.doc.descendants((node) => {
+      if (node.type.name === "mathInline") inline.push(node.textContent);
+    });
+    expect(inline).toEqual(["x^2"]);
+  });
+});
