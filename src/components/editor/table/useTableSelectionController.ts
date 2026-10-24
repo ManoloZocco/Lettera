@@ -51,30 +51,36 @@ function getTableContext(editor: Editor) {
   return { found, map };
 }
 
-function replaceCellText(
-  editor: Editor,
-  tableNode: PMNode,
-  tablePos: number,
-  map: TableMap,
-  row: number,
-  col: number,
-  text: string,
-) {
-  const cellPos = tablePos + map.positionAt(row, col, tableNode);
-  const cellNode = editor.state.doc.nodeAt(cellPos);
-  if (!cellNode) return;
-  const paragraph = editor.state.schema.nodes.paragraph?.create(
-    null,
-    text ? editor.state.schema.text(text) : undefined,
-  );
-  if (!paragraph) return;
+type CellText = { row: number; col: number; text: string };
 
-  const tr = editor.state.tr.replaceWith(
-    cellPos + 1,
-    cellPos + cellNode.nodeSize - 1,
-    paragraph,
-  );
-  editor.view.dispatch(tr);
+/**
+ * Replaces the text of several cells in a single transaction, so the whole
+ * change is one undo step. Positions come from the table as it was before
+ * any change and are applied from the last cell to the first: each
+ * replacement only moves what comes after it, so the earlier positions stay
+ * valid. A merged cell covers several (row, col) slots; its first text wins.
+ */
+function setCellsText(
+  editor: Editor,
+  table: { table: PMNode; tableStart: number; map: TableMap },
+  cells: CellText[],
+) {
+  const { schema } = editor.state;
+  const textByPos = new Map<number, string>();
+  for (const { row, col, text } of cells) {
+    const pos = table.tableStart + table.map.positionAt(row, col, table.table);
+    if (!textByPos.has(pos)) textByPos.set(pos, text);
+  }
+
+  const tr = editor.state.tr;
+  for (const pos of [...textByPos.keys()].sort((a, b) => b - a)) {
+    const cellNode = tr.doc.nodeAt(pos);
+    const text = textByPos.get(pos) ?? "";
+    const paragraph = schema.nodes.paragraph?.create(null, text ? schema.text(text) : undefined);
+    if (!cellNode || !paragraph) continue;
+    tr.replaceWith(pos + 1, pos + cellNode.nodeSize - 1, paragraph);
+  }
+  if (tr.docChanged) editor.view.dispatch(tr);
 }
 
 export function useTableSelectionController(editor: Editor | null, viewReady = true) {
@@ -110,11 +116,13 @@ export function useTableSelectionController(editor: Editor | null, viewReady = t
   const clearCurrentArea = useCallback(() => {
     if (!editor || !(editor.state.selection instanceof CellSelection)) return;
     const rect = selectedRect(editor.state);
+    const cells: CellText[] = [];
     for (let row = rect.top; row < rect.bottom; row++) {
       for (let col = rect.left; col < rect.right; col++) {
-        replaceCellText(editor, rect.table, rect.tableStart, rect.map, row, col, "");
+        cells.push({ row, col, text: "" });
       }
     }
+    setCellsText(editor, rect, cells);
   }, [editor]);
 
   const pasteMatrixInCurrentArea = useCallback(
@@ -124,21 +132,15 @@ export function useTableSelectionController(editor: Editor | null, viewReady = t
       const rect = selectedRect(editor.state);
       const h = matrix.length;
       const w = matrix[0]?.length ?? 0;
+      const cells: CellText[] = [];
       for (let row = rect.top; row < rect.bottom; row++) {
         for (let col = rect.left; col < rect.right; col++) {
           const srcRow = (row - rect.top) % h;
           const srcCol = (col - rect.left) % w;
-          replaceCellText(
-            editor,
-            rect.table,
-            rect.tableStart,
-            rect.map,
-            row,
-            col,
-            matrix[srcRow]?.[srcCol] ?? "",
-          );
+          cells.push({ row, col, text: matrix[srcRow]?.[srcCol] ?? "" });
         }
       }
+      setCellsText(editor, rect, cells);
     },
     [editor],
   );
