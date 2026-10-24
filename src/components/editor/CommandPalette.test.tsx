@@ -223,9 +223,19 @@ describe("CommandPalette go to line", () => {
     return onClose;
   }
 
-  it("con una scheda codice attiva «:3» e Invio portano la vista codice alla riga 3", () => {
+  let unregister: (() => void) | null = null;
+
+  afterEach(() => {
+    unregister?.();
+    unregister = null;
+    takePendingReveal(code.path);
+    useAppStore.setState(useAppStore.getInitialState());
+  });
+
+  /** Registers a code view in pane 0 for `tabId`; returns its revealLine spy. */
+  function mountCodeView(tabId: string) {
     const revealLine = vi.fn();
-    const unregister = registerCodeView(0, code.id, {
+    unregister = registerCodeView(0, tabId, {
       getText: () => code.content,
       undo: vi.fn(),
       redo: vi.fn(),
@@ -235,11 +245,14 @@ describe("CommandPalette go to line", () => {
       replaceText: vi.fn(),
       setReadOnly: vi.fn(),
     });
+    return revealLine;
+  }
+
+  it("con una scheda codice attiva «:3» e Invio portano la vista codice alla riga 3", () => {
+    const revealLine = mountCodeView(code.id);
     const onClose = openOnCodeTab(":3");
 
     pressEnter();
-    unregister();
-    useAppStore.setState(useAppStore.getInitialState());
 
     expect(revealLine).toHaveBeenCalledExactlyOnceWith(3);
     expect(onClose).toHaveBeenCalledOnce();
@@ -250,10 +263,19 @@ describe("CommandPalette go to line", () => {
     const onClose = openOnCodeTab(":3");
 
     pressEnter();
-    const pending = takePendingReveal(code.path);
-    useAppStore.setState(useAppStore.getInitialState());
 
-    expect(pending).toBe(3);
+    expect(takePendingReveal(code.path)).toBe(3);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("se la vista montata mostra ancora un'altra scheda, la riga aspetta quella giusta", () => {
+    const otherView = mountCodeView("scheda-precedente");
+    const onClose = openOnCodeTab(":3");
+
+    pressEnter();
+
+    expect(otherView).not.toHaveBeenCalled();
+    expect(takePendingReveal(code.path)).toBe(3);
     expect(onClose).toHaveBeenCalledOnce();
   });
 });

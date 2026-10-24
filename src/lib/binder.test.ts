@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { buildBinderTree } from "./binder";
+import { MARKDOWN_EXTENSIONS, PROSE_TEXT_EXTENSIONS } from "./document-formats";
 
 describe("buildBinderTree", () => {
   it("keeps text documents and drops other files", () => {
@@ -12,6 +13,12 @@ describe("buildBinderTree", () => {
     expect(tree.map((i) => i.title)).toEqual(["capitolo-1", "note"]);
     expect(tree.every((i) => i.type === "file")).toBe(true);
     expect(tree[0]?.path).toBe("capitolo-1.md");
+  });
+
+  it("keeps the same extensions as the rest of Lettera", () => {
+    const names = [...MARKDOWN_EXTENSIONS, ...PROSE_TEXT_EXTENSIONS].map((ext) => `doc.${ext}`);
+    const tree = buildBinderTree([...names, "script.py", "note.org"].map((name) => ({ name, isDirectory: false })));
+    expect(tree.map((i) => i.path)).toEqual(names);
   });
 
   it("keeps every Markdown spelling and .text files", () => {

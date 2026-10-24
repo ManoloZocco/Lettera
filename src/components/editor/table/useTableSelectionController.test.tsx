@@ -184,6 +184,32 @@ describe("table area actions", () => {
     expect(undoDepth(ed.state)).toBe(before + 1);
   });
 
+  it("svuotare una cella con più paragrafi la svuota tutta, anche se il primo è vuoto", async () => {
+    const { editor: ed, controller } = await mount({
+      type: "doc",
+      content: [
+        {
+          type: "table",
+          content: [
+            {
+              type: "tableRow",
+              content: [
+                {
+                  type: "tableCell",
+                  content: [{ type: "paragraph" }, { type: "paragraph", content: [{ type: "text", text: "testo" }] }],
+                },
+                { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "b" }] }] },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    await act(async () => controller().setRowSelection(0));
+    await act(async () => controller().clearCurrentArea());
+    expect(cellTexts(ed)).toEqual([["", ""]]);
+  });
+
   it("svuotare l'area è un solo passo di annullamento", async () => {
     const { editor: ed, controller } = await mount(THREE_BY_THREE);
     await act(async () => {
