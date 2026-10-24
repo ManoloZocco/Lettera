@@ -14,6 +14,16 @@ describe("buildBinderTree", () => {
     expect(tree[0]?.path).toBe("capitolo-1.md");
   });
 
+  it("keeps every Markdown spelling and .text files", () => {
+    const tree = buildBinderTree([
+      { name: "a.mdown", isDirectory: false },
+      { name: "b.mkd", isDirectory: false },
+      { name: "c.text", isDirectory: false },
+      { name: "d.py", isDirectory: false },
+    ]);
+    expect(tree.map((i) => i.path)).toEqual(["a.mdown", "b.mkd", "c.text"]);
+  });
+
   it("keeps folders only when they contain text documents, with relative paths", () => {
     const tree = buildBinderTree([
       {

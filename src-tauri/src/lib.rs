@@ -1,4 +1,5 @@
 mod commands;
+mod document_formats;
 mod menu;
 mod sync;
 

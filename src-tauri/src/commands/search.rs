@@ -1,3 +1,4 @@
+use crate::document_formats::is_text_document;
 use grep_matcher::Matcher;
 use grep_regex::{RegexMatcher, RegexMatcherBuilder};
 use grep_searcher::{BinaryDetection, SearcherBuilder, Sink, SinkMatch};
@@ -94,16 +95,7 @@ pub async fn workspace_search(
                     Err(_) => return WalkState::Continue,
                 };
                 let path = entry.path();
-                if !path.is_file() {
-                    return WalkState::Continue;
-                }
-
-                let ext_ok = path
-                    .extension()
-                    .and_then(|e| e.to_str())
-                    .map(|e| ["md", "markdown", "txt"].contains(&e.to_ascii_lowercase().as_str()))
-                    .unwrap_or(false);
-                if !ext_ok {
+                if !path.is_file() || !is_text_document(path) {
                     return WalkState::Continue;
                 }
 
@@ -311,4 +303,64 @@ fn regex_escape(s: &str) -> String {
         out.push(c);
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::mpsc;
+    use std::sync::Mutex;
+    use tauri::ipc::InvokeResponseBody;
+
+    /// Searches `root` for `query` and returns the names of the files with a hit.
+    fn files_with_hits(root: &std::path::Path, query: &str) -> Vec<String> {
+        let (tx, rx) = mpsc::channel::<String>();
+        let tx = Mutex::new(tx);
+        let channel = Channel::new(move |body| {
+            if let InvokeResponseBody::Json(json) = body {
+                let _ = tx.lock().unwrap().send(json);
+            }
+            Ok(())
+        });
+        tauri::async_runtime::block_on(workspace_search(
+            root.to_string_lossy().into_owned(),
+            query.to_string(),
+            SearchOptions {
+                case_sensitive: false,
+                whole_word: false,
+                regex: false,
+            },
+            channel,
+        ))
+        .unwrap();
+
+        let mut files = Vec::new();
+        for json in rx.iter() {
+            let event: serde_json::Value = serde_json::from_str(&json).unwrap();
+            match event["type"].as_str() {
+                Some("results") => {
+                    for hit in event["hits"].as_array().unwrap() {
+                        let path = std::path::Path::new(hit["path"].as_str().unwrap());
+                        files.push(path.file_name().unwrap().to_string_lossy().into_owned());
+                    }
+                }
+                Some("done") => break,
+                _ => {}
+            }
+        }
+        files.sort();
+        files.dedup();
+        files
+    }
+
+    #[test]
+    fn searches_every_markdown_spelling_and_plain_text_but_not_code() {
+        let dir = tempfile::tempdir().unwrap();
+        let documents = ["a.md", "b.markdown", "c.mdx", "d.mdown", "e.MKD", "f.txt", "g.text"];
+        for name in documents.iter().chain(&["h.py"]) {
+            std::fs::write(dir.path().join(name), "una parola rara: zibaldone\n").unwrap();
+        }
+
+        assert_eq!(files_with_hits(dir.path(), "zibaldone"), documents);
+    }
 }

@@ -94,6 +94,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
           "Un file .rtf veniva aperto come testo grezzo, pieno di codici di controllo. Ora viene importato come i .docx e gli .odt, con la sua formattazione.",
       },
       {
+        tag: "improved",
+        title: "Tutti i file Markdown trattati allo stesso modo",
+        description:
+          "Anche i .mdown e i .mkd si aprono come documenti Markdown, e Lettera compare tra le app con cui aprirli. La ricerca nei file, le anteprime nella barra laterale e i progetti riconoscono ora tutte le estensioni del Markdown (.md, .markdown, .mdx, .mdown, .mkd) e i testi .txt e .text, e i .mdx si sincronizzano come gli altri.",
+      },
+      {
         tag: "fixed",
         title: "Le azioni sulle tabelle non rovinano più le celle",
         description:

@@ -552,20 +552,13 @@ fn get_file_previews_sync(paths: Vec<String>) -> Result<std::collections::HashMa
     use std::io::Read;
     let mut result = std::collections::HashMap::new();
 
-    let text_extensions: HashSet<&str> = ["md", "mdx", "markdown", "txt"].iter().copied().collect();
-
     for path_str in &paths {
         let path = match validate_path(path_str) {
             Ok(p) => p,
             Err(_) => continue,
         };
 
-        let ext = path.extension()
-            .and_then(|e| e.to_str())
-            .unwrap_or("")
-            .to_lowercase();
-
-        if !text_extensions.contains(ext.as_str()) {
+        if !crate::document_formats::is_text_document(&path) {
             continue;
         }
 
@@ -861,6 +854,33 @@ mod tests {
         assert_eq!(fs::read(&target).unwrap(), b"#!/bin/sh\necho hi\n");
         let mode = fs::metadata(&target).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode, 0o755);
+    }
+
+    #[test]
+    fn previews_cover_every_markdown_spelling_and_plain_text() {
+        let dir = tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        add_trusted_scope(root.clone());
+        let names = ["a.md", "b.mdx", "c.mdown", "d.MKD", "e.text", "f.py"];
+        let paths: Vec<String> = names
+            .iter()
+            .map(|name| {
+                let path = root.join(name);
+                fs::write(&path, "# Titolo\nPrima riga\n").unwrap();
+                path.to_string_lossy().into_owned()
+            })
+            .collect();
+
+        let previews = get_file_previews_sync(paths.clone()).unwrap();
+
+        let with_preview: Vec<&str> = names
+            .iter()
+            .zip(&paths)
+            .filter(|(_, path)| previews.contains_key(*path))
+            .map(|(name, _)| *name)
+            .collect();
+        assert_eq!(with_preview, ["a.md", "b.mdx", "c.mdown", "d.MKD", "e.text"]);
+        assert_eq!(previews[&paths[2]], "Titolo\nPrima riga");
     }
 
     // The write commands canonicalize the path (validate_write_path) before

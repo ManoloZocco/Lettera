@@ -16,6 +16,18 @@ describe("isSyncableFileName", () => {
     }
   });
 
+  it("carries every file Lettera opens as Markdown, MDX included", () => {
+    for (const name of ["pagina.mdx", "vecchio.mdown", "vecchio.MKD"]) {
+      expect(isSyncableFileName(name)).toBe(true);
+    }
+  });
+
+  it("keeps carrying the prose that opens in the code view", () => {
+    for (const name of ["note.text", "analisi.rmd", "agenda.org"]) {
+      expect(isSyncableFileName(name)).toBe(true);
+    }
+  });
+
   it("leaves binaries and extension-less files out", () => {
     for (const name of ["foto.png", "libro.pdf", "archivio.zip", "Makefile", ".gitignore"]) {
       expect(isSyncableFileName(name)).toBe(false);

@@ -7,24 +7,23 @@
  * `hooks/useVaultSync.ts`.
  */
 
+import { MARKDOWN_EXTENSIONS, PROSE_TEXT_EXTENSIONS } from "./document-formats";
 import { getExtension, getFileName } from "./path-utils";
 import { normalizeVaultPath, toVaultRelativePath } from "./vault";
 
 /**
- * Text formats the CRDT carries. Images and other binaries stay out: a
- * character-level CRDT has nothing useful to say about them, and the
- * settings say so plainly rather than letting it look like a defect.
+ * Text formats the CRDT carries: every Markdown document, plain-text prose,
+ * and Org and R Markdown, which open in the code view but are prose all the
+ * same. Images and other binaries stay out: a character-level CRDT has
+ * nothing useful to say about them, and the settings say so plainly rather
+ * than letting it look like a defect.
  */
-const SYNCABLE_EXTENSIONS = [
-  "md",
-  "markdown",
-  "mdown",
-  "mkd",
-  "txt",
-  "text",
+const SYNCABLE_EXTENSIONS: readonly string[] = [
+  ...MARKDOWN_EXTENSIONS,
+  ...PROSE_TEXT_EXTENSIONS,
   "org",
   "rmd",
-] as const;
+];
 
 /** The vault's own house-keeping folder, never a document. */
 const VAULT_INTERNAL_DIR = ".lettera";
@@ -42,8 +41,7 @@ export const HISTORY_DIR = `${VAULT_INTERNAL_DIR}/history`;
  * leftover than prose.
  */
 export function isSyncableFileName(name: string): boolean {
-  const extension = getExtension(name);
-  return (SYNCABLE_EXTENSIONS as readonly string[]).includes(extension);
+  return SYNCABLE_EXTENSIONS.includes(getExtension(name));
 }
 
 /**

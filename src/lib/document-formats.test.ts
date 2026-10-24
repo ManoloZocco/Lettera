@@ -1,8 +1,9 @@
 import { describe, it, expect } from "vitest";
+import tauriConf from "../../src-tauri/tauri.conf.json";
 import {
   classifyByExtension,
   isProjectProseCandidate,
-  RICH_TEXT_EXTENSIONS,
+  MARKDOWN_EXTENSIONS,
   IMPORT_EXTENSIONS,
   CODE_EXTENSIONS,
 } from "./document-formats";
@@ -12,6 +13,16 @@ describe("classifyByExtension", () => {
     expect(classifyByExtension("/a/b.md")).toBe("rich");
     expect(classifyByExtension("/a/b.MDX")).toBe("rich");
     expect(classifyByExtension("/a/b.markdown")).toBe("rich");
+  });
+
+  it("opens the older Markdown spellings in the rich editor too", () => {
+    expect(classifyByExtension("/a/b.mdown")).toBe("rich");
+    expect(classifyByExtension("/a/b.MKD")).toBe("rich");
+  });
+
+  it("leaves R Markdown and Org in the code view, whose syntax TipTap would rewrite", () => {
+    expect(classifyByExtension("/a/analisi.rmd")).toBe("code");
+    expect(classifyByExtension("/a/note.org")).toBe("code");
   });
 
   it("classifies docx/odt/rtf as import", () => {
@@ -39,9 +50,17 @@ describe("isProjectProseCandidate", () => {
   });
 });
 
+describe("the Markdown file association", () => {
+  it("lists exactly the extensions that open as Markdown", () => {
+    const associations = tauriConf.bundle.fileAssociations as Array<{ ext: string[]; name: string }>;
+    const markdown = associations.find((a) => a.name === "Markdown Document")!;
+    expect([...markdown.ext].sort()).toEqual([...MARKDOWN_EXTENSIONS].sort());
+  });
+});
+
 describe("extension lists", () => {
   it("do not overlap and code includes the baseline", () => {
-    for (const e of [...RICH_TEXT_EXTENSIONS, ...IMPORT_EXTENSIONS]) {
+    for (const e of [...MARKDOWN_EXTENSIONS, ...IMPORT_EXTENSIONS]) {
       expect(CODE_EXTENSIONS).not.toContain(e);
     }
     for (const e of ["txt", "py", "rs", "html", "htm", "json", "sh", "tsx"]) {

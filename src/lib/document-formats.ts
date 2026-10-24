@@ -1,7 +1,16 @@
 import { getExtension } from "@/lib/path-utils";
 
-/** Documents opened in the rich-text (TipTap) editor. */
-export const RICH_TEXT_EXTENSIONS = ["md", "markdown", "mdx"] as const;
+/**
+ * Markdown documents, opened in the rich-text (TipTap) editor. The one list
+ * every module asks; the "Markdown Document" file association in
+ * tauri.conf.json and MARKDOWN_EXTENSIONS in src-tauri/src/document_formats.rs
+ * must say the same, and tests on both sides check it. R Markdown and Org stay
+ * out: TipTap would rewrite the syntax it does not know.
+ */
+export const MARKDOWN_EXTENSIONS = ["md", "markdown", "mdx", "mdown", "mkd"] as const;
+
+/** Plain-text files that may hold prose: chapters of a project, notes. */
+export const PROSE_TEXT_EXTENSIONS = ["txt", "text"] as const;
 
 /** Documents converted to Markdown on open (import pipeline). */
 export const IMPORT_EXTENSIONS = ["docx", "odt", "rtf"] as const;
@@ -25,15 +34,14 @@ export type OpenKind = "rich" | "import" | "code";
 /** Decides how a (non-image) file is opened, based on its extension alone. */
 export function classifyByExtension(path: string): OpenKind {
   const ext = getExtension(path);
-  if ((RICH_TEXT_EXTENSIONS as readonly string[]).includes(ext)) return "rich";
+  if ((MARKDOWN_EXTENSIONS as readonly string[]).includes(ext)) return "rich";
   if ((IMPORT_EXTENSIONS as readonly string[]).includes(ext)) return "import";
   return "code";
 }
 
 /** Plain-text files that may be prose inside a Lettera project. */
 export function isProjectProseCandidate(path: string): boolean {
-  const ext = getExtension(path);
-  return ext === "txt" || ext === "text";
+  return (PROSE_TEXT_EXTENSIONS as readonly string[]).includes(getExtension(path));
 }
 
 export interface SaveDialogFilter {

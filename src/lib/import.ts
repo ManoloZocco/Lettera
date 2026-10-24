@@ -5,7 +5,7 @@ import { readFile as readBinaryFile, stat } from "@tauri-apps/plugin-fs";
 import { readFile, writeBinaryFile, createDirectory } from "@/lib/tauri";
 import { parseOdt } from "@/lib/import-odt";
 import { getFileName, getFolderPath, stripExtension, getExtension, joinPath } from "@/lib/path-utils";
-import { RICH_TEXT_EXTENSIONS, IMPORT_EXTENSIONS, CODE_EXTENSIONS } from "@/lib/document-formats";
+import { MARKDOWN_EXTENSIONS, IMPORT_EXTENSIONS, CODE_EXTENSIONS } from "@/lib/document-formats";
 import { sanitizeHtml } from "@/lib/sanitize";
 
 // ── Shared types ──────────────────────────────────────────
@@ -248,7 +248,7 @@ async function importFile(filePath: string): Promise<ImportResult> {
 
 // ── Supported import extensions ───────────────────────────
 
-const ALL_SUPPORTED_EXTENSIONS = [...RICH_TEXT_EXTENSIONS, ...IMPORT_EXTENSIONS, ...CODE_EXTENSIONS];
+const ALL_SUPPORTED_EXTENSIONS = [...MARKDOWN_EXTENSIONS, ...IMPORT_EXTENSIONS, ...CODE_EXTENSIONS];
 
 // ── Shared open/import UI flow ───────────────────────────
 
@@ -268,7 +268,7 @@ export async function handleOpenOrImportFlow(
     multiple: false,
     filters: [
       { name: t("dialog.allSupportedFormats"), extensions: ALL_SUPPORTED_EXTENSIONS },
-      { name: t("dialog.markdown"), extensions: [...RICH_TEXT_EXTENSIONS] },
+      { name: t("dialog.markdown"), extensions: [...MARKDOWN_EXTENSIONS] },
       { name: t("dialog.codeFormats"), extensions: [...CODE_EXTENSIONS] },
       { name: t("dialog.importFormats"), extensions: [...IMPORT_EXTENSIONS] },
       { name: t("dialog.allFiles"), extensions: ["*"] },

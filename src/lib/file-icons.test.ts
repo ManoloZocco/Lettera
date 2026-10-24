@@ -1,7 +1,21 @@
 import { describe, it, expect } from "vitest";
+import { File, FileText } from "lucide-react";
 import tauriConf from "../../src-tauri/tauri.conf.json";
-import { isOpenable } from "./file-icons";
+import { getFileIcon, isOpenable } from "./file-icons";
 import { CODE_EXTENSIONS } from "./document-formats";
+
+describe("getFileIcon", () => {
+  it.each(["a.md", "a.markdown", "a.mdx", "a.mdown", "a.MKD", "a.txt", "a.text"])(
+    "%s has the text document icon",
+    (name) => {
+      expect(getFileIcon(name)).toBe(FileText);
+    },
+  );
+
+  it("a file of unknown type keeps the generic icon", () => {
+    expect(getFileIcon("a.weird")).toBe(File);
+  });
+});
 
 describe("isOpenable", () => {
   it.each(["a.py", "a.ini", "a.md", "a.png", "a.docx", "Makefile"])("%s can be opened", (name) => {

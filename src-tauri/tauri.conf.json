@@ -63,7 +63,9 @@
         "ext": [
           "md",
           "markdown",
-          "mdx"
+          "mdx",
+          "mdown",
+          "mkd"
         ],
         "name": "Markdown Document",
         "role": "Editor",

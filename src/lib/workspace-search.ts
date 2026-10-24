@@ -1,7 +1,10 @@
 import { readDirectory, readFile } from "@/lib/tauri";
+import { MARKDOWN_EXTENSIONS, PROSE_TEXT_EXTENSIONS } from "@/lib/document-formats";
+import { getExtension } from "@/lib/path-utils";
 import type { FileEntry } from "@/stores/app-store";
 
-const TEXT_EXTENSIONS = [".md", ".markdown", ".mdx", ".txt"];
+/** What the search reads; the native search (search.rs) reads the same. */
+const TEXT_EXTENSIONS: readonly string[] = [...MARKDOWN_EXTENSIONS, ...PROSE_TEXT_EXTENSIONS];
 
 export interface SearchHit {
   path: string;
@@ -18,8 +21,7 @@ export interface SearchOptions {
 }
 
 function hasTextExtension(name: string): boolean {
-  const lower = name.toLowerCase();
-  return TEXT_EXTENSIONS.some((ext) => lower.endsWith(ext));
+  return TEXT_EXTENSIONS.includes(getExtension(name));
 }
 
 /**
