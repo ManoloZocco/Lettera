@@ -4,6 +4,8 @@ import { isDarkThemeId } from "@/lib/themes";
 
 export interface MermaidDiagramOptions {
   HTMLAttributes: Record<string, unknown>;
+  /** Whether a diagram shows its source beside the preview. */
+  isSplitView: () => boolean;
 }
 
 declare module "@tiptap/core" {
@@ -88,6 +90,7 @@ export const MermaidDiagram = Node.create<MermaidDiagramOptions>({
       HTMLAttributes: {
         class: "lettera-mermaid-diagram",
       },
+      isSplitView: () => false,
     };
   },
 
@@ -150,19 +153,6 @@ export const MermaidDiagram = Node.create<MermaidDiagramOptions>({
       input.setAttribute("contenteditable", "true");
       input.setAttribute("spellcheck", "false");
 
-      // Check if split view is enabled
-      const getSplitView = (): boolean => {
-        try {
-          // Synchronous require() avoids a circular import at module-load time between
-          // this extension and the Zustand store which ultimately imports editor code.
-          // eslint-disable-next-line @typescript-eslint/no-require-imports
-          const { useAppStore } = require("@/stores/app-store");
-          return useAppStore.getState().settings.mermaidSplitView ?? false;
-        } catch {
-          return false;
-        }
-      };
-
       let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
       const renderDiagram = async (source: string) => {
@@ -192,7 +182,7 @@ export const MermaidDiagram = Node.create<MermaidDiagramOptions>({
       input.textContent = source;
 
       let isEditing = false;
-      const isSplit = getSplitView();
+      const isSplit = this.options.isSplitView();
 
       if (isSplit) {
         container.classList.add("is-split");

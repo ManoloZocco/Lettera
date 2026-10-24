@@ -374,7 +374,11 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       }),
       MathBlock,
       MathInline,
-      MermaidDiagram,
+      // The store is read here, not imported by the extension, which would
+      // close an import cycle (the store imports editor code).
+      MermaidDiagram.configure({
+        isSplitView: () => useAppStore.getState().settings.mermaidSplitView ?? false,
+      }),
       Callout,
       FootnoteRef,
       FootnoteContent,
