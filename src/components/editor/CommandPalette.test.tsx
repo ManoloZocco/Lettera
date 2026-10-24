@@ -1,6 +1,8 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { Editor } from "@tiptap/core";
+import StarterKit from "@tiptap/starter-kit";
 import { CommandPalette } from "./CommandPalette";
 import { useAppStore } from "@/stores/app-store";
 import { printCurrentDocument } from "@/lib/print";
@@ -130,5 +132,58 @@ describe("CommandPalette semantics", () => {
     });
     key(input(), "Enter");
     expect(printCurrentDocument).toHaveBeenCalledWith(editor);
+  });
+});
+
+describe("CommandPalette go to line", () => {
+  let root: Root | null = null;
+  let container: HTMLDivElement | null = null;
+  let editor: Editor | null = null;
+
+  afterEach(() => {
+    act(() => root?.unmount());
+    container?.remove();
+    editor?.destroy();
+    root = null;
+    container = null;
+    editor = null;
+  });
+
+  const input = () => document.querySelector<HTMLInputElement>('input[role="combobox"]')!;
+
+  function openWith(query: string) {
+    editor = new Editor({ extensions: [StarterKit], content: "<p>uno</p><p>due</p><p>tre</p>" });
+    editor.commands.setTextSelection(1);
+    const onClose = vi.fn();
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    act(() => {
+      root?.render(<CommandPalette visible onClose={onClose} editor={editor as never} initialQuery=":" />);
+    });
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input(), query);
+      input().dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    return { ed: editor, onClose };
+  }
+
+  const pressEnter = () =>
+    act(() => {
+      input().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+
+  it("«:3» e Invio portano il cursore alla terza riga e chiudono la palette", () => {
+    const { ed, onClose } = openWith(":3");
+    pressEnter();
+    expect(ed.state.selection.from).toBe(11);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("«:abc» e Invio non spostano il cursore", () => {
+    const { ed, onClose } = openWith(":abc");
+    expect(() => pressEnter()).not.toThrow();
+    expect(ed.state.selection.from).toBe(1);
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

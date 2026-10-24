@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import type { Editor } from "@tiptap/react";
 import { readClipboardText, writeClipboardText, writeFile, writeBinaryFile, pickSavePath } from "@/lib/tauri";
 import { composeMarkdownFile, htmlToMarkdown } from "@/lib/markdown";
+import { positionOfLine } from "@/lib/doc-stats";
 import { exportHtml, exportDocx, exportOdt } from "@/lib/export";
 import { printCurrentDocument } from "@/lib/print";
 import { openSettingsWindow } from "@/lib/settings-window";
@@ -405,6 +406,7 @@ export function CommandPalette({
       if (!panelRef.current?.contains(document.activeElement)) {
         previousFocusRef.current = document.activeElement as HTMLElement | null;
       }
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- resets the palette each time it opens
       setQuery(initialQuery);
       setSelectedIndex(0);
       setShowTablePicker(false);
@@ -440,28 +442,19 @@ export function CommandPalette({
     return () => window.removeEventListener("mousedown", onPointerDown);
   }, [visible, mode, closePalette]);
 
+  // ":<number>" jumps to that line, counted the way the status bar counts
+  // them. Anything that is not a line number leaves the palette open.
+  const goToLine = useCallback(() => {
+    const line = Number(query.slice(1).trim());
+    if (!editor || !Number.isInteger(line) || line < 1) return;
+    const pos = positionOfLine(editor.state.doc, line);
+    editor.chain().focus().setTextSelection(pos).scrollIntoView().run();
+    closePalette();
+  }, [editor, query, closePalette]);
+
   const executeCommand = useCallback((cmd: Command, payload?: Record<string, unknown>) => {
     if (isGoToLine) {
-      if (editor) {
-        const line = parseInt(query.slice(1), 10);
-        if (!isNaN(line)) {
-          const doc = editor.state.doc;
-          let pos = 0;
-          let currentLine = 1;
-          doc.descendants((node, p) => {
-            if (currentLine === line) {
-              pos = p;
-              return false;
-            }
-            if (node.isBlock) {
-              currentLine++;
-            }
-            return true;
-          });
-          editor.chain().focus().setTextSelection(pos).scrollIntoView().run();
-        }
-      }
-      closePalette();
+      goToLine();
       return;
     }
     if (mode === "slash" && cmd.id === "insert-table" && !payload) {
@@ -475,7 +468,7 @@ export function CommandPalette({
     if (!cmd.requiresEditor || editor) {
       cmd.action(editor, payload);
     }
-  }, [editor, mode, closePalette, isGoToLine, query]);
+  }, [editor, mode, closePalette, isGoToLine, goToLine]);
 
   const selectedCommand = filtered[selectedIndex] ?? null;
   const TABLE_GRID_MAX = 10;
@@ -492,6 +485,11 @@ export function CommandPalette({
         break;
       case "Enter":
         e.preventDefault();
+        // In ":" mode the list shows no commands, so there is nothing to pick.
+        if (isGoToLine) {
+          goToLine();
+          return;
+        }
         if (showTablePicker && filtered[selectedIndex]?.id === "insert-table") {
           executeCommand(filtered[selectedIndex], { rows: tableRows, cols: tableCols });
           return;
@@ -503,7 +501,7 @@ export function CommandPalette({
         closePalette();
         break;
     }
-  }, [filtered, selectedIndex, executeCommand, closePalette, showTablePicker, tableRows, tableCols]);
+  }, [filtered, selectedIndex, executeCommand, closePalette, showTablePicker, tableRows, tableCols, isGoToLine, goToLine]);
 
   // Scroll selected item into view
   useEffect(() => {
