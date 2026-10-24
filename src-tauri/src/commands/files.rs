@@ -1,6 +1,7 @@
 use super::text_codec::{decode_text, encode_text, DecodedText, TextEncoding};
 use serde::Serialize;
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use base64::{Engine as _, engine::general_purpose};
 use std::collections::HashSet;
@@ -389,6 +390,34 @@ fn is_read_only_error(error: &std::io::Error) -> bool {
         || error.raw_os_error() == Some(READ_ONLY_VOLUME)
 }
 
+/// Creates the temp file for a write to `target`, next to it. The name is
+/// predictable, so it is created as a new file (`create_new`, O_EXCL): a name
+/// already taken, a link planted there included, is skipped rather than
+/// followed into whatever it points at.
+fn create_temp_file(target: &Path) -> Result<(fs::File, PathBuf), String> {
+    let mut last_error = None;
+    for _ in 0..1000 {
+        let tmp_path = PathBuf::from(format!(
+            "{}.{}.{}.tmp",
+            target.display(),
+            std::process::id(),
+            TMP_SEQ.fetch_add(1, Ordering::Relaxed)
+        ));
+        match fs::OpenOptions::new().write(true).create_new(true).open(&tmp_path) {
+            Ok(file) => return Ok((file, tmp_path)),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => last_error = Some(e),
+            Err(e) => {
+                return Err(format!("Failed to write temp file {}: {}", tmp_path.display(), e))
+            }
+        }
+    }
+    Err(format!(
+        "Failed to create a temp file next to {}: {}",
+        target.display(),
+        last_error.map(|e| e.to_string()).unwrap_or_default()
+    ))
+}
+
 /// Writes `content` to `target` via a temporary file and a rename, so a reader
 /// never observes a half-written file.
 ///
@@ -398,12 +427,6 @@ fn is_read_only_error(error: &std::io::Error) -> bool {
 /// so a rename can publish a blend of two payloads, and whoever renames second
 /// fails with ENOENT because the first already moved it away.
 fn atomic_write(target: &Path, content: &[u8]) -> Result<(), String> {
-    let tmp_path = PathBuf::from(format!(
-        "{}.{}.{}.tmp",
-        target.display(),
-        std::process::id(),
-        TMP_SEQ.fetch_add(1, Ordering::Relaxed)
-    ));
     // A fresh temp file gets default permissions; carry the existing file's over
     // so saving does not strip, say, the executable bit of a script. A new
     // target has nothing to carry. A target that exists but cannot be inspected
@@ -416,9 +439,12 @@ fn atomic_write(target: &Path, content: &[u8]) -> Result<(), String> {
             // Opening the file for writing (nothing is written or truncated)
             // asks the system itself whether the user may write it: no rule
             // here has to guess at owners, ACLs, Finder locks or volumes.
-            if let Err(e) = fs::OpenOptions::new().write(true).open(target) {
-                if is_read_only_error(&e) {
-                    return Err(READ_ONLY_FILE.to_string());
+            // Only a regular file: opening a named pipe would wait for a reader.
+            if meta.is_file() {
+                if let Err(e) = fs::OpenOptions::new().write(true).open(target) {
+                    if is_read_only_error(&e) {
+                        return Err(READ_ONLY_FILE.to_string());
+                    }
                 }
             }
             Some(meta.permissions())
@@ -426,17 +452,22 @@ fn atomic_write(target: &Path, content: &[u8]) -> Result<(), String> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
         Err(e) => return Err(format!("Failed to read permissions of {}: {}", target.display(), e)),
     };
-    if let Err(e) = fs::write(&tmp_path, content) {
+    let (mut file, tmp_path) = create_temp_file(target)?;
+    if let Err(e) = file.write_all(content) {
         // A write that fails halfway (a full disk) still leaves the file there.
+        drop(file);
         let _ = fs::remove_file(&tmp_path);
         return Err(format!("Failed to write temp file {}: {}", tmp_path.display(), e));
     }
     if let Some(permissions) = permissions {
-        if let Err(e) = fs::set_permissions(&tmp_path, permissions) {
+        if let Err(e) = file.set_permissions(permissions) {
+            drop(file);
             let _ = fs::remove_file(&tmp_path);
             return Err(format!("Failed to set permissions on {}: {}", tmp_path.display(), e));
         }
     }
+    // Windows cannot rename a file that is still open.
+    drop(file);
     fs::rename(&tmp_path, target).map_err(|e| {
         // Leave no debris next to the user's file if the rename fails.
         let _ = fs::remove_file(&tmp_path);
@@ -913,6 +944,12 @@ mod tests {
         let target = dir.path().join("protetto.md");
         fs::write(&target, "originale").unwrap();
         set_read_only(&target, true);
+        // Some users write past the permissions (root, for one): nothing to test then.
+        if fs::OpenOptions::new().write(true).open(&target).is_ok() {
+            set_read_only(&target, false);
+            eprintln!("skipped: this user can write read-only files");
+            return;
+        }
 
         let result = atomic_write(&target, b"nuovo");
 
@@ -921,6 +958,67 @@ mod tests {
         assert_eq!(result, Err("READ_ONLY_FILE".to_string()));
         assert_eq!(fs::read_to_string(&target).unwrap(), "originale");
         assert_eq!(temp_files_in(dir.path()), Vec::<String>::new());
+    }
+
+    // The temp name is predictable: whoever can write in the folder could plant
+    // a link there, and a write through it would land on the link's target.
+    #[cfg(unix)]
+    #[test]
+    fn atomic_write_does_not_follow_a_link_planted_at_the_temp_name() {
+        let dir = tempdir().unwrap();
+        let target = dir.path().join("doc.md");
+        let victim = dir.path().join("vittima.txt");
+        fs::write(&target, "vecchio").unwrap();
+        fs::write(&victim, "intatto").unwrap();
+        let next = TMP_SEQ.load(Ordering::Relaxed);
+        let planted: Vec<PathBuf> = (next..next + 32)
+            .map(|n| {
+                PathBuf::from(format!(
+                    "{}.{}.{}.tmp",
+                    target.display(),
+                    std::process::id(),
+                    n
+                ))
+            })
+            .collect();
+        for link in &planted {
+            std::os::unix::fs::symlink(&victim, link).unwrap();
+        }
+
+        let result = atomic_write(&target, b"nuovo");
+
+        for link in &planted {
+            let _ = fs::remove_file(link);
+        }
+        assert_eq!(result, Ok(()));
+        assert_eq!(fs::read_to_string(&victim).unwrap(), "intatto");
+        assert_eq!(fs::read_to_string(&target).unwrap(), "nuovo");
+        assert!(!fs::symlink_metadata(&target).unwrap().file_type().is_symlink());
+    }
+
+    // Opening a named pipe for writing waits for a reader: the save would hang.
+    #[cfg(unix)]
+    #[test]
+    fn atomic_write_does_not_wait_on_a_named_pipe() {
+        let dir = tempdir().unwrap();
+        let target = dir.path().join("tubo.md");
+        let status = std::process::Command::new("/usr/bin/mkfifo")
+            .arg(&target)
+            .status()
+            .unwrap();
+        assert!(status.success());
+
+        let (done, finished) = std::sync::mpsc::channel();
+        let path = target.clone();
+        std::thread::spawn(move || {
+            let _ = done.send(atomic_write(&path, b"testo"));
+        });
+        let result = finished
+            .recv_timeout(std::time::Duration::from_secs(5))
+            .expect("atomic_write is stuck on the pipe");
+
+        assert_eq!(result, Ok(()));
+        assert_eq!(fs::read_to_string(&target).unwrap(), "testo");
     }
 
     #[test]
@@ -938,7 +1036,7 @@ mod tests {
 
     #[cfg(target_os = "macos")]
     fn chflags(flags: &str, path: &Path) {
-        let status = std::process::Command::new("chflags")
+        let status = std::process::Command::new("/usr/bin/chflags")
             .arg(flags)
             .arg(path)
             .status()
