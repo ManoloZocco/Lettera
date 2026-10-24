@@ -409,7 +409,6 @@ export async function saveDocumentAs(): Promise<boolean> {
 /** A tab `saveAllDocuments` could not write, and why. */
 export interface SaveFailure {
   path: string;
-  title: string;
   error: unknown;
   /** The code tab's encoding, which the error message may name. */
   encoding?: TextFileEncoding;
@@ -472,7 +471,6 @@ export async function saveAllDocuments(): Promise<SaveFailure[]> {
       console.error(`Save failed for ${tab.path}:`, err);
       failures.push({
         path: tab.path,
-        title: tab.title,
         error: err,
         encoding: tab.kind === "code" ? tab.textEncoding : undefined,
       });

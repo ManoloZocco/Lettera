@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tauri-apps/api/core", () => {
   class Channel<T> {
@@ -40,9 +40,16 @@ function nativeInstallEmits(events: UpdateProgress[], result: string | null) {
   });
 }
 
+/** Undone after each test, even a failed one: editors, registered views. */
+const cleanups: (() => void)[] = [];
+
 beforeEach(async () => {
   vi.clearAllMocks();
   await i18n.changeLanguage("it");
+});
+
+afterEach(() => {
+  for (const cleanup of cleanups.splice(0)) cleanup();
 });
 
 describe("updateProgressFraction", () => {
@@ -175,13 +182,13 @@ describe("unsavedWorkBeforeRestart", () => {
     expect(unsavedWorkBeforeRestart(panes)).toEqual({ untitled: 1, named: 1, cardMode: [] });
   });
 
-  it("conta a parte i documenti in Card Mode, per titolo e una volta per file", () => {
-    const card: Tab = { ...tab("c", "/c.md", true), title: "Capitolo", isCardMode: true };
+  it("conta a parte i documenti in Card Mode, per nome del file e una volta per file", () => {
+    const card: Tab = { ...tab("c", "/x/Capitolo.md", true), isCardMode: true };
     const panes: PaneState[] = [
       { tabs: [card, tab("a", "/a.md", true)], activeTabId: "c" },
       { tabs: [{ ...card, id: "c-destra" }, { ...tab("n", NEW_FILE, true), isCardMode: true }], activeTabId: "n" },
     ];
-    expect(unsavedWorkBeforeRestart(panes)).toEqual({ untitled: 1, named: 1, cardMode: ["Capitolo"] });
+    expect(unsavedWorkBeforeRestart(panes)).toEqual({ untitled: 1, named: 1, cardMode: ["Capitolo.md"] });
   });
 });
 
@@ -204,7 +211,7 @@ describe("installUpdateSafely", () => {
 
     await expect(installUpdateSafely("stable", () => {}, confirm)).resolves.toEqual({
       status: "cardModeUnsaved",
-      documents: ["c"],
+      documents: ["c.md"],
     });
 
     expect(confirm).not.toHaveBeenCalled();
@@ -226,8 +233,11 @@ describe("installUpdateSafely", () => {
     expect(calls.indexOf("relaunch")).toBeGreaterThan(installed);
   });
 
-  it("un documento in sola lettura ferma l'aggiornamento, che lo nomina", async () => {
+  it("un documento in sola lettura ferma l'aggiornamento, che lo nomina, e l'editor torna modificabile", async () => {
     setPanes([tab("a", "/a.md", true), tab("b", "/b.md", true)]);
+    const editor = new Editor({ extensions: [StarterKit], content: "<p>a</p>" });
+    cleanups.push(() => editor.destroy());
+    useAppStore.setState({ editor: editor as never, editorsByPane: [editor as never, null] });
     const calls: string[] = [];
     mockInvoke.mockImplementation(async (cmd, args) => {
       calls.push(cmd);
@@ -237,12 +247,14 @@ describe("installUpdateSafely", () => {
 
     await expect(installUpdateSafely("stable", () => {}, async () => true)).resolves.toEqual({
       status: "saveFailed",
-      readOnly: ["a"],
+      readOnly: ["a.md"],
+      others: [],
     });
     expect(calls).not.toContain("check_and_install_channel_update");
+    expect(editor.isEditable).toBe(true);
   });
 
-  it("un salvataggio fallito per un altro motivo ferma l'aggiornamento", async () => {
+  it("un salvataggio fallito per un altro motivo ferma l'aggiornamento, che lo nomina", async () => {
     setPanes([tab("a", "/a.md", true)]);
     const calls: string[] = [];
     mockInvoke.mockImplementation(async (cmd) => {
@@ -254,8 +266,23 @@ describe("installUpdateSafely", () => {
     await expect(installUpdateSafely("stable", () => {}, async () => true)).resolves.toEqual({
       status: "saveFailed",
       readOnly: [],
+      others: ["a.md"],
     });
     expect(calls).not.toContain("check_and_install_channel_update");
+  });
+
+  it("con cause diverse ogni documento sta nella sua lista", async () => {
+    setPanes([tab("a", "/a.md", true), tab("b", "/b.md", true)]);
+    mockInvoke.mockImplementation(async (cmd, args) => {
+      if (cmd !== "atomic_write_file") return null;
+      throw (args as { path: string }).path === "/a.md" ? "READ_ONLY_FILE" : "Failed to rename: Input/output error";
+    });
+
+    await expect(installUpdateSafely("stable", () => {}, async () => true)).resolves.toEqual({
+      status: "saveFailed",
+      readOnly: ["a.md"],
+      others: ["b.md"],
+    });
   });
 
   it("se l'utente annulla non installa", async () => {
@@ -272,6 +299,7 @@ describe("installUpdateSafely", () => {
   it("durante l'installazione l'editor non accetta modifiche, poi torna modificabile", async () => {
     setPanes([tab("b", "/b.md", false)]);
     const editor = new Editor({ extensions: [StarterKit], content: "<p>testo</p>" });
+    cleanups.push(() => editor.destroy());
     useAppStore.setState({ editor: editor as never, editorsByPane: [editor as never, null] });
     let editableWhileInstalling: boolean | null = null;
     mockInvoke.mockImplementation(async (cmd) => {
@@ -287,13 +315,12 @@ describe("installUpdateSafely", () => {
     // Whatever is typed while downloading would be lost at the restart.
     expect(editableWhileInstalling).toBe(false);
     expect(editor.isEditable).toBe(true);
-    editor.destroy();
   });
 
   it("durante l'installazione anche le viste codice sono in sola lettura", async () => {
     setPanes([tab("b", "/b.md", false)]);
     const readOnly: boolean[] = [];
-    const unregister = registerCodeView(0, "codice", {
+    cleanups.push(registerCodeView(0, "codice", {
       getText: () => "",
       undo: vi.fn(),
       redo: vi.fn(),
@@ -302,7 +329,7 @@ describe("installUpdateSafely", () => {
       revealLine: vi.fn(),
       replaceText: vi.fn(),
       setReadOnly: (value: boolean) => readOnly.push(value),
-    });
+    }));
     let readOnlyWhileInstalling: boolean | undefined;
     mockInvoke.mockImplementation(async (cmd) => {
       if (cmd === "check_and_install_channel_update") {
@@ -313,7 +340,6 @@ describe("installUpdateSafely", () => {
     });
 
     await installUpdateSafely("stable", () => {}, async () => true);
-    unregister();
 
     expect(readOnlyWhileInstalling).toBe(true);
     expect(readOnly[readOnly.length - 1]).toBe(false);

@@ -105,8 +105,8 @@ describe("UpdateBanner", () => {
 
   it("nomina i documenti in Card Mode che l'aggiornamento non può salvare", async () => {
     const cards: Tab[] = [
-      { id: "c1", path: "/c1.md", title: "Capitolo 1", content: "", isUnsaved: true, isCardMode: true },
-      { id: "c2", path: "/c2.md", title: "Note", content: "", isUnsaved: true, isCardMode: true },
+      { id: "c1", path: "/x/Capitolo 1.md", title: "Capitolo 1", content: "", isUnsaved: true, isCardMode: true },
+      { id: "c2", path: "/x/Note.md", title: "Note", content: "", isUnsaved: true, isCardMode: true },
     ];
     useAppStore.setState({
       panes: [{ tabs: cards, activeTabId: "c1" }, useAppStore.getInitialState().panes[1]],
@@ -125,38 +125,71 @@ describe("UpdateBanner", () => {
 
     expect(statusText()).toBe("Aggiornamento rimandato");
     const message = document.querySelector('[role="status"] p + p')?.textContent;
-    expect(message).toContain("«Capitolo 1» e «Note»");
+    expect(message).toContain("«Capitolo 1.md» e «Note.md»");
     expect(ask).not.toHaveBeenCalled();
     expect(invoke).not.toHaveBeenCalledWith("check_and_install_channel_update", expect.anything());
   });
 
-  it("nomina i documenti in sola lettura che fermano l'aggiornamento", async () => {
-    const chapter: Tab = { id: "c", path: "/c.md", title: "Capitolo", content: "<p>c</p>", isUnsaved: true };
+  /**
+   * Unsaved documents whose writes fail with `causes[path]`, the update
+   * confirmed: runs until the banner gives up, and returns its message.
+   */
+  async function updateWithFailedSaves(causes: Record<string, string>): Promise<string> {
+    const docs: Tab[] = Object.keys(causes).map((path, i) => ({
+      id: `d${i}`,
+      path,
+      title: `d${i}`,
+      content: "<p>x</p>",
+      isUnsaved: true,
+    }));
     useAppStore.setState({
-      panes: [{ tabs: [chapter], activeTabId: "c" }, useAppStore.getInitialState().panes[1]],
-      tabs: [chapter],
-      activeTabId: "c",
+      panes: [{ tabs: docs, activeTabId: docs[0]!.id }, useAppStore.getInitialState().panes[1]],
+      tabs: docs,
+      activeTabId: docs[0]!.id,
     });
     vi.mocked(ask).mockResolvedValue(true);
     vi.mocked(invoke).mockImplementation(async (cmd, args) => {
-      if (cmd === "atomic_write_file" && (args as { path: string }).path === "/c.md") throw "READ_ONLY_FILE";
+      const cause = cmd === "atomic_write_file" ? causes[(args as { path: string }).path] : undefined;
+      if (cause) throw cause;
       return cmd === "get_config_dir" ? "/config" : null;
     });
     await renderBanner();
+    const last = docs[docs.length - 1]!.path;
 
     await act(async () => {
       updateButton()!.click();
       await vi.waitFor(() =>
-        expect(invoke).toHaveBeenCalledWith("atomic_write_file", expect.objectContaining({ path: "/c.md" })),
+        expect(invoke).toHaveBeenCalledWith("atomic_write_file", expect.objectContaining({ path: last })),
       );
-      // From the failed write to the banner it is promises only.
+      // From the last failed write to the banner it is promises only.
       await new Promise((r) => setTimeout(r, 0));
     });
 
     expect(statusText()).toBe("Aggiornamento rimandato");
-    const message = document.querySelector('[role="status"] p + p')?.textContent;
-    expect(message).toMatch(/«Capitolo».*sola lettura/);
     expect(invoke).not.toHaveBeenCalledWith("check_and_install_channel_update", expect.anything());
+    return document.querySelector('[role="status"] p + p')?.textContent ?? "";
+  }
+
+  it("nomina il documento in sola lettura che ferma l'aggiornamento", async () => {
+    const message = await updateWithFailedSaves({ "/x/Capitolo.md": "READ_ONLY_FILE" });
+    expect(message).toContain("«Capitolo.md», che è in sola lettura");
+  });
+
+  it("con più documenti in sola lettura il messaggio va al plurale", async () => {
+    const message = await updateWithFailedSaves({
+      "/x/Capitolo.md": "READ_ONLY_FILE",
+      "/x/Note.md": "READ_ONLY_FILE",
+    });
+    expect(message).toContain("«Capitolo.md» e «Note.md», che sono in sola lettura");
+  });
+
+  it("con cause diverse nomina tutti i documenti non salvati", async () => {
+    const message = await updateWithFailedSaves({
+      "/x/Capitolo.md": "READ_ONLY_FILE",
+      "/x/Note.md": "Failed to rename /x/Note.md.1.0.tmp to /x/Note.md: Input/output error",
+    });
+    expect(message).toContain("«Capitolo.md», che è in sola lettura");
+    expect(message).toContain("salvare «Note.md»");
   });
 
   it("un secondo clic mentre chiede conferma non avvia un altro aggiornamento", async () => {
@@ -176,5 +209,11 @@ describe("UpdateBanner", () => {
     });
 
     expect(ask).toHaveBeenCalledOnce();
+
+    // Once that flow is over, the button starts an update again.
+    await act(async () => {
+      updateButton()!.click();
+      await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
+    });
   });
 });

@@ -3,7 +3,7 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 import { relaunch } from "@tauri-apps/plugin-process";
 import type { Editor } from "@tiptap/core";
 import i18n from "@/i18n";
-import { NEW_FILE } from "@/lib/path-utils";
+import { NEW_FILE, getFileName } from "@/lib/path-utils";
 import { MAIN_WINDOW_LABEL } from "@/lib/settings-window";
 import type { PaneState, UpdateChannel } from "@/stores/app-store";
 
@@ -126,8 +126,8 @@ export async function announceUpdateToEditor(version: string): Promise<void> {
  * Unsaved tabs a restart would affect. Untitled sheets have no file to be
  * saved to and are not kept across a restart; named documents can be saved
  * first. Card Mode documents are saved by their own view, out of reach of
- * the update: they are listed by title, once per file, so the user can be
- * told which ones to save.
+ * the update: they are listed by file name, once per file, so the user can
+ * be told which ones to save.
  */
 export function unsavedWorkBeforeRestart(
   panes: readonly PaneState[],
@@ -139,7 +139,7 @@ export function unsavedWorkBeforeRestart(
     for (const tab of pane.tabs) {
       if (!tab.isUnsaved) continue;
       if (tab.path === NEW_FILE) untitled++;
-      else if (tab.isCardMode) cardMode.set(tab.path, tab.title);
+      else if (tab.isCardMode) cardMode.set(tab.path, getFileName(tab.path));
       else named++;
     }
   }
@@ -148,13 +148,14 @@ export function unsavedWorkBeforeRestart(
 
 /**
  * How `installUpdateSafely` ended. The ones that stop it name the documents
- * that did: the Card Mode ones to save, and the read-only ones among those
- * that could not be saved (their titles; empty when the cause was another).
+ * that did, by file name: the Card Mode ones to save, and those that could
+ * not be saved, split into read-only ones and the others (both empty when a
+ * document was left unsaved without an error).
  */
 export type SafeInstallResult =
   | { status: "installed" | "none" | "blocked" | "cancelled" }
   | { status: "cardModeUnsaved"; documents: string[] }
-  | { status: "saveFailed"; readOnly: string[] };
+  | { status: "saveFailed"; readOnly: string[]; others: string[] };
 
 /**
  * Installs the newest build on `channel` without losing work. The relaunch
@@ -195,8 +196,9 @@ export async function installUpdateSafely(
       const { saveAllDocuments, isReadOnlyError } = await import("@/lib/tauri");
       const failures = await saveAllDocuments();
       if (failures.length > 0 || unsavedWorkBeforeRestart(useAppStore.getState().panes).named > 0) {
-        const readOnly = failures.filter((f) => isReadOnlyError(f.error)).map((f) => f.title);
-        result = { status: "saveFailed", readOnly };
+        const names = (readOnly: boolean) =>
+          failures.filter((f) => isReadOnlyError(f.error) === readOnly).map((f) => getFileName(f.path));
+        result = { status: "saveFailed", readOnly: names(true), others: names(false) };
         return result;
       }
     }

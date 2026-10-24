@@ -58,16 +58,18 @@ export function UpdateBanner() {
           postpone(t("update.untitledBlocks"));
           break;
         case "cardModeUnsaved":
-          postpone(t("update.cardModeUnsaved", { documents: quoted(result.documents) }));
+          postpone(t("update.cardModeBlocks", { documents: quoted(result.documents) }));
           break;
-        case "saveFailed":
-          // Saving by hand cannot help a read-only file: say which ones they are.
-          postpone(
-            result.readOnly.length > 0
-              ? t("update.readOnlyBlocks", { count: result.readOnly.length, documents: quoted(result.readOnly) })
-              : t("update.saveFailed"),
-          );
+        case "saveFailed": {
+          // Saving by hand cannot help a read-only file: those are told apart.
+          const { readOnly, others } = result;
+          const parts = [
+            readOnly.length > 0 && t("update.readOnlyBlocks", { count: readOnly.length, documents: quoted(readOnly) }),
+            others.length > 0 && t("update.saveFailedNamed", { count: others.length, documents: quoted(others) }),
+          ].filter(Boolean);
+          postpone(parts.length > 0 ? parts.join(" ") : t("update.saveFailed"));
           break;
+        }
         case "cancelled":
           setState({ phase: "idle" });
           break;
