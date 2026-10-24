@@ -95,7 +95,8 @@ pub async fn workspace_search(
                     Err(_) => return WalkState::Continue,
                 };
                 let path = entry.path();
-                if !path.is_file() || !is_text_document(path) {
+                // The extension first: it costs nothing, while is_file() is a stat.
+                if !is_text_document(path) || !path.is_file() {
                     return WalkState::Continue;
                 }
 

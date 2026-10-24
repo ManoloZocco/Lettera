@@ -4,12 +4,16 @@ import { getExtension } from "@/lib/path-utils";
  * Markdown documents, opened in the rich-text (TipTap) editor. The one list
  * every module asks; the "Markdown Document" file association in
  * tauri.conf.json and MARKDOWN_EXTENSIONS in src-tauri/src/document_formats.rs
- * must say the same, and tests on both sides check it. R Markdown and Org stay
- * out: TipTap would rewrite the syntax it does not know.
+ * must say the same, and tests check it (document-formats.test.ts, and the
+ * Rust module's own). R Markdown and Org stay out: TipTap would rewrite the
+ * syntax it does not know.
  */
 export const MARKDOWN_EXTENSIONS = ["md", "markdown", "mdx", "mdown", "mkd"] as const;
 
-/** Plain-text files that may hold prose: chapters of a project, notes. */
+/**
+ * Plain-text files that may hold prose: chapters of a project, notes. The
+ * same as PROSE_TEXT_EXTENSIONS in src-tauri/src/document_formats.rs.
+ */
 export const PROSE_TEXT_EXTENSIONS = ["txt", "text"] as const;
 
 /** Documents converted to Markdown on open (import pipeline). */

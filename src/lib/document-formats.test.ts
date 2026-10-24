@@ -1,9 +1,12 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import tauriConf from "../../src-tauri/tauri.conf.json";
 import {
   classifyByExtension,
   isProjectProseCandidate,
   MARKDOWN_EXTENSIONS,
+  PROSE_TEXT_EXTENSIONS,
   IMPORT_EXTENSIONS,
   CODE_EXTENSIONS,
 } from "./document-formats";
@@ -55,6 +58,20 @@ describe("the Markdown file association", () => {
     const associations = tauriConf.bundle.fileAssociations as Array<{ ext: string[]; name: string }>;
     const markdown = associations.find((a) => a.name === "Markdown Document")!;
     expect([...markdown.ext].sort()).toEqual([...MARKDOWN_EXTENSIONS].sort());
+  });
+});
+
+describe("the Rust side", () => {
+  const rust = readFileSync(resolve(__dirname, "../../src-tauri/src/document_formats.rs"), "utf8");
+  /** The strings of `const <name>: &[&str] = &[…]` in document_formats.rs. */
+  const rustList = (name: string) => {
+    const body = rust.match(new RegExp(`const ${name}: &\\[&str\\] = &\\[([^\\]]*)\\]`))?.[1] ?? "";
+    return [...body.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  };
+
+  it("searches and previews the same Markdown and plain-text extensions", () => {
+    expect(rustList("MARKDOWN_EXTENSIONS").sort()).toEqual([...MARKDOWN_EXTENSIONS].sort());
+    expect(rustList("PROSE_TEXT_EXTENSIONS").sort()).toEqual([...PROSE_TEXT_EXTENSIONS].sort());
   });
 });
 
