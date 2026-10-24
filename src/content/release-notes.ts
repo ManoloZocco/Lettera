@@ -95,9 +95,9 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       },
       {
         tag: "fixed",
-        title: "Chiudere Lettera non fa più perdere le modifiche",
+        title: "Chiudere la finestra non fa più perdere le modifiche",
         description:
-          "Con un'immagine, un file di codice o la Card Mode in primo piano, chiudere Lettera non chiedeva se salvare i documenti modificati, e le modifiche andavano perse. Ora lo chiede sempre. E se dopo «Salva e chiudi» un documento non si può salvare, per esempio perché è in sola lettura, la finestra resta aperta e ti dice quale.",
+          "Con un'immagine o la Card Mode in primo piano, chiudendo la finestra di Lettera non compariva la domanda se salvare i documenti modificati, e le modifiche andavano perse. Ora la domanda compare sempre, e ha anche «Annulla»: Esc tiene la finestra aperta senza scartare niente. Se dopo «Salva e chiudi» resta qualcosa da salvare a mano, come un documento in sola lettura, un foglio senza titolo o un documento in Card Mode, la finestra resta aperta e un avviso dice cosa.",
       },
       {
         tag: "fixed",

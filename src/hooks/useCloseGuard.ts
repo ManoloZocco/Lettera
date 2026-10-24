@@ -1,12 +1,15 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { useAppStore } from "@/stores/app-store";
 import { reportSaveError, saveAllDocuments } from "@/lib/tauri";
+import { unsavedWorkBeforeRestart } from "@/lib/updater";
 import { persistSessionNow } from "@/lib/session";
 
 /**
- * Intercepts the window close event. If there are unsaved changes
- * in any tab, shows a native confirm dialog before closing.
+ * Intercepts the window close event. If there are unsaved changes in any
+ * tab, asks whether to save them, and closes only once nothing that exists
+ * only in memory would be lost.
  */
 export function useCloseGuard() {
   const { t } = useTranslation();
@@ -17,7 +20,7 @@ export function useCloseGuard() {
     async function setup() {
       try {
         const { getCurrentWindow } = await import("@tauri-apps/api/window");
-        const { ask } = await import("@tauri-apps/plugin-dialog");
+        const { message } = await import("@tauri-apps/plugin-dialog");
         const appWindow = getCurrentWindow();
 
         unlisten = await appWindow.onCloseRequested(async (event) => {
@@ -27,31 +30,42 @@ export function useCloseGuard() {
           const hasUnsaved = useAppStore.getState().panes.some((pane) => pane.tabs.some((t) => t.isUnsaved));
 
           if (!hasUnsaved) {
-            // No unsaved changes — flush the session snapshot and close
+            // Nothing to lose: flush the session snapshot, and Tauri closes
+            // the window once this returns.
             await persistSessionNow(useAppStore.getState()).catch(() => {});
-            await appWindow.destroy();
             return;
           }
 
           event.preventDefault();
 
-          const shouldSave = await ask(
-            t("closeGuard.message"),
-            {
-              title: "Lettera",
-              kind: "warning",
-              okLabel: t("closeGuard.saveAndClose"),
-              cancelLabel: t("closeGuard.discard"),
-            }
-          );
+          const saveLabel = t("closeGuard.saveAndClose");
+          const discardLabel = t("closeGuard.discard");
+          const choice = await message(t("closeGuard.message"), {
+            title: "Lettera",
+            kind: "warning",
+            buttons: { yes: saveLabel, no: discardLabel, cancel: t("common.cancel", "Cancel") },
+          });
+          // Only an explicit answer acts. Esc and the close box come back as
+          // "Cancel" or as the cancel label: the window stays as it is.
+          const save = choice === saveLabel || choice === "Yes";
+          const discard = choice === discardLabel || choice === "No";
+          if (!save && !discard) return;
 
-          if (shouldSave) {
+          if (save) {
             const failures = await saveAllDocuments();
-            if (failures.length > 0) {
-              // What could not be written exists nowhere else: closing now
-              // would lose it. The window stays open, and each file says why.
+            const { untitled, cardMode } = unsavedWorkBeforeRestart(useAppStore.getState().panes);
+            if (failures.length > 0 || untitled > 0 || cardMode.length > 0) {
+              // What is not on disk exists nowhere else: closing now would
+              // lose it. The window stays open and says what is left: files
+              // that could not be written, untitled sheets, which have no
+              // file to go to, and Card Mode documents, which save themselves.
               for (const failure of failures) {
-                void reportSaveError(failure.error, failure.path, failure.encoding);
+                await reportSaveError(failure.error, failure.path, failure.encoding);
+              }
+              if (untitled > 0) toast.error(t("closeGuard.untitledBlocks"));
+              if (cardMode.length > 0) {
+                const documents = cardMode.map((name) => t("common.quotedName", { name }));
+                toast.error(t("closeGuard.cardModeBlocks", { documents }));
               }
               return;
             }

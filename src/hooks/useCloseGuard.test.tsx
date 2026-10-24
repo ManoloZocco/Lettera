@@ -2,11 +2,21 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-type CloseHandler = (event: { preventDefault(): void }) => Promise<void>;
+type CloseEvent = { preventDefault(): void };
+type CloseHandler = (event: CloseEvent) => Promise<void>;
 
+/**
+ * The window as Tauri's onCloseRequested drives it: the handler runs, then
+ * the window is destroyed unless the handler called preventDefault().
+ */
 const appWindow = vi.hoisted(() => ({
   handler: null as CloseHandler | null,
   destroy: vi.fn(async () => {}),
+  async requestClose() {
+    let prevented = false;
+    await appWindow.handler!({ preventDefault: () => (prevented = true) });
+    if (!prevented) await appWindow.destroy();
+  },
 }));
 
 vi.mock("@tauri-apps/api/window", () => ({
@@ -18,7 +28,7 @@ vi.mock("@tauri-apps/api/window", () => ({
     destroy: appWindow.destroy,
   }),
 }));
-vi.mock("@tauri-apps/plugin-dialog", () => ({ ask: vi.fn() }));
+vi.mock("@tauri-apps/plugin-dialog", () => ({ message: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ Channel: class {}, invoke: vi.fn() }));
 vi.mock("@/lib/document-saved", () => ({ noteDocumentSaved: vi.fn() }));
 vi.mock("sonner", () => ({
@@ -28,9 +38,10 @@ vi.mock("sonner", () => ({
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { invoke } from "@tauri-apps/api/core";
-import { ask } from "@tauri-apps/plugin-dialog";
+import { message } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
 import "@/i18n";
+import { NEW_FILE } from "@/lib/path-utils";
 import { useAppStore, type Tab } from "@/stores/app-store";
 import { useCloseGuard } from "./useCloseGuard";
 
@@ -45,7 +56,7 @@ const code: Tab = {
   isUnsaved: true,
   kind: "code",
   codeLanguage: "python",
-  textEncoding: { encoding: "utf-8", bom: false },
+  textEncoding: { encoding: "windows-1252", bom: false },
 };
 
 let root: Root | null = null;
@@ -73,6 +84,14 @@ function showTabs(tabs: Tab[], activeId: string, withEditor: boolean) {
   });
 }
 
+/** The user's answer to the close dialog: one of its buttons, or what the system reports. */
+function answer(choice: "yes" | "no" | "cancel" | string) {
+  vi.mocked(message).mockImplementation(async (_text, options) => {
+    const buttons = (options as { buttons?: Record<string, string> } | undefined)?.buttons ?? {};
+    return buttons[choice] ?? choice;
+  });
+}
+
 async function mountGuard() {
   root = createRoot(document.createElement("div"));
   // The effect that registers the handler runs when the first act ends.
@@ -84,9 +103,11 @@ async function mountGuard() {
 
 async function requestClose() {
   await act(async () => {
-    await appWindow.handler!({ preventDefault: vi.fn() });
+    await appWindow.requestClose();
   });
 }
+
+const toastTexts = () => vi.mocked(toast.error).mock.calls.map(([text]) => String(text));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -105,7 +126,7 @@ afterEach(() => {
 describe("useCloseGuard", () => {
   it("«Salva e chiudi» chiude la finestra quando i salvataggi riescono", async () => {
     showTabs([doc], doc.id, true);
-    vi.mocked(ask).mockResolvedValue(true);
+    answer("yes");
     await mountGuard();
 
     await requestClose();
@@ -116,7 +137,7 @@ describe("useCloseGuard", () => {
 
   it("«Salva e chiudi» con un documento in sola lettura lascia la finestra aperta e dice perché", async () => {
     showTabs([doc], doc.id, true);
-    vi.mocked(ask).mockResolvedValue(true);
+    answer("yes");
     vi.mocked(invoke).mockImplementation(async (cmd, args) => {
       if (cmd === "atomic_write_file" && (args as { path: string }).path === "/x/b.md") throw "READ_ONLY_FILE";
       return cmd === "get_config_dir" ? "/config" : undefined;
@@ -127,21 +148,71 @@ describe("useCloseGuard", () => {
 
     // Closing now would throw the edits away: they exist nowhere else.
     expect(appWindow.destroy).not.toHaveBeenCalled();
-    await vi.waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/«b\.md».*sola lettura/), expect.anything()),
-    );
+    expect(toastTexts()).toEqual([expect.stringMatching(/«b\.md».*sola lettura/)]);
+  });
+
+  it("ogni file che non si salva lo dice, anche una scheda codice", async () => {
+    showTabs([doc, code], code.id, false);
+    answer("yes");
+    vi.mocked(invoke).mockImplementation(async (cmd) => {
+      if (cmd === "atomic_write_file") throw "READ_ONLY_FILE";
+      if (cmd === "write_text_file") throw "UNMAPPABLE_CHARACTER";
+      return cmd === "get_config_dir" ? "/config" : undefined;
+    });
+    await mountGuard();
+
+    await requestClose();
+
+    expect(appWindow.destroy).not.toHaveBeenCalled();
+    expect(toastTexts()).toEqual([
+      expect.stringMatching(/«b\.md».*sola lettura/),
+      expect.stringMatching(/«a\.py».*windows-1252/),
+    ]);
+  });
+
+  it("un foglio senza titolo non salvato tiene aperta la finestra e lo dice", async () => {
+    showTabs([{ ...doc, id: "nuovo", path: NEW_FILE }], "nuovo", true);
+    answer("yes");
+    await mountGuard();
+
+    await requestClose();
+
+    expect(appWindow.destroy).not.toHaveBeenCalled();
+    expect(toastTexts()).toEqual([expect.stringContaining("senza titolo")]);
+  });
+
+  it("un documento in Card Mode non salvato tiene aperta la finestra e lo nomina", async () => {
+    showTabs([{ ...doc, path: "/x/Capitolo.md", isCardMode: true }], doc.id, false);
+    answer("yes");
+    await mountGuard();
+
+    await requestClose();
+
+    expect(appWindow.destroy).not.toHaveBeenCalled();
+    expect(toastTexts()).toEqual([expect.stringContaining("«Capitolo.md»")]);
   });
 
   it("con una scheda codice attiva chiede prima di chiudere", async () => {
     // The code view has no TipTap editor: the store's `editor` is null.
     showTabs([doc, code], code.id, false);
-    vi.mocked(ask).mockResolvedValue(false);
+    answer("no");
     await mountGuard();
 
     await requestClose();
 
-    expect(ask).toHaveBeenCalledOnce();
+    expect(message).toHaveBeenCalledOnce();
     expect(appWindow.destroy).toHaveBeenCalledOnce();
+  });
+
+  it.each(["cancel", "Cancel"])("con «Annulla» o Esc (%s) la finestra resta aperta e niente cambia", async (choice) => {
+    showTabs([doc], doc.id, true);
+    answer(choice);
+    await mountGuard();
+
+    await requestClose();
+
+    expect(appWindow.destroy).not.toHaveBeenCalled();
+    expect(invoke).not.toHaveBeenCalledWith("atomic_write_file", expect.anything());
   });
 
   it("senza modifiche in sospeso chiude senza chiedere", async () => {
@@ -150,7 +221,7 @@ describe("useCloseGuard", () => {
 
     await requestClose();
 
-    expect(ask).not.toHaveBeenCalled();
+    expect(message).not.toHaveBeenCalled();
     expect(appWindow.destroy).toHaveBeenCalledOnce();
   });
 });
