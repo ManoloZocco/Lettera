@@ -371,27 +371,22 @@ pub async fn delete_path(path: String, permanently: Option<bool>) -> Result<(), 
 /// Distinguishes the temp files of concurrent writers within this process.
 static TMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
-/// The error for a file the user has protected against writing; the frontend
-/// tells them it is read-only.
+/// The error for an existing file the user cannot write; the frontend tells
+/// them it is read-only.
 const READ_ONLY_FILE: &str = "READ_ONLY_FILE";
 
-/// True when the user has protected the file against writing: no write
-/// permission (the read-only attribute on Windows) or, on macOS, locked in
-/// the Finder.
-fn is_write_protected(meta: &fs::Metadata) -> bool {
-    if meta.permissions().readonly() {
-        return true;
-    }
-    #[cfg(target_os = "macos")]
-    {
-        use std::os::macos::fs::MetadataExt;
-        // UF_IMMUTABLE | SF_IMMUTABLE from <sys/stat.h>: `chflags uchg` and `schg`.
-        const IMMUTABLE: u32 = 0x0000_0002 | 0x0002_0000;
-        if meta.st_flags() & IMMUTABLE != 0 {
-            return true;
-        }
-    }
-    false
+/// True when `error`, met opening a file for writing, means the user cannot
+/// write it: no permission (read-only bits or attribute, another owner, an
+/// ACL, a file locked in the Finder) or a read-only volume.
+fn is_read_only_error(error: &std::io::Error) -> bool {
+    // EROFS on Unix, ERROR_WRITE_PROTECT on Windows. ErrorKind names the
+    // first only from Rust 1.83, newer than this crate's rust-version.
+    #[cfg(not(windows))]
+    const READ_ONLY_VOLUME: i32 = 30;
+    #[cfg(windows)]
+    const READ_ONLY_VOLUME: i32 = 19;
+    error.kind() == std::io::ErrorKind::PermissionDenied
+        || error.raw_os_error() == Some(READ_ONLY_VOLUME)
 }
 
 /// Writes `content` to `target` via a temporary file and a rename, so a reader
@@ -417,8 +412,17 @@ fn atomic_write(target: &Path, content: &[u8]) -> Result<(), String> {
     // macOS and Linux, and on Windows it fails. So the temp file is never
     // read-only, and Windows always lets it be deleted.
     let permissions = match fs::metadata(target) {
-        Ok(meta) if is_write_protected(&meta) => return Err(READ_ONLY_FILE.to_string()),
-        Ok(meta) => Some(meta.permissions()),
+        Ok(meta) => {
+            // Opening the file for writing (nothing is written or truncated)
+            // asks the system itself whether the user may write it: no rule
+            // here has to guess at owners, ACLs, Finder locks or volumes.
+            if let Err(e) = fs::OpenOptions::new().write(true).open(target) {
+                if is_read_only_error(&e) {
+                    return Err(READ_ONLY_FILE.to_string());
+                }
+            }
+            Some(meta.permissions())
+        }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
         Err(e) => return Err(format!("Failed to read permissions of {}: {}", target.display(), e)),
     };
@@ -917,6 +921,19 @@ mod tests {
         assert_eq!(result, Err("READ_ONLY_FILE".to_string()));
         assert_eq!(fs::read_to_string(&target).unwrap(), "originale");
         assert_eq!(temp_files_in(dir.path()), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_read_only_volume_counts_as_read_only() {
+        // EROFS on macOS and Linux, ERROR_WRITE_PROTECT on Windows.
+        #[cfg(not(windows))]
+        let read_only_volume = std::io::Error::from_raw_os_error(30);
+        #[cfg(windows)]
+        let read_only_volume = std::io::Error::from_raw_os_error(19);
+
+        assert!(is_read_only_error(&read_only_volume));
+        assert!(is_read_only_error(&std::io::Error::from(std::io::ErrorKind::PermissionDenied)));
+        assert!(!is_read_only_error(&std::io::Error::from(std::io::ErrorKind::NotFound)));
     }
 
     #[cfg(target_os = "macos")]
