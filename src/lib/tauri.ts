@@ -264,12 +264,13 @@ export async function reportSaveError(err: unknown, path: string, enc?: TextFile
     import("@/lib/path-utils"),
   ]);
   const code = saveErrorCode(err);
+  const name = getFileName(path);
   const message =
     code === "READ_ONLY_FILE"
-      ? i18n.t("save.readOnly", { name: getFileName(path) })
+      ? i18n.t("save.readOnly", { name })
       : code === "UNMAPPABLE_CHARACTER"
-        ? i18n.t("code.unmappableCharacter", { encoding: enc?.encoding ?? "utf-8" })
-        : i18n.t("save.failed");
+        ? i18n.t("code.unmappableCharacter", { name, encoding: enc?.encoding ?? "utf-8" })
+        : i18n.t("save.failed", { name });
   toast.error(message, { id: `save-error:${path}` });
 }
 

@@ -1330,10 +1330,10 @@
   "code.language.plain": "Testo semplice",
   "code.binaryFile": "Questo file non è testo (sembra binario), quindi Lettera non può aprirlo.",
   "code.openFailed": "Impossibile aprire il file come testo.",
-  "code.unmappableCharacter": "Non salvato: il testo contiene caratteri che la codifica del file ({{encoding}}) non può memorizzare.",
-  "save.failed": "Impossibile salvare il file.",
-  "save.readOnly": "«{{name}}» è in sola lettura e Lettera non lo sovrascrive. Per tenere le modifiche usa Salva con nome.",
+  "code.unmappableCharacter": "«{{name}}» non è stato salvato: il testo contiene caratteri che la codifica del file ({{encoding}}) non può memorizzare.",
   "code.status.position": "Rg {{line}}, Col {{col}}",
   "code.status.language": "Linguaggio",
+  "save.failed": "Impossibile salvare «{{name}}».",
+  "save.readOnly": "Lettera non può scrivere «{{name}}»: è in sola lettura o protetto. Per tenere le modifiche usa Salva con nome.",
   "dialog.codeFormats": "Codice e testo semplice"
 }

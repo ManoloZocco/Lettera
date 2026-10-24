@@ -91,7 +91,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         tag: "fixed",
         title: "I file in sola lettura restano intatti",
         description:
-          "Su macOS e Linux, salvare un file in sola lettura lo sovrascriveva senza avviso, e lo rendeva pure modificabile; su Windows il salvataggio falliva in silenzio. Ora Lettera lascia il file com'è e te lo dice, anche per i file bloccati dal Finder: per tenere le modifiche usa Salva con nome. E quando un documento non si salva per un altro motivo compare un avviso, mentre prima l'errore restava nascosto.",
+          "Su macOS e Linux, salvare un file in sola lettura lo sovrascriveva senza avviso, e lo rendeva anche modificabile; su Windows il salvataggio falliva in silenzio. Ora Lettera lascia il file com'è e te lo dice, anche per i file bloccati dal Finder: per tenere le modifiche usa Salva con nome. Quando un documento non si salva per un altro motivo compare un avviso con il suo nome, mentre prima l'errore restava nascosto; e un salvataggio che fallisce a metà, per esempio a disco pieno, non lascia più file .tmp accanto al documento.",
       },
       {
         tag: "fixed",

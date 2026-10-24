@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { createElement } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, type Root } from "react-dom/client";
 import { act } from "react";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
@@ -129,7 +129,7 @@ describe("saving code tabs", () => {
       return undefined;
     });
     await expect(saveCurrentDocument()).resolves.toBe(false);
-    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("windows-1252"), expect.anything());
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/«a\.ini».*windows-1252/), expect.anything());
     expect(useAppStore.getState().panes[0].tabs[0]!.isUnsaved).toBe(true);
   });
 
@@ -165,13 +165,16 @@ describe("saving code tabs", () => {
 describe("saving documents that cannot be written", () => {
   const md: Tab = { id: "md-1", path: "/x/b.md", title: "b", content: "<p>ciao</p>", isUnsaved: true };
   let editor: Editor | null = null;
+  let root: Root | null = null;
 
   beforeEach(() => {
     vi.clearAllMocks();
     useAppStore.setState(useAppStore.getInitialState());
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    await act(async () => root?.unmount());
+    root = null;
     editor?.destroy();
     editor = null;
   });
@@ -203,7 +206,8 @@ describe("saving documents that cannot be written", () => {
 
     await expect(saveCurrentDocument()).resolves.toBe(false);
 
-    expect(toast.error).toHaveBeenCalledWith("Impossibile salvare il file.", expect.anything());
+    // Which file: with several tabs, an anonymous message says nothing.
+    expect(toast.error).toHaveBeenCalledWith("Impossibile salvare «b.md».", expect.anything());
   });
 
   it("l'autosalvataggio di un documento in sola lettura lo dice, con un avviso solo per file", async () => {
@@ -213,8 +217,8 @@ describe("saving documents that cannot be written", () => {
       useAutoSave(() => "<p>nuovo</p>", 0);
       return null;
     }
-    const root = createRoot(document.createElement("div"));
-    await act(async () => root.render(createElement(Harness)));
+    root = createRoot(document.createElement("div"));
+    await act(async () => root!.render(createElement(Harness)));
 
     for (const attempt of [1, 2]) {
       await act(async () => {
@@ -228,6 +232,54 @@ describe("saving documents that cannot be written", () => {
     // The same id: the second failure replaces the first message instead of stacking.
     expect(first![1]).toMatchObject({ id: expect.any(String) });
     expect(second![1]).toEqual(first![1]);
-    await act(async () => root.unmount());
+  });
+
+  it("due file diversi hanno ciascuno il suo avviso", async () => {
+    const other: Tab = { ...md, id: "md-2", path: "/x/c.md", title: "c" };
+    showTabs([md, other], "md-1");
+    editor = new Editor({ extensions: [StarterKit], content: md.content });
+    useAppStore.setState({ editor: editor as never });
+    failWrites("READ_ONLY_FILE");
+
+    await saveCurrentDocument();
+    showTabs([md, other], "md-2");
+    useAppStore.setState({ editor: editor as never });
+    await saveCurrentDocument();
+
+    const [first, second] = vi.mocked(toast.error).mock.calls;
+    expect(first![1]).not.toEqual(second![1]);
+  });
+
+  it("«Salva con nome» sopra un file in sola lettura lo dice", async () => {
+    showTabs([md], "md-1");
+    editor = new Editor({ extensions: [StarterKit], content: md.content });
+    useAppStore.setState({ editor: editor as never });
+    vi.mocked(saveDialog).mockResolvedValue("/y/nuovo.md");
+    failWrites("READ_ONLY_FILE");
+
+    await expect(saveDocumentAs()).resolves.toBe(false);
+
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/«nuovo\.md».*sola lettura/), expect.anything());
+    expect(useAppStore.getState().panes[0].tabs[0]!.path).toBe("/x/b.md");
+  });
+
+  it("saveAllDocuments riporta una volta sola un file aperto nei due riquadri", async () => {
+    const right: Tab = { ...md, id: "md-2" };
+    useAppStore.setState({
+      panes: [
+        { tabs: [md], activeTabId: md.id },
+        { tabs: [right], activeTabId: right.id },
+      ],
+      tabs: [md],
+      activeTabId: md.id,
+      activePaneIndex: 0,
+      editor: null,
+      editorsByPane: [null, null],
+    });
+    failWrites("READ_ONLY_FILE");
+
+    const failures = await saveAllDocuments();
+
+    expect(failures.map((f) => f.path)).toEqual(["/x/b.md"]);
   });
 });

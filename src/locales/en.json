@@ -1330,10 +1330,10 @@
   "code.language.plain": "Plain text",
   "code.binaryFile": "This file is not text (it looks binary), so Lettera can't open it.",
   "code.openFailed": "Couldn't open the file as text.",
-  "code.unmappableCharacter": "Not saved: the text contains characters that the file's encoding ({{encoding}}) can't store.",
-  "save.failed": "Couldn't save the file.",
-  "save.readOnly": "“{{name}}” is read-only, so Lettera won't overwrite it. To keep your changes, use Save As.",
+  "code.unmappableCharacter": "“{{name}}” wasn't saved: the text contains characters that the file's encoding ({{encoding}}) can't store.",
   "code.status.position": "Ln {{line}}, Col {{col}}",
   "code.status.language": "Language",
+  "save.failed": "Couldn't save “{{name}}”.",
+  "save.readOnly": "Lettera can't write “{{name}}”: it's read-only or protected. To keep your changes, use Save As.",
   "dialog.codeFormats": "Code and Plain Text"
 }
