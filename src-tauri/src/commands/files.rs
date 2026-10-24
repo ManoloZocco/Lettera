@@ -459,15 +459,21 @@ fn atomic_write(target: &Path, content: &[u8]) -> Result<(), String> {
         let _ = fs::remove_file(&tmp_path);
         return Err(format!("Failed to write temp file {}: {}", tmp_path.display(), e));
     }
-    if let Some(permissions) = permissions {
-        if let Err(e) = file.set_permissions(permissions) {
-            drop(file);
-            let _ = fs::remove_file(&tmp_path);
-            return Err(format!("Failed to set permissions on {}: {}", tmp_path.display(), e));
-        }
-    }
+    // On Unix through the handle (fchmod), so nothing can swap the file in
+    // between. Windows keeps the path-based call it always used, once the file
+    // is closed: SetFileAttributesW passes over attribute bits a new file
+    // cannot take (compressed, cloud placeholders), where the handle-based
+    // call gets the original's whole attribute mask.
+    #[cfg(unix)]
+    let set = permissions.map_or(Ok(()), |p| file.set_permissions(p));
     // Windows cannot rename a file that is still open.
     drop(file);
+    #[cfg(not(unix))]
+    let set = permissions.map_or(Ok(()), |p| fs::set_permissions(&tmp_path, p));
+    if let Err(e) = set {
+        let _ = fs::remove_file(&tmp_path);
+        return Err(format!("Failed to set permissions on {}: {}", tmp_path.display(), e));
+    }
     fs::rename(&tmp_path, target).map_err(|e| {
         // Leave no debris next to the user's file if the rename fails.
         let _ = fs::remove_file(&tmp_path);
@@ -970,8 +976,10 @@ mod tests {
         let victim = dir.path().join("vittima.txt");
         fs::write(&target, "vecchio").unwrap();
         fs::write(&victim, "intatto").unwrap();
+        // Enough links that the tests writing in parallel cannot use up the
+        // range before this write starts, which would make the test pass vacuously.
         let next = TMP_SEQ.load(Ordering::Relaxed);
-        let planted: Vec<PathBuf> = (next..next + 32)
+        let planted: Vec<PathBuf> = (next..next + 256)
             .map(|n| {
                 PathBuf::from(format!(
                     "{}.{}.{}.tmp",
@@ -1002,11 +1010,13 @@ mod tests {
     fn atomic_write_does_not_wait_on_a_named_pipe() {
         let dir = tempdir().unwrap();
         let target = dir.path().join("tubo.md");
-        let status = std::process::Command::new("/usr/bin/mkfifo")
-            .arg(&target)
-            .status()
-            .unwrap();
-        assert!(status.success());
+        match std::process::Command::new("mkfifo").arg(&target).status() {
+            Ok(status) if status.success() => {}
+            _ => {
+                eprintln!("skipped: mkfifo is not available");
+                return;
+            }
+        }
 
         let (done, finished) = std::sync::mpsc::channel();
         let path = target.clone();
