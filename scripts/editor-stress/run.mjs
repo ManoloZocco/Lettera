@@ -175,6 +175,20 @@ const result = await page.evaluate(
     useAppStore.getState().setFontFamily(savedFont);
     await settle();
 
+    // Zoom applies once: at 150% a one-line paragraph is 1.5 times as tall.
+    const savedZoom = useAppStore.getState().settings.editorZoom;
+    useAppStore.getState().setEditorZoom(1);
+    await settle();
+    const baseHeight = paragraph().getBoundingClientRect().height;
+    useAppStore.getState().setEditorZoom(1.5);
+    await settle();
+    const zoomRatio = paragraph().getBoundingClientRect().height / baseHeight;
+    if (Math.abs(zoomRatio - 1.5) > 0.045) {
+      failures.push(`zoom 150% should make the text 1.5× as tall, got ${zoomRatio.toFixed(2)}×`);
+    }
+    useAppStore.getState().setEditorZoom(savedZoom);
+    await settle();
+
     await load(markdown);
     return { failures, md2, md3, html: first.html, json1: first.json, json2: second.json, json3: third.json };
   },

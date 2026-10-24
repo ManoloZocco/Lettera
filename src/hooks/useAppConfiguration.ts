@@ -274,17 +274,6 @@ export function useAppConfiguration(): boolean {
     return () => unsubs.forEach((fn) => fn());
   }, []);
 
-  // Sync the editor zoom multiplier to the `--editor-zoom` CSS variable on
-  // the document root. `globals.css` picks it up on `.ProseMirror` via the
-  // `zoom` property, so the scale is scoped to the editor content only.
-  const editorZoom = useAppStore((s) => s.settings.editorZoom);
-  useEffect(() => {
-    document.documentElement.style.setProperty(
-      "--editor-zoom",
-      String(editorZoom ?? 1),
-    );
-  }, [editorZoom]);
-
   // Keep the existing settings auto-save via Tauri command (for Rust-side settings)
   // and broadcast changes to sibling windows so the main app reflects settings
   // changed from the standalone Settings window.

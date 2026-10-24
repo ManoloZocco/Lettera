@@ -652,17 +652,10 @@
     box-shadow: none;
   }
 
-  /* Editor zoom — applied ONLY to the ProseMirror surface so the surrounding
-     UI (titlebar, sidebar, status bar, toolbars) stays at 100%. The wrapper
-     `<div style={{ fontSize }}>` in `TipTapEditor.tsx` already sets the base
-     font-size inline, so we scale the child `.ProseMirror` content with the
-     CSS `zoom` property (widely supported in Chromium/WebKit, which is what
-     Tauri uses) rather than a `font-size: calc(... * zoom)` rule that would
-     override the user's base font-size. The `--editor-zoom` CSS variable is
-     set on `document.documentElement` from `App.tsx`. */
-  .ProseMirror {
-    zoom: var(--editor-zoom, 1);
-  }
+  /* Editor zoom has no rule here: `TipTapEditor.tsx` multiplies the font size
+     by it, so the text and the column (sized in `ch`) grow together and a line
+     keeps the same number of characters. A CSS `zoom` on top of that would
+     apply it twice. */
 
   /* Editor content box — reserves a left/right gutter wide enough for the
      block handle (type icon + drag grip, see `HANDLE_GUTTER_OFFSET` in
