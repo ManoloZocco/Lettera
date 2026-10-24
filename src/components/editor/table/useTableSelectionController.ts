@@ -59,6 +59,9 @@ type CellText = { row: number; col: number; text: string };
  * any change and are applied from the last cell to the first: each
  * replacement only moves what comes after it, so the earlier positions stay
  * valid. A merged cell covers several (row, col) slots; its first text wins.
+ * A cell that already holds exactly the new paragraph is left alone: replacing
+ * it would still be a step, and clearing empty cells would leave an undo step
+ * that changes nothing.
  */
 function setCellsText(
   editor: Editor,
@@ -78,6 +81,7 @@ function setCellsText(
     const text = textByPos.get(pos) ?? "";
     const paragraph = schema.nodes.paragraph?.create(null, text ? schema.text(text) : undefined);
     if (!cellNode || !paragraph) continue;
+    if (cellNode.childCount === 1 && cellNode.firstChild!.eq(paragraph)) continue;
     tr.replaceWith(pos + 1, pos + cellNode.nodeSize - 1, paragraph);
   }
   if (tr.docChanged) editor.view.dispatch(tr);

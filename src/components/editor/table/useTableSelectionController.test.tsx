@@ -5,7 +5,9 @@ import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { TableRow } from "@tiptap/extension-table-row";
 import { TableMap } from "@tiptap/pm/tables";
+import { undoDepth } from "@tiptap/pm/history";
 import type { Node as PMNode } from "@tiptap/pm/model";
+import type { Content } from "@tiptap/core";
 import { Table } from "@/components/editor/extensions/Table";
 import { TableCell } from "@/components/editor/extensions/TableCell";
 import { TableHeader } from "@/components/editor/extensions/TableHeader";
@@ -44,10 +46,10 @@ afterEach(() => {
   editor = null;
 });
 
-async function mount(html: string): Promise<{ editor: Editor; controller: () => Controller }> {
+async function mount(content: Content): Promise<{ editor: Editor; controller: () => Controller }> {
   editor = new Editor({
     extensions: [StarterKit, Table, TableRow, TableCell, TableHeader],
-    content: html,
+    content,
   });
   let controller: Controller | null = null;
   const ed = editor;
@@ -137,6 +139,49 @@ describe("table area actions", () => {
       ]);
     });
     expect(cellTexts(ed)).toEqual([["A"], ["C", "D"]]);
+  });
+
+  it("svuotare una riga già vuota non aggiunge passi all'annullamento", async () => {
+    const { editor: ed, controller } = await mount(
+      "<table><tbody>" +
+        "<tr><th><p>H1</p></th><th><p>H2</p></th></tr>" +
+        "<tr><td><p></p></td><td><p></p></td></tr>" +
+        "</tbody></table>",
+    );
+    // Measured after the selection: the first transaction also lets the
+    // trailing-node plugin add a paragraph after the table, an undo step of its own.
+    await act(async () => controller().setRowSelection(1));
+    const before = undoDepth(ed.state);
+    await act(async () => controller().clearCurrentArea());
+    expect(undoDepth(ed.state)).toBe(before);
+  });
+
+  it("svuotare una cella senza testo ma con un a capo la svuota davvero", async () => {
+    const { editor: ed, controller } = await mount({
+      type: "doc",
+      content: [
+        {
+          type: "table",
+          content: [
+            {
+              type: "tableRow",
+              content: [
+                { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "hardBreak" }] }] },
+                { type: "tableCell", content: [{ type: "paragraph" }] },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    await act(async () => controller().setRowSelection(0));
+    const before = undoDepth(ed.state);
+    await act(async () => controller().clearCurrentArea());
+    const cell = findTable(ed.state.doc).node.firstChild!.firstChild!;
+    expect(cell.childCount).toBe(1);
+    expect(cell.firstChild!.type.name).toBe("paragraph");
+    expect(cell.firstChild!.childCount).toBe(0);
+    expect(undoDepth(ed.state)).toBe(before + 1);
   });
 
   it("svuotare l'area è un solo passo di annullamento", async () => {

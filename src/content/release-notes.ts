@@ -97,7 +97,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         tag: "fixed",
         title: "Le azioni sulle tabelle non rovinano più le celle",
         description:
-          "Svuotare una riga o una colonna, cancellare più celle, incollare su un'area o duplicare una riga scrivevano nel posto sbagliato dalla seconda cella in poi, e parte del testo andava persa. Ora ogni cella riceve il suo valore, e l'operazione si annulla in un solo passo.",
+          "Svuotare una riga o una colonna, cancellare più celle, incollare su un'area o duplicare una riga scrivevano nel posto sbagliato dalla seconda cella in poi, e parte del testo andava persa. Ora ogni cella riceve il suo valore, l'operazione si annulla in un solo passo, e svuotare celle già vuote non lascia più un passo di annullamento che non fa niente.",
       },
       {
         tag: "fixed",
