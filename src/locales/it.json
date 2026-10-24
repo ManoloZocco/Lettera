@@ -1331,7 +1331,7 @@
   "code.binaryFile": "Questo file non è testo (sembra binario), quindi Lettera non può aprirlo.",
   "code.openFailed": "Impossibile aprire il file come testo.",
   "code.unmappableCharacter": "Non salvato: il testo contiene caratteri che la codifica del file ({{encoding}}) non può memorizzare.",
-  "code.saveFailed": "Impossibile salvare il file.",
+  "save.failed": "Impossibile salvare il file.",
   "save.readOnly": "«{{name}}» è in sola lettura e Lettera non lo sovrascrive. Per tenere le modifiche usa Salva con nome.",
   "code.status.position": "Rg {{line}}, Col {{col}}",
   "code.status.language": "Linguaggio",

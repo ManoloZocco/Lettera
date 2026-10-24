@@ -269,7 +269,7 @@ export async function reportSaveError(err: unknown, path: string, enc?: TextFile
       ? i18n.t("save.readOnly", { name: getFileName(path) })
       : code === "UNMAPPABLE_CHARACTER"
         ? i18n.t("code.unmappableCharacter", { encoding: enc?.encoding ?? "utf-8" })
-        : i18n.t("code.saveFailed");
+        : i18n.t("save.failed");
   toast.error(message, { id: `save-error:${path}` });
 }
 
