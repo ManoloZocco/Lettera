@@ -72,6 +72,90 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.48",
+    date: "2026-10-24",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Le azioni sulle tabelle non rovinano più le celle",
+        description:
+          "Svuotare una riga o una colonna, cancellare più celle, incollare su un'area o duplicare una riga scrivevano nel posto sbagliato dalla seconda cella in poi, e parte del testo andava persa. Ora ogni cella riceve il suo valore, e l'operazione si annulla in un solo passo.",
+      },
+      {
+        tag: "fixed",
+        title: "Aggiornare non fa più perdere le modifiche",
+        description:
+          "«Controlla aggiornamenti», dal menu e da Impostazioni › Info, installava la versione nuova e riavviava subito, senza salvare. Ora controlla soltanto: se c'è una versione nuova compare il banner in basso, e da lì l'aggiornamento chiede conferma e salva i documenti aperti prima di riavviare. Con fogli senza titolo non salvati aspetta che tu li salvi.",
+      },
+      {
+        tag: "fixed",
+        title: "Ripristinare una versione non rovina più il frontmatter",
+        description:
+          "Dal pannello Versioni, le righe del frontmatter finivano nel testo come un titolo e al salvataggio successivo comparivano due volte. Ora il frontmatter torna al suo posto, le immagini si vedono e il testo ripristinato non conta come parole scritte nella sessione.",
+      },
+      {
+        tag: "fixed",
+        title: "La famiglia del carattere cambia davvero il testo",
+        description:
+          "Qualunque carattere scegliessi nelle Impostazioni, il testo dell'editor restava in Literata, anche se l'anteprima mostrava quello giusto. Ora il carattere scelto arriva al testo.",
+      },
+      {
+        tag: "fixed",
+        title: "Lo zoom non raddoppia più",
+        description:
+          "Lo zoom dell'editor si applicava due volte: al 150% il testo diventava più del doppio, al 75% poco più della metà. Ora il valore scelto è quello che vedi, e la colonna cresce insieme al testo, così ogni riga tiene gli stessi caratteri.",
+      },
+      {
+        tag: "fixed",
+        title: "Codice e anteprima affiancati nei diagrammi",
+        description:
+          "L'opzione «Diagrammi: mostra codice e anteprima» restava sempre spenta. Ora, quando la attivi, i diagrammi Mermaid mostrano il codice accanto al disegno.",
+      },
+      {
+        tag: "fixed",
+        title: "Vai alla riga porta alla riga",
+        description:
+          "Scrivendo «:» e un numero nella palette e premendo Invio non succedeva niente, e quando il comando partiva il cursore finiva sempre sull'ultimo paragrafo. Ora porta alla riga indicata, contata come nel numero di riga della barra di stato, che a sua volta non conta più come a capo le variabili e le immagini in linea.",
+      },
+      {
+        tag: "fixed",
+        title: "Le notifiche del Pomodoro arrivano",
+        description:
+          "A fine sessione e a fine pausa non compariva nessuna notifica di sistema. Ora arriva, nella lingua dell'interfaccia.",
+      },
+      {
+        tag: "fixed",
+        title: "L'anteprima del Compila si carica",
+        description:
+          "Nel dialogo Compila l'anteprima del PDF restava vuota per un indirizzo sbagliato. Ora si carica. Per generarla serve Google Chrome installato sul computer.",
+      },
+      {
+        tag: "fixed",
+        title: "I link di Info e Novità si aprono",
+        description:
+          "I link in Impostazioni › Info e «Vedi tutte le release» nella finestra Novità non aprivano niente. Ora si aprono nel browser.",
+      },
+      {
+        tag: "fixed",
+        title: "Incolla senza formattazione e Duplica fanno quello che dicono",
+        description:
+          "Incollare senza formattazione un testo che conteneva tag HTML li trasformava in grassetto e titoli veri, e più righe finivano in un paragrafo solo. Ora il testo arriva così com'è, una riga per paragrafo. Duplica selezione ora conserva grassetto, corsivo e paragrafi.",
+      },
+      {
+        tag: "fixed",
+        title: "I riquadri con un titolo non perdono elenchi e codice",
+        description:
+          "In un riquadro con un titolo (> [!tip] Consiglio) il titolo si attaccava alla prima riga: un elenco perdeva la prima voce e un blocco di codice diventava codice in linea. Ora il titolo sta su una riga sua, in grassetto.",
+      },
+      {
+        tag: "fixed",
+        title: "Incollare un prezzo non crea una formula",
+        description:
+          "Dalla 0.2.47 un testo come «costa 5$ oggi e 10$ domani» resta testo quando apri un file. Ora resta testo anche quando lo incolli.",
+      },
+    ],
+  },
+  {
     version: "0.2.47",
     date: "2026-10-24",
     highlights: [
