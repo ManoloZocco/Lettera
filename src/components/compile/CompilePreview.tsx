@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { CompileConfig } from "@/lib/binder";
 import type { CompileDocument } from "@/lib/compile";
+import { toLocalFileUrl } from "@/lib/local-file-url";
 
 interface CompilePreviewProps {
   documents: CompileDocument[];
@@ -42,7 +43,7 @@ export function CompilePreview({ documents, config: _config, pdfPath, compiling 
       <div className="relative flex-1 min-h-0 bg-white">
         {pdfPath ? (
           <iframe
-            src={`localfile://${pdfPath}`}
+            src={toLocalFileUrl(pdfPath)}
             title={t("compile.previewTitle", "Anteprima del PDF")}
             className="w-full h-full border-none"
           />

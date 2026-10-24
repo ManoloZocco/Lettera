@@ -74,9 +74,29 @@ describe("CompilePreview PDF Integration", () => {
       );
     });
 
-    // Expect iframe
+    // The local-file handler only answers localfile://localhost/… (400 otherwise).
     const iframe = container.querySelector("iframe");
     expect(iframe).not.toBeNull();
-    expect(iframe?.src).toContain("localfile://");
+    expect(iframe?.getAttribute("src")).toBe("localfile://localhost/tmp/preview.pdf");
+  });
+
+  it("on Windows the preview goes through the http form of the local-file scheme", () => {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    act(() => {
+      root?.render(
+        <CompilePreview
+          pdfPath={"C:\\Users\\me\\compile_preview.pdf"}
+          compiling={false}
+          documents={[
+            { id: "1", title: "Test", html: "<p>Test</p>", markdown: "Test", wordCount: 1, path: "", missing: false },
+          ]}
+          config={{ selectedDocIds: [], docOrder: [] } as unknown as CompileConfig}
+        />
+      );
+    });
+    const src = container.querySelector("iframe")?.getAttribute("src") ?? "";
+    expect(src.startsWith("http://localfile.localhost/")).toBe(true);
   });
 });
