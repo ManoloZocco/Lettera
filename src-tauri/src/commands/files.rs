@@ -386,8 +386,23 @@ fn atomic_write(target: &Path, content: &[u8]) -> Result<(), String> {
         std::process::id(),
         TMP_SEQ.fetch_add(1, Ordering::Relaxed)
     ));
+    // A fresh temp file gets default permissions; carry the existing file's over
+    // so saving does not strip, say, the executable bit of a script. A new
+    // target has nothing to carry. A target that exists but cannot be inspected
+    // is an error, not something to paper over.
+    let permissions = match fs::metadata(target) {
+        Ok(meta) => Some(meta.permissions()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Err(format!("Failed to read permissions of {}: {}", target.display(), e)),
+    };
     fs::write(&tmp_path, content)
         .map_err(|e| format!("Failed to write temp file {}: {}", tmp_path.display(), e))?;
+    if let Some(permissions) = permissions {
+        if let Err(e) = fs::set_permissions(&tmp_path, permissions) {
+            let _ = fs::remove_file(&tmp_path);
+            return Err(format!("Failed to set permissions on {}: {}", tmp_path.display(), e));
+        }
+    }
     fs::rename(&tmp_path, target).map_err(|e| {
         // Leave no debris next to the user's file if the rename fails.
         let _ = fs::remove_file(&tmp_path);
@@ -830,6 +845,43 @@ mod tests {
             .filter(|n| n.ends_with(".tmp"))
             .collect();
         assert!(leftovers.is_empty(), "temp files left behind: {:?}", leftovers);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn atomic_write_keeps_the_permissions_of_an_existing_file() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempdir().unwrap();
+        let target = dir.path().join("run.sh");
+        fs::write(&target, "#!/bin/sh\n").unwrap();
+        fs::set_permissions(&target, fs::Permissions::from_mode(0o755)).unwrap();
+
+        atomic_write(&target, b"#!/bin/sh\necho hi\n").unwrap();
+
+        assert_eq!(fs::read(&target).unwrap(), b"#!/bin/sh\necho hi\n");
+        let mode = fs::metadata(&target).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o755);
+    }
+
+    // The write commands canonicalize the path (validate_write_path) before
+    // calling atomic_write, so a symlink is written through to its target.
+    #[cfg(unix)]
+    #[test]
+    fn writing_through_a_symlink_path_keeps_the_link() {
+        let dir = tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        add_trusted_scope(root.clone());
+        let real = root.join("real.txt");
+        let link = root.join("link.txt");
+        fs::write(&real, "old").unwrap();
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+
+        let validated = validate_write_path(link.to_str().unwrap()).unwrap();
+        atomic_write(&validated, b"new").unwrap();
+
+        assert!(fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
+        assert_eq!(fs::read_to_string(&real).unwrap(), "new");
+        assert_eq!(fs::read_to_string(&link).unwrap(), "new");
     }
 
     #[test]
