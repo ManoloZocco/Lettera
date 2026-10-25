@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The WKWebView uses the system WebKit, and the frontend needs the one
+	     from Safari 16.4 (regex lookbehind, Tailwind 4): macOS 13.3. Set here
+	     rather than as bundle.macOS.minimumSystemVersion, which would also
+	     become MACOSX_DEPLOYMENT_TARGET: with 13.3 the Xcode 27 linker writes
+	     proc-macro dylibs that rustc cannot load (mis-aligned LINKEDIT). -->
+	<key>LSMinimumSystemVersion</key>
+	<string>13.3</string>
+</dict>
+</plist>

@@ -48,6 +48,10 @@
       "appimage"
     ],
     "createUpdaterArtifacts": true,
+    "macOS": {
+      "signingIdentity": "-",
+      "hardenedRuntime": false
+    },
     "resources": {
       "resources/thesaurus/": "thesaurus/"
     },

@@ -83,6 +83,18 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       },
       {
         tag: "fixed",
+        title: "Su macOS Lettera non risulta più «danneggiata»",
+        description:
+          "Scaricata dal browser, Lettera veniva bloccata da macOS come «danneggiata», e l'unico modo per aprirla era un comando nel Terminale. Ora l'app è firmata per intero: macOS chiede ancora una conferma, una volta sola, da Impostazioni di Sistema › Privacy e sicurezza › «Apri comunque».",
+      },
+      {
+        tag: "fixed",
+        title: "Su un macOS troppo vecchio l'avviso arriva prima di aprire Lettera",
+        description:
+          "Lettera richiede macOS 13.3 Ventura o successivo, perché l'editor usa funzioni che le versioni precedenti di macOS non hanno. Sui sistemi più vecchi ora non parte, e macOS avvisa che serve un sistema più recente.",
+      },
+      {
+        tag: "fixed",
         title: "Salvare un file di codice non lo trasforma più in Markdown",
         description:
           "Aprire e salvare con Lettera un file .ini, .json, .py o .html lo riscriveva in Markdown, rovinandolo: un # diventava un titolo, gli asterischi corsivo, i rientri sparivano. Ora questi file non passano più dalla conversione.",

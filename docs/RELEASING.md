@@ -100,6 +100,35 @@ Repeat this section for every new version.
 Once you've proven the flow is reliable, you can flip `releaseDraft` from
 `true` to `false` in the workflow to auto-publish.
 
+### macOS: ad-hoc signature and minimum version
+
+`bundle.macOS` in `src-tauri/tauri.conf.json` sets two things on purpose:
+
+- `signingIdentity: "-"` signs the whole `.app` ad hoc, with sealed
+  resources. With only the linker's signature, macOS 15+ calls a browser
+  download "damaged" and offers no way out but `xattr`; with the full ad-hoc
+  seal it shows the usual block, which the user lifts once from System
+  Settings › Privacy & Security › Open Anyway. The `.dmg` itself stays
+  unsigned, and there is no notarization without a Developer ID.
+- `hardenedRuntime: false` keeps the runtime behaviour of the earlier,
+  unsigned builds. Hardened runtime without an entitlements file has not been
+  tested (the updater's admin-install path is the likely casualty); turn it on
+  together with a Developer ID and notarization.
+
+The minimum macOS, 13.3, lives in `src-tauri/Info.plist`
+(`LSMinimumSystemVersion`), which the bundler merges into the app's plist.
+The WKWebView uses the system WebKit, which a Safari update does not replace,
+and the frontend needs Safari 16.4 (regex lookbehind, Tailwind 4); below that
+the editor is not expected to start (static analysis of the bundle, never
+tried on a real Ventura or older), so macOS refuses to launch the app instead.
+It is not `bundle.macOS.minimumSystemVersion` because that also becomes
+`MACOSX_DEPLOYMENT_TARGET`, and with 13.3 the Xcode 27 linker writes
+proc-macro dylibs that rustc cannot load ("can't find crate for
+`zerofrom_derive`").
+
+The download page in lettera-releases (`docs/assets/app.js`, `SIGNED_SINCE`)
+shows the "Open Anyway" steps only from the first release signed this way.
+
 ### Quick installer (Apple Silicon, non-notarized builds)
 
 For internal/beta users on Apple Silicon, provide this one-liner install

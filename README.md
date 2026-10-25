@@ -2,9 +2,11 @@
 
 Editor di testo per macOS (Apple Silicon), Windows e Linux (64 bit).
 
-Il codice sorgente dell'applicazione è privato, ma le release pubbliche e lo script di installazione sono ospitati nel repository pubblico [lettera-releases](https://github.com/ManoloZocco/lettera-releases).
+Il codice sorgente dell'applicazione è privato, ma le release pubbliche e lo script di installazione sono ospitati nel repository pubblico [lettera-releases](https://github.com/ManoloZocco/lettera-releases). La [pagina di download](https://manolozocco.github.io/lettera-releases/) sceglie il file giusto e spiega il primo avvio su ogni sistema.
 
 ## Installazione (macOS Arm64)
+
+Serve un Mac con chip Apple e macOS 13.3 Ventura o successivo. Se scarichi il `.dmg` dal browser, la prima volta macOS blocca l'app: da macOS 15 si sblocca una volta sola da *Impostazioni di Sistema › Privacy e sicurezza › Apri comunque*. Lo script qui sotto evita questo passaggio.
 
 Puoi installare rapidamente l'applicazione eseguendo il seguente comando nel Terminale. Lo script scarica il file DMG dall'ultima release pubblica, copia l'app in `/Applications`, le toglie l'attributo di quarantena di macOS e la apre. Funziona su un Mac così com'è: non serve installare altro (né gli strumenti per sviluppatori né Python) e non tocca Gatekeeper, SIP o altre impostazioni di sicurezza.
 
@@ -53,4 +55,4 @@ chmod +x Lettera_*_amd64.AppImage
 ./Lettera_*_amd64.AppImage
 ```
 
-I pacchetti sono compilati su Ubuntu 24.04: richiedono quindi Ubuntu 24.04, Debian 13 o una distribuzione di pari età. L'aggiornamento automatico su Linux funziona solo con l'AppImage; con `.deb` e `.rpm` va scaricata a mano la versione nuova.
+I pacchetti sono compilati su Ubuntu 24.04: richiedono quindi Ubuntu 24.04, Debian 13 o una distribuzione di pari età. Lettera si aggiorna da sola in tutti e tre i formati; con `.deb` e `.rpm` chiede la password per installare la versione nuova.
