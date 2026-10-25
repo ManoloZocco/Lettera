@@ -28,7 +28,9 @@ tauri-plugin-os = "2.2"
 tauri-plugin-updater = "2"
 reqwest = { version = "0.12", features = ["json"] }
 tauri-plugin-process = "2"
-tauri-plugin-notification = "2"
+# Same minor as @tauri-apps/plugin-notification in package.json: tauri build
+# stops on a mismatch, and "2" let Cargo pick 2.4 while npm was on 2.3.
+tauri-plugin-notification = "~2.3"
 window-vibrancy = "0.5"
 dirs = "5"
 base64 = "0.22"
