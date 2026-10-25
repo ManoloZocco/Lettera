@@ -81,24 +81,20 @@ Repeat this section for every new version.
    ```
 
 4. **Watch the workflow.** Pushing a `v*` tag triggers
-   `.github/workflows/release.yml`. For now it builds only on macOS Apple
-   Silicon (`aarch64-apple-darwin`), signs the bundle, and attaches it plus
-   the updater manifest (`latest.json`) to a **draft** release. Typical
-   runtime: ~7 minutes on a cold cache. Adding more platforms is a matter of
-   reintroducing entries to the matrix (see section 6).
+   `.github/workflows/release-tag.yml`, which runs
+   `.github/workflows/release-build.yml`. It builds macOS (Apple Silicon and
+   Intel), Windows and Linux, signs the bundles, and attaches them plus the
+   updater manifest (`latest.json`) to the release (see section 6).
 
-5. **Publish.** In the Releases UI, review the draft release, edit the
-   description if needed, then hit "Publish release". The updater endpoint
+5. **Nothing to publish by hand.** The release goes public as soon as the
+   first job uploads to it (`releaseDraft: false`). Tags containing `test`,
+   `beta` or `dev` become prereleases, which the updater endpoint
    (`https://github.com/{{OWNER}}/{{REPO}}/releases/latest/download/latest.json`)
-   only serves non-draft, non-prerelease releases, so nothing is live until you
-   publish.
+   does not serve.
 
 6. **Verify from an installed app.** Install the previous version, hit
    Settings → About → Check for updates, confirm the upgrade flow completes
    and the app relaunches on the new version.
-
-Once you've proven the flow is reliable, you can flip `releaseDraft` from
-`true` to `false` in the workflow to auto-publish.
 
 ### macOS: ad-hoc signature and minimum version
 
@@ -129,11 +125,12 @@ proc-macro dylibs that rustc cannot load ("can't find crate for
 The download page in lettera-releases (`docs/assets/app.js`, `SIGNED_SINCE`)
 shows the "Open Anyway" steps only from the first release signed this way.
 
-### Quick installer (Apple Silicon, non-notarized builds)
+### Quick installer (non-notarized builds)
 
-For internal/beta users on Apple Silicon, provide this one-liner install
-command. It downloads and runs the installer script that installs the app in
-`/Applications` and removes `com.apple.quarantine`.
+For internal/beta users, provide this one-liner install command. It downloads
+and runs the installer script that installs the app in `/Applications` and
+removes `com.apple.quarantine`. It picks the Apple Silicon or the Intel DMG to
+match the Mac; the `aarch64` in its name dates from when there was only one.
 
 Public repo (no auth required, stable URL from release assets):
 
@@ -220,40 +217,14 @@ if you have reason to believe the key leaked.
 
 ---
 
-## 6. Expanding the build matrix
+## 6. The build matrix
 
-The current workflow builds only Apple Silicon macOS. To add other targets,
-edit `.github/workflows/release.yml` and convert the single-runner job into
-a matrix. Example skeleton (paste back the non–Apple-Silicon entries you want
-to restore):
+`release-build.yml` runs one job per system: macOS, Windows and Linux. The
+macOS job is the primary one: only it uploads the install script and pushes
+the version bump back to main. Its last step builds for Intel Macs,
+cross-compiled on the Apple Silicon runner; the comments on that step and in
+`src-tauri/.cargo/config.toml` say why it is built that way.
 
-```yaml
-strategy:
-  fail-fast: false
-  matrix:
-    include:
-      - platform: macos-14
-        args: "--target aarch64-apple-darwin"
-      - platform: macos-13
-        args: "--target x86_64-apple-darwin"   # Intel macs
-      - platform: ubuntu-22.04
-        args: ""                               # Linux x86_64 (.deb/.rpm/.AppImage)
-      - platform: windows-latest
-        args: ""                               # Windows x64 (.exe/.msi)
-runs-on: ${{ matrix.platform }}
-```
-
-If you add Ubuntu, also restore the `Install Linux deps` step:
-
-```yaml
-- name: Install Linux deps
-  if: matrix.platform == 'ubuntu-22.04'
-  run: |
-    sudo apt-get update
-    sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
-```
-
-And generalize the Rust `targets` line back to a conditional that matches the
-platform. `tauri-action` handles the rest: it will append each platform's
-bundle to the same draft release and extend `latest.json` with one entry per
-`platform-arch` pair.
+The download page (`docs/assets/app.js` in lettera-releases, `ASSETS`) and the
+install script (`DMG_ARCH`) find each file by the end of its name: keep them
+in step if a bundle name changes.

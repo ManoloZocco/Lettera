@@ -3,6 +3,6 @@
 [target.aarch64-apple-darwin]
 rustflags = ["-C", "target-cpu=apple-m1"]
 
-# Intel Mac: use native CPU features for locally built binaries.
-[target.x86_64-apple-darwin]
-rustflags = ["-C", "target-cpu=native"]
+# Intel Mac: no target-cpu, so the binary keeps rustc's baseline and runs on
+# every Intel Mac. The release build is cross-compiled on an Apple Silicon
+# runner, where "native" would mean an M1 and stop the build.

@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Installs Lettera on an Apple Silicon Mac from the public GitHub releases:
+# Installs Lettera on a Mac from the public GitHub releases, the Apple Silicon
+# or the Intel build to match the Mac. The name dates from when there was only
+# the Apple Silicon one, and stays because links point to it:
 #
 #   curl -fsSL https://github.com/ManoloZocco/lettera-releases/releases/latest/download/install-macos-aarch64.sh | bash
 #
@@ -26,7 +28,7 @@ BINARY_NAME="lettera"
 
 usage() {
   cat <<'EOF'
-Install Lettera (Apple Silicon) from GitHub Releases.
+Install Lettera from GitHub Releases.
 
 Usage:
   install-macos-aarch64.sh [--repo owner/name] [--tag vX.Y.Z] [--app AppName]
@@ -64,9 +66,12 @@ fi
 [[ "$(uname -s)" == "Darwin" ]] || fail "this installer is for macOS."
 
 # Asked of the hardware rather than of uname -m, which answers x86_64 when
-# Terminal itself runs under Rosetta, even on an M-series Mac.
-if [[ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" != "1" ]]; then
-  fail "this installer is for Macs with Apple Silicon (M1, M2, M3, M4 and later)."
+# Terminal itself runs under Rosetta, even on an M-series Mac. The suffix is
+# the one tauri-action gives each DMG.
+if [[ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" == "1" ]]; then
+  DMG_ARCH="aarch64"
+else
+  DMG_ARCH="x64"
 fi
 
 for cmd in curl awk tr hdiutil ditto xattr; do
@@ -116,13 +121,14 @@ github_api() {
 }
 
 # Reads GitHub's releases JSON (a list, or a single release) on stdin and prints
-# "tag<TAB>dmg_url<TAB>asset_api_url" for the first non-draft release with an
-# Apple Silicon DMG. Splitting on commas puts one field per line whether the
-# JSON arrives pretty-printed or not. awk reads to the end instead of exiting
+# "tag<TAB>dmg_url<TAB>asset_api_url" for the first non-draft release with a
+# DMG for this Mac (DMG_ARCH): a release whose Intel build failed is skipped on
+# an Intel Mac. Splitting on commas puts one field per line whether the JSON
+# arrives pretty-printed or not. awk reads to the end instead of exiting
 # at the match: an early exit would kill tr with SIGPIPE, and under pipefail
 # and set -e that would end the whole script.
 find_dmg() {
-  tr ',' '\n' | awk '
+  tr ',' '\n' | awk -v arch="$DMG_ARCH" '
     function value(line) {
       sub(/^[^:]*:[ \t]*"/, "", line)
       sub(/".*$/, "", line)
@@ -133,7 +139,7 @@ find_dmg() {
     /"url"[ \t]*:[ \t]*"[^"]*\/releases\/assets\/[0-9]+"/ { asset = value($0) }
     /"browser_download_url"[ \t]*:/ {
       url = value($0)
-      if (!found && !draft && url ~ /_aarch64\.dmg$/) { print tag "\t" url "\t" asset; found = 1 }
+      if (!found && !draft && url ~ ("_" arch "\\.dmg$")) { print tag "\t" url "\t" asset; found = 1 }
     }
   '
 }
@@ -163,7 +169,7 @@ if [[ -z "$FOUND" ]]; then
   fi
   if [[ -n "$RESOLVED" && "$RESOLVED" != "latest" && "$RESOLVED" != "releases" ]]; then
     FOUND="$(printf '%s\t%s\t' "$RESOLVED" \
-      "https://github.com/${REPO}/releases/download/${RESOLVED}/${PRODUCT_NAME}_${RESOLVED#v}_aarch64.dmg")"
+      "https://github.com/${REPO}/releases/download/${RESOLVED}/${PRODUCT_NAME}_${RESOLVED#v}_${DMG_ARCH}.dmg")"
   fi
 fi
 

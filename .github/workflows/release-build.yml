@@ -29,9 +29,10 @@ jobs:
         include:
           # The macOS job is the primary one: it alone uploads the install
           # script and pushes the version bump back to main, so the three
-          # jobs never race each other on the same branch.
+          # jobs never race each other on the same branch. It also builds
+          # for Intel Macs, at the end of the job (see the last step).
           - platform: macos-14
-            rust_targets: aarch64-apple-darwin
+            rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
             args: --target aarch64-apple-darwin
             primary: true
           - platform: windows-latest
@@ -109,6 +110,9 @@ jobs:
           workspaces: "src-tauri -> target"
           # Without this the three platforms would fight over one cache entry.
           key: ${{ matrix.platform }}
+          # The Intel step may fail on its own; the Apple Silicon build that
+          # came before it is still worth keeping.
+          cache-on-failure: true
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -118,7 +122,8 @@ jobs:
         run: bun install
 
       - uses: tauri-apps/tauri-action@v0
-        env:
+        # Shared with "Build for Intel Macs" below.
+        env: &tauri_env
           GITHUB_TOKEN: ${{ secrets.LETTERA_RELEASES_PAT }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
@@ -138,8 +143,8 @@ jobs:
           prerelease: ${{ inputs.prerelease }}
           releaseCommitish: main
           # Each job merges its own platform entry into the release's
-          # latest.json rather than replacing it, so the three builds
-          # accumulate into one updater manifest.
+          # latest.json rather than replacing it, so the builds accumulate
+          # into one updater manifest.
           includeUpdaterJson: true
           # NSIS, not WiX: it matches the "passive" installMode configured in
           # tauri.conf.json and updates without prompting for elevation.
@@ -177,3 +182,30 @@ jobs:
             git commit -m "chore(release): bump version to $VERSION [skip ci]"
             git push origin HEAD:main
           fi
+
+      # Intel Macs, cross-compiled on this Apple Silicon runner: Intel runners
+      # queue for 20-40 minutes. A step rather than a job of its own, because
+      # tauri-action updates latest.json by downloading it, adding its entry,
+      # deleting it and uploading it again, with no lock: two macOS jobs ending
+      # together could drop each other's entry. Last, so that a failure here
+      # leaves the installer script and the version bump in place; the
+      # release then ships without the Intel files, and Intel Macs stay on
+      # the previous version. tauri-action reads the target from args and
+      # names the entry darwin-x86_64. The frontend is the one the step above
+      # built, so it is not built again.
+      - name: Build for Intel Macs
+        if: runner.os == 'macOS'
+        uses: tauri-apps/tauri-action@v0
+        env: *tauri_env
+        with:
+          owner: ManoloZocco
+          repo: lettera-releases
+          tagName: ${{ inputs.tag_name }}
+          releaseName: "Lettera ${{ inputs.tag_name }}"
+          releaseDraft: false
+          prerelease: ${{ inputs.prerelease }}
+          releaseCommitish: main
+          includeUpdaterJson: true
+          args: >-
+            --target x86_64-apple-darwin
+            --config '{"build":{"beforeBuildCommand":""}}'

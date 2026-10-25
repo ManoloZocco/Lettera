@@ -82,6 +82,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
           "I file di testo semplice e di codice (.txt, .ini, .bat, .py, .rs, .cpp, .json, .html e molti altri) si aprono in una vista apposita, come in un editor di codice: carattere a spaziatura fissa, numeri di riga, sintassi colorata e una barra in basso con il linguaggio e la posizione del cursore; dalla palette, «:» e un numero portano a quella riga. Niente viene interpretato come formattazione, e il file si salva esattamente come l'hai scritto, con gli stessi a capo e la stessa codifica, anche per i file creati su Windows. I .txt che fanno parte di un progetto restano capitoli di testo normali.",
       },
       {
+        tag: "new",
+        title: "Lettera c'è anche per i Mac con processore Intel",
+        description:
+          "Serve macOS 13.3 Ventura o successivo. Si scarica dalla pagina di download e si aggiorna da sola, come la versione per i Mac con chip Apple.",
+      },
+      {
         tag: "fixed",
         title: "Su macOS Lettera non risulta più «danneggiata»",
         description:

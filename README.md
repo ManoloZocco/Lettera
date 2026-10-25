@@ -1,14 +1,14 @@
 # Lettera
 
-Editor di testo per macOS (Apple Silicon), Windows e Linux (64 bit).
+Editor di testo per macOS (chip Apple e Intel), Windows e Linux (64 bit).
 
 Il codice sorgente dell'applicazione è privato, ma le release pubbliche e lo script di installazione sono ospitati nel repository pubblico [lettera-releases](https://github.com/ManoloZocco/lettera-releases). La [pagina di download](https://manolozocco.github.io/lettera-releases/) sceglie il file giusto e spiega il primo avvio su ogni sistema.
 
-## Installazione (macOS Arm64)
+## Installazione (macOS)
 
-Serve un Mac con chip Apple e macOS 13.3 Ventura o successivo. Se scarichi il `.dmg` dal browser, la prima volta macOS blocca l'app: da macOS 15 si sblocca una volta sola da *Impostazioni di Sistema › Privacy e sicurezza › Apri comunque*. Lo script qui sotto evita questo passaggio.
+Serve macOS 13.3 Ventura o successivo. Ci sono due `.dmg`: quello che finisce in `_aarch64.dmg` per i Mac con chip Apple e quello che finisce in `_x64.dmg` per i Mac con processore Intel. Se scarichi il `.dmg` dal browser, la prima volta macOS blocca l'app: da macOS 15 si sblocca una volta sola da *Impostazioni di Sistema › Privacy e sicurezza › Apri comunque*. Lo script qui sotto evita questo passaggio.
 
-Puoi installare rapidamente l'applicazione eseguendo il seguente comando nel Terminale. Lo script scarica il file DMG dall'ultima release pubblica, copia l'app in `/Applications`, le toglie l'attributo di quarantena di macOS e la apre. Funziona su un Mac così com'è: non serve installare altro (né gli strumenti per sviluppatori né Python) e non tocca Gatekeeper, SIP o altre impostazioni di sicurezza.
+Puoi installare rapidamente l'applicazione eseguendo il seguente comando nel Terminale. Lo script scarica dall'ultima release pubblica il DMG adatto al tuo Mac, copia l'app in `/Applications`, le toglie l'attributo di quarantena di macOS e la apre. Funziona su un Mac così com'è: non serve installare altro (né gli strumenti per sviluppatori né Python) e non tocca Gatekeeper, SIP o altre impostazioni di sicurezza.
 
 ```bash
 curl -fsSL https://github.com/ManoloZocco/lettera-releases/releases/latest/download/install-macos-aarch64.sh | bash
