@@ -9,9 +9,6 @@ import "./styles/globals.css";
 
 perfMonitor.mark("lettera:bootstrap-start");
 
-// The demo build for the website answers Tauri's commands in the browser.
-if (import.meta.env.MODE === "demo") await import("./demo/setup");
-
 // Block the native WebView context menu (Reload / Share / Inspect Element).
 // Custom React context menus are DOM-rendered and unaffected.
 document.addEventListener("contextmenu", (e) => e.preventDefault(), { capture: true });
@@ -76,10 +73,17 @@ function Root() {
   return <App />;
 }
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <MotionConfig reducedMotion="user">
-      <Root />
-    </MotionConfig>
-  </React.StrictMode>
-);
+function render() {
+  ReactDOM.createRoot(document.getElementById("root")!).render(
+    <React.StrictMode>
+      <MotionConfig reducedMotion="user">
+        <Root />
+      </MotionConfig>
+    </React.StrictMode>
+  );
+}
+
+// The demo build for the website answers Tauri's commands in the browser:
+// its backend has to be in place before the app asks for anything.
+if (import.meta.env.MODE === "demo") void import("./demo/setup").then(render);
+else render();

@@ -28,3 +28,15 @@ describe("l'invoke della versione di prova", () => {
     await expect(invoke("rotto")).rejects.toThrow("Nella prova non c'è");
   });
 });
+
+describe("i canali della versione di prova", () => {
+  it("si creano senza Tauri e consegnano i messaggi che il backend manda", async () => {
+    const { Channel } = await import("./tauri-core");
+    const received: number[] = [];
+    const channel = new Channel<number>();
+    channel.onmessage = (n) => received.push(n);
+    setDemoBackend({ conta: ({ onProgress }: { onProgress: { onmessage: (n: number) => void } }) => onProgress.onmessage(3) });
+    await invoke("conta", { onProgress: channel });
+    expect(received).toEqual([3]);
+  });
+});

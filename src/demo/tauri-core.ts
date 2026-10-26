@@ -22,3 +22,15 @@ export async function invoke<T>(cmd: string, args?: InvokeArgs, options?: Invoke
   if (handler) return (await handler(args ?? {})) as T;
   return tauriInvoke<T>(cmd, args, options);
 }
+
+/**
+ * A channel the backend calls directly: the real one registers a callback
+ * with Tauri when it is created, and there is no Tauri here.
+ */
+export class Channel<T = unknown> {
+  onmessage: (response: T) => void;
+
+  constructor(onmessage?: (response: T) => void) {
+    this.onmessage = onmessage ?? (() => {});
+  }
+}

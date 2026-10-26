@@ -58,3 +58,4 @@ scripts/thesaurus/cache/
 
 # Versione di prova per il sito (scripts/sito/build-prova.sh)
 dist-prova/
+scripts/sito/.cache/
