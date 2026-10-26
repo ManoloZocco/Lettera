@@ -124,6 +124,6 @@ export function createBackend(seed: DemoSeed): Record<string, DemoHandler> {
     },
 
     thesaurus_lookup: async ({ word, lang }: { word: string; lang: string }) =>
-      (await seed.thesaurus())[word] ?? { lang, entries: [] },
+      (await seed.thesaurus())[word.toLocaleLowerCase(lang)] ?? { lang, entries: [] },
   };
 }

@@ -55,6 +55,8 @@ describe("il backend della versione di prova", () => {
     const backend = createBackend(seed);
     expect(await call(backend, "thesaurus_lookup", { word: "cantavamo", lang: "it" })).toEqual((await seed.thesaurus()).cantavamo);
     expect(await call(backend, "thesaurus_lookup", { word: "zanzara", lang: "it" })).toEqual({ lang: "it", entries: [] });
+    // A word at the start of a sentence: the recorded answers are lower case, like the app's lookup.
+    expect(await call(backend, "thesaurus_lookup", { word: "Cantavamo", lang: "it" })).toEqual((await seed.thesaurus()).cantavamo);
   });
 
   it("non condivide i file tra due backend", async () => {

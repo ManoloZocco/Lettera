@@ -76,6 +76,51 @@ describe("il regista", () => {
     expect(log).toContain("forma:AbortError");
     expect(posted).toContainEqual({ lettera: "controllo" });
   });
+
+  /** A scene stuck in a step that does not listen to the stop, like waiting for the app. */
+  const deafScene = (name: string): Scene => async () => {
+    log.push(`${name}:inizio`);
+    await new Promise((r) => setTimeout(r, 30));
+    log.push(`${name}:fine`);
+  };
+  const ask = (d: ReturnType<typeof director>, nome: SceneName) =>
+    d.receive({ origin: "https://manolozocco.github.io", data: { lettera: "scena", nome } });
+
+  it("quando le richieste arrivano a raffica recita solo l'ultima", async () => {
+    const d = director({
+      forma: deafScene("forma"),
+      blocchi: async () => void log.push("blocchi"),
+      formule: async () => void log.push("formule"),
+      diviso: async () => void log.push("diviso"),
+    });
+    const all = [ask(d, "forma")];
+    await tick();
+    all.push(ask(d, "blocchi"), ask(d, "formule"), ask(d, "diviso"));
+    await Promise.all(all);
+    expect(log).toEqual(["reset:forma", "forma:inizio", "forma:fine", "reset:diviso", "diviso"]);
+    expect(posted).toEqual([{ lettera: "fine", nome: "diviso" }]);
+  });
+
+  it("si ferma senza passare il controllo quando la pagina lo chiede", async () => {
+    const d = director({ forma: waitingScene(log, "forma") });
+    const running = ask(d, "forma");
+    await tick();
+    await d.receive({ origin: "https://manolozocco.github.io", data: { lettera: "ferma" } });
+    await running;
+    expect(log).toContain("forma:AbortError");
+    expect(posted).toEqual([]);
+  });
+
+  it("un clic mentre la scena di prima si chiude ferma anche quella che aspettava", async () => {
+    const d = director({ forma: deafScene("forma"), blocchi: async () => void log.push("blocchi") });
+    const all = [ask(d, "forma")];
+    await tick();
+    all.push(ask(d, "blocchi"));
+    d.takeOver();
+    await Promise.all(all);
+    expect(log).not.toContain("blocchi");
+    expect(posted).toEqual([{ lettera: "controllo" }]);
+  });
 });
 
 describe("la scena", () => {

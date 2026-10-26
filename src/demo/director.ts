@@ -4,9 +4,10 @@
  * fake pointer and the editor's own input path. As soon as the visitor
  * touches the window the scene stops and the app is theirs.
  *
- * Page → demo: `{ lettera: "scena", nome }`, `{ lettera: "suono", acceso }`.
+ * Page → demo: `{ lettera: "scena", nome }`, `{ lettera: "suono", acceso }`,
+ * `{ lettera: "ferma" }` (the story left the screen).
  * Demo → page: `{ lettera: "pronta" }`, `{ lettera: "controllo" }`,
- * `{ lettera: "fine", nome }`, `{ lettera: "modo", focus }`.
+ * `{ lettera: "fine", nome }`.
  */
 import { TextSelection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
@@ -45,8 +46,7 @@ export type SceneName = (typeof SCENES)[number];
 export type DemoMessage =
   | { lettera: "pronta" }
   | { lettera: "controllo" }
-  | { lettera: "fine"; nome: SceneName }
-  | { lettera: "modo"; focus: boolean };
+  | { lettera: "fine"; nome: SceneName };
 
 export interface Stage {
   signal: AbortSignal;
@@ -193,8 +193,8 @@ export function createStage({ signal, getView, reducedMotion, ghost, onKey }: St
 
 export interface DirectorOptions {
   scenes: Partial<Record<SceneName, Scene>>;
-  /** Puts the app back as the scene expects to find it. */
-  reset: (name: SceneName) => Promise<void>;
+  /** Puts the app back as the scene expects to find it; `signal` stops the scene. */
+  reset: (name: SceneName, signal: AbortSignal) => Promise<void>;
   post: (message: DemoMessage) => void;
   /** The origin of the page allowed to direct the demo. */
   origin: string;
@@ -206,20 +206,24 @@ export function createDirector({ scenes, reset, post, origin, stage, onSound }: 
   let current: AbortController | null = null;
   let running: Promise<void> = Promise.resolve();
 
-  async function run(name: SceneName, scene: Scene) {
+  // The new scene takes the stage at once, and waits for the previous one to
+  // leave: a burst of requests, or a click meanwhile, stops the ones queued.
+  function run(name: SceneName, scene: Scene): Promise<void> {
     current?.abort();
-    await running;
     const controller = new AbortController();
     current = controller;
+    const previous = running;
     running = (async () => {
-      await reset(name);
+      await previous;
+      if (controller.signal.aborted) return;
+      await reset(name, controller.signal);
       if (controller.signal.aborted) return;
       await scene(stage(controller.signal));
-      post({ lettera: "fine", nome: name });
+      if (!controller.signal.aborted) post({ lettera: "fine", nome: name });
     })().catch((err: unknown) => {
       if ((err as Error)?.name !== "AbortError") console.error(`Scena «${name}»:`, err);
     });
-    await running;
+    return running;
   }
 
   return {
@@ -228,6 +232,8 @@ export function createDirector({ scenes, reset, post, origin, stage, onSound }: 
       if (event.origin !== origin) return Promise.resolve();
       const data = event.data as { lettera?: string; nome?: string; acceso?: boolean } | null;
       if (data?.lettera === "suono") onSound?.(Boolean(data.acceso));
+      // The story left the screen: nothing plays where nobody looks.
+      if (data?.lettera === "ferma") current?.abort();
       if (data?.lettera !== "scena") return Promise.resolve();
       const scene = scenes[data.nome as SceneName];
       return scene ? run(data.nome as SceneName, scene) : Promise.resolve();

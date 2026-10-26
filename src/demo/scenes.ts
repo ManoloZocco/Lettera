@@ -4,29 +4,18 @@
  * starts from the state `resetFor` leaves and only uses what a person could
  * do: typing, clicking, the app's own commands.
  */
+import { AMBIENT_CHANNEL_IDS } from "@/lib/ambient-sounds";
 import { useAppStore } from "@/stores/app-store";
 import type { Scene, SceneName, Stage } from "./director";
 import { invoke } from "./tauri-core";
 import { DEMO_PROJECT, DEMO_ROOT, seed } from "./seed";
+import { find, findText, onStage, until } from "./wait";
 
 /** Where the scenes keep the documents they write from scratch. */
 const SCRATCH = `${DEMO_ROOT}/Prove`;
 
 const store = () => useAppStore.getState();
 const editor = () => store().editor;
-
-/** Waits until `ready` is true, up to `ms`. */
-async function until(ready: () => boolean, ms = 3000): Promise<void> {
-  for (let t = 0; t < ms && !ready(); t += 50) await new Promise((r) => setTimeout(r, 50));
-}
-
-/** The first element matching `selector`, once it is there. */
-async function find<T extends Element = HTMLElement>(selector: string, ms = 3000): Promise<T> {
-  await until(() => document.querySelector(selector) !== null, ms);
-  const el = document.querySelector<T>(selector);
-  if (!el) throw new Error(`Nella scena manca ${selector}`);
-  return el;
-}
 
 /** Document position of the first occurrence of `text`, and its end. */
 function rangeOf(text: string): { from: number; to: number } {
@@ -56,7 +45,8 @@ async function openDocument(path: string, markdown = seed.files[path]): Promise<
 }
 
 /** Every scene starts from here: one document, no panels, normal writing. */
-export async function resetFor(name: SceneName): Promise<void> {
+export async function resetFor(name: SceneName, signal: AbortSignal): Promise<void> {
+  onStage(signal);
   const s = store();
   s.setSettingsOpen(false);
   s.setCompileDialogOpen(false);
@@ -66,6 +56,8 @@ export async function resetFor(name: SceneName): Promise<void> {
   if (s.typewriterMode) s.toggleTypewriterMode();
   s.setSidebarOpen(false);
   s.setAmbientPlaying(false);
+  // The mixer clicks switch channels on: they start off, or a replay would switch them off.
+  for (const id of AMBIENT_CHANNEL_IDS) s.setAmbientChannel(id, { on: false });
   for (const tab of [...store().panes[0].tabs, ...store().panes[1].tabs]) store().closeTab(tab.id);
   await openDocument(...SCENE_DOCUMENTS[name]);
   // Opening a chapter of the project shows the project in the sidebar: the
@@ -388,16 +380,6 @@ const ogniGiorno: Scene = async (stage) => {
   await stage.type(" Il giorno dopo, Marta comprò un quaderno nuovo.");
   await stage.wait(1500);
 };
-
-/** The first element matching `selector` whose text includes `text` (or is `text`, with `exact`). */
-async function findText(selector: string, text: string, { exact = false, ms = 3000 } = {}): Promise<HTMLElement> {
-  const matches = (el: HTMLElement) => (exact ? el.textContent?.trim() === text : el.textContent?.includes(text));
-  const pick = () => [...document.querySelectorAll<HTMLElement>(selector)].find(matches);
-  await until(() => Boolean(pick()), ms);
-  const el = pick();
-  if (!el) throw new Error(`Nella scena manca «${text}» (${selector})`);
-  return el;
-}
 
 export const scenes: Partial<Record<SceneName, Scene>> = {
   ...vetrine,
