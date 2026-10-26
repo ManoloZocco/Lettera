@@ -40,9 +40,11 @@ async function openDocument(path: string, markdown = seed.files[path]): Promise<
   if (markdown !== undefined) await invoke("write_text_file", { path, text: markdown });
   await store().openFile(path);
   // The tab switches before the editor holds the text: wait for the text.
-  const firstWords = markdown?.replace(/^[#>\s]+/, "").split(/\s+/).slice(0, 2).join(" ") ?? "";
+  // Only the first line, the way the editor begins: a title followed by a
+  // paragraph never reads «Lunedì Il», and the wait would run to its end.
+  const firstWords = markdown?.split("\n")[0]!.replace(/^[#>\s]+/, "").split(/\s+/).slice(0, 2).join(" ") ?? "";
   const isText = /\.(md|markdown|txt)$/.test(path);
-  await until(() => store().currentFile === path && (!isText || Boolean(editor()?.getText().includes(firstWords))), 8000);
+  await until(() => store().currentFile === path && (!isText || Boolean(editor()?.getText().startsWith(firstWords))), 8000);
   if (markdown === "") editor()?.commands.focus("start");
 }
 
