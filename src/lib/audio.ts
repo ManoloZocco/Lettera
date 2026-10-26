@@ -63,15 +63,21 @@ export function resolveSoundpackBuffer(
  * their own engine: see ambient-engine.ts.
  */
 
+/**
+ * `public/sounds/`, from wherever the app is served: "/" in the app, and the
+ * demo's own folder in the build the website shows (`base: "./"`).
+ */
+const SOUNDS = `${import.meta.env.BASE_URL}sounds`;
+
 /** Recorded packs with manifest.json under `public/sounds/`. */
 const MANIFEST_PACKS: Record<string, string> = {
-  cherrymx: "/sounds/cherry-mx-black/manifest.json",
-  "cherry-mx-brown": "/sounds/cherry-mx-brown/manifest.json",
+  cherrymx: `${SOUNDS}/cherry-mx-black/manifest.json`,
+  "cherry-mx-brown": `${SOUNDS}/cherry-mx-brown/manifest.json`,
 };
 
 /** Legacy recorded packs as flat WAV arrays under `public/`. */
 const SAMPLE_PACKS: Record<"topre", readonly string[]> = {
-  topre: [1, 2, 3, 4, 5, 6].map((i) => `/sounds/topre-purple-hybrid/key-${i}.wav`),
+  topre: [1, 2, 3, 4, 5, 6].map((i) => `${SOUNDS}/topre-purple-hybrid/key-${i}.wav`),
 };
 
 /**

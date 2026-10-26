@@ -54,7 +54,7 @@ export const seed: DemoSeed = {
   },
   settings: {
     welcomeSeen: true,
-    themeMode: "paper",
+    themeMode: "auto",
     language: "it",
     spellcheckLanguage: "it",
     typingSound: "cherry-mx-brown",

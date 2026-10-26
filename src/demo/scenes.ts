@@ -48,7 +48,9 @@ function rangeOf(text: string): { from: number; to: number } {
 async function openDocument(path: string, markdown = seed.files[path]): Promise<void> {
   if (markdown !== undefined) await invoke("write_text_file", { path, text: markdown });
   await store().openFile(path);
-  await until(() => Boolean(editor()) && store().currentFile === path);
+  // The tab switches before the editor holds the text: wait for the text.
+  const firstWords = markdown?.replace(/^[#>\s]+/, "").split(/\s+/).slice(0, 2).join(" ") ?? "";
+  await until(() => store().currentFile === path && Boolean(editor()?.getText().includes(firstWords)), 8000);
   if (markdown === "") editor()?.commands.focus("start");
 }
 
@@ -169,8 +171,8 @@ const diviso: Scene = async (stage) => {
   store().toggleSplit();
   await until(() => document.querySelectorAll(".editor-pane .ProseMirror").length === 2);
   await stage.wait(500);
-  const panes = [...document.querySelectorAll<HTMLElement>(".editor-pane")];
-  const right = panes[1]!;
+  const right = document.querySelectorAll<HTMLElement>(".editor-pane")[1];
+  if (!right) throw new Error("Nella scena manca il secondo riquadro");
   const scroller = right.querySelector<HTMLElement>(".overflow-y-auto") ?? right;
   await stage.moveTo(scroller);
   scroller.scrollTo({ top: scroller.scrollHeight, behavior: "smooth" });

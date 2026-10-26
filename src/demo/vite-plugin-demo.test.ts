@@ -19,8 +19,12 @@ describe("il plugin della versione di prova", () => {
     expect(resolve("@tauri-apps/api/core", path.join(root, "src/demo/tauri-core.ts"))).toBeNull();
   });
 
+  it("dà all'app gli eventi che viaggiano nella pagina", () => {
+    expect(resolve("@tauri-apps/api/event", path.join(root, "src/App.tsx"))).toBe(path.join(root, "src/demo/tauri-event.ts"));
+  });
+
   it("non tocca gli altri moduli", () => {
-    expect(resolve("@tauri-apps/api/event", path.join(root, "src/App.tsx"))).toBeNull();
+    expect(resolve("@tauri-apps/api/window", path.join(root, "src/App.tsx"))).toBeNull();
     expect(resolve("react", path.join(root, "src/App.tsx"))).toBeNull();
   });
 
