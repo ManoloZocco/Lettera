@@ -9,6 +9,9 @@ import "./styles/globals.css";
 
 perfMonitor.mark("lettera:bootstrap-start");
 
+// The demo build for the website answers Tauri's commands in the browser.
+if (import.meta.env.MODE === "demo") await import("./demo/setup");
+
 // Block the native WebView context menu (Reload / Share / Inspect Element).
 // Custom React context menus are DOM-rendered and unaffected.
 document.addEventListener("contextmenu", (e) => e.preventDefault(), { capture: true });

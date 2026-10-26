@@ -2,21 +2,32 @@ import path from "node:path";
 import type { Plugin } from "vite";
 
 const demoDir = path.resolve(__dirname);
+const localFileUrlModule = path.resolve(demoDir, "../lib/local-file-url");
+
+/** The module the demo puts in place of each of these, for the app's modules. */
+function replacement(id: string): string | null {
+  if (id === "@tauri-apps/api/core") return path.join(demoDir, "tauri-core.ts");
+  // The `@/` alias may or may not be applied yet when this hook runs.
+  if (id === "@/lib/local-file-url" || id.replace(/\.ts$/, "") === localFileUrlModule) {
+    return path.join(demoDir, "local-file-url.ts");
+  }
+  return null;
+}
 
 /**
  * The demo build of Lettera, the one the website shows (`vite build --mode
- * demo`): every module of the app that imports Tauri's core gets
+ * demo`). Every module of the app that imports Tauri's core gets
  * src/demo/tauri-core.ts instead, whose `invoke` answers from a backend that
- * lives in the browser. The demo modules themselves get the real core.
+ * lives in the browser, and the local file URLs point at the demo's own
+ * files. The demo modules themselves get the real modules they wrap.
  */
 export function demoPlugin(): Plugin {
   return {
     name: "lettera-demo",
     enforce: "pre",
     resolveId(id, importer) {
-      if (id !== "@tauri-apps/api/core") return null;
       if (importer && path.resolve(importer).startsWith(demoDir + path.sep)) return null;
-      return path.join(demoDir, "tauri-core.ts");
+      return replacement(id);
     },
   };
 }

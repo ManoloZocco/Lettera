@@ -1,0 +1,9 @@
+{
+  "name": "lettera-sito",
+  "private": true,
+  "description": "Strumenti per la pagina di Lettera: versione di prova, catture, catalogo.",
+  "type": "module",
+  "dependencies": {
+    "playwright-core": "^1.64.1"
+  }
+}

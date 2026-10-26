@@ -23,4 +23,11 @@ describe("il plugin della versione di prova", () => {
     expect(resolve("@tauri-apps/api/event", path.join(root, "src/App.tsx"))).toBeNull();
     expect(resolve("react", path.join(root, "src/App.tsx"))).toBeNull();
   });
+
+  it("dà all'app gli indirizzi dei file della prova", () => {
+    const demoUrls = path.join(root, "src/demo/local-file-url.ts");
+    expect(resolve("@/lib/local-file-url", path.join(root, "src/lib/markdown.ts"))).toBe(demoUrls);
+    expect(resolve(path.join(root, "src/lib/local-file-url"), path.join(root, "src/lib/markdown.ts"))).toBe(demoUrls);
+    expect(resolve("@/lib/local-file-url", path.join(root, "src/demo/local-file-url.ts"))).toBeNull();
+  });
 });
