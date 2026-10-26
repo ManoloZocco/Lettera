@@ -3,11 +3,11 @@
  * `postMessage`, the visitor takes over with a click or a key.
  */
 import { audioManager } from "@/lib/audio";
-import { ambientEngine, type AmbientTarget } from "@/lib/ambient-engine";
 import { useAppStore } from "@/stores/app-store";
 import { createDirector, createStage, type DemoMessage } from "./director";
 import { createGhost } from "./ghost";
 import { resetFor, scenes } from "./scenes";
+import { setSound, soundIsOn } from "./sound";
 import { createVisitorGate, type PageScroll } from "./visitor";
 
 /** KeyboardEvent.code of a typed character, for its key's sound. */
@@ -30,37 +30,11 @@ export function startDirector(): void {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const framed = window.parent !== window;
   const gate = createVisitorGate();
-  let soundOn = false;
 
   // A focus inside the window must not scroll the page around it.
   const focus = HTMLElement.prototype.focus;
   HTMLElement.prototype.focus = function (options?: FocusOptions) {
     focus.call(this, { ...options, preventScroll: true });
-  };
-
-  // Silent until the page turns the sound on: the app keeps its own volumes,
-  // and what reaches the speakers is scaled here. Muted, the ambient mix does
-  // not play at all, so its recordings are not even decoded.
-  let typingVolume = 0.5;
-  const setTypingVolume = audioManager.setTypingVolume.bind(audioManager);
-  audioManager.setTypingVolume = (volume: number) => {
-    typingVolume = volume;
-    setTypingVolume(soundOn ? volume : 0);
-  };
-  let ambientTarget: AmbientTarget | null = null;
-  const applyAmbient = ambientEngine.apply.bind(ambientEngine);
-  ambientEngine.apply = (target: AmbientTarget) => {
-    ambientTarget = target;
-    applyAmbient(soundOn ? target : { ...target, playing: false });
-  };
-  const setSound = (on: boolean) => {
-    soundOn = on;
-    audioManager.setTypingVolume(typingVolume);
-    if (ambientTarget) ambientEngine.apply(ambientTarget);
-    if (on) {
-      audioManager.unlock();
-      ambientEngine.unlock();
-    }
   };
   window.letteraSuono = setSound;
 
@@ -77,11 +51,10 @@ export function startDirector(): void {
         reducedMotion,
         ghost,
         getView: () => useAppStore.getState().editor?.view ?? null,
-        onKey: (ch) => soundOn && audioManager.playTyping(codeOf(ch)),
+        onKey: (ch) => soundIsOn() && audioManager.playTyping(codeOf(ch)),
       }),
     onSound: setSound,
   });
-  audioManager.setTypingVolume(typingVolume);
 
   window.addEventListener("message", (event) => {
     if (event.source !== window.parent) return;
@@ -126,17 +99,14 @@ export function startDirector(): void {
   );
 
   // Ready once the app has read its settings and drawn its first screen.
-  const ready = () => {
-    post({ lettera: "pronta" });
-  };
-  const unsubscribe = useAppStore.subscribe((state) => {
-    if (!state.settings.welcomeSeen) return;
-    unsubscribe();
-    requestAnimationFrame(ready);
-  });
-  if (useAppStore.getState().settings.welcomeSeen) {
-    unsubscribe();
-    requestAnimationFrame(ready);
+  const ready = () => requestAnimationFrame(() => post({ lettera: "pronta" }));
+  if (useAppStore.getState().settings.welcomeSeen) ready();
+  else {
+    const unsubscribe = useAppStore.subscribe((state) => {
+      if (!state.settings.welcomeSeen) return;
+      unsubscribe();
+      ready();
+    });
   }
 }
 

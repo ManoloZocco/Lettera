@@ -3,6 +3,7 @@
  * recordings and decodes them; here the demo carries one recording per sound
  * next to itself and the browser decodes it, into the same format.
  */
+import { AUDIO_SAMPLE_RATE } from "@/lib/audio-context";
 import type { DemoHandler } from "./tauri-core";
 
 /** What `AudioContext.decodeAudioData` returns, as far as this file uses it. */
@@ -47,8 +48,8 @@ const fetchBytesFromServer = async (url: string) => {
   return response.arrayBuffer();
 };
 
-/** Decoded at 48 kHz, the rate the app's own audio contexts use (src/lib/audio-context.ts). */
-const decodeInBrowser = (bytes: ArrayBuffer) => new OfflineAudioContext(2, 1, 48000).decodeAudioData(bytes);
+/** Decoded at the rate the app's own audio contexts use. */
+const decodeInBrowser = (bytes: ArrayBuffer) => new OfflineAudioContext(2, 1, AUDIO_SAMPLE_RATE).decodeAudioData(bytes);
 
 export function createAmbientHandlers({
   baseUrl,

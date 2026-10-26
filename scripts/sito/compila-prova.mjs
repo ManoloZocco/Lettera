@@ -8,14 +8,13 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { openPage } from "./lib.mjs";
+import { openDemo } from "./lib.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const story = path.join(root, "src/demo/seed/racconto");
 
-const { browser, page } = await openPage();
-await page.waitForTimeout(1500);
-await page.evaluate(() => window.postMessage({ lettera: "scena", nome: "libro" }, location.origin));
+const { browser, page, play } = await openDemo();
+await play("libro");
 await page.waitForFunction(() => window.__compilaArgs, null, { timeout: 60000 });
 const args = await page.evaluate(() => window.__compilaArgs);
 await browser.close();

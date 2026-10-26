@@ -43,11 +43,13 @@ export function compileSelection(
 ): { order: string[]; selected: Set<string> } {
   const ids = docs.map((d) => d.id);
   const savedOrder = saved.docOrder ?? [];
-  const added = savedOrder.length > 0 ? ids.filter((id) => !savedOrder.includes(id)) : [];
-  const order = savedOrder.length > 0 ? [...savedOrder.filter((id) => ids.includes(id)), ...added] : ids;
   const savedSelection = saved.selectedDocIds ?? [];
-  const selected = new Set(savedSelection.length > 0 ? [...savedSelection, ...added] : ids);
-  return { order, selected };
+  if (savedOrder.length === 0) return { order: ids, selected: new Set(savedSelection.length > 0 ? savedSelection : ids) };
+  const added = ids.filter((id) => !savedOrder.includes(id));
+  return {
+    order: [...savedOrder.filter((id) => ids.includes(id)), ...added],
+    selected: new Set(savedSelection.length > 0 ? [...savedSelection, ...added] : ids),
+  };
 }
 
 /**

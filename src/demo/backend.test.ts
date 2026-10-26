@@ -64,4 +64,7 @@ describe("il backend della versione di prova", () => {
     await call(a, "write_text_file", { path: "/Documenti/Il tram/appunti.md", text: "cambiato" });
     expect(await call(createBackend(seed), "read_file", { path: "/Documenti/Il tram/appunti.md" })).toBe("Appunti");
   });
+  it("dice che la sincronizzazione è spenta, come in un'app mai collegata", async () => {
+    expect(await call(createBackend(seed), "sync_status", {})).toEqual({ space_id: null, peer_count: 0, running: false });
+  });
 });

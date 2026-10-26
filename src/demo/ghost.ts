@@ -11,17 +11,13 @@ export interface Ghost {
 const ARROW =
   '<svg width="22" height="28" viewBox="0 0 22 28" aria-hidden="true"><path d="M2 2l17 15.5-7.6.6 4.6 8.4-3.4 1.6-4.4-8.6L2 24.5z" fill="#1c1b1a" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 
-function abortError(): DOMException {
-  return new DOMException("La scena è stata interrotta", "AbortError");
-}
-
 /** Waits for a Web Animation, or rejects as soon as the scene is stopped. */
 function finished(animation: Animation, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
-    if (signal.aborted) return reject(abortError());
+    if (signal.aborted) return reject(signal.reason);
     const stop = () => {
       animation.cancel();
-      reject(abortError());
+      reject(signal.reason);
     };
     signal.addEventListener("abort", stop, { once: true });
     animation.finished.then(

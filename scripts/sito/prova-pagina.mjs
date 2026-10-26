@@ -55,9 +55,9 @@ for (const [name, size] of [["computer", { width: 1440, height: 900 }], ["telefo
   if (missing.length) fail(`${name}: la finestra non ha ricevuto ${missing.join(", ")}`);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   if (overflow > 0) fail(`${name}: la pagina scorre in orizzontale di ${overflow}px`);
-  // The demo is the app in a browser: these two are the app noticing there is
-  // no Tauri window and no sync service, and going on without them.
-  const known = [/Failed to get window label/, /\[Sync\] refreshStatus failed/];
+  // The demo is the app in a browser: this is the app noticing there is no
+  // Tauri window, and going on without it.
+  const known = [/Failed to get window label/];
   const errors = problems.filter((p) => !known.some((k) => k.test(p)));
   if (errors.length) fail(`${name}: errori\n  ${errors.join("\n  ")}`);
   await browser.close();

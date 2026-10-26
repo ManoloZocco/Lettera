@@ -5,6 +5,8 @@
  * do: typing, clicking, the app's own commands.
  */
 import { AMBIENT_CHANNEL_IDS } from "@/lib/ambient-sounds";
+import { loadProjectManifest } from "@/lib/binder";
+import { readDirectory } from "@/lib/tauri";
 import { useAppStore } from "@/stores/app-store";
 import type { Scene, SceneName, Stage } from "./director";
 import { invoke } from "./tauri-core";
@@ -107,12 +109,20 @@ const SCENE_DOCUMENTS: Record<SceneName, [string, string?]> = {
   "vetrina-codice": [`${DEMO_ROOT}/Appunti/conta_parole.py`],
 };
 
+/** The mix of the scenes: each channel, its name in the mixer, its volume. */
+const MIX = [
+  { id: "rain", name: "Pioggia", volume: 0.75 },
+  { id: "fireplace", name: "Caminetto", volume: 0.45 },
+  { id: "cafe", name: "Caffè", volume: 0.2 },
+] as const;
+
 /** Opens the story as a project in the sidebar, on the given tab. */
 async function showProject(tab: "files" | "versions" | "stats"): Promise<void> {
   const s = store();
-  const manifest = JSON.parse(await invoke<string>("read_file", { path: `${DEMO_PROJECT}/lettera.json` }));
+  const manifest = await loadProjectManifest(DEMO_PROJECT);
+  if (!manifest) throw new Error("Nella prova manca il progetto del racconto");
   s.setCurrentFolder(DEMO_PROJECT);
-  s.setFileTree(await invoke("read_directory", { path: DEMO_PROJECT }));
+  s.setFileTree(await readDirectory(DEMO_PROJECT));
   await s.openProject(DEMO_PROJECT, manifest);
   s.setSidebarActiveTab(tab);
   s.setSidebarOpen(true);
@@ -145,9 +155,7 @@ const vetrine: Partial<Record<SceneName, Scene>> = {
   },
   "vetrina-suoni": async (stage) => {
     await stage.click(await findText("[aria-label='Barra di stato'] button", "Suoni", { exact: true }));
-    for (const [name, volume] of [["Pioggia", 0.75], ["Caminetto", 0.45], ["Caffè", 0.2]] as const) {
-      store().setAmbientChannel(channelOf(name), { on: true, volume });
-    }
+    for (const { id, volume } of MIX) store().setAmbientChannel(id, { on: true, volume });
     await stage.wait(800);
   },
   "vetrina-thesaurus": async (stage) => {
@@ -323,19 +331,15 @@ const atmosfera: Scene = async (stage) => {
   await stage.wait(300);
   await stage.click(await findText("[aria-label='Barra di stato'] button", "Suoni", { exact: true }));
   const mixer = await find("[role='dialog'][aria-label='Suoni ambientali']");
-  for (const [name, volume] of [["Pioggia", 0.75], ["Caminetto", 0.45], ["Caffè", 0.2]] as const) {
+  for (const { id, name, volume } of MIX) {
     await stage.click(await find(`[role='dialog'] button[data-channel-name='${name}']`));
-    store().setAmbientChannel(channelOf(name), { volume });
+    store().setAmbientChannel(id, { volume });
     await stage.wait(500);
   }
   await stage.moveTo(mixer);
   await stage.wait(800);
   store().saveAmbientMix("Notte di pioggia");
 };
-
-function channelOf(name: string) {
-  return ({ Pioggia: "rain", Caminetto: "fireplace", Caffè: "cafe" } as const)[name as "Pioggia"];
-}
 
 const sinonimi: Scene = async (stage) => {
   await stage.wait(400);
@@ -350,18 +354,12 @@ const sinonimi: Scene = async (stage) => {
 };
 
 const libro: Scene = async (stage) => {
-  const s = store();
-  const manifest = JSON.parse(await invoke<string>("read_file", { path: `${DEMO_PROJECT}/lettera.json` }));
-  s.setCurrentFolder(DEMO_PROJECT);
-  s.setFileTree(await invoke("read_directory", { path: DEMO_PROJECT }));
-  await s.openProject(DEMO_PROJECT, manifest);
-  s.setSidebarActiveTab("files");
-  s.setSidebarOpen(true);
+  await showProject("files");
   await stage.wait(1200);
   await stage.click(await findText("button", "Compila Progetto", { exact: true }));
   await stage.wait(3000);
-  s.setCompileDialogOpen(false);
-  s.setSidebarActiveTab("versions");
+  store().setCompileDialogOpen(false);
+  store().setSidebarActiveTab("versions");
   await stage.wait(1200);
   await stage.click(await find("ul li button[aria-expanded]"));
   await stage.wait(1500);

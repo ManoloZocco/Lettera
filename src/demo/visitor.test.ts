@@ -11,13 +11,13 @@ describe("la finestra e la tastiera del visitatore", () => {
     expect(gate.key(key("PageDown"), 800)).toEqual({ by: 680 });
     expect(gate.key(key("ArrowUp"), 800)).toEqual({ by: -40 });
     expect(gate.key(key("End"), 800)).toEqual({ to: "end" });
-    expect(gate.here()).toBe(false);
+    // Scrolling the page does not hand the window to the visitor.
+    expect(gate.key(key("ArrowDown"), 800)).toEqual({ by: 40 });
   });
 
   it("un altro tasto vuol dire che il visitatore scrive nella finestra", () => {
     const gate = createVisitorGate();
     expect(gate.key(key("a"), 800)).toBeNull();
-    expect(gate.here()).toBe(true);
     expect(gate.key(key(" "), 800)).toBeNull();
   });
 

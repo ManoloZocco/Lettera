@@ -136,7 +136,7 @@ export function CompileDialog() {
       ...projectManifest,
       compileConfig: { ...config, selectedDocIds: Array.from(selectedIds), docOrder } satisfies CompileConfig,
     };
-    void useAppStore.getState().openProject(activeProjectDir, manifest);
+    useAppStore.setState({ projectManifest: manifest });
     try {
       const { saveProjectManifest } = await import("@/lib/binder");
       await saveProjectManifest(activeProjectDir, manifest);

@@ -34,4 +34,12 @@ describe("il plugin della versione di prova", () => {
     expect(resolve(path.join(root, "src/lib/local-file-url"), path.join(root, "src/lib/markdown.ts"))).toBe(demoUrls);
     expect(resolve("@/lib/local-file-url", path.join(root, "src/demo/local-file-url.ts"))).toBeNull();
   });
+  it("fa partire la pagina dalla prova, che prepara il backend e poi carica l'app", () => {
+    const hook = demoPlugin().transformIndexHtml as { order: string; handler: (html: string) => string };
+    expect(hook.order).toBe("pre");
+    const transform = hook.handler;
+    expect(transform('<script type="module" src="/src/main.tsx"></script>')).toBe(
+      '<script type="module" src="/src/demo/main.ts"></script>',
+    );
+  });
 });

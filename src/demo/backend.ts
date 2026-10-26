@@ -95,6 +95,7 @@ export function createBackend(seed: DemoSeed): Record<string, DemoHandler> {
     get_file_mtime: () => MTIME,
     get_file_size: ({ path }: { path: string }) => (binaries.get(path)?.length ?? new Blob([read(path)]).size),
     list_vault_files: () => [],
+    sync_status: () => ({ space_id: null, peer_count: 0, running: false }),
 
     write_file: ({ path, content }: { path: string; content: string }) => (write(path, content), null),
     atomic_write_file: ({ path, content }: { path: string; content: string }) => (write(path, content), null),

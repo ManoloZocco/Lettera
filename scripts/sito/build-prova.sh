@@ -14,24 +14,27 @@ if find dist-prova -name '*.map' | grep -q .; then
   exit 1
 fi
 
-# One recording per ambient sound (the ids of DEMO_AMBIENT_IDS in src/demo/setup.ts),
-# from the release the app downloads them from, checked against the catalog.
+# One recording per ambient sound (src/demo/ambient-ids.json), from the
+# release the app downloads them from, checked against the catalog.
 cache="$root/scripts/sito/.cache/ambient"
 mkdir -p "$cache" dist-prova/ambient
-release=$(python3 -c "import json;print(json.load(open('src-tauri/ambient-catalog.json'))['release'])")
-ids=$(python3 -c "
-import re
-src=open('src/demo/setup.ts').read()
-print(' '.join(re.findall(r'\"([a-z-]+)\"', re.search(r'DEMO_AMBIENT_IDS = \[(.*?)\]', src, re.S).group(1))))")
-for id in $ids; do
-  sha=$(python3 -c "import json,sys;print(next(s['sha256'] for s in json.load(open('src-tauri/ambient-catalog.json'))['sounds'] if s['id']==sys.argv[1]))" "$id")
-  file="$cache/$id.ogg"
-  if [ ! -f "$file" ] || [ "$(shasum -a 256 "$file" | cut -d' ' -f1)" != "$sha" ]; then
-    curl -fsSL -o "$file" "https://github.com/ManoloZocco/lettera-releases/releases/download/$release/$id.ogg"
-  fi
-  [ "$(shasum -a 256 "$file" | cut -d' ' -f1)" = "$sha" ] || { echo "$id.ogg non corrisponde al catalogo" >&2; exit 1; }
-  cp "$file" dist-prova/ambient/
-done
+{
+  read -r release
+  while read -r id sha; do
+    file="$cache/$id.ogg"
+    if [ ! -f "$file" ] || [ "$(shasum -a 256 "$file" | cut -d' ' -f1)" != "$sha" ]; then
+      curl -fsSL -o "$file" "https://github.com/ManoloZocco/lettera-releases/releases/download/$release/$id.ogg"
+      [ "$(shasum -a 256 "$file" | cut -d' ' -f1)" = "$sha" ] || { echo "$id.ogg non corrisponde al catalogo" >&2; exit 1; }
+    fi
+    cp -p "$file" dist-prova/ambient/
+  done
+} < <(python3 -c '
+import json
+catalog = json.load(open("src-tauri/ambient-catalog.json"))
+sha = {s["id"]: s["sha256"] for s in catalog["sounds"]}
+print(catalog["release"])
+for i in json.load(open("src/demo/ambient-ids.json")): print(i, sha[i])
+')
 
 rsync -a --delete dist-prova/ "$site/docs/prova/"
 echo "Versione di prova copiata in $site/docs/prova ($(du -sh "$site/docs/prova" | cut -f1))."

@@ -12,6 +12,7 @@
 import { TextSelection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import type { Ghost } from "./ghost";
+import { sleep } from "./wait";
 
 export const SCENES = [
   "apertura",
@@ -49,7 +50,6 @@ export type DemoMessage =
   | { lettera: "fine"; nome: SceneName };
 
 export interface Stage {
-  signal: AbortSignal;
   /** Types `text` as the keyboard would: Markdown rules and smart typography apply; "\n" is Enter. */
   type(text: string): Promise<void>;
   /** Types into the source field of a formula or a diagram. */
@@ -68,8 +68,6 @@ export interface Stage {
 
 export type Scene = (stage: Stage) => Promise<void>;
 
-const abortError = () => new DOMException("La scena è stata interrotta", "AbortError");
-
 export interface StageOptions {
   signal: AbortSignal;
   getView: () => EditorView | null;
@@ -80,24 +78,11 @@ export interface StageOptions {
 }
 
 export function createStage({ signal, getView, reducedMotion, ghost, onKey }: StageOptions): Stage {
-  const check = () => {
-    if (signal.aborted) throw abortError();
+  const check = () => signal.throwIfAborted();
+  const wait = async (ms: number) => {
+    check();
+    if (!reducedMotion && ms > 0) await sleep(ms, signal);
   };
-
-  const wait = (ms: number) =>
-    new Promise<void>((resolve, reject) => {
-      if (signal.aborted) return reject(abortError());
-      if (reducedMotion || ms <= 0) return resolve();
-      const timer = setTimeout(() => {
-        signal.removeEventListener("abort", stop);
-        resolve();
-      }, ms);
-      const stop = () => {
-        clearTimeout(timer);
-        reject(abortError());
-      };
-      signal.addEventListener("abort", stop, { once: true });
-    });
 
   // A human rhythm: a little slower after spaces and punctuation.
   const pause = (ch: string, i: number) => (/[\s,.;:!?»]/.test(ch) ? 120 : 45 + ((i * 37) % 50));
@@ -128,7 +113,6 @@ export function createStage({ signal, getView, reducedMotion, ghost, onKey }: St
   };
 
   return {
-    signal,
     wait,
     moveTo,
     async type(text) {

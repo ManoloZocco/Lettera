@@ -34,7 +34,6 @@ function scrollOf({ key, shiftKey }: Key, height: number): PageScroll | null {
 export function createVisitorGate() {
   let here = false;
   return {
-    here: () => here,
     /** The visitor clicked in the window, or reached it with Tab. */
     arrive() {
       here = true;

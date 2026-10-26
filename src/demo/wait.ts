@@ -10,12 +10,25 @@ export function onStage(signal: AbortSignal): void {
   active = signal;
 }
 
+/** Waits `ms`, or rejects as soon as `signal` stops the scene. */
+export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(signal.reason);
+    const stop = () => {
+      clearTimeout(timer);
+      reject(signal!.reason);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", stop);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", stop, { once: true });
+  });
+}
+
 /** Waits until `ready` is true, up to `ms`. */
 export async function until(ready: () => boolean, ms = 3000): Promise<void> {
-  for (let t = 0; t < ms && !ready(); t += 50) {
-    active?.throwIfAborted();
-    await new Promise((r) => setTimeout(r, 50));
-  }
+  for (let t = 0; t < ms && !ready(); t += 50) await sleep(50, active);
   active?.throwIfAborted();
 }
 

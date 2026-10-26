@@ -73,17 +73,10 @@ function Root() {
   return <App />;
 }
 
-function render() {
-  ReactDOM.createRoot(document.getElementById("root")!).render(
-    <React.StrictMode>
-      <MotionConfig reducedMotion="user">
-        <Root />
-      </MotionConfig>
-    </React.StrictMode>
-  );
-}
-
-// The demo build for the website answers Tauri's commands in the browser:
-// its backend has to be in place before the app asks for anything.
-if (import.meta.env.MODE === "demo") void import("./demo/setup").then(render);
-else render();
+ReactDOM.createRoot(document.getElementById("root")!).render(
+  <React.StrictMode>
+    <MotionConfig reducedMotion="user">
+      <Root />
+    </MotionConfig>
+  </React.StrictMode>
+);

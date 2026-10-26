@@ -30,5 +30,11 @@ export function demoPlugin(): Plugin {
       if (importer && path.resolve(importer).startsWith(demoDir + path.sep)) return null;
       return replacement(id);
     },
+    // The page starts from src/demo/main.ts: the backend first, then the app.
+    // "pre", or the build would already have taken src/main.tsx as its entry.
+    transformIndexHtml: {
+      order: "pre",
+      handler: (html) => html.replace('src="/src/main.tsx"', 'src="/src/demo/main.ts"'),
+    },
   };
 }
