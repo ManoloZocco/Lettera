@@ -1,7 +1,8 @@
 import { readFile, fileExists } from "@/lib/tauri";
-import { joinPath } from "@/lib/path-utils";
-import { markdownToHtml, isMarkdownContent } from "@/lib/markdown";
+import { getFolderPath, joinPath } from "@/lib/path-utils";
+import { extractFrontmatter, markdownToHtml, isMarkdownContent, resolveImagePaths } from "@/lib/markdown";
 import { escapeHtml } from "@/lib/html-content";
+import { fromLocalFileUrl, toFileUrl } from "@/lib/local-file-url";
 import type { BinderItem, CompileConfig } from "@/lib/binder";
 import type { PrintLayout } from "@/lib/print";
 
@@ -90,11 +91,24 @@ export async function loadCompileDocuments(
 }
 
 /**
+ * The HTML of a chapter as it goes into the manuscript: without its front
+ * matter, which would print as a line and a heading, and, when `projectDir` is
+ * known, with its images pointed at their files instead of at paths relative
+ * to the chapter, which the printed page cannot resolve.
+ */
+export function chapterHtml(doc: CompileDocument, projectDir?: string | null): string {
+  let html = isMarkdownContent(doc.markdown) ? markdownToHtml(extractFrontmatter(doc.markdown).body) : doc.html;
+  if (projectDir) html = resolveImagePaths(html, getFolderPath(joinPath(projectDir, doc.path)));
+  return html;
+}
+
+/**
  * Build the compiled HTML from selected documents and config.
  */
 export function buildCompiledHtml(
   docs: CompileDocument[],
   config: CompileConfig,
+  projectDir?: string | null,
 ): string {
   const parts: string[] = [];
 
@@ -123,10 +137,39 @@ export function buildCompiledHtml(
       parts.push(`<${tag}>${escapeHtml(doc.title)}</${tag}>`);
     }
 
-    parts.push(doc.html);
+    parts.push(chapterHtml(doc, projectDir));
   }
 
   return parts.join("\n");
+}
+
+/**
+ * The chapters as the PDF of the manuscript needs them, for
+ * `compile_project_to_pdf`: that page is printed by Chrome, outside the app,
+ * so its images point at `file://` URLs, its formulas are already drawn in
+ * MathML (it has no KaTeX stylesheet, and runs no scripts) and its diagrams
+ * in SVG.
+ */
+export async function preparePdfDocuments(
+  docs: CompileDocument[],
+  projectDir?: string | null,
+): Promise<CompileDocument[]> {
+  const { drawFormulas, drawDiagrams } = await import("@/lib/print");
+  const prepared: CompileDocument[] = [];
+  for (const doc of docs) {
+    if (doc.missing) continue;
+    // An inert document: in the app's own, the images would start loading.
+    const page = document.implementation.createHTMLDocument().body;
+    page.innerHTML = chapterHtml(doc, projectDir);
+    page.querySelectorAll("img").forEach((img) => {
+      const path = fromLocalFileUrl(img.getAttribute("src") ?? "");
+      if (path) img.setAttribute("src", toFileUrl(path));
+    });
+    await drawFormulas(page, "mathml");
+    await drawDiagrams(page);
+    prepared.push({ ...doc, html: page.innerHTML });
+  }
+  return prepared;
 }
 
 /**

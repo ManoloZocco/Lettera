@@ -30,3 +30,13 @@ export function fromLocalFileUrl(url: string): string | null {
   }
   return null;
 }
+
+/**
+ * A `file://` URL for an absolute path, on any system: for pages opened
+ * outside the app, such as the one Chrome prints the manuscript PDF from.
+ */
+export function toFileUrl(absolutePath: string): string {
+  const slashed = absolutePath.replace(/\\/g, "/");
+  const encoded = encodeURIComponent(slashed).replace(/%2F/g, "/").replace(/%3A/g, ":");
+  return `file://${slashed.startsWith("/") ? "" : "/"}${encoded}`;
+}

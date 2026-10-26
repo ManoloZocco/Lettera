@@ -11,6 +11,7 @@ import {
   buildCompiledHtmlPage,
   compilePrintLayout,
   buildCompiledMarkdown,
+  preparePdfDocuments,
 } from "@/lib/compile";
 import type { CompileDocument } from "@/lib/compile";
 import { printHtml } from "@/lib/print";
@@ -36,6 +37,13 @@ export function CompileDialog() {
   const [loading, setLoading] = useState(false);
   const [pdfPath, setPdfPath] = useState<string>("");
   const [compiling, setCompiling] = useState<boolean>(false);
+  /** Whether Chrome, which prints the manuscript PDF, is installed; null until known. */
+  const [pdfEngine, setPdfEngine] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!open || pdfEngine !== null) return;
+    import("@/lib/tauri").then(({ pdfEngineAvailable }) => pdfEngineAvailable()).then(setPdfEngine, () => {});
+  }, [open, pdfEngine]);
 
   // Load documents when dialog opens
   useEffect(() => {
@@ -102,9 +110,16 @@ export function CompileDialog() {
     [orderedDocs, selectedIds],
   );
 
+  // The chapters as the PDF needs them (formulas, diagrams, images): they
+  // depend on the documents only, not on the page settings.
+  const pdfDocs = useMemo(
+    () => (open && previewDocs.length > 0 ? preparePdfDocuments(previewDocs, activeProjectDir) : null),
+    [open, previewDocs, activeProjectDir],
+  );
+
   // Trigger PDF compile on config / previewDocs change with 750ms debounce
   useEffect(() => {
-    if (!open || previewDocs.length === 0) {
+    if (!pdfDocs) {
       setPdfPath("");
       return;
     }
@@ -114,7 +129,7 @@ export function CompileDialog() {
     const timer = setTimeout(async () => {
       try {
         const { compileProjectToPdf } = await import("@/lib/tauri");
-        const path = await compileProjectToPdf(previewDocs, config);
+        const path = await compileProjectToPdf(await pdfDocs, config);
         setPdfPath(path);
       } catch (err) {
         console.error("PDF preview compilation failed:", err);
@@ -124,7 +139,7 @@ export function CompileDialog() {
     }, 750);
 
     return () => clearTimeout(timer);
-  }, [open, previewDocs, config]);
+  }, [pdfDocs, config]);
 
   // Close dialog + save config
   const handleClose = useCallback(async () => {
@@ -199,12 +214,24 @@ export function CompileDialog() {
       const title = projectManifest?.title ?? "Manuscript";
 
       try {
-        const { writeFile, writeBinaryFile, pickSavePath } = await import("@/lib/tauri");
+        const { writeFile, writeBinaryFile, pickSavePath, pdfEngineAvailable, compileProjectToPdf, copyFile } =
+          await import("@/lib/tauri");
 
         switch (format) {
           case "pdf": {
-            // Saving as PDF goes through the system print dialog
-            await printHtml(buildCompiledHtml(previewDocs, config), compilePrintLayout(config), { title });
+            // With Chrome the PDF is the one in the preview, page numbers
+            // included; without it, the system print dialog saves the PDF.
+            if (!(pdfEngine ?? (await pdfEngineAvailable()))) {
+              await printHtml(buildCompiledHtml(previewDocs, config, activeProjectDir), compilePrintLayout(config), { title });
+              break;
+            }
+            const path = await pickSavePath({
+              filters: [{ name: "PDF", extensions: ["pdf"] }],
+              defaultPath: `${title}.pdf`,
+            });
+            if (!path) break;
+            const pdf = pdfPath && !compiling ? pdfPath : await compileProjectToPdf((await pdfDocs) ?? [], config);
+            await copyFile(pdf, path);
             break;
           }
 
@@ -258,7 +285,7 @@ export function CompileDialog() {
         toast.error(t("export.failed"), { description: err instanceof Error ? err.message : String(err) });
       }
     },
-    [previewDocs, config, projectManifest, activeProjectDir, t],
+    [previewDocs, config, projectManifest, activeProjectDir, pdfEngine, pdfPath, compiling, pdfDocs, t],
   );
 
   return (

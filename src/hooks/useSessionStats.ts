@@ -37,8 +37,13 @@ let sessionNetWords = 0;
  */
 let accumulatedActiveMs = 0;
 
-/** Track what was last flushed so we only add deltas */
-let lastFlushedWords = -1;
+/**
+ * What the store already holds of this session, so each flush adds only the
+ * difference. Starting from zero, not from a baseline taken at the first
+ * flush: the session total is counted edit by edit from its start, and that
+ * baseline dropped the words of the first minute from the day's record.
+ */
+let lastFlushedWords = 0;
 let lastFlushedSeconds = 0;
 
 /** Compute total active seconds: accumulated + current window if not idle */
@@ -59,7 +64,7 @@ export function resetSession(now = Date.now()) {
   };
   sessionNetWords = 0;
   accumulatedActiveMs = 0;
-  lastFlushedWords = -1;
+  lastFlushedWords = 0;
   lastFlushedSeconds = 0;
 }
 
@@ -104,17 +109,18 @@ export function getSessionStats(now = Date.now()) {
   };
 }
 
-function flushToStore() {
+/**
+ * Session words the store does not hold yet. The day's record already
+ * contains every flushed word of the session: adding the whole session total
+ * to it counted those words twice.
+ */
+export function getUnflushedSessionWords(): number {
+  return Math.max(0, sessionStats.wordsWritten - lastFlushedWords);
+}
+
+export function flushToStore() {
   const currentWords = sessionStats.wordsWritten;
   const totalActive = getTotalActiveSeconds();
-
-  // On first flush, set a baseline — don't write 0-delta
-  if (lastFlushedWords === -1) {
-    lastFlushedWords = currentWords;
-    lastFlushedSeconds = totalActive;
-    return;
-  }
-
   const wordsDelta = currentWords - lastFlushedWords;
   const secondsDelta = totalActive - lastFlushedSeconds;
 

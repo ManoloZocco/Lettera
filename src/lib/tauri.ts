@@ -537,3 +537,8 @@ export async function compileProjectToPdf(
   return invoke<string>("compile_project_to_pdf", { documents, config });
 }
 
+/** Whether the manuscript PDF can be made: it is printed by Google Chrome. */
+export async function pdfEngineAvailable(): Promise<boolean> {
+  return invoke<boolean>("pdf_engine_available");
+}
+

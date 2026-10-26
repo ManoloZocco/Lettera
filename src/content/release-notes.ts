@@ -72,6 +72,48 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.49",
+    date: "2026-10-25",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Il PDF del Compila è quello dell'anteprima",
+        description:
+          "«Esporta PDF» nel Compila salva il PDF che vedi nell'anteprima, con i numeri di pagina, le immagini dei capitoli, le formule e i diagrammi disegnati, le variabili del progetto e i margini scelti. Prima apriva la finestra di stampa, che perdeva numeri di pagina, immagini e formule. Per crearlo serve Google Chrome, come per l'anteprima; senza, si apre la finestra di stampa, dove ora formule e immagini compaiono ma i numeri di pagina no. In cima alle pagine dell'anteprima non compaiono più data e ora, e il frontmatter dei capitoli non finisce più nel testo.",
+      },
+      {
+        tag: "fixed",
+        title: "Modificare formule e diagrammi non duplica più il testo",
+        description:
+          "Allungando o accorciando il codice di una formula o di un diagramma, una parte del testo vecchio restava nel documento e ricompariva alla riapertura. Ora il documento riceve esattamente quello che scrivi, Annulla rimette il codice anche nel campo, e Backspace all'inizio del campo non fonde più la formula con il paragrafo sopra. Il campo resta aperto mentre scrivi: cliccando una formula a blocco o un diagramma si chiudeva subito, e i tasti finivano nel testo.",
+      },
+      {
+        tag: "fixed",
+        title: "«Math Inline» inserisce una formula",
+        description:
+          "La voce Insert › Math Inline del menu non faceva niente. Ora inserisce una formula nel punto del cursore, con il testo selezionato come codice. Le formule e i diagrammi nuovi si aprono già pronti per scrivere.",
+      },
+      {
+        tag: "improved",
+        title: "Riquadri di tutti i tipi",
+        description:
+          "Dalla palette (scrivi «callout») scegli uno degli otto tipi di riquadro: nota, informazione, consiglio, riuscito, importante, avviso, cautela, errore. Sul riquadro in cui ti trovi ne cambia il tipo, altrove ne crea uno nuovo. Prima dall'app si creava solo il riquadro informazione, e gli altri colori arrivavano solo da un file già scritto.",
+      },
+      {
+        tag: "fixed",
+        title: "Focus sui dialoghi resta acceso mentre scrivi",
+        description:
+          "Al primo tasto le battute si spegnevano e restava sbiadito tutto il testo. Ora restano accese finché non spegni la modalità.",
+      },
+      {
+        tag: "fixed",
+        title: "L'obiettivo di parole conta ogni parola una volta",
+        description:
+          "La barra di stato contava due volte le parole già registrate della sessione, e l'obiettivo del giorno si riempiva troppo in fretta. Le parole del primo minuto, invece, non entravano nelle statistiche. Ora il conteggio è giusto in tutti e due i posti.",
+      },
+    ],
+  },
+  {
     version: "0.2.48",
     date: "2026-10-24",
     highlights: [

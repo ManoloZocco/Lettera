@@ -158,28 +158,29 @@ function restoreDroppedAttributes(copy: HTMLElement, html: string): void {
   });
 }
 
-/** Node views whose drawing is copied as is, and the element they draw into. */
-const RENDERED_NODES: ReadonlyArray<[type: string, preview: string]> = [
-  ["math-inline", ".lettera-math-inline-preview"],
-  ["math-block", ".lettera-math-preview"],
-];
-
 /**
- * Replaces the source of formulas in the copy with what the editor has drawn
- * for them (KaTeX). The HTML of a document only holds the source; a formula
- * whose drawing is missing or failed keeps it.
+ * Draws the copy's formulas with KaTeX: the HTML of a document only holds
+ * their source, and a compiled manuscript has no editor that drew them. A
+ * formula that fails to draw keeps its source. `output` is "mathml" for a
+ * page printed outside the app, which has no KaTeX stylesheet.
  */
-function copyRenderedNodes(copy: HTMLElement, editorDom: HTMLElement): void {
-  for (const [type, previewSelector] of RENDERED_NODES) {
-    const selector = `[data-type="${type}"]`;
-    const drawn = editorDom.querySelectorAll(selector);
-    copy.querySelectorAll(selector).forEach((node, i) => {
-      const source = drawn[i];
-      const preview = source?.querySelector(previewSelector);
-      if (!source || !preview || source.classList.contains("has-error")) return;
-      if (preview.classList.contains("is-empty") || !preview.innerHTML.trim()) return;
-      node.replaceChildren(...[...preview.childNodes].map((child) => child.cloneNode(true)));
-    });
+export async function drawFormulas(copy: HTMLElement, output: "html" | "mathml" = "html"): Promise<void> {
+  const formulas = [...copy.querySelectorAll<HTMLElement>('[data-type="math-inline"], [data-type="math-block"]')];
+  if (formulas.length === 0) return;
+  const katex = (await import("katex")).default;
+  for (const formula of formulas) {
+    const source = formula.textContent ?? "";
+    if (!source.trim()) continue;
+    try {
+      formula.innerHTML = katex.renderToString(source, {
+        displayMode: formula.dataset.type === "math-block",
+        output,
+        throwOnError: true,
+        strict: false,
+      });
+    } catch {
+      // Keep the source.
+    }
   }
 }
 
@@ -188,7 +189,7 @@ function copyRenderedNodes(copy: HTMLElement, editorDom: HTMLElement): void {
  * follows the app theme, which may be dark. A diagram that fails to draw
  * keeps its source.
  */
-async function drawDiagrams(copy: HTMLElement): Promise<void> {
+export async function drawDiagrams(copy: HTMLElement): Promise<void> {
   const diagrams = [...copy.querySelectorAll<HTMLElement>('[data-type="mermaid-diagram"]')];
   if (diagrams.length === 0) return;
   const { renderMermaidForPrint } = await import("@/components/editor/extensions/MermaidDiagram");
@@ -216,8 +217,6 @@ function fitWideTables(copy: HTMLElement): void {
 
 /** Optional extras for `printHtml`. */
 export interface PrintOptions {
-  /** The editor showing `html`: formulas and diagrams are copied as drawn. */
-  editorDom?: HTMLElement;
   /** Names the print job, and the file "Save as PDF" suggests. */
   title?: string;
 }
@@ -246,7 +245,7 @@ export async function printHtml(
   root.setAttribute("aria-hidden", "true");
   root.innerHTML = sanitizeHtml(html);
   restoreDroppedAttributes(root, html);
-  if (options.editorDom) copyRenderedNodes(root, options.editorDom);
+  await drawFormulas(root);
   await drawDiagrams(root);
 
   // WebKit counts the pages when printing starts: a font or an image that
@@ -270,7 +269,7 @@ export function printDocument(
   defaults: PdfExportDefaults,
   title?: string,
 ): Promise<void> {
-  return printHtml(editor.getHTML(), documentPrintLayout(defaults), { editorDom: editor.view.dom, title });
+  return printHtml(editor.getHTML(), documentPrintLayout(defaults), { title });
 }
 
 /** Prints `editor` with the page settings chosen for PDF export. */

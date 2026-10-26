@@ -144,21 +144,17 @@ describe("printHtml fix-ups", () => {
     expect(fromOne!.hasAttribute("start")).toBe(false);
   });
 
-  it("prints formulas as the editor drew them, or their source when the drawing failed", async () => {
-    const editorDom = document.createElement("div");
-    editorDom.innerHTML =
-      '<span data-type="math-inline"><span class="lettera-math-inline-preview"><b class="katex">E</b></span></span>' +
-      '<span data-type="math-inline" class="has-error"><span class="lettera-math-inline-preview">errore</span></span>';
-
+  it("draws formulas with KaTeX, or keeps their source when they do not draw", async () => {
     await printHtml(
-      '<p><span data-type="math-inline">E = mc^2</span> <span data-type="math-inline">\\frac{</span></p>',
+      '<p><span data-type="math-inline">E = mc^2</span> <span data-type="math-inline">\\frac{</span></p>' +
+        '<div data-type="math-block">\\sum_{i=1}^n i</div>',
       layout,
-      { editorDom },
     );
 
     const [drawn, failed] = document.querySelectorAll('#lettera-print-root [data-type="math-inline"]');
-    expect(drawn!.innerHTML).toBe('<b class="katex">E</b>');
+    expect(drawn!.querySelector(".katex")).not.toBeNull();
     expect(failed!.textContent).toBe("\\frac{");
+    expect(document.querySelector('#lettera-print-root [data-type="math-block"] .katex-display')).not.toBeNull();
   });
 
   it("draws diagrams again in the light theme, or keeps their source when they do not draw", async () => {

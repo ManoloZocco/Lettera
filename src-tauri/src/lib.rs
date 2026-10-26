@@ -320,6 +320,7 @@ pub fn run() {
             updates::check_and_install_channel_update,
             updates::check_channel_update_available,
             compile::compile_project_to_pdf,
+            compile::pdf_engine_available,
             files::get_pending_open_files,
             files::open_external_url,
             images::download_image,

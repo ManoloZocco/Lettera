@@ -4,6 +4,7 @@ import type { TokenizerThis, RendererThis, Tokens, Token } from "marked";
 import { toLocalFileUrl } from "@/lib/local-file-url";
 import { sanitizeHtml } from "./sanitize";
 import { escapeHtml } from "@/lib/html-content";
+import { CALLOUT_TYPES } from "@/components/editor/extensions/Callout";
 
 // --- HTML → Markdown (for saving) ---
 
@@ -100,6 +101,12 @@ turndown.addRule("layoutColumn", {
     return `\n::: layout-column${widthAttr}\n${content.trim()}\n:::\n\n`;
   },
 });
+
+/** A callout's first line, `> [!type] Title`, and the quote lines of its body. */
+const CALLOUT_LINE = new RegExp(
+  String.raw`^> \[!(${CALLOUT_TYPES.join("|")})\](?: +([^\n]*))?(?:\n|$)((?:>(?: .*)?(?:\n|$))*)`,
+  "i",
+);
 
 // Callout blocks
 turndown.addRule("callout", {
@@ -413,9 +420,7 @@ marked.use({
       tokenizer(this: TokenizerThis, src: string) {
         // Body lines are any quote line, blank ones (a bare ">") included,
         // so a callout can hold several paragraphs, lists and code blocks.
-        const match = src.match(
-          /^> \[!(info|warning|error|success|note|tip|caution|important)\](?: +([^\n]*))?(?:\n|$)((?:>(?: .*)?(?:\n|$))*)/i
-        );
+        const match = src.match(CALLOUT_LINE);
         if (match) {
           const title = match[2]?.trim();
           const body = match[3]!.replace(/^> ?/gm, "").trim();

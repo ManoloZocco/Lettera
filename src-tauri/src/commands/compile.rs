@@ -187,6 +187,11 @@ pub fn compile_html_to_pdf(html_content: &str) -> Result<String, String> {
         let output = Command::new(chrome_bin)
             .arg("--headless")
             .arg("--disable-gpu")
+            // Without these Chrome prints the date, the title and the file
+            // path at the top and bottom of every page. The first is the
+            // current name, the second the one older versions know.
+            .arg("--no-pdf-header-footer")
+            .arg("--print-to-pdf-no-header")
             .arg(format!("--print-to-pdf={}", output_pdf_path.to_string_lossy()))
             .arg(temp_html_path.to_string_lossy().to_string())
             .output();
@@ -208,6 +213,13 @@ pub fn compile_html_to_pdf(html_content: &str) -> Result<String, String> {
         crate::commands::files::add_trusted_scope(cache_dir);
         Ok(output_pdf_path.to_string_lossy().to_string())
     }
+}
+
+/// Whether the manuscript PDF can be made here: it is printed by Chrome. Without
+/// it the preview says so, and "Esporta PDF" goes through the print dialog.
+#[tauri::command]
+pub async fn pdf_engine_available() -> bool {
+    find_chrome_executable().is_some()
 }
 
 #[tauri::command]
@@ -266,10 +278,12 @@ pub async fn compile_project_to_pdf(
         combined_html.push_str(&substituted_html);
     }
 
+    // The same margins as the printed manuscript (compilePrintLayout in
+    // src/lib/compile.ts): this PDF is the one "Esporta PDF" saves.
     let margin_css = match config.margins.as_str() {
-        "narrow" => "28px",
-        "wide" => "52px",
-        _ => "40px",
+        "narrow" => "0.7in",
+        "wide" => "1.3in",
+        _ => "1in",
     };
 
     let line_height_css = match config.line_spacing.as_str() {
@@ -315,6 +329,20 @@ pub async fn compile_project_to_pdf(
   .page-break {{
     page-break-before: always;
   }}
+  img {{ max-width: 100%; height: auto; }}
+  blockquote {{ border-left: 3px solid #e5e7eb; margin-left: 0; padding-left: 1em; color: #555; font-style: italic; }}
+  code {{ background: #f5f5f5; padding: 0.1em 0.3em; border-radius: 3px; font-size: 0.85em; }}
+  pre {{ background: #f5f5f5; padding: 0.8em 1em; border-radius: 6px; white-space: pre-wrap; }}
+  pre code {{ background: none; padding: 0; }}
+  mark {{ background: rgba(255, 213, 79, 0.4); }}
+  div[data-type="math-block"], div[data-type="mermaid-diagram"] {{ margin: 1em 0; text-align: center; }}
+  div[data-type="mermaid-diagram"] svg {{ max-width: 100%; height: auto; }}
+  .lettera-callout {{ margin: 0 0 0.8em; padding: 0.5em 0.9em; border-left: 3px solid #9ca3af; border-radius: 4px; background: #f6f6f6; }}
+  .lettera-callout[data-callout-type="info"] {{ border-left-color: #3b82f6; }}
+  .lettera-callout[data-callout-type="tip"], .lettera-callout[data-callout-type="success"] {{ border-left-color: #22c55e; }}
+  .lettera-callout[data-callout-type="warning"], .lettera-callout[data-callout-type="caution"] {{ border-left-color: #f59e0b; }}
+  .lettera-callout[data-callout-type="error"] {{ border-left-color: #ef4444; }}
+  .lettera-callout[data-callout-type="important"] {{ border-left-color: #8b5cf6; }}
   div[data-type="layout-row"] {{
     display: flex;
     flex-direction: row;

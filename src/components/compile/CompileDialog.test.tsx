@@ -19,6 +19,7 @@ vi.mock("react-i18next", () => ({
 const compileProjectToPdfMock = vi.fn().mockResolvedValue("/fake/path/preview.pdf");
 vi.mock("../../lib/tauri", () => ({
   compileProjectToPdf: (...args: unknown[]) => compileProjectToPdfMock(...args),
+  pdfEngineAvailable: vi.fn().mockResolvedValue(true),
   registerTrustedScope: vi.fn().mockResolvedValue(undefined),
   fileExists: vi.fn().mockResolvedValue(true),
 }));
@@ -32,6 +33,7 @@ vi.mock("../../lib/compile", () => ({
   buildCompiledHtml: vi.fn().mockReturnValue("<p>Test</p>"),
   buildCompiledHtmlPage: vi.fn().mockReturnValue("<html><p>Test</p></html>"),
   buildCompiledMarkdown: vi.fn().mockReturnValue("Test"),
+  preparePdfDocuments: vi.fn(async (docs: unknown[]) => docs),
 }));
 
 describe("CompileDialog Integration", () => {

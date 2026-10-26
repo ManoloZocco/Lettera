@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { Schema } from "@tiptap/pm/model";
-import { resetSession, recordEditorUpdate, getSessionStats } from "./useSessionStats";
+import { resetSession, recordEditorUpdate, getSessionStats, getUnflushedSessionWords, flushToStore } from "./useSessionStats";
+import { useAppStore } from "@/stores/app-store";
+import { getTodayRecord } from "@/lib/writing-stats";
 
 const schema = new Schema({
   nodes: {
@@ -54,5 +56,21 @@ describe("session stats", () => {
     recordEditorUpdate(doc(""), doc("one two three"), true, T0 + 100);
     recordEditorUpdate(doc("one two three"), doc("one"), true, T0 + 200);
     expect(getSessionStats(T0 + 200).wordsWritten).toBe(1);
+  });
+
+  it("conta ogni parola di oggi una volta sola, anche quelle del primo minuto", () => {
+    const wordsToday = () =>
+      (getTodayRecord(useAppStore.getState().writingStats)?.wordsWritten ?? 0) + getUnflushedSessionWords();
+    const start = wordsToday();
+
+    recordEditorUpdate(doc(""), doc("uno due tre"), true, T0 + 1_000);
+    expect(wordsToday() - start).toBe(3);
+
+    flushToStore();
+    expect(getUnflushedSessionWords()).toBe(0);
+    expect(wordsToday() - start).toBe(3);
+
+    recordEditorUpdate(doc("uno due tre"), doc("uno due tre quattro cinque"), true, T0 + 2_000);
+    expect(wordsToday() - start).toBe(5);
   });
 });

@@ -1,10 +1,13 @@
 import { Node, mergeAttributes } from "@tiptap/core";
 
-export type CalloutType = "info" | "warning" | "error" | "success" | "note";
+/** Every type the Markdown importer accepts (`> [!type]`), in menu order. */
+export const CALLOUT_TYPES = ["note", "info", "tip", "success", "important", "warning", "caution", "error"] as const;
+
+export type CalloutType = (typeof CALLOUT_TYPES)[number];
 
 export interface CalloutOptions {
   HTMLAttributes: Record<string, unknown>;
-  types: CalloutType[];
+  types: readonly CalloutType[];
 }
 
 declare module "@tiptap/core" {
@@ -12,6 +15,8 @@ declare module "@tiptap/core" {
     callout: {
       setCallout: (attrs?: { type?: CalloutType }) => ReturnType;
       toggleCallout: (attrs?: { type?: CalloutType }) => ReturnType;
+      /** Gives the callout around the selection this type, or wraps the selection in one. */
+      setCalloutType: (type: CalloutType) => ReturnType;
       unsetCallout: () => ReturnType;
     };
   }
@@ -28,7 +33,7 @@ export const Callout = Node.create<CalloutOptions>({
       HTMLAttributes: {
         class: "lettera-callout",
       },
-      types: ["info", "warning", "error", "success", "note"],
+      types: CALLOUT_TYPES,
     };
   },
 
@@ -74,6 +79,12 @@ export const Callout = Node.create<CalloutOptions>({
         ({ commands }) => {
           return commands.toggleWrap(this.name, attrs);
         },
+      setCalloutType:
+        (type) =>
+        ({ editor, commands }) =>
+          editor.isActive(this.name)
+            ? commands.updateAttributes(this.name, { type })
+            : commands.wrapIn(this.name, { type }),
       unsetCallout:
         () =>
         ({ commands }) => {

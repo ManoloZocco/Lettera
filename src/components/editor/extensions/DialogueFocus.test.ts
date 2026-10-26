@@ -13,14 +13,14 @@ import {
 
 function getDialogueDecorations(editor: Editor): string[] {
   const plugin = editor.state.plugins.find((p) => {
-    const state = p.getState(editor.state) as unknown;
-    return !!state && typeof (state as { find?: unknown }).find === "function";
+    const state = p.getState(editor.state) as { decorations?: { find?: unknown } } | undefined;
+    return typeof state?.decorations?.find === "function";
   });
   if (!plugin) {
     throw new Error("dialogueFocus plugin not found");
   }
 
-  const decorations = plugin.getState(editor.state);
+  const decorations = plugin.getState(editor.state)?.decorations;
   if (!decorations || typeof decorations.find !== "function") {
     throw new Error("dialogueFocus decorations not available");
   }
@@ -62,6 +62,22 @@ describe("DialogueFocus", () => {
       "— È un piacere vederti!",
       "— È un piacere vederti!",
     ]);
+  });
+
+  it("resta acceso mentre si scrive, e si spegne solo quando lo spegni", () => {
+    editor = new Editor({
+      element: document.createElement("div"),
+      extensions: [StarterKit, DialogueFocus],
+      content: "<p>«Vieni?» chiese Marta.</p>",
+    });
+
+    setDialogueFocusEnabled(editor, true);
+    editor.commands.insertContentAt(editor.state.doc.content.size - 1, " Nessuno rispose.");
+    expect(getDialogueDecorations(editor)).toEqual(["«Vieni?»"]);
+
+    setDialogueFocusEnabled(editor, false);
+    editor.commands.insertContentAt(1, "Poi: ");
+    expect(getDialogueDecorations(editor)).toEqual([]);
   });
 
   it("highlights dialogue introduced by ASCII and em dashes after narration", () => {

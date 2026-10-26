@@ -12,6 +12,7 @@ import {
   PlayCircle, Sparkles, Compass, CheckSquare, ImageIcon, Link, Square, AudioLines, BookA,
 } from "lucide-react";
 import { turnInto as turnIntoBlock } from "@/lib/turn-into";
+import { CALLOUT_TYPES } from "./extensions/Callout";
 import { toast } from "sonner";
 import type { Editor } from "@tiptap/react";
 import { readClipboardText, writeClipboardText, writeFile, writeBinaryFile, pickSavePath } from "@/lib/tauri";
@@ -78,6 +79,8 @@ const COMMANDS_DEF = [
   { id: "task-list", labelKey: "toolbar.taskList", icon: <CheckSquare size={14} aria-hidden="true" />, categoryKey: "command.category.block", keywords: ["todo", "checkbox", "turn into", "trasforma"], requiresEditor: true, action: (e: Editor) => { e.commands.focus(); turnIntoBlock(e, { kind: "taskList" }); } },
   { id: "blockquote", labelKey: "toolbar.blockquote", icon: <Quote size={14} aria-hidden="true" />, categoryKey: "command.category.block", keywords: ["turn into", "trasforma"], requiresEditor: true, action: (e: Editor) => { e.commands.focus(); turnIntoBlock(e, { kind: "blockquote" }); } },
   { id: "callout", labelKey: "toolbar.callout", icon: <MessageSquareQuote size={14} aria-hidden="true" />, categoryKey: "command.category.block", keywords: ["note", "info"], requiresEditor: true, action: (e: Editor) => e.chain().focus().toggleCallout({ type: "info" }).run() },
+  // One per type: on a callout they change its type, elsewhere they create one of that type.
+  ...CALLOUT_TYPES.map((type) => ({ id: `callout-${type}`, labelKey: `command.callout.${type}`, icon: <MessageSquareQuote size={14} aria-hidden="true" />, categoryKey: "command.category.block", keywords: ["callout", "riquadro", "box", type], requiresEditor: true, action: (e: Editor) => e.chain().focus().setCalloutType(type).run() })),
   { id: "hr", labelKey: "toolbar.horizontalRule", icon: <Minus size={14} aria-hidden="true" />, categoryKey: "command.category.block", requiresEditor: true, action: (e: Editor) => e.chain().focus().setHorizontalRule().run() },
   { id: "code-block", labelKey: "toolbar.codeBlock", icon: <Code size={14} aria-hidden="true" />, categoryKey: "command.category.block", keywords: ["turn into", "trasforma"], requiresEditor: true, action: (e: Editor) => { e.commands.focus(); turnIntoBlock(e, { kind: "codeBlock" }); } },
   { id: "insert-table", labelKey: "toolbar.table", icon: <Table2 size={14} aria-hidden="true" />, categoryKey: "command.category.block", keywords: ["tabella", "table", "columns", "rows", "grid"], requiresEditor: true, action: (e: Editor, payload?: Record<string, unknown>) => {
@@ -346,7 +349,7 @@ export function CommandPalette({
       shortcut: "shortcut" in def ? def.shortcut : undefined,
       icon: def.icon,
       category: t(def.categoryKey),
-      keywords: "keywords" in def ? [...def.keywords] : [],
+      keywords: "keywords" in def ? [...(def.keywords ?? [])] : [],
       requiresEditor: "requiresEditor" in def ? def.requiresEditor : false,
       action: def.action as (editor: Editor | null, payload?: Record<string, unknown>) => void,
     }));

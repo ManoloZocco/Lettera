@@ -5,7 +5,7 @@ import type { Editor } from "@tiptap/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/stores/app-store";
 import { AmbientPanelButton } from "@/components/ambient/AmbientPanelButton";
-import { useSessionStats } from "@/hooks/useSessionStats";
+import { useSessionStats, getUnflushedSessionWords } from "@/hooks/useSessionStats";
 import { countCharacters, countWords } from "@/lib/doc-stats";
 import { markManualLanguageOverride } from "@/lib/language-detect";
 import { usePlatform } from "@/hooks/usePlatform";
@@ -195,7 +195,7 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
 
   // Daily goal progress: words already flushed to store + unflushed session words
   const todayRecord = getTodayRecord(writingStats);
-  const wordsToday = (todayRecord?.wordsWritten ?? 0) + sessionDisplay.wordsWritten;
+  const wordsToday = (todayRecord?.wordsWritten ?? 0) + getUnflushedSessionWords();
   const hasGoal = dailyWordGoal > 0;
   const progress = hasGoal ? Math.min(1, wordsToday / dailyWordGoal) : 0;
   const progressPercent = Math.round(progress * 100);

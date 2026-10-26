@@ -1013,8 +1013,10 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     return () => container.removeEventListener("click", handleClick);
   }, [editor, typewriterMode, typewriterScrollOnClick, typewriterPosition]);
 
-  const handleEditorClick = useCallback(() => {
-    if (!editor) return;
+  const handleEditorClick = useCallback((e: React.MouseEvent) => {
+    // A click on the text places the cursor by itself; taking the focus back
+    // here would also pull it out of a formula's or a diagram's source field.
+    if (!editor || editor.view.dom.contains(e.target as Node)) return;
     if (editor.isEmpty) {
       editor.commands.focus("start");
     } else {

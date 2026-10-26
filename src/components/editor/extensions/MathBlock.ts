@@ -1,6 +1,7 @@
 import { Node, mergeAttributes, nodePasteRule } from "@tiptap/core";
 import { isDisplayEquation } from "@/lib/bare-latex";
 import { bareLatexPasteRule } from "./bare-latex-paste-rule";
+import { keepsOwnEvents, replaceNodeText } from "./source-field";
 
 let katexInstance: typeof import("katex")["default"] | null = null;
 async function getKatex() {
@@ -134,18 +135,7 @@ export const MathBlock = Node.create<MathBlockOptions>({
       input.addEventListener("blur", showPreview);
 
       input.addEventListener("input", () => {
-        if (typeof getPos === "function") {
-          const pos = getPos();
-          if (pos == null) return;
-          const text = input.textContent || "";
-          const { tr } = editor.view.state;
-          tr.replaceWith(
-            pos + 1,
-            pos + node.nodeSize - 1,
-            text ? editor.view.state.schema.text(text) : []
-          );
-          editor.view.dispatch(tr);
-        }
+        replaceNodeText(editor, getPos, input.textContent || "");
       });
 
       input.addEventListener("keydown", (e) => {
@@ -166,13 +156,19 @@ export const MathBlock = Node.create<MathBlockOptions>({
       container.appendChild(preview);
       container.appendChild(input);
 
+      // A new, empty formula opens ready to type its source.
+      if (!latex && editor.isEditable) requestAnimationFrame(showEdit);
+
       return {
         dom: container,
         contentDOM: undefined,
+        stopEvent: (event: Event) => keepsOwnEvents(input, event),
         update: (updatedNode) => {
           if (updatedNode.type.name !== this.name) return false;
           const newLatex = updatedNode.textContent;
           if (!isEditing) {
+            // Undo and redo change the source from outside the field.
+            if (input.textContent !== newLatex) input.textContent = newLatex;
             renderMath(newLatex);
           }
           return true;

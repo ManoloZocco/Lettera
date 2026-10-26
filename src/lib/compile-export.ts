@@ -1,8 +1,6 @@
-import type { CompileDocument } from "@/lib/compile";
+import { chapterHtml, type CompileDocument } from "@/lib/compile";
 import type { CompileConfig } from "@/lib/binder";
 import type { DocxStyle, SpellcheckLanguage } from "@/stores/app-store";
-import { extractFrontmatter, isMarkdownContent, markdownToHtml, resolveImagePaths } from "@/lib/markdown";
-import { getFolderPath, joinPath } from "@/lib/path-utils";
 import type { DocNode } from "./export-document";
 import { loadExportImages } from "./export-images";
 import { htmlToExportJson } from "./export-schema";
@@ -29,10 +27,7 @@ function scopeFootnotes(node: DocNode, prefix: string): void {
 }
 
 function chapterContent(doc: CompileDocument, index: number, projectDir?: string | null): DocNode[] {
-  let html = doc.html;
-  if (isMarkdownContent(doc.markdown)) html = markdownToHtml(extractFrontmatter(doc.markdown).body);
-  if (projectDir) html = resolveImagePaths(html, getFolderPath(joinPath(projectDir, doc.path)));
-  const json = htmlToExportJson(html);
+  const json = htmlToExportJson(chapterHtml(doc, projectDir));
   scopeFootnotes(json, `chapter-${index}:`);
   return json.content ?? [];
 }

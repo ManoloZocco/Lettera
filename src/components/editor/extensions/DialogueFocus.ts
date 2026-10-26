@@ -13,7 +13,12 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
  * on the container will dim everything except `.dialogue-text` spans.
  */
 
-const DIALOGUE_FOCUS_KEY = new PluginKey("dialogueFocus");
+interface DialogueFocusState {
+  enabled: boolean;
+  decorations: DecorationSet;
+}
+
+const DIALOGUE_FOCUS_KEY = new PluginKey<DialogueFocusState>("dialogueFocus");
 
 export type WritingLanguage = "disabled" | "it" | "en" | "fr" | "es" | "de" | "pt";
 
@@ -419,39 +424,30 @@ export const DialogueFocus = Extension.create<DialogueFocusOptions>({
     };
   },
 
-  addStorage() {
-    return {
-      enabled: false,
-    };
-  },
-
   addProseMirrorPlugins() {
-    const { storage } = this;
     const getWritingLanguage = this.options.getWritingLanguage;
 
     return [
-      new Plugin({
+      // Whether the mode is on lives in the plugin state, set by the meta of
+      // setDialogueFocusEnabled. It used to live in the extension storage, but
+      // TipTap 3 hands out a copy of it: the plugin never saw it turn on, and
+      // the first keystroke rebuilt the decorations as if the mode were off.
+      new Plugin<DialogueFocusState>({
         key: DIALOGUE_FOCUS_KEY,
         state: {
           init(_, { doc }) {
-            return buildDecorations(doc, storage.enabled, getWritingLanguage());
+            return { enabled: false, decorations: buildDecorations(doc, false, getWritingLanguage()) };
           },
-          apply(tr, oldSet) {
-            const meta = tr.getMeta(DIALOGUE_FOCUS_KEY);
-            if (meta !== undefined) {
-              return buildDecorations(tr.doc, meta.enabled, getWritingLanguage());
-            }
-
-            if (tr.docChanged) {
-              return buildDecorations(tr.doc, storage.enabled, getWritingLanguage());
-            }
-
-            return oldSet;
+          apply(tr, old) {
+            const meta = tr.getMeta(DIALOGUE_FOCUS_KEY) as { enabled: boolean } | undefined;
+            if (meta === undefined && !tr.docChanged) return old;
+            const enabled = meta?.enabled ?? old.enabled;
+            return { enabled, decorations: buildDecorations(tr.doc, enabled, getWritingLanguage()) };
           },
         },
         props: {
           decorations(state) {
-            return DIALOGUE_FOCUS_KEY.getState(state) as DecorationSet;
+            return DIALOGUE_FOCUS_KEY.getState(state)?.decorations;
           },
         },
       }),
@@ -464,13 +460,6 @@ export function setDialogueFocusEnabled(
   editor: import("@tiptap/core").Editor,
   enabled: boolean,
 ) {
-  const ext = editor.extensionManager.extensions.find(
-    (e) => e.name === "dialogueFocus",
-  );
-  if (ext) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (ext.storage as any).enabled = enabled;
-  }
   editor.view.dispatch(
     editor.state.tr.setMeta(DIALOGUE_FOCUS_KEY, { enabled }),
   );

@@ -1,6 +1,7 @@
 import { Node, mergeAttributes } from "@tiptap/core";
 import { Fragment } from "@tiptap/pm/model";
 import { isDarkThemeId } from "@/lib/themes";
+import { keepsOwnEvents, replaceNodeText } from "./source-field";
 
 export interface MermaidDiagramOptions {
   HTMLAttributes: Record<string, unknown>;
@@ -223,18 +224,7 @@ export const MermaidDiagram = Node.create<MermaidDiagramOptions>({
 
       // Sync edits back to ProseMirror document
       input.addEventListener("input", () => {
-        if (typeof getPos === "function") {
-          const pos = getPos();
-          if (pos == null) return;
-          const text = input.textContent || "";
-          const { tr } = editor.view.state;
-          tr.replaceWith(
-            pos + 1,
-            pos + node.nodeSize - 1,
-            text ? editor.view.state.schema.text(text) : [],
-          );
-          editor.view.dispatch(tr);
-        }
+        replaceNodeText(editor, getPos, input.textContent || "");
 
         // In split mode, debounce re-render as user types
         if (isSplit) {
@@ -270,13 +260,22 @@ export const MermaidDiagram = Node.create<MermaidDiagramOptions>({
       container.appendChild(preview);
       container.appendChild(input);
 
+      // A new, empty diagram opens ready to type its source.
+      if (!source && !isSplit && editor.isEditable) requestAnimationFrame(showEdit);
+
       return {
         dom: container,
         contentDOM: undefined,
+        stopEvent: (event: Event) => keepsOwnEvents(input, event),
         update: (updatedNode) => {
           if (updatedNode.type.name !== this.name) return false;
           const newSource = updatedNode.textContent;
-          if (!isEditing) {
+          // While the field has the focus its own text is the source, and in
+          // split view the debounced render redraws it: redrawing here too, at
+          // every keystroke, alternated half-typed errors with the drawing.
+          if (document.activeElement !== input) {
+            // Undo and redo change the source from outside the field.
+            if (input.textContent !== newSource) input.textContent = newSource;
             renderDiagram(newSource);
           }
           return true;
