@@ -4,12 +4,16 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { debugBridge } from "./src/lib/debug/vite-plugin-debug-bridge";
+import { demoPlugin } from "./src/demo/vite-plugin-demo";
 import path from "path";
 
 const host = process.env.TAURI_DEV_HOST;
 
-export default defineConfig(async () => ({
-  plugins: [tailwindcss(), react(), debugBridge()],
+// `--mode demo` builds the version of Lettera that the website shows, in
+// dist-prova/ (see src/demo/vite-plugin-demo.ts).
+export default defineConfig(async ({ mode }) => ({
+  plugins: [tailwindcss(), react(), mode === "demo" ? demoPlugin() : debugBridge()],
+  base: mode === "demo" ? "./" : "/",
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
@@ -25,6 +29,7 @@ export default defineConfig(async () => ({
     entries: ["src/**/*.{ts,tsx}"],
   },
   build: {
+    ...(mode === "demo" ? { outDir: "dist-prova", sourcemap: false } : {}),
     rollupOptions: {
       output: {
         manualChunks: {

@@ -55,3 +55,6 @@ __pycache__/
 
 # thesaurus: downloaded sources (the built files in src-tauri/resources/thesaurus are committed)
 scripts/thesaurus/cache/
+
+# Versione di prova per il sito (scripts/sito/build-prova.sh)
+dist-prova/

@@ -19,6 +19,7 @@
   "include": [
     "vite.config.ts",
     "src/lib/debug/vite-plugin-debug-bridge.ts",
-    "src/lib/debug/vite-plugin-debug-bridge.d.ts"
+    "src/lib/debug/vite-plugin-debug-bridge.d.ts",
+    "src/demo/vite-plugin-demo.ts"
   ]
 }
