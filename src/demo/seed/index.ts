@@ -21,9 +21,12 @@ const images = import.meta.glob<string>("./racconto/Immagini/*", { query: "?url"
 /** Where a file of ./racconto lives in the vault: history goes in the vault's own .lettera. */
 function vaultPath(file: string): string {
   const relative = file.replace(/^\.\/racconto\//, "");
-  return relative.startsWith(".lettera/history/")
-    ? `${DEMO_ROOT}/.lettera/history/Il tram delle sette/${relative.slice(".lettera/history/".length)}`
-    : `${DEMO_PROJECT}/${relative}`;
+  if (relative.startsWith(".lettera/history/")) {
+    return `${DEMO_ROOT}/.lettera/history/Il tram delle sette/${relative.slice(".lettera/history/".length)}`;
+  }
+  // The notes sit next to the project, so they stay out of the manuscript.
+  if (relative.startsWith("Appunti/")) return `${DEMO_ROOT}/${relative}`;
+  return `${DEMO_PROJECT}/${relative}`;
 }
 
 /** A month of writing that ends today, with a streak of the last twelve days. */

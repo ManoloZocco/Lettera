@@ -15,6 +15,16 @@ export function setDemoAssets(urls: Record<string, string>): void {
   assets = urls;
 }
 
+/** `a/b/../c` → `a/c`: image paths are joined to the chapter's folder as written. */
+function normalize(path: string): string {
+  const parts: string[] = [];
+  for (const part of path.split("/")) {
+    if (part === "..") parts.pop();
+    else if (part !== ".") parts.push(part);
+  }
+  return parts.join("/");
+}
+
 export function toLocalFileUrl(absolutePath: string): string {
-  return assets[absolutePath] ?? appUrl(absolutePath);
+  return assets[normalize(absolutePath)] ?? appUrl(absolutePath);
 }

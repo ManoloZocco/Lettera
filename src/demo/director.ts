@@ -43,6 +43,10 @@ export interface Stage {
   moveTo(target: Element | { x: number; y: number }): Promise<void>;
   /** Moves to `target` and clicks it. */
   click(target: Element): Promise<void>;
+  /** Presses `key` on `target`, with the platform's command key when `mod`. */
+  press(target: Element, key: string, modifiers?: { mod?: boolean; shift?: boolean }): Promise<void>;
+  /** Drags `source` with the mouse to the point `to`. */
+  drag(source: Element, to: { x: number; y: number }): Promise<void>;
   wait(ms: number): Promise<void>;
   /** Selects document positions `from`..`to` in the editor. */
   select(from: number, to: number): void;
@@ -57,9 +61,11 @@ export interface StageOptions {
   getView: () => EditorView | null;
   reducedMotion: boolean;
   ghost?: Ghost;
+  /** Called for every character typed, e.g. to play its key's sound. */
+  onKey?: (ch: string) => void;
 }
 
-export function createStage({ signal, getView, reducedMotion, ghost }: StageOptions): Stage {
+export function createStage({ signal, getView, reducedMotion, ghost, onKey }: StageOptions): Stage {
   const check = () => {
     if (signal.aborted) throw abortError();
   };
@@ -117,6 +123,7 @@ export function createStage({ signal, getView, reducedMotion, ghost }: StageOpti
         check();
         const view = getView();
         if (view) insert(view, ch);
+        onKey?.(ch);
         await wait(pause(ch, i++));
       }
     },
@@ -126,6 +133,7 @@ export function createStage({ signal, getView, reducedMotion, ghost }: StageOpti
         check();
         field.textContent = (field.textContent ?? "") + ch;
         field.dispatchEvent(new Event("input", { bubbles: true }));
+        onKey?.(ch);
         await wait(pause(ch, i++));
       }
     },
@@ -137,6 +145,29 @@ export function createStage({ signal, getView, reducedMotion, ghost }: StageOpti
         const Event = type.startsWith("pointer") && typeof PointerEvent !== "undefined" ? PointerEvent : MouseEvent;
         target.dispatchEvent(new Event(type, { bubbles: true, cancelable: true, ...centerOf(target) }));
       }
+    },
+    async press(target, key, { mod = false, shift = false } = {}) {
+      check();
+      const code = key.length === 1 ? `Key${key.toUpperCase()}` : key;
+      // Both command keys: the app reads ⌘ on macOS and Ctrl elsewhere.
+      const init = { key, code, metaKey: mod, ctrlKey: mod, shiftKey: shift, bubbles: true, cancelable: true };
+      target.dispatchEvent(new KeyboardEvent("keydown", init));
+      target.dispatchEvent(new KeyboardEvent("keyup", init));
+    },
+    async drag(source, to) {
+      await moveTo(source);
+      const from = centerOf(source);
+      const at = (x: number, y: number) => ({ clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0 });
+      source.dispatchEvent(new MouseEvent("mousedown", at(from.x, from.y)));
+      const steps = reducedMotion ? 1 : 14;
+      for (let i = 1; i <= steps; i++) {
+        check();
+        const x = from.x + ((to.x - from.x) * i) / steps;
+        const y = from.y + ((to.y - from.y) * i) / steps;
+        window.dispatchEvent(new MouseEvent("mousemove", at(x, y)));
+        if (ghost && !reducedMotion) await ghost.moveTo(x, y, 45, signal);
+      }
+      window.dispatchEvent(new MouseEvent("mouseup", at(to.x, to.y)));
     },
     select(from, to) {
       const view = getView();

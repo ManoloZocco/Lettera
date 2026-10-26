@@ -2,10 +2,61 @@
   "binderVersion": "1",
   "title": "Il tram delle sette",
   "tree": [
-    { "id": "cap-1", "type": "file", "path": "Capitoli/01 Lunedì.md", "title": "Lunedì" },
-    { "id": "cap-2", "type": "file", "path": "Capitoli/02 La fermata.md", "title": "La fermata" },
-    { "id": "cap-3", "type": "file", "path": "Capitoli/03 Marta.md", "title": "Marta" },
-    { "id": "cap-4", "type": "file", "path": "Capitoli/04 La pioggia.md", "title": "La pioggia" },
-    { "id": "cap-5", "type": "file", "path": "Capitoli/05 Il ritorno.md", "title": "Il ritorno" }
-  ]
+    {
+      "id": "cap-1",
+      "type": "file",
+      "path": "Capitoli/01 Lunedì.md",
+      "title": "Lunedì"
+    },
+    {
+      "id": "cap-2",
+      "type": "file",
+      "path": "Capitoli/02 La fermata.md",
+      "title": "La fermata"
+    },
+    {
+      "id": "cap-3",
+      "type": "file",
+      "path": "Capitoli/03 Marta.md",
+      "title": "Marta"
+    },
+    {
+      "id": "cap-4",
+      "type": "file",
+      "path": "Capitoli/04 La pioggia.md",
+      "title": "La pioggia"
+    },
+    {
+      "id": "cap-5",
+      "type": "file",
+      "path": "Capitoli/05 Il ritorno.md",
+      "title": "Il ritorno"
+    }
+  ],
+  "compileConfig": {
+    "separator": "pageBreak",
+    "autoHeading": false,
+    "headingLevel": 1,
+    "fontFamily": "Literata",
+    "fontSizePt": 11,
+    "lineSpacing": "onePointFive",
+    "margins": "normal",
+    "pageNumbers": true,
+    "pageNumberPosition": "bottomCenter",
+    "selectedDocIds": [
+      "cap-1",
+      "cap-2",
+      "cap-3",
+      "cap-4",
+      "cap-5"
+    ],
+    "docOrder": [
+      "cap-1",
+      "cap-2",
+      "cap-3",
+      "cap-4",
+      "cap-5"
+    ],
+    "variables": {}
+  }
 }

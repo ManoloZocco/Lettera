@@ -382,6 +382,22 @@ mod tests {
         assert_eq!(sanitize_font_family("   "), "Georgia");
     }
 
+    /// The Compile preview of the website's demo (src/demo/seed/compila.pdf), from the
+    /// arguments the demo passes: `DEMO_COMPILE_ARGS=<args.json> DEMO_COMPILE_OUT=<file.pdf>
+    /// cargo test --lib compile_for_demo -- --ignored` (see scripts/sito/compila-prova.mjs).
+    #[test]
+    #[ignore]
+    fn compile_for_demo() {
+        #[derive(serde::Deserialize)]
+        struct Args {
+            documents: Vec<CompileDocumentInput>,
+            config: CompileConfigInput,
+        }
+        let args: Args = serde_json::from_str(&std::fs::read_to_string(std::env::var("DEMO_COMPILE_ARGS").unwrap()).unwrap()).unwrap();
+        let pdf = tauri::async_runtime::block_on(compile_project_to_pdf(args.documents, args.config)).unwrap();
+        std::fs::copy(pdf, std::env::var("DEMO_COMPILE_OUT").unwrap()).unwrap();
+    }
+
     #[test]
     fn test_pdf_compilation_creates_file() {
         let output_path = compile_html_to_pdf("<h1>Test</h1>").unwrap();
