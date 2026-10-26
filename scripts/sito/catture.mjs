@@ -8,11 +8,11 @@ import { openPage } from "./lib.mjs";
 const PROVA = process.env.PROVA_URL ?? "http://localhost:1440/prova/";
 const [docs = "../lettera-releases/docs", ...asked] = process.argv.slice(2);
 
-/** name → the scene it shows, at the size of the page's window. */
-const VETRINE = ["scrivere", "tabelle", "formule", "modalita", "card", "suoni", "thesaurus", "statistiche", "progetti", "compila", "versioni", "aspetto", "palette", "codice"];
+/** name → the scene it shows, at the size it is taken and, if smaller, kept. */
+const VETRINE = ["scrivere", "tabelle", "formule", "modalita", "suoni", "thesaurus", "statistiche", "progetti", "compila", "versioni", "aspetto", "palette", "codice"];
 const SHOTS = {
   "prova": { scene: "apertura", width: 920, height: 660 },
-  ...Object.fromEntries(VETRINE.map((v) => [`funzioni/${v}`, { scene: `vetrina-${v}`, width: 1280, height: 800 }])),
+  ...Object.fromEntries(VETRINE.map((v) => [`funzioni/${v}`, { scene: `vetrina-${v}`, width: 1280, height: 800, keep: 1600 }])),
 };
 
 for (const [name, shot] of Object.entries(SHOTS).filter(([n]) => !asked.length || asked.includes(n))) {
@@ -32,7 +32,8 @@ for (const [name, shot] of Object.entries(SHOTS).filter(([n]) => !asked.length |
     execFileSync("mkdir", ["-p", path.dirname(png)]);
     await page.screenshot({ path: png });
     await browser.close();
-    execFileSync("sips", ["-s", "format", "jpeg", "-s", "formatOptions", "80", png, "--out", png.replace(/\.png$/, ".jpg")], { stdio: "ignore" });
+    const resize = shot.keep ? ["-Z", String(shot.keep)] : [];
+    execFileSync("sips", [...resize, "-s", "format", "jpeg", "-s", "formatOptions", "80", png, "--out", png.replace(/\.png$/, ".jpg")], { stdio: "ignore" });
     execFileSync("rm", [png]);
     console.log(`✓ ${name}-${suffix}.jpg`);
   }

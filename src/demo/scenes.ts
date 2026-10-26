@@ -104,7 +104,6 @@ const SCENE_DOCUMENTS: Record<SceneName, [string, string?]> = {
   "vetrina-tabelle": [`${DEMO_ROOT}/Appunti/Personaggi.md`],
   "vetrina-formule": [`${DEMO_ROOT}/Appunti/Struttura.md`],
   "vetrina-modalita": [`${DEMO_PROJECT}/Capitoli/01 Lunedì.md`],
-  "vetrina-card": [`${DEMO_PROJECT}/Capitoli/03 Marta.md`],
   "vetrina-suoni": [`${DEMO_PROJECT}/Capitoli/04 La pioggia.md`],
   "vetrina-thesaurus": [`${DEMO_PROJECT}/Capitoli/03 Marta.md`],
   "vetrina-statistiche": [`${DEMO_PROJECT}/Capitoli/05 Il ritorno.md`],
@@ -151,10 +150,6 @@ const vetrine: Partial<Record<SceneName, Scene>> = {
     const { to } = rangeOf("Nessuno alzò gli occhi.");
     stage.select(to, to);
     await stage.wait(600);
-  },
-  "vetrina-card": async (stage) => {
-    store().toggleCardMode(editor());
-    await stage.wait(2000);
   },
   "vetrina-suoni": async (stage) => {
     await stage.click(await findText("[aria-label='Barra di stato'] button", "Suoni", { exact: true }));

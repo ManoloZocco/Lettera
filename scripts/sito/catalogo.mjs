@@ -23,7 +23,7 @@ function picture(group) {
           <figure class="gruppo-foto">
             <picture>
               <source media="(prefers-color-scheme: dark)" srcset="${base}-scuro.jpg">
-              <img src="${base}-chiaro.jpg" width="2560" height="1600" loading="lazy" alt="${escape(group.alt)}">
+              <img src="${base}-chiaro.jpg" width="1600" height="1000" loading="lazy" alt="${escape(group.alt)}">
             </picture>
           </figure>`;
 }

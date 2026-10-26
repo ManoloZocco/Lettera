@@ -29,7 +29,6 @@ export const SCENES = [
   "vetrina-tabelle",
   "vetrina-formule",
   "vetrina-modalita",
-  "vetrina-card",
   "vetrina-suoni",
   "vetrina-thesaurus",
   "vetrina-statistiche",
