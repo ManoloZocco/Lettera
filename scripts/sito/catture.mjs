@@ -9,8 +9,10 @@ const PROVA = process.env.PROVA_URL ?? "http://localhost:1440/prova/";
 const [docs = "../lettera-releases/docs", ...asked] = process.argv.slice(2);
 
 /** name → the scene it shows, at the size of the page's window. */
+const VETRINE = ["scrivere", "tabelle", "formule", "modalita", "card", "suoni", "thesaurus", "statistiche", "progetti", "compila", "versioni", "aspetto", "palette", "codice"];
 const SHOTS = {
   "prova": { scene: "apertura", width: 920, height: 660 },
+  ...Object.fromEntries(VETRINE.map((v) => [`funzioni/${v}`, { scene: `vetrina-${v}`, width: 1280, height: 800 }])),
 };
 
 for (const [name, shot] of Object.entries(SHOTS).filter(([n]) => !asked.length || asked.includes(n))) {
@@ -27,6 +29,7 @@ for (const [name, shot] of Object.entries(SHOTS).filter(([n]) => !asked.length |
     await page.evaluate(() => document.querySelector("[data-demo-ghost]")?.remove());
     await page.waitForTimeout(400);
     const png = path.join(docs, "assets/img", `${name}-${suffix}.png`);
+    execFileSync("mkdir", ["-p", path.dirname(png)]);
     await page.screenshot({ path: png });
     await browser.close();
     execFileSync("sips", ["-s", "format", "jpeg", "-s", "formatOptions", "80", png, "--out", png.replace(/\.png$/, ".jpg")], { stdio: "ignore" });

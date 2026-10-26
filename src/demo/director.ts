@@ -24,6 +24,21 @@ export const SCENES = [
   "sinonimi",
   "libro",
   "ogni-giorno",
+  // Still pictures for the catalog of the website (scripts/sito/catture.mjs).
+  "vetrina-scrivere",
+  "vetrina-tabelle",
+  "vetrina-formule",
+  "vetrina-modalita",
+  "vetrina-card",
+  "vetrina-suoni",
+  "vetrina-thesaurus",
+  "vetrina-statistiche",
+  "vetrina-progetti",
+  "vetrina-compila",
+  "vetrina-versioni",
+  "vetrina-aspetto",
+  "vetrina-palette",
+  "vetrina-codice",
 ] as const;
 
 export type SceneName = (typeof SCENES)[number];

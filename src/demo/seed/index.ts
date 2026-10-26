@@ -11,7 +11,7 @@ export const DEMO_ROOT = "/Documenti";
 /** The project in the vault. */
 export const DEMO_PROJECT = `${DEMO_ROOT}/Il tram delle sette`;
 
-const texts = import.meta.glob<string>(["./racconto/**/*.{md,json}", "./racconto/.lettera/**/*.md"], {
+const texts = import.meta.glob<string>(["./racconto/**/*.{md,json,py}", "./racconto/.lettera/**/*.md"], {
   query: "?raw",
   import: "default",
   eager: true,

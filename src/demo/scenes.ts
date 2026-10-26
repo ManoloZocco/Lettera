@@ -50,7 +50,8 @@ async function openDocument(path: string, markdown = seed.files[path]): Promise<
   await store().openFile(path);
   // The tab switches before the editor holds the text: wait for the text.
   const firstWords = markdown?.replace(/^[#>\s]+/, "").split(/\s+/).slice(0, 2).join(" ") ?? "";
-  await until(() => store().currentFile === path && Boolean(editor()?.getText().includes(firstWords)), 8000);
+  const isText = /\.(md|markdown|txt)$/.test(path);
+  await until(() => store().currentFile === path && (!isText || Boolean(editor()?.getText().includes(firstWords))), 8000);
   if (markdown === "") editor()?.commands.focus("start");
 }
 
@@ -72,6 +73,21 @@ export async function resetFor(name: SceneName): Promise<void> {
   store().setSidebarOpen(false);
 }
 
+const FORMA_SCRITTA = [
+  "## Il tram delle sette",
+  "",
+  "Alle sette **in punto** il tram partì. «Aspetti!» gridò Marta — e corse.",
+  "",
+  "> [!tip]",
+  "> Nota: controllare l'orario del 1958.",
+  "",
+  "> Certe coincidenze vanno annotate.",
+  "",
+  "- [x] Rileggere il primo capitolo",
+  "- [ ] Cercare una foto del tram",
+  "",
+].join("\n");
+
 const SCENE_DOCUMENTS: Record<SceneName, [string, string?]> = {
   apertura: [`${SCRATCH}/Una lettera.md`, ""],
   forma: [`${SCRATCH}/Forma.md`, ""],
@@ -84,6 +100,110 @@ const SCENE_DOCUMENTS: Record<SceneName, [string, string?]> = {
   sinonimi: [`${DEMO_PROJECT}/Capitoli/03 Marta.md`],
   libro: [`${DEMO_PROJECT}/Capitoli/02 La fermata.md`],
   "ogni-giorno": [`${DEMO_PROJECT}/Capitoli/05 Il ritorno.md`],
+  "vetrina-scrivere": [`${SCRATCH}/Forma.md`, FORMA_SCRITTA],
+  "vetrina-tabelle": [`${DEMO_ROOT}/Appunti/Personaggi.md`],
+  "vetrina-formule": [`${DEMO_ROOT}/Appunti/Struttura.md`],
+  "vetrina-modalita": [`${DEMO_PROJECT}/Capitoli/01 Lunedì.md`],
+  "vetrina-card": [`${DEMO_PROJECT}/Capitoli/03 Marta.md`],
+  "vetrina-suoni": [`${DEMO_PROJECT}/Capitoli/04 La pioggia.md`],
+  "vetrina-thesaurus": [`${DEMO_PROJECT}/Capitoli/03 Marta.md`],
+  "vetrina-statistiche": [`${DEMO_PROJECT}/Capitoli/05 Il ritorno.md`],
+  "vetrina-progetti": [`${DEMO_PROJECT}/Capitoli/01 Lunedì.md`],
+  "vetrina-compila": [`${DEMO_PROJECT}/Capitoli/02 La fermata.md`],
+  "vetrina-versioni": [`${DEMO_PROJECT}/Capitoli/02 La fermata.md`],
+  "vetrina-aspetto": [`${DEMO_PROJECT}/Capitoli/01 Lunedì.md`],
+  "vetrina-palette": [`${DEMO_PROJECT}/Capitoli/01 Lunedì.md`],
+  "vetrina-codice": [`${DEMO_ROOT}/Appunti/conta_parole.py`],
+};
+
+/** Opens the story as a project in the sidebar, on the given tab. */
+async function showProject(tab: "files" | "versions" | "stats"): Promise<void> {
+  const s = store();
+  const manifest = JSON.parse(await invoke<string>("read_file", { path: `${DEMO_PROJECT}/lettera.json` }));
+  s.setCurrentFolder(DEMO_PROJECT);
+  s.setFileTree(await invoke("read_directory", { path: DEMO_PROJECT }));
+  await s.openProject(DEMO_PROJECT, manifest);
+  s.setSidebarActiveTab(tab);
+  s.setSidebarOpen(true);
+}
+
+/** Still pictures: each leaves the app showing one group of features. */
+const vetrine: Partial<Record<SceneName, Scene>> = {
+  "vetrina-scrivere": async (stage) => {
+    // The formatting bar hides when the editor loses the focus; the focus
+    // lands a frame later and takes the browser's selection with it.
+    editor()!.commands.focus();
+    await stage.wait(250);
+    const { from, to } = rangeOf("in punto");
+    stage.select(from, to);
+    await find('[role="toolbar"] button[aria-label^="Evidenzia"]').catch(() => null);
+    await stage.wait(600);
+  },
+  "vetrina-tabelle": async (stage) => {
+    const { from } = rangeOf("Marta");
+    stage.select(from, from);
+    await stage.wait(600);
+  },
+  "vetrina-formule": (stage) => stage.wait(1500),
+  "vetrina-modalita": async (stage) => {
+    store().setFocusModeScope("sentence");
+    store().setWritingMode("focus");
+    const { to } = rangeOf("Nessuno alzò gli occhi.");
+    stage.select(to, to);
+    await stage.wait(600);
+  },
+  "vetrina-card": async (stage) => {
+    store().toggleCardMode(editor());
+    await stage.wait(2000);
+  },
+  "vetrina-suoni": async (stage) => {
+    await stage.click(await findText("[aria-label='Barra di stato'] button", "Suoni", { exact: true }));
+    for (const [name, volume] of [["Pioggia", 0.75], ["Caminetto", 0.45], ["Caffè", 0.2]] as const) {
+      store().setAmbientChannel(channelOf(name), { on: true, volume });
+    }
+    await stage.wait(800);
+  },
+  "vetrina-thesaurus": async (stage) => {
+    const { from, to } = rangeOf("cantavamo");
+    stage.select(from, to);
+    await stage.press(editor()!.view.dom, "T", { shift: true, mod: true });
+    await findText("[role='dialog'] button, [role='listbox'] [role='option']", "canticchiavamo");
+    await stage.wait(400);
+  },
+  "vetrina-statistiche": async (stage) => {
+    await showProject("stats");
+    await stage.click(await findText("button", "Mese", { exact: true }));
+    await stage.wait(800);
+  },
+  "vetrina-progetti": async (stage) => {
+    await showProject("files");
+    store().toggleSplit();
+    await until(() => document.querySelectorAll(".editor-pane .ProseMirror").length === 2);
+    await store().openFileInPane(`${DEMO_PROJECT}/Capitoli/02 La fermata.md`, 1);
+    await stage.wait(1200);
+  },
+  "vetrina-compila": async (stage) => {
+    await showProject("files");
+    store().setCompileDialogOpen(true);
+    await find("iframe[src$='.pdf'], embed, object", 8000).catch(() => null);
+    await stage.wait(2500);
+  },
+  "vetrina-versioni": async (stage) => {
+    await showProject("versions");
+    await stage.click(await find("ul li button[aria-expanded]"));
+    await stage.wait(800);
+  },
+  "vetrina-aspetto": async (stage) => {
+    store().setSettingsInitialTab("appearance");
+    store().setSettingsOpen(true);
+    await stage.wait(1200);
+  },
+  "vetrina-palette": async (stage) => {
+    store().setCommandPaletteInitialQuery("callout");
+    store().setCommandPaletteVisible(true);
+    await stage.wait(900);
+  },
+  "vetrina-codice": (stage) => stage.wait(1200),
 };
 
 const apertura: Scene = async (stage) => {
@@ -284,7 +404,8 @@ async function findText(selector: string, text: string, { exact = false, ms = 30
   return el;
 }
 
-export const scenes: Record<SceneName, Scene> = {
+export const scenes: Partial<Record<SceneName, Scene>> = {
+  ...vetrine,
   apertura,
   forma,
   blocchi,
