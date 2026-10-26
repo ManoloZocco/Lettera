@@ -1,0 +1,197 @@
+/**
+ * The demo's director: the website asks for a scene with `postMessage`, the
+ * director puts the app back in a clean state and acts the scene out with a
+ * fake pointer and the editor's own input path. As soon as the visitor
+ * touches the window the scene stops and the app is theirs.
+ *
+ * Page → demo: `{ lettera: "scena", nome }`, `{ lettera: "suono", acceso }`.
+ * Demo → page: `{ lettera: "pronta" }`, `{ lettera: "controllo" }`,
+ * `{ lettera: "fine", nome }`, `{ lettera: "modo", focus }`.
+ */
+import { TextSelection } from "@tiptap/pm/state";
+import type { EditorView } from "@tiptap/pm/view";
+import type { Ghost } from "./ghost";
+
+export const SCENES = [
+  "apertura",
+  "forma",
+  "blocchi",
+  "formule",
+  "diviso",
+  "focus",
+  "tastiere",
+  "atmosfera",
+  "sinonimi",
+  "libro",
+  "ogni-giorno",
+] as const;
+
+export type SceneName = (typeof SCENES)[number];
+
+export type DemoMessage =
+  | { lettera: "pronta" }
+  | { lettera: "controllo" }
+  | { lettera: "fine"; nome: SceneName }
+  | { lettera: "modo"; focus: boolean };
+
+export interface Stage {
+  signal: AbortSignal;
+  /** Types `text` as the keyboard would: Markdown rules and smart typography apply; "\n" is Enter. */
+  type(text: string): Promise<void>;
+  /** Types into the source field of a formula or a diagram. */
+  typeInField(field: HTMLElement, text: string): Promise<void>;
+  moveTo(target: Element | { x: number; y: number }): Promise<void>;
+  /** Moves to `target` and clicks it. */
+  click(target: Element): Promise<void>;
+  wait(ms: number): Promise<void>;
+  /** Selects document positions `from`..`to` in the editor. */
+  select(from: number, to: number): void;
+}
+
+export type Scene = (stage: Stage) => Promise<void>;
+
+const abortError = () => new DOMException("La scena è stata interrotta", "AbortError");
+
+export interface StageOptions {
+  signal: AbortSignal;
+  getView: () => EditorView | null;
+  reducedMotion: boolean;
+  ghost?: Ghost;
+}
+
+export function createStage({ signal, getView, reducedMotion, ghost }: StageOptions): Stage {
+  const check = () => {
+    if (signal.aborted) throw abortError();
+  };
+
+  const wait = (ms: number) =>
+    new Promise<void>((resolve, reject) => {
+      if (signal.aborted) return reject(abortError());
+      if (reducedMotion || ms <= 0) return resolve();
+      const timer = setTimeout(() => {
+        signal.removeEventListener("abort", stop);
+        resolve();
+      }, ms);
+      const stop = () => {
+        clearTimeout(timer);
+        reject(abortError());
+      };
+      signal.addEventListener("abort", stop, { once: true });
+    });
+
+  // A human rhythm: a little slower after spaces and punctuation.
+  const pause = (ch: string, i: number) => (/[\s,.;:!?»]/.test(ch) ? 120 : 45 + ((i * 37) % 50));
+
+  const press = (view: EditorView, key: string) => {
+    const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+    if (!view.someProp("handleKeyDown", (f) => f(view, event))) view.dom.dispatchEvent(event);
+  };
+
+  const insert = (view: EditorView, ch: string) => {
+    if (ch === "\n") return press(view, "Enter");
+    const { from, to } = view.state.selection;
+    const deflt = () => view.state.tr.insertText(ch, from, to);
+    if (!view.someProp("handleTextInput", (f) => f(view, from, to, ch, deflt))) view.dispatch(deflt());
+  };
+
+  const centerOf = (target: Element | { x: number; y: number }) => {
+    if (!(target instanceof Element)) return target;
+    const r = target.getBoundingClientRect();
+    return { x: r.left + Math.min(r.width / 2, 40), y: r.top + r.height / 2 };
+  };
+
+  const moveTo = async (target: Element | { x: number; y: number }) => {
+    check();
+    if (!ghost || reducedMotion) return;
+    const { x, y } = centerOf(target);
+    await ghost.moveTo(x, y, 650, signal);
+  };
+
+  return {
+    signal,
+    wait,
+    moveTo,
+    async type(text) {
+      let i = 0;
+      for (const ch of text) {
+        check();
+        const view = getView();
+        if (view) insert(view, ch);
+        await wait(pause(ch, i++));
+      }
+    },
+    async typeInField(field, text) {
+      let i = 0;
+      for (const ch of text) {
+        check();
+        field.textContent = (field.textContent ?? "") + ch;
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+        await wait(pause(ch, i++));
+      }
+    },
+    async click(target) {
+      await moveTo(target);
+      if (ghost && !reducedMotion) await ghost.press(signal);
+      check();
+      for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) {
+        const Event = type.startsWith("pointer") && typeof PointerEvent !== "undefined" ? PointerEvent : MouseEvent;
+        target.dispatchEvent(new Event(type, { bubbles: true, cancelable: true, ...centerOf(target) }));
+      }
+    },
+    select(from, to) {
+      const view = getView();
+      if (!view) return;
+      view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, from, to)));
+    },
+  };
+}
+
+export interface DirectorOptions {
+  scenes: Partial<Record<SceneName, Scene>>;
+  /** Puts the app back as the scene expects to find it. */
+  reset: (name: SceneName) => Promise<void>;
+  post: (message: DemoMessage) => void;
+  /** The origin of the page allowed to direct the demo. */
+  origin: string;
+  stage: (signal: AbortSignal) => Stage;
+  onSound?: (on: boolean) => void;
+}
+
+export function createDirector({ scenes, reset, post, origin, stage, onSound }: DirectorOptions) {
+  let current: AbortController | null = null;
+  let running: Promise<void> = Promise.resolve();
+
+  async function run(name: SceneName, scene: Scene) {
+    current?.abort();
+    await running;
+    const controller = new AbortController();
+    current = controller;
+    running = (async () => {
+      await reset(name);
+      if (controller.signal.aborted) return;
+      await scene(stage(controller.signal));
+      post({ lettera: "fine", nome: name });
+    })().catch((err: unknown) => {
+      if ((err as Error)?.name !== "AbortError") console.error(`Scena «${name}»:`, err);
+    });
+    await running;
+  }
+
+  return {
+    /** Handles a message from the page. */
+    receive(event: { origin: string; data: unknown }): Promise<void> {
+      if (event.origin !== origin) return Promise.resolve();
+      const data = event.data as { lettera?: string; nome?: string; acceso?: boolean } | null;
+      if (data?.lettera === "suono") onSound?.(Boolean(data.acceso));
+      if (data?.lettera !== "scena") return Promise.resolve();
+      const scene = scenes[data.nome as SceneName];
+      return scene ? run(data.nome as SceneName, scene) : Promise.resolve();
+    },
+    /** The visitor touched the window: the scene stops where it is. */
+    takeOver() {
+      if (!current || current.signal.aborted) return;
+      current.abort();
+      post({ lettera: "controllo" });
+    },
+  };
+}
