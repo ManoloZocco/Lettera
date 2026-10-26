@@ -302,6 +302,24 @@ mod tests {
         println!("en: {} µs per lookup", started.elapsed().as_micros() / 800);
     }
 
+    /// Records real answers for the website's demo build (src/demo/seed/thesaurus.json):
+    /// `DEMO_WORDS_FILE=<one word per line> DEMO_THESAURUS_OUT=<file.json>
+    /// cargo test --lib dump_for_demo -- --ignored`.
+    #[test]
+    #[ignore]
+    fn dump_for_demo() {
+        let words = std::fs::read_to_string(std::env::var("DEMO_WORDS_FILE").unwrap()).unwrap();
+        let dir = test_dir();
+        let answers: std::collections::BTreeMap<&str, Lookup> = words
+            .lines()
+            .map(str::trim)
+            .filter(|w| !w.is_empty())
+            .filter_map(|w| lookup_in(&dir, w, "it", None, true).ok().map(|l| (w, l)))
+            .filter(|(_, l)| !l.entries.is_empty())
+            .collect();
+        std::fs::write(std::env::var("DEMO_THESAURUS_OUT").unwrap(), serde_json::to_string(&answers).unwrap()).unwrap();
+    }
+
     #[test]
     fn parses_groups() {
         let g = parse_groups("a|di luogo;fig|ameno;pittoresco\tn||\t-||grazia");

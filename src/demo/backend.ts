@@ -10,8 +10,8 @@ export interface DemoSeed {
   /** Text files by absolute path. Folders are the ones these paths imply. */
   files: Record<string, string>;
   settings: Partial<AppSettings>;
-  /** Recorded answers of the real `thesaurus_lookup`, by word. */
-  thesaurus: Record<string, unknown>;
+  /** Recorded answers of the real `thesaurus_lookup`, by word, loaded on the first lookup. */
+  thesaurus: () => Promise<Record<string, unknown>>;
 }
 
 /** Where the app keeps its configuration in the demo. */
@@ -123,7 +123,7 @@ export function createBackend(seed: DemoSeed): Record<string, DemoHandler> {
       return null;
     },
 
-    thesaurus_lookup: ({ word, lang }: { word: string; lang: string }) =>
-      seed.thesaurus[word] ?? { lang, entries: [] },
+    thesaurus_lookup: async ({ word, lang }: { word: string; lang: string }) =>
+      (await seed.thesaurus())[word] ?? { lang, entries: [] },
   };
 }

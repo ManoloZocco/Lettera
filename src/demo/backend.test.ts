@@ -9,7 +9,7 @@ const seed: DemoSeed = {
     "/Documenti/Il tram/appunti.md": "Appunti",
   },
   settings: { welcomeSeen: true, themeMode: "paper" },
-  thesaurus: { cantavamo: { lang: "it", entries: [{ lemma: "cantare", groups: [] }] } },
+  thesaurus: async () => ({ cantavamo: { lang: "it", entries: [{ lemma: "cantare", groups: [] }] } }),
 };
 
 function call<T>(backend: ReturnType<typeof createBackend>, cmd: string, args: Record<string, unknown> = {}): Promise<T> {
@@ -53,7 +53,7 @@ describe("il backend della versione di prova", () => {
 
   it("risponde con il Thesaurus registrato, e senza sinonimi per le altre parole", async () => {
     const backend = createBackend(seed);
-    expect(await call(backend, "thesaurus_lookup", { word: "cantavamo", lang: "it" })).toEqual(seed.thesaurus.cantavamo);
+    expect(await call(backend, "thesaurus_lookup", { word: "cantavamo", lang: "it" })).toEqual((await seed.thesaurus()).cantavamo);
     expect(await call(backend, "thesaurus_lookup", { word: "zanzara", lang: "it" })).toEqual({ lang: "it", entries: [] });
   });
 
