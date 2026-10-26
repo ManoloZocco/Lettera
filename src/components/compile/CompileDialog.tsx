@@ -11,6 +11,7 @@ import {
   buildCompiledHtmlPage,
   compilePrintLayout,
   buildCompiledMarkdown,
+  compileSelection,
   preparePdfDocuments,
 } from "@/lib/compile";
 import type { CompileDocument } from "@/lib/compile";
@@ -67,23 +68,9 @@ export function CompileDialog() {
 
     loadCompileDocuments(activeProjectDir, items).then((docs) => {
       setAllDocs(docs);
-
-      // Initialize selection: from saved config or all
-      const savedIds = projectManifest.compileConfig?.selectedDocIds;
-      if (savedIds && savedIds.length > 0) {
-        setSelectedIds(new Set(savedIds));
-      } else {
-        setSelectedIds(new Set(docs.map((d) => d.id)));
-      }
-
-      // Initialize order: from saved config or default
-      const savedOrder = projectManifest.compileConfig?.docOrder;
-      if (savedOrder && savedOrder.length > 0) {
-        setDocOrder(savedOrder);
-      } else {
-        setDocOrder(docs.map((d) => d.id));
-      }
-
+      const { order, selected } = compileSelection(docs, projectManifest.compileConfig ?? {});
+      setSelectedIds(selected);
+      setDocOrder(order);
       setLoading(false);
     });
   }, [open, activeProjectDir, projectManifest]);
@@ -141,26 +128,21 @@ export function CompileDialog() {
     return () => clearTimeout(timer);
   }, [pdfDocs, config]);
 
-  // Close dialog + save config
+  // Close dialog + save config, in the project and in its file
   const handleClose = useCallback(async () => {
-    // Save compile config to manifest
-    if (activeProjectDir && projectManifest) {
-      const updatedConfig: CompileConfig = {
-        ...config,
-        selectedDocIds: Array.from(selectedIds),
-        docOrder,
-      };
-      try {
-        const { saveProjectManifest } = await import("@/lib/binder");
-        await saveProjectManifest(activeProjectDir, {
-          ...projectManifest,
-          compileConfig: updatedConfig,
-        });
-      } catch (err) {
-        console.error("Failed to save compile config:", err);
-      }
-    }
     setOpen(false);
+    if (!activeProjectDir || !projectManifest) return;
+    const manifest = {
+      ...projectManifest,
+      compileConfig: { ...config, selectedDocIds: Array.from(selectedIds), docOrder } satisfies CompileConfig,
+    };
+    void useAppStore.getState().openProject(activeProjectDir, manifest);
+    try {
+      const { saveProjectManifest } = await import("@/lib/binder");
+      await saveProjectManifest(activeProjectDir, manifest);
+    } catch (err) {
+      console.error("Failed to save compile config:", err);
+    }
   }, [activeProjectDir, projectManifest, config, selectedIds, docOrder, setOpen]);
 
   // Toggle single doc

@@ -33,6 +33,24 @@ export function flattenBinderTree(tree: BinderItem[]): BinderItem[] {
 }
 
 /**
+ * The chapters of the manuscript in their order, and the ones it takes in,
+ * from what was chosen last time. A chapter written since then goes at the
+ * end, chosen; one that is gone drops out of the order.
+ */
+export function compileSelection(
+  docs: CompileDocument[],
+  saved: Partial<Pick<CompileConfig, "docOrder" | "selectedDocIds">>,
+): { order: string[]; selected: Set<string> } {
+  const ids = docs.map((d) => d.id);
+  const savedOrder = saved.docOrder ?? [];
+  const added = savedOrder.length > 0 ? ids.filter((id) => !savedOrder.includes(id)) : [];
+  const order = savedOrder.length > 0 ? [...savedOrder.filter((id) => ids.includes(id)), ...added] : ids;
+  const savedSelection = saved.selectedDocIds ?? [];
+  const selected = new Set(savedSelection.length > 0 ? [...savedSelection, ...added] : ids);
+  return { order, selected };
+}
+
+/**
  * Load all documents from disk, returning CompileDocument[].
  */
 export async function loadCompileDocuments(

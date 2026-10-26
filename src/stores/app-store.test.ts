@@ -51,3 +51,35 @@ describe("importSettings", () => {
     expect(settings.pinnedFiles).toEqual(["/local/pinned.md"]);
   });
 });
+
+describe("setCurrentFolder", () => {
+  const manifest = { binderVersion: "1.0", title: "Il libro", tree: [] };
+
+  beforeEach(() => {
+    useAppStore.setState({ currentFolder: "/Libro", activeProjectDir: "/Libro", projectManifest: manifest });
+  });
+
+  it("closes the project when the new folder is outside it", () => {
+    useAppStore.getState().setCurrentFolder("/Appunti");
+
+    const state = useAppStore.getState();
+    expect(state.currentFolder).toBe("/Appunti");
+    expect(state.activeProjectDir).toBeNull();
+    expect(state.projectManifest).toBeNull();
+  });
+
+  it("does not take a sibling with the same prefix for a folder inside the project", () => {
+    useAppStore.getState().setCurrentFolder("/Libro secondo");
+
+    expect(useAppStore.getState().activeProjectDir).toBeNull();
+  });
+
+  it("keeps the project for its own folder and the folders inside it", () => {
+    useAppStore.getState().setCurrentFolder("/Libro/");
+    expect(useAppStore.getState().activeProjectDir).toBe("/Libro");
+
+    useAppStore.getState().setCurrentFolder("/Libro/Capitoli");
+    expect(useAppStore.getState().activeProjectDir).toBe("/Libro");
+    expect(useAppStore.getState().projectManifest).toBe(manifest);
+  });
+});

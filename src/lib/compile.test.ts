@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildCompiledHtml, chapterHtml, preparePdfDocuments, type CompileDocument } from "./compile";
+import { buildCompiledHtml, chapterHtml, compileSelection, preparePdfDocuments, type CompileDocument } from "./compile";
 import { DEFAULT_COMPILE_CONFIG } from "./binder";
 
 vi.mock("@/components/editor/extensions/MermaidDiagram", () => ({
@@ -42,5 +42,32 @@ describe("toFileUrl", () => {
     const { toFileUrl } = await import("./local-file-url");
     expect(toFileUrl("/Users/marta/Il mare #1.png")).toBe("file:///Users/marta/Il%20mare%20%231.png");
     expect(toFileUrl("C:\\Users\\marta\\mare?.png")).toBe("file:///C:/Users/marta/mare%3F.png");
+  });
+});
+
+describe("la scelta dei capitoli", () => {
+  const docs = ["a.md", "b.md", "c.md"].map((path) => chapter("", path));
+
+  it("senza niente di salvato li prende tutti, nell'ordine del progetto", () => {
+    const { order, selected } = compileSelection(docs, {});
+    expect(order).toEqual(["a.md", "b.md", "c.md"]);
+    expect([...selected]).toEqual(["a.md", "b.md", "c.md"]);
+  });
+
+  it("tiene l'ordine e la scelta dell'ultima volta", () => {
+    const { order, selected } = compileSelection(docs, { docOrder: ["c.md", "a.md", "b.md"], selectedDocIds: ["a.md"] });
+    expect(order).toEqual(["c.md", "a.md", "b.md"]);
+    expect([...selected]).toEqual(["a.md"]);
+  });
+
+  it("mette in fondo, già scelto, un capitolo scritto dopo", () => {
+    const { order, selected } = compileSelection(docs, { docOrder: ["b.md", "a.md"], selectedDocIds: ["a.md"] });
+    expect(order).toEqual(["b.md", "a.md", "c.md"]);
+    expect([...selected].sort()).toEqual(["a.md", "c.md"]);
+  });
+
+  it("lascia fuori i capitoli che non ci sono più", () => {
+    const { order } = compileSelection(docs, { docOrder: ["x.md", "b.md", "a.md", "c.md"] });
+    expect(order).toEqual(["b.md", "a.md", "c.md"]);
   });
 });

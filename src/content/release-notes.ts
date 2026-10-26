@@ -72,6 +72,24 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.50",
+    date: "2026-10-26",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "I capitoli nuovi entrano nel Compila",
+        description:
+          "Un capitolo scritto dopo il primo Compila compariva in fondo all'elenco, non spuntato, e non si spostava né con le frecce né trascinandolo. Ora arriva in fondo già scelto e lo metti dove vuoi. Anche capitoli e ordine scelti restano quelli alla riapertura del Compila, senza dover riaprire il progetto.",
+      },
+      {
+        tag: "fixed",
+        title: "Aprire un'altra cartella chiude il progetto",
+        description:
+          "Dopo un progetto, aprendo una cartella qualsiasi la barra laterale mostrava ancora il titolo del vecchio progetto e «Compila Progetto» compilava i suoi capitoli. Ora il progetto si chiude quando apri una cartella che non gli appartiene.",
+      },
+    ],
+  },
+  {
     version: "0.2.49",
     date: "2026-10-25",
     highlights: [

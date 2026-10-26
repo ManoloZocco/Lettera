@@ -28,6 +28,7 @@ import {
 import type { ConfigLocation } from "@/lib/config-location";
 import { NEW_FILE, getFileName, getFolderPath, getPathSeparator, stripExtension } from "@/lib/path-utils";
 import { isBlankHtml } from "@/lib/html-content";
+import { isInsideVault, normalizeVaultPath } from "@/lib/vault";
 import { isImageFile } from "@/lib/file-icons";
 import type { CardSettings, CardPreset } from "@/components/card-mode/types";
 import type { SettingsTabId } from "@/components/settings/settings-sections";
@@ -1137,7 +1138,14 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
 
   // File system
   currentFolder: null,
-  setCurrentFolder: (path) => set({ currentFolder: path }),
+  // A folder outside the open project closes it: the sidebar no longer shows its chapters.
+  setCurrentFolder: (path) =>
+    set((state) =>
+      state.activeProjectDir &&
+      !(path && (normalizeVaultPath(path) === normalizeVaultPath(state.activeProjectDir) || isInsideVault(state.activeProjectDir, path, false)))
+        ? { currentFolder: path, activeProjectDir: null, projectManifest: null }
+        : { currentFolder: path },
+    ),
   fileTree: [],
   setFileTree: (tree) => set({ fileTree: tree }),
 

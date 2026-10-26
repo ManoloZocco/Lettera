@@ -24,8 +24,15 @@ vi.mock("../../lib/tauri", () => ({
   fileExists: vi.fn().mockResolvedValue(true),
 }));
 
+const saveProjectManifestMock = vi.fn().mockResolvedValue(undefined);
+vi.mock("../../lib/binder", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/binder")>()),
+  saveProjectManifest: (...args: unknown[]) => saveProjectManifestMock(...args),
+  syncManifestWithFolder: vi.fn(async (_dir: string, manifest: unknown) => ({ manifest, changed: false })),
+}));
+
 // Mock compile functions
-vi.mock("../../lib/compile", () => ({
+vi.mock("../../lib/compile", async () => ({
   flattenBinderTree: vi.fn().mockReturnValue([{ id: "1", type: "file", title: "Test Doc", path: "test.md" }]),
   loadCompileDocuments: vi.fn().mockResolvedValue([
     { id: "1", title: "Test Doc", html: "<p>Test</p>", markdown: "Test", wordCount: 1, path: "", missing: false }
@@ -33,6 +40,7 @@ vi.mock("../../lib/compile", () => ({
   buildCompiledHtml: vi.fn().mockReturnValue("<p>Test</p>"),
   buildCompiledHtmlPage: vi.fn().mockReturnValue("<html><p>Test</p></html>"),
   buildCompiledMarkdown: vi.fn().mockReturnValue("Test"),
+  compileSelection: (await vi.importActual<typeof import("../../lib/compile")>("../../lib/compile")).compileSelection,
   preparePdfDocuments: vi.fn(async (docs: unknown[]) => docs),
 }));
 
@@ -112,5 +120,33 @@ describe("CompileDialog Integration", () => {
         fontFamily: "Literata",
       })
     );
+  });
+
+  it("ricorda capitoli e ordine per la prossima apertura", async () => {
+    // A project compiled for the first time: nothing chosen yet.
+    const { projectManifest } = useAppStore.getState();
+    useAppStore.setState({ projectManifest: { ...projectManifest!, compileConfig: undefined } });
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+
+    await act(async () => {
+      root?.render(<CompileDialog />);
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    const close = document.querySelector<HTMLButtonElement>('button[aria-label="Close"]');
+    await act(async () => {
+      close?.click();
+      await Promise.resolve();
+    });
+
+    const state = useAppStore.getState();
+    expect(saveProjectManifestMock).toHaveBeenCalledTimes(1);
+    expect(state.compileDialogOpen).toBe(false);
+    expect(state.projectManifest?.compileConfig).toMatchObject({ selectedDocIds: ["1"], docOrder: ["1"], fontFamily: "Literata" });
+    expect(state.projectManifest).toEqual(saveProjectManifestMock.mock.calls[0]![1]);
   });
 });
