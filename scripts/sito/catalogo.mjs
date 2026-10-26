@@ -40,7 +40,7 @@ function feature(f) {
 const html = `<!-- catalogo:inizio -->
     <section class="section catalogo" id="funzioni" aria-labelledby="funzioni-titolo">
       <div class="wrap">
-        <h2 id="funzioni-titolo" class="section-title">Tutte le funzioni.</h2>
+        <h2 id="funzioni-titolo" class="section-title">Che cosa sa fare Lettera.</h2>
         <div class="section-intro">
           <p>${catalog.intro.replace("{conteggio}", String(count))}</p>
         </div>
