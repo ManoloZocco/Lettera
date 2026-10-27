@@ -38,7 +38,11 @@ export function startDirector(): void {
   };
   window.letteraSuono = setSound;
 
-  const post = (message: DemoMessage) => window.parent.postMessage(message, window.location.origin);
+  // A block, not a tail call: Safari drops a tail-called frame from the
+  // stack, and with it the window the page sees as the sender.
+  const post = (message: DemoMessage) => {
+    window.parent.postMessage(message, window.location.origin);
+  };
 
   const director = createDirector({
     scenes,
