@@ -54,7 +54,15 @@ export interface Stage {
   type(text: string): Promise<void>;
   /** Types into the source field of a formula or a diagram. */
   typeInField(field: HTMLElement, text: string): Promise<void>;
+  /** Brings `target` into sight first, when it is an element. */
   moveTo(target: Element | { x: number; y: number }): Promise<void>;
+  /**
+   * Scrolls the box around `target` until `target` is in sight, as a person
+   * does before pointing at it: in a short window, as on a phone, it may be
+   * past the edge. Only that box: scrollIntoView would move the page around
+   * the window as well.
+   */
+  reveal(target: Element): Promise<void>;
   /** Moves to `target` and clicks it. */
   click(target: Element): Promise<void>;
   /** Presses `key` on `target`, with the platform's command key when `mod`. */
@@ -105,8 +113,22 @@ export function createStage({ signal, getView, reducedMotion, ghost, onKey }: St
     return { x: r.left + Math.min(r.width / 2, 40), y: r.top + r.height / 2 };
   };
 
+  const reveal = async (target: Element) => {
+    let box = target.parentElement;
+    while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+    if (!box) return;
+    const inner = target.getBoundingClientRect();
+    const outer = box.getBoundingClientRect();
+    const margin = 24;
+    if (inner.bottom > outer.bottom) box.scrollTop += inner.bottom - outer.bottom + margin;
+    else if (inner.top < outer.top) box.scrollTop -= outer.top - inner.top + margin;
+    else return;
+    await wait(250);
+  };
+
   const moveTo = async (target: Element | { x: number; y: number }) => {
     check();
+    if (target instanceof Element) await reveal(target);
     if (!ghost || reducedMotion) return;
     const { x, y } = centerOf(target);
     await ghost.moveTo(x, y, 650, signal);
@@ -115,6 +137,7 @@ export function createStage({ signal, getView, reducedMotion, ghost, onKey }: St
   return {
     wait,
     moveTo,
+    reveal,
     async type(text) {
       let i = 0;
       for (const ch of text) {

@@ -242,6 +242,7 @@ function blockAt(pos: number): HTMLElement {
 
 /** Hovers `block` the way a mouse does, so the block handle shows up beside it. */
 async function hover(stage: Stage, block: HTMLElement): Promise<void> {
+  await stage.reveal(block);
   const r = block.getBoundingClientRect();
   const point = { x: r.left + 40, y: r.top + Math.min(r.height / 2, 14) };
   await stage.moveTo(point);

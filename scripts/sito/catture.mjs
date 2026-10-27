@@ -14,6 +14,8 @@ const [docs = "../lettera-releases/docs", ...asked] = process.argv.slice(2);
 const catalogo = JSON.parse(readFileSync(new URL("./catalogo.json", import.meta.url), "utf8"));
 const SHOTS = {
   "prova": { scene: "apertura", width: 920, height: 660 },
+  // The window as it opens on a phone: narrower, so it shrinks less.
+  "prova-stretta": { scene: "apertura", width: 480, height: 520 },
   ...Object.fromEntries(
     catalogo.gruppi.map((g) => [`funzioni/${g.foto}`, { scene: `vetrina-${g.foto}`, width: 1280, height: 800, keep: 1600 }]),
   ),

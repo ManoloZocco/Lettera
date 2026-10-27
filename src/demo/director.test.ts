@@ -148,6 +148,22 @@ describe("la scena", () => {
     vi.useRealTimers();
   });
 
+  it("prima di indicare qualcosa fuori vista scorre il riquadro che lo contiene", async () => {
+    const box = document.createElement("div");
+    box.style.overflowY = "auto";
+    const button = document.createElement("button");
+    box.append(button);
+    document.body.append(box);
+    // jsdom has no layout: the box shows 300px, the button is 200px below them.
+    let scrollTop = 0;
+    Object.defineProperty(box, "scrollTop", { get: () => scrollTop, set: (v: number) => (scrollTop = v) });
+    vi.spyOn(box, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 400, 300));
+    vi.spyOn(button, "getBoundingClientRect").mockImplementation(() => new DOMRect(10, 480 - scrollTop, 100, 20));
+    await stage().click(button);
+    expect(button.getBoundingClientRect().bottom).toBeLessThanOrEqual(300);
+    box.remove();
+  });
+
   it("smette di scrivere quando la scena viene interrotta", async () => {
     const controller = new AbortController();
     const s = stage(controller.signal, false);
