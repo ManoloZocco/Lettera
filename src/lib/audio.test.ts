@@ -307,3 +307,21 @@ describe("AudioExperienceManager output device", () => {
     }
   });
 });
+
+describe("AudioExperienceManager without Web Audio", () => {
+  it("preloads without rejecting when the engine has no AudioContext", async () => {
+    const win = window as unknown as { AudioContext?: unknown; webkitAudioContext?: unknown };
+    const original = { AudioContext: win.AudioContext, webkit: win.webkitAudioContext };
+    win.AudioContext = undefined;
+    win.webkitAudioContext = undefined;
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await expect(new AudioExperienceManager().preloadTypingSounds()).resolves.toBeUndefined();
+      expect(log).toHaveBeenCalled();
+    } finally {
+      win.AudioContext = original.AudioContext;
+      win.webkitAudioContext = original.webkit;
+      log.mockRestore();
+    }
+  });
+});

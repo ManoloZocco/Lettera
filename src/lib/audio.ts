@@ -262,11 +262,24 @@ class AudioExperienceManager {
     await Promise.all(TYPING_SOUNDS.map((type) => this.loadPack(type)));
   }
 
+  /**
+   * Decodes one pack on the typing context. Creating the context can fail too
+   * (no Web Audio in the engine): that is a rejection like a failed decode, so
+   * loadPack's handler sees it, instead of a throw escaping to the caller.
+   */
+  private decodeWithContext(type: Exclude<SoundType, "none">): Promise<SoundpackBuffers> {
+    try {
+      this.initTypingContext();
+      return decodePack(this.typingAudioContext!, type);
+    } catch (err) {
+      return Promise.reject(err);
+    }
+  }
+
   private loadPack(type: Exclude<SoundType, "none">): Promise<SoundpackBuffers | null> {
     let pack = this.packs.get(type);
     if (!pack) {
-      this.initTypingContext();
-      pack = decodePack(this.typingAudioContext!, type).catch((err) => {
+      pack = this.decodeWithContext(type).catch((err) => {
         console.error("Failed to load typing samples:", err);
         this.packs.delete(type); // the next choice of this sound tries again
         return null;

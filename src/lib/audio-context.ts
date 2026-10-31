@@ -13,7 +13,8 @@ export const AUDIO_SAMPLE_RATE = 48000;
 export function createAudioContext(): AudioContext {
   const Ctor =
     window.AudioContext ??
-    (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctor) throw new Error("Web Audio is not available in this environment");
   try {
     return new Ctor({ sampleRate: AUDIO_SAMPLE_RATE });
   } catch {
