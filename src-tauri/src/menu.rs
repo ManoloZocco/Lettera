@@ -298,6 +298,11 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
                 .accelerator("CmdOrCtrl+Alt+\\")
                 .build(app)?,
         )
+        .item(
+            &MenuItemBuilder::with_id("view.markdownPreview", "Markdown Preview")
+                .accelerator("CmdOrCtrl+Alt+P")
+                .build(app)?,
+        )
         .separator()
         .item(
             &MenuItemBuilder::with_id("view.typewriter", "Typewriter Mode")

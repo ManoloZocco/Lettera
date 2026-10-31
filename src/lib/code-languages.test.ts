@@ -19,6 +19,9 @@ describe("codeLanguageForPath", () => {
     ["/a/x.sh", "shell"],
     ["/a/x.ps1", "powershell"],
     ["/a/x.toml", "toml"],
+    ["/a/x.md", "markdown"],
+    ["/a/x.mdx", "markdown"],
+    ["/a/x.mkd", "markdown"],
   ])("%s -> %s", (path, id) => {
     expect(codeLanguageForPath(path)).toBe(id);
   });
@@ -45,7 +48,7 @@ describe("loadCodeLanguage", () => {
     expect(await loadCodeLanguage("python")).not.toBeNull();
   });
   it("loads every non-plain language", async () => {
-    const ids = ["javascript","typescript","jsx","tsx","python","rust","cpp","json","html","css","xml","yaml","sql","java","go","shell","toml","ini","powershell"] as const;
+    const ids = ["javascript","typescript","jsx","tsx","python","rust","cpp","json","html","css","xml","yaml","sql","java","go","shell","toml","ini","powershell","markdown"] as const;
     for (const id of ids) expect(await loadCodeLanguage(id)).not.toBeNull();
   });
 });

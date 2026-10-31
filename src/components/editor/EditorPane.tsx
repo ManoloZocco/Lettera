@@ -1,7 +1,7 @@
 import { useEffect, useCallback, lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
-import { useAppStore } from "@/stores/app-store";
+import { useAppStore, isPreviewTab } from "@/stores/app-store";
 import { NEW_FILE } from "@/lib/path-utils";
 import { TipTapEditor } from "./TipTapEditor";
 import { ImageViewer } from "./ImageViewer";
@@ -9,6 +9,9 @@ const CardModeView = lazy(() =>
   import("../card-mode/CardModeView").then((m) => ({ default: m.CardModeView }))
 );
 const CodeView = lazy(() => import("./CodeView").then((m) => ({ default: m.CodeView })));
+const MarkdownPreview = lazy(() =>
+  import("./MarkdownPreview").then((m) => ({ default: m.MarkdownPreview }))
+);
 import { PaneTabBar } from "./PaneTabBar";
 import { cn } from "@/lib/utils";
 
@@ -38,13 +41,18 @@ export function EditorPane({ paneIndex }: EditorPaneProps) {
       const isImage = content.startsWith("__IMAGE__:") || content === "__IMAGE_ERROR__";
       const isCardMode = tab.isCardMode ?? false;
       const isCode = tab.kind === "code";
+      const isPreview = isPreviewTab(tab);
       return {
         id: tab.id,
         path: tab.path,
-        hasContent: Boolean(tab.content) || isCode,
+        // Only a rich-text tab is loaded from disk here: code and preview tabs have
+        // no content of their own to load, and images and Card Mode bring theirs.
+        needsLoad: tab.kind === undefined && !tab.content && !isImage && !isCardMode,
         isImage,
         isCardMode,
         isCode,
+        isPreview,
+        previewSourceId: tab.previewSourceId,
         codeLanguage: tab.codeLanguage ?? "plain",
         // A code view reads its text once on mount and then follows the store.
         viewContent: isImage || isCardMode ? content : null,
@@ -59,7 +67,7 @@ export function EditorPane({ paneIndex }: EditorPaneProps) {
 
   // Load file content when needed
   useEffect(() => {
-    if (activeTab && activeTab.path !== NEW_FILE && !activeTab.hasContent) {
+    if (activeTab?.needsLoad && activeTab.path !== NEW_FILE) {
       useAppStore.getState().openFileInPane(activeTab.path, paneIndex);
     }
   }, [activeTab, paneIndex]);
@@ -103,6 +111,14 @@ export function EditorPane({ paneIndex }: EditorPaneProps) {
       {isSplit && <PaneTabBar paneIndex={paneIndex} />}
       {activeTab.isImage ? (
         <ImageViewer key={mediaKey} content={activeTab.viewContent ?? ""} filePath={activeTab.path} />
+      ) : activeTab.isPreview ? (
+        <Suspense fallback={<div role="status" className="flex-1 flex items-center justify-center text-muted-foreground text-sm">{t("common.loading")}</div>}>
+          <MarkdownPreview
+            key={mediaKey}
+            sourceId={activeTab.previewSourceId ?? ""}
+            path={activeTab.path}
+          />
+        </Suspense>
       ) : activeTab.isCode ? (
         <Suspense fallback={<div role="status" className="flex-1 flex items-center justify-center text-muted-foreground text-sm">{t("common.loading")}</div>}>
           <CodeView

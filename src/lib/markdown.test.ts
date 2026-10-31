@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { markdownToHtml, htmlToMarkdown, sanitizeStoredHtml, resolveImagePaths } from './markdown';
+import { markdownToHtml, htmlToMarkdown, sanitizeStoredHtml, resolveImagePaths, markdownToRichTab } from './markdown';
 
 describe('sanitizeStoredHtml', () => {
   it('strips script elements from stored HTML documents', () => {
@@ -437,5 +437,25 @@ describe('nested content round-trip', () => {
   it('keeps the line breaks of a multi-line math block', () => {
     const md = '$$\n\\begin{aligned}\na &= b \\\\\nc &= d\n\\end{aligned}\n$$';
     expect(htmlToMarkdown(markdownToHtml(md)).trim()).toBe(md);
+  });
+});
+
+describe('markdownToRichTab', () => {
+  it('sets the frontmatter aside and renders the body', () => {
+    const rich = markdownToRichTab('---\ntitle: Nota\n---\n\n# Titolo', '/notes/doc.md');
+    expect(rich.frontmatter).toBe('---\ntitle: Nota\n---');
+    expect(rich.content).toContain('<h1>Titolo</h1>');
+    expect(rich.content).not.toContain('title: Nota');
+  });
+
+  it('has no frontmatter field when the document has none', () => {
+    const rich = markdownToRichTab('# Titolo', '/notes/doc.md');
+    expect(rich).not.toHaveProperty('frontmatter');
+    expect(rich.content).toContain('<h1>Titolo</h1>');
+  });
+
+  it('resolves relative image paths against the folder of the document', () => {
+    const rich = markdownToRichTab('![logo](img/logo.png)', '/notes/doc.md');
+    expect(rich.content).toContain('src="localfile://localhost/notes/img/logo.png"');
   });
 });

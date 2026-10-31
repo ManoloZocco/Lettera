@@ -13,7 +13,7 @@ import { search, searchKeymap, openSearchPanel, gotoLine } from "@codemirror/sea
 import { indentOnInput, syntaxHighlighting } from "@codemirror/language";
 import { useAppStore, type Tab } from "@/stores/app-store";
 import { loadCodeLanguage, type CodeLanguageId } from "@/lib/code-languages";
-import { registerCodeView, takePendingReveal } from "@/lib/code-view-registry";
+import { notifyCodeScroll, notifyCodeTextChange, registerCodeView, takePendingReveal } from "@/lib/code-view-registry";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { detectLineSeparator } from "@/lib/line-separator";
 import { codeViewHighlightStyle, codeViewTheme } from "./code-view-theme";
@@ -78,11 +78,16 @@ export function CodeView({ tabId, paneIndex, path, content, language }: CodeView
           syntaxHighlighting(codeViewHighlightStyle),
           codeViewTheme,
           EditorView.contentAttributes.of({ spellcheck: "false", autocorrect: "off", autocapitalize: "off" }),
+          // Markdown is prose: a paragraph is one long line, wrapped like the text it becomes.
+          language === "markdown" ? EditorView.lineWrapping : [],
           languageSlot.of([]),
           editableSlot.of([]),
           EditorView.updateListener.of((update) => {
             if (update.docChanged && findTab(tabId)?.isUnsaved === false) {
               patchTab(tabId, { isUnsaved: true });
+            }
+            if (update.docChanged) {
+              notifyCodeTextChange(tabId);
             }
             if (update.docChanged || update.selectionSet) {
               const head = update.state.selection.main.head;
@@ -113,6 +118,20 @@ export function CodeView({ tabId, paneIndex, path, content, language }: CodeView
           effects: editableSlot.reconfigure([EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)]),
         }),
     });
+
+    // Scrolling reports the first visible line, at most once per animation frame.
+    // A linked Markdown preview follows it; nothing listens otherwise.
+    let scrollFrame: number | null = null;
+    const onScroll = () => {
+      if (scrollFrame !== null) return;
+      scrollFrame = requestAnimationFrame(() => {
+        scrollFrame = null;
+        const block = view.lineBlockAtHeight(view.scrollDOM.scrollTop);
+        const topLine = view.state.doc.lineAt(block.from).number;
+        notifyCodeScroll(tabId, topLine, view.state.doc.lines);
+      });
+    };
+    view.scrollDOM.addEventListener("scroll", onScroll);
 
     const pending = takePendingReveal(path);
     if (pending !== null) revealLine(view, pending);
@@ -156,6 +175,8 @@ export function CodeView({ tabId, paneIndex, path, content, language }: CodeView
       cancelled = true;
       unsubscribe();
       unregister();
+      view.scrollDOM.removeEventListener("scroll", onScroll);
+      if (scrollFrame !== null) cancelAnimationFrame(scrollFrame);
       const text = view.state.sliceDoc();
       if (findTab(tabId) && findTab(tabId)?.content !== text) patchTab(tabId, { content: text });
       view.destroy();

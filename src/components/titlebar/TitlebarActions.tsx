@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
-import { PanelLeft, Columns2 } from "lucide-react";
+import { PanelLeft, Columns2, BookOpenText } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { markdownPreviewStatus, toggleMarkdownPreview } from "@/lib/markdown-preview";
 import { Button } from "@/components/ui/Button";
 
 interface TitlebarActionsProps {
@@ -16,6 +17,8 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
   const splitMode = useAppStore((s) => s.splitMode);
   const hasOpenTabs = useAppStore((s) => s.tabs.length > 0);
   const isSplit = splitMode !== "none";
+  const previewStatus = useAppStore((s) => markdownPreviewStatus(s));
+  const isPreviewing = previewStatus === "active";
 
   return (
     <div
@@ -43,6 +46,22 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
           title={t("keybindings.action.view.splitToggle")}
         >
           <Columns2 size={16} aria-hidden="true" />
+        </button>
+      )}
+      {previewStatus !== "none" && (
+        <button
+          onClick={() => void toggleMarkdownPreview()}
+          aria-pressed={isPreviewing}
+          className={cn(
+            "p-1.5 rounded-md transition-colors",
+            isPreviewing
+              ? "text-primary bg-primary/10 hover:bg-primary/15"
+              : "text-muted-foreground hover:text-foreground hover:bg-foreground/10",
+          )}
+          aria-label={t("keybindings.action.view.markdownPreview")}
+          title={t("keybindings.action.view.markdownPreview")}
+        >
+          <BookOpenText size={16} aria-hidden="true" />
         </button>
       )}
     </div>

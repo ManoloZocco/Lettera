@@ -9,6 +9,7 @@ import { checkForUpdates } from "@/lib/updater";
 import { buildCrashReport, formatCrashReportForClipboard } from "@/lib/crash-reporter";
 import { NEW_FILE } from "@/lib/path-utils";
 import { printCurrentDocument } from "@/lib/print";
+import { canToggleMarkdownPreview, toggleMarkdownPreview } from "@/lib/markdown-preview";
 
 // Guard against macOS native menu key-repeat: accelerators re-fire every ~50ms
 // while the key is held, just like JS keydown. Block zoom calls < 200ms apart.
@@ -40,6 +41,8 @@ interface MenuAvailabilityState {
   canCodeEdit: boolean;
   canToggleCardMode: boolean;
   canUseWritingModes: boolean;
+  /** The active tab can enter the Markdown preview, or is part of an active preview pair. */
+  canToggleMarkdownPreview: boolean;
 }
 
 const MENU_IDS_BY_CAPABILITY = {
@@ -59,6 +62,9 @@ const MENU_IDS_BY_CAPABILITY = {
   ],
   isSplit: [
     "view.splitOrientation",
+  ],
+  canToggleMarkdownPreview: [
+    "view.markdownPreview",
   ],
   canSave: [
     "file.save",
@@ -167,6 +173,7 @@ export function computeMenuAvailability(): MenuAvailabilityState {
     canCodeEdit: canTextEdit || isCodeTab,
     canToggleCardMode: Boolean(activeTab) && !isImageTab && !isCodeTab,
     canUseWritingModes: hasOpenTabs && !isCardMode && !isImageTab && !isCodeTab,
+    canToggleMarkdownPreview: canToggleMarkdownPreview(state),
   };
 }
 
@@ -200,6 +207,8 @@ function initMenuAvailabilitySync(): () => void {
       currentFolder: state.currentFolder,
       isUnsaved: state.isUnsaved,
       currentFile: state.currentFile,
+      panes: state.panes,
+      activePaneIndex: state.activePaneIndex,
     }),
     () => {
       void syncNativeMenuAvailability().catch((err) => {
@@ -393,6 +402,9 @@ export async function dispatchMenuCommand(id: string): Promise<void> {
       return;
     case "view.splitOrientation":
       store.toggleSplitOrientation();
+      return;
+    case "view.markdownPreview":
+      void toggleMarkdownPreview();
       return;
     case "view.typewriter":
       store.toggleTypewriterMode();

@@ -4,6 +4,7 @@ import type { TokenizerThis, RendererThis, Tokens, Token } from "marked";
 import { toLocalFileUrl } from "@/lib/local-file-url";
 import { sanitizeHtml } from "./sanitize";
 import { escapeHtml } from "@/lib/html-content";
+import { getFolderPath } from "@/lib/path-utils";
 import { CALLOUT_TYPES } from "@/components/editor/extensions/Callout";
 
 // --- HTML → Markdown (for saving) ---
@@ -767,6 +768,17 @@ export function extractFrontmatter(md: string): { frontmatter: string; body: str
  */
 export function composeMarkdownFile(markdown: string, frontmatter?: string): string {
   return frontmatter ? `${frontmatter}\n\n${markdown}` : markdown;
+}
+
+/**
+ * The rich-text fields of the Markdown document `text` read from `path`: the
+ * frontmatter is set aside, and the body is rendered with its relative image
+ * paths resolved against the document's folder.
+ */
+export function markdownToRichTab(text: string, path: string): { content: string; frontmatter?: string } {
+  const extracted = extractFrontmatter(text);
+  const content = resolveImagePaths(markdownToHtml(extracted.body), getFolderPath(path));
+  return extracted.frontmatter ? { content, frontmatter: extracted.frontmatter } : { content };
 }
 
 export function markdownToHtml(md: string): string {

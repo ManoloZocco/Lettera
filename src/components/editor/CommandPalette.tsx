@@ -3,13 +3,14 @@ import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore, isCodeTab, type Tab } from "@/stores/app-store";
 import { getCodeView, setPendingReveal } from "@/lib/code-view-registry";
+import { markdownPreviewStatus, toggleMarkdownPreview } from "@/lib/markdown-preview";
 import {
   Bold, Italic, Underline, Strikethrough, Code, Highlighter,
   Heading1, Heading2, Heading3, List, ListOrdered, Quote,
   Settings, AlignCenter, Eye, Maximize, PanelLeft,
   FileText, Search, Replace, Minus, Download, Keyboard, LayoutTemplate, Layers,
   Bug, Printer, Table2, Pilcrow, MessageSquareQuote, FolderOpen, Hash, Clipboard, BookOpen,
-  PlayCircle, Sparkles, Compass, CheckSquare, ImageIcon, Link, Square, AudioLines, BookA,
+  PlayCircle, Sparkles, Compass, CheckSquare, ImageIcon, Link, Square, AudioLines, BookA, BookOpenText, Link2,
 } from "lucide-react";
 import { turnInto as turnIntoBlock } from "@/lib/turn-into";
 import { CALLOUT_TYPES } from "./extensions/Callout";
@@ -119,6 +120,13 @@ const COMMANDS_DEF = [
   { id: "distraction-free", labelKey: "command.toggleDistractionFree", icon: <Maximize size={14} aria-hidden="true" />, categoryKey: "command.category.view", action: () => useAppStore.getState().toggleDistractionFree() },
   { id: "dialogue-focus", labelKey: "command.toggleDialogueFocus", icon: <MessageSquareQuote size={14} aria-hidden="true" />, categoryKey: "command.category.view", keywords: ["dialogo", "dialogue", "quotes", "virgolette"], action: () => useAppStore.getState().toggleDialogueFocus() },
   { id: "sidebar", labelKey: "command.toggleSidebar", icon: <PanelLeft size={14} aria-hidden="true" />, categoryKey: "command.category.view", action: () => useAppStore.getState().toggleSidebar() },
+  // Listed only when the active tab can enter the Markdown preview; needs no TipTap editor.
+  { id: "markdown-preview", labelKey: "keybindings.action.view.markdownPreview", shortcut: "Ctrl+Alt+P", icon: <BookOpenText size={14} aria-hidden="true" />, categoryKey: "command.category.view", keywords: ["markdown", "anteprima", "preview", "sorgente", "source"], markdownPreviewOnly: true, action: () => void toggleMarkdownPreview() },
+  // Listed only while a Markdown preview pair is active; flips the setting that links the two panes.
+  { id: "markdown-preview-scroll-sync", labelKey: "markdownPreview.scrollSync", icon: <Link2 size={14} aria-hidden="true" />, categoryKey: "command.category.view", keywords: ["scroll", "scorrimento", "sincronizza", "sync", "anteprima", "preview"], previewPairOnly: true, action: () => {
+    const store = useAppStore.getState();
+    store.setMarkdownPreviewScrollSync(!store.settings.markdownPreviewScrollSync);
+  } },
   { id: "card-mode", labelKey: "cardMode.toggle", icon: <LayoutTemplate size={14} aria-hidden="true" />, categoryKey: "command.category.view", requiresEditor: true, action: (editor: Editor) => {
     const store = useAppStore.getState();
     const tab = store.tabs.find((t) => t.id === store.activeTabId);
@@ -339,11 +347,17 @@ export function CommandPalette({
   // keeps them from rebuilding the command list on every keystroke.
   const tabs = useAppStore((s) => (visible ? s.tabs : NO_TABS));
   const recentFiles = useAppStore((s) => s.settings.recentFiles);
+  const previewStatus = useAppStore((s) => (visible ? markdownPreviewStatus(s) : "none"));
+  const canPreviewMarkdown = previewStatus !== "none";
+  const hasPreviewPair = previewStatus === "active";
 
   const isGoToLine = query.startsWith(":");
 
   const COMMANDS: Command[] = useMemo(() => {
-    const baseCommands = COMMANDS_DEF.map((def) => ({
+    const baseCommands = COMMANDS_DEF.filter(
+      (def) =>
+        (!("markdownPreviewOnly" in def) || canPreviewMarkdown) && (!("previewPairOnly" in def) || hasPreviewPair),
+    ).map((def) => ({
       id: def.id,
       label: t(def.labelKey),
       shortcut: "shortcut" in def ? def.shortcut : undefined,
@@ -377,7 +391,7 @@ export function CommandPalette({
     const all = [...baseCommands, ...fileCommands];
     // Without an editor (e.g. Start Screen), hide commands that need one.
     return editor ? all : all.filter((c) => !c.requiresEditor);
-  }, [t, tabs, recentFiles, editor]);
+  }, [t, tabs, recentFiles, editor, canPreviewMarkdown, hasPreviewPair]);
 
   const filtered = useMemo(() => {
     if (!query.trim()) return COMMANDS;

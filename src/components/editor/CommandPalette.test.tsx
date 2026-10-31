@@ -279,3 +279,80 @@ describe("CommandPalette go to line", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 });
+
+describe("CommandPalette Markdown preview", () => {
+  let root: Root | null = null;
+  let container: HTMLDivElement | null = null;
+
+  afterEach(() => {
+    act(() => root?.unmount());
+    container?.remove();
+    root = null;
+    container = null;
+    useAppStore.setState(useAppStore.getInitialState());
+  });
+
+  function renderWithQuery(query: string) {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    act(() => {
+      root?.render(<CommandPalette visible onClose={vi.fn()} editor={null} />);
+    });
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+        document.querySelector<HTMLInputElement>('input[role="combobox"]'),
+        query,
+      );
+      document.querySelector<HTMLInputElement>('input[role="combobox"]')!.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    return container.textContent ?? "";
+  }
+
+  it("lists the Markdown preview command for a Markdown tab, without an editor", () => {
+    const md: Tab = { id: "md-p", path: "/x/notes.md", title: "notes", content: "<p>a</p>", isUnsaved: false };
+    useAppStore.setState({ tabs: [md], activeTabId: md.id, panes: [{ tabs: [md], activeTabId: md.id }, { tabs: [], activeTabId: null }], activePaneIndex: 0 });
+    expect(renderWithQuery("markdown")).toContain("keybindings.action.view.markdownPreview");
+  });
+
+  it("hides the Markdown preview command when the active tab is not a Markdown document", () => {
+    const txt: Tab = { id: "txt-p", path: "/x/notes.txt", title: "notes", content: "a", isUnsaved: false };
+    useAppStore.setState({ tabs: [txt], activeTabId: txt.id, panes: [{ tabs: [txt], activeTabId: txt.id }, { tabs: [], activeTabId: null }], activePaneIndex: 0 });
+    expect(renderWithQuery("markdown")).not.toContain("keybindings.action.view.markdownPreview");
+  });
+
+  /** A code tab of a Markdown file and its preview beside it, as the preview mode leaves them. */
+  function previewPair(): void {
+    const source: Tab = { id: "src-s", path: "/x/notes.md", title: "notes", content: "# Titolo", isUnsaved: false, kind: "code", codeLanguage: "markdown" };
+    const preview: Tab = { id: "prev-s", path: "/x/notes.md", title: "notes", content: "", isUnsaved: false, kind: "preview", previewSourceId: source.id };
+    useAppStore.setState({
+      tabs: [source],
+      activeTabId: source.id,
+      panes: [{ tabs: [source], activeTabId: source.id }, { tabs: [preview], activeTabId: preview.id }],
+      activePaneIndex: 0,
+    });
+  }
+
+  it("lists the scroll sync command while a preview pair is active", () => {
+    previewPair();
+    expect(renderWithQuery("scrollsync")).toContain("markdownPreview.scrollSync");
+  });
+
+  it("hides the scroll sync command when no preview is active", () => {
+    const md: Tab = { id: "md-s", path: "/x/notes.md", title: "notes", content: "<p>a</p>", isUnsaved: false };
+    useAppStore.setState({ tabs: [md], activeTabId: md.id, panes: [{ tabs: [md], activeTabId: md.id }, { tabs: [], activeTabId: null }], activePaneIndex: 0 });
+    expect(renderWithQuery("scrollsync")).not.toContain("markdownPreview.scrollSync");
+  });
+
+  it("runs the scroll sync command with Enter, flipping the setting", () => {
+    previewPair();
+    renderWithQuery("scrollsync");
+    const before = useAppStore.getState().settings.markdownPreviewScrollSync;
+    act(() => {
+      document.querySelector<HTMLInputElement>('input[role="combobox"]')!.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      );
+    });
+    expect(useAppStore.getState().settings.markdownPreviewScrollSync).toBe(!before);
+  });
+});

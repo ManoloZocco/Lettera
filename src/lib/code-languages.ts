@@ -1,13 +1,20 @@
 import type { Extension } from "@codemirror/state";
 import i18n from "@/i18n";
 import { getExtension } from "@/lib/path-utils";
+import { MARKDOWN_EXTENSIONS } from "@/lib/document-formats";
 
 export type CodeLanguageId =
   | "javascript" | "typescript" | "jsx" | "tsx"
   | "python" | "rust" | "cpp" | "json" | "html" | "css" | "xml" | "yaml"
-  | "sql" | "java" | "go" | "shell" | "toml" | "ini" | "powershell" | "plain";
+  | "sql" | "java" | "go" | "shell" | "toml" | "ini" | "powershell" | "markdown" | "plain";
+
+/** The Markdown extensions, each highlighted as Markdown. */
+const MARKDOWN_LANGUAGE: Record<string, CodeLanguageId> = Object.fromEntries(
+  MARKDOWN_EXTENSIONS.map((ext) => [ext, "markdown" as const] as const),
+);
 
 const EXTENSION_LANGUAGE: Record<string, CodeLanguageId> = {
+  ...MARKDOWN_LANGUAGE,
   js: "javascript", mjs: "javascript", cjs: "javascript",
   ts: "typescript", jsx: "jsx", tsx: "tsx",
   py: "python", rs: "rust",
@@ -49,6 +56,7 @@ const LANGUAGE_LABELS: Record<Exclude<CodeLanguageId, "plain">, string> = {
   toml: "TOML",
   ini: "INI",
   powershell: "PowerShell",
+  markdown: "Markdown",
 };
 
 export function codeLanguageLabel(id: CodeLanguageId): string {
@@ -89,6 +97,7 @@ export async function loadCodeLanguage(id: CodeLanguageId): Promise<Extension | 
     case "toml": return legacy(() => import("@codemirror/legacy-modes/mode/toml"), "toml");
     case "ini": return legacy(() => import("@codemirror/legacy-modes/mode/properties"), "properties");
     case "powershell": return legacy(() => import("@codemirror/legacy-modes/mode/powershell"), "powerShell");
+    case "markdown": return (await import("@codemirror/lang-markdown")).markdown();
     case "plain": return null;
   }
 }

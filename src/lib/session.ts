@@ -5,7 +5,7 @@
  * Only tabs backed by a real file are persisted — their content is reloaded
  * from disk on restore, so the session file stays tiny and never goes stale.
  */
-import type { useAppStore, SplitMode } from "@/stores/app-store";
+import { isPreviewTab, type useAppStore, type SplitMode } from "@/stores/app-store";
 import { NEW_FILE, joinPath } from "@/lib/path-utils";
 import { getConfigDir, saveJsonFile } from "@/lib/tauri";
 
@@ -32,8 +32,10 @@ type AppState = ReturnType<typeof useAppStore.getState>;
 
 export function buildSessionSnapshot(state: AppState): PersistedSession {
   const panes = state.panes.map((pane) => {
-    const paths = pane.tabs.map((t) => t.path).filter((p) => p !== NEW_FILE);
-    const activeTab = pane.tabs.find((t) => t.id === pane.activeTabId);
+    // Preview tabs are not saved: the code tab they render is, and reopens as its rich tab.
+    const tabs = pane.tabs.filter((t) => !isPreviewTab(t));
+    const paths = tabs.map((t) => t.path).filter((p) => p !== NEW_FILE);
+    const activeTab = tabs.find((t) => t.id === pane.activeTabId);
     const activePath =
       activeTab && activeTab.path !== NEW_FILE ? activeTab.path : (paths[0] ?? null);
     return { paths, activePath };

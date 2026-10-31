@@ -161,6 +161,7 @@ export interface AppSettings {
 
   // Diagrams
   mermaidSplitView: boolean; // show code + preview side by side (default false)
+  markdownPreviewScrollSync: boolean; // preview follows the Markdown source while scrolling (default true)
 
   // Distraction-free background
   distractionFreeBackground: DistractionFreeBackground;
@@ -249,8 +250,10 @@ export interface Tab {
    * was changed outside the editor (external change detection).
    */
   lastKnownMtime?: number;
-  /** "code": a plain-text or source file shown verbatim in the code view and saved byte for byte. */
-  kind?: "code";
+  /** "code": file shown verbatim in the code view. "preview": read-only rendering of a Markdown code tab. */
+  kind?: "code" | "preview";
+  /** Only on preview tabs: id of the code tab whose text is rendered. */
+  previewSourceId?: string;
   codeLanguage?: CodeLanguageId;
   /** Encoding the file was read in; a code tab is written back in the same one. */
   textEncoding?: TextFileEncoding;
@@ -262,9 +265,25 @@ export function isCodeTab(tab: Pick<Tab, "kind"> | null | undefined): boolean {
   return tab?.kind === "code";
 }
 
+export function isPreviewTab(tab: Pick<Tab, "kind"> | null | undefined): boolean {
+  return tab?.kind === "preview";
+}
+
 export interface PaneState {
   tabs: Tab[];
   activeTabId: string | null;
+}
+
+/** The first tab, in pane 0 and then pane 1, that `predicate` accepts, and the pane holding it. */
+export function findTabInPanes(
+  state: { panes: [PaneState, PaneState] },
+  predicate: (t: Tab) => boolean,
+): { tab: Tab; pane: 0 | 1 } | null {
+  for (const pane of [0, 1] as const) {
+    const tab = state.panes[pane].tabs.find(predicate);
+    if (tab) return { tab, pane };
+  }
+  return null;
 }
 
 export type SplitMode = "none" | "horizontal" | "vertical";
@@ -281,7 +300,7 @@ function safeSetLocalStorage(key: string, value: string): void {
 }
 
 let nextTabId = 1;
-function generateTabId(): string {
+export function generateTabId(): string {
   return `tab-${nextTabId++}`;
 }
 
@@ -308,6 +327,7 @@ interface AppState {
   setAutoCloseBrackets: (enabled: boolean) => void;
   setThesaurusAdaptForm: (enabled: boolean) => void;
   setMermaidSplitView: (enabled: boolean) => void;
+  setMarkdownPreviewScrollSync: (enabled: boolean) => void;
   setDailyWordGoal: (goal: number) => void;
   setAutoSaveInterval: (ms: number) => void;
   setRestoreSession: (enabled: boolean) => void;
@@ -419,6 +439,7 @@ interface AppState {
   tabs: Tab[];
   activeTabId: string | null;
   switchTab: (tabId: string) => void;
+  /** Closes the tab, and every preview tab rendering it. */
   closeTab: (tabId: string) => void;
   safeCloseTab: (tabId: string) => Promise<void>;
   closeOtherTabs: (tabId: string) => void;
@@ -446,7 +467,8 @@ interface AppState {
   /**
    * Writes the editor's HTML into one tab, found by id in either pane (it may
    * no longer be the active one when a deferred write lands), and into every
-   * tab open on the same file. A tab that has been closed is simply skipped.
+   * tab of the same kind open on the same file. A tab that has been closed is
+   * simply skipped.
    */
   updateTabContent: (tabId: string, content: string) => void;
   openFileInPane: (path: string, paneIndex: 0 | 1) => Promise<void>;
@@ -656,6 +678,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   sidebarWidth: 260,
   sidebarFileView: "tree" as const,
   mermaidSplitView: false,
+  markdownPreviewScrollSync: true,
   distractionFreeBackground: "default",
   distractionFreeFontSize: 20,
   distractionFreeWidth: 720,
@@ -689,6 +712,87 @@ function updateActiveTab(
     tabs: updatedTabs,
     panes: newPanes,
   };
+}
+
+/**
+ * Whether `tab` is a twin of `source`: the same file and the same kind. A code
+ * tab and its rich-text or preview twin keep their own text.
+ */
+export function sharesFileWith(tab: Tab, source: Tab): boolean {
+  return source.path !== NEW_FILE && tab.path === source.path && (tab.kind ?? null) === (source.kind ?? null);
+}
+
+/** The compatibility fields, which mirror the active tab of the active pane. */
+export function mirrorActivePane(panes: [PaneState, PaneState], activePaneIndex: 0 | 1): Partial<AppState> {
+  const pane = panes[activePaneIndex];
+  const active = pane.tabs.find((t) => t.id === pane.activeTabId);
+  return {
+    panes,
+    activePaneIndex,
+    tabs: pane.tabs,
+    activeTabId: pane.activeTabId,
+    currentFile: active?.path ?? null,
+    fileContent: active?.content ?? null,
+    isUnsaved: active?.isUnsaved ?? false,
+    documentTitle: active?.title ?? "Lettera",
+  };
+}
+
+/**
+ * Removes one tab from whichever pane holds it, and closes the split when that
+ * leaves a pane empty. closeTab runs it for the tab and then for its previews.
+ */
+function closeOneTab(
+  tabId: string,
+  get: () => AppState,
+  set: (partial: Partial<AppState>) => void,
+): void {
+  const state = get();
+
+  // Find which pane index (0 or 1) contains the tab
+  let pi: 0 | 1 = state.activePaneIndex;
+  let idx = state.panes[pi].tabs.findIndex((t) => t.id === tabId);
+  if (idx === -1) {
+    const otherPi = pi === 0 ? 1 : 0;
+    const otherIdx = state.panes[otherPi].tabs.findIndex((t) => t.id === tabId);
+    if (otherIdx !== -1) {
+      pi = otherPi;
+      idx = otherIdx;
+    } else {
+      return; // Not found anywhere
+    }
+  }
+
+  const pane = state.panes[pi];
+  const newTabs = pane.tabs.filter((t) => t.id !== tabId);
+  const newPanes = [...state.panes] as [PaneState, PaneState];
+
+  if (newTabs.length === 0) {
+    newPanes[pi] = { tabs: [], activeTabId: null };
+
+    // If split pane mode is active, close the split and keep the other pane
+    if (state.splitMode !== "none") {
+      const remainingPi: 0 | 1 = pi === 0 ? 1 : 0;
+      const remainingPane = state.panes[remainingPi];
+      set({
+        splitMode: "none",
+        ...mirrorActivePane([remainingPane, { tabs: [], activeTabId: null }], 0),
+      });
+      return;
+    }
+
+    set(mirrorActivePane(newPanes, state.activePaneIndex));
+    return;
+  }
+
+  if (pane.activeTabId === tabId) {
+    const newIdx = Math.min(idx, newTabs.length - 1);
+    const newActive = newTabs[newIdx]!;
+    newPanes[pi] = { tabs: newTabs, activeTabId: newActive.id };
+  } else {
+    newPanes[pi] = { tabs: newTabs, activeTabId: pane.activeTabId };
+  }
+  set(pi === state.activePaneIndex ? mirrorActivePane(newPanes, pi) : { panes: newPanes });
 }
 
 function getMovedTabPath(path: string, oldPath: string, newPath: string): string {
@@ -822,6 +926,10 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   setMermaidSplitView: (enabled) =>
     set((state) => ({
       settings: { ...state.settings, mermaidSplitView: enabled },
+    })),
+  setMarkdownPreviewScrollSync: (enabled) =>
+    set((state) => ({
+      settings: { ...state.settings, markdownPreviewScrollSync: enabled },
     })),
   setDailyWordGoal: (goal) =>
     set((state) => ({
@@ -1260,84 +1368,13 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   },
 
   closeTab: (tabId) => {
-    const state = get();
-    
-    // Find which pane index (0 or 1) contains the tab
-    let pi: 0 | 1 = state.activePaneIndex;
-    let idx = state.panes[pi].tabs.findIndex((t) => t.id === tabId);
-    if (idx === -1) {
-      const otherPi = pi === 0 ? 1 : 0;
-      const otherIdx = state.panes[otherPi].tabs.findIndex((t) => t.id === tabId);
-      if (otherIdx !== -1) {
-        pi = otherPi;
-        idx = otherIdx;
-      } else {
-        return; // Not found anywhere
-      }
-    }
-
-    const pane = state.panes[pi];
-    const newTabs = pane.tabs.filter((t) => t.id !== tabId);
-    const newPanes = [...state.panes] as [PaneState, PaneState];
-
-    if (newTabs.length === 0) {
-      newPanes[pi] = { tabs: [], activeTabId: null };
-      
-      // If split pane mode is active, close the split and keep the other pane
-      if (state.splitMode !== "none") {
-        const remainingPi: 0 | 1 = pi === 0 ? 1 : 0;
-        const remainingPane = state.panes[remainingPi];
-        const activeTab = remainingPane.tabs.find((t) => t.id === remainingPane.activeTabId);
-        
-        set({
-          splitMode: "none",
-          panes: [remainingPane, { tabs: [], activeTabId: null }],
-          activePaneIndex: 0,
-          tabs: remainingPane.tabs,
-          activeTabId: remainingPane.activeTabId,
-          currentFile: activeTab?.path ?? null,
-          fileContent: activeTab?.content ?? null,
-          isUnsaved: activeTab?.isUnsaved ?? false,
-          documentTitle: activeTab?.title ?? "Lettera",
-        });
-        return;
-      }
-
-      set({
-        panes: newPanes,
-        tabs: [],
-        activeTabId: null,
-        currentFile: null,
-        fileContent: null,
-        isUnsaved: false,
-        documentTitle: "Lettera",
-      });
-      return;
-    }
-
-    if (pane.activeTabId === tabId) {
-      const newIdx = Math.min(idx, newTabs.length - 1);
-      const newActive = newTabs[newIdx]!;
-      newPanes[pi] = { tabs: newTabs, activeTabId: newActive.id };
-      
-      const update: Partial<AppState> = { panes: newPanes };
-      if (pi === state.activePaneIndex) {
-        update.tabs = newTabs;
-        update.activeTabId = newActive.id;
-        update.currentFile = newActive.path;
-        update.fileContent = newActive.content;
-        update.isUnsaved = newActive.isUnsaved;
-        update.documentTitle = newActive.title;
-      }
-      set(update);
-    } else {
-      newPanes[pi] = { tabs: newTabs, activeTabId: pane.activeTabId };
-      const update: Partial<AppState> = { panes: newPanes };
-      if (pi === state.activePaneIndex) {
-        update.tabs = newTabs;
-      }
-      set(update);
-    }
+    // Preview tabs render this tab, so they close with it, in either pane.
+    const previewIds = get().panes
+      .flatMap((pane) => pane.tabs)
+      .filter((t) => t.previewSourceId === tabId)
+      .map((t) => t.id);
+    closeOneTab(tabId, get, set);
+    for (const previewId of previewIds) closeOneTab(previewId, get, set);
   },
 
   safeCloseTab: async (tabId) => {
@@ -1458,18 +1495,23 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   closeSplit: () => {
     flushEditorContent();
     const state = get();
+    // Preview tabs exist only beside their code tab, so they go with the split.
+    const withoutPreviews = (tabs: Tab[]) => (tabs.some(isPreviewTab) ? tabs.filter((t) => !isPreviewTab(t)) : tabs);
+    const pane0Tabs = withoutPreviews(state.panes[0].tabs);
     // Merge pane 1 tabs into pane 0, avoiding duplicates by path. Reuse the
     // existing pane 0 tabs array when there's nothing new to merge (the
     // common case — pane 1 usually just duplicates pane 0's active tab) so
     // every component subscribed to `tabs`/`panes[0].tabs` (sidebar, tab bar,
     // the other pane's same-file sync, autosave) doesn't re-render on a
     // reference change that carries no actual data change.
-    const pane0Paths = new Set(state.panes[0].tabs.map((t) => t.path));
-    const uniquePane1Tabs = state.panes[1].tabs.filter((t) => !pane0Paths.has(t.path));
+    const pane0Paths = new Set(pane0Tabs.map((t) => t.path));
+    const uniquePane1Tabs = withoutPreviews(state.panes[1].tabs).filter((t) => !pane0Paths.has(t.path));
     const mergedTabs = uniquePane1Tabs.length > 0
-      ? [...state.panes[0].tabs, ...uniquePane1Tabs]
-      : state.panes[0].tabs;
-    const activeId = state.panes[0].activeTabId ?? mergedTabs[0]?.id ?? null;
+      ? [...pane0Tabs, ...uniquePane1Tabs]
+      : pane0Tabs;
+    // The active tab stays active unless it was a preview that was just removed.
+    const pane0Active = state.panes[0].activeTabId;
+    const activeId = mergedTabs.some((t) => t.id === pane0Active) ? pane0Active : (mergedTabs[0]?.id ?? null);
     const activeTab = mergedTabs.find((t) => t.id === activeId);
     set({
       splitMode: "none",
@@ -1535,12 +1577,12 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       const sourceTab = sourcePane.tabs.find((t) => t.id === sourcePane.activeTabId);
       if (!sourceTab) return state;
 
-      const syncPath = options?.syncMatchingPath && sourceTab.path !== NEW_FILE ? sourceTab.path : null;
+      const syncTwins = options?.syncMatchingPath === true;
       const newPanes = state.panes.map((pane, idx) => ({
         ...pane,
         tabs: pane.tabs.map((tab) => {
           const isSource = idx === paneIndex && tab.id === sourceTab.id;
-          const isMatchingPath = syncPath !== null && tab.path === syncPath;
+          const isMatchingPath = syncTwins && sharesFileWith(tab, sourceTab);
           return isSource || isMatchingPath ? { ...tab, ...patch } : tab;
         }),
       })) as [PaneState, PaneState];
@@ -1564,14 +1606,11 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       const source = state.panes.flatMap((pane) => pane.tabs).find((t) => t.id === tabId);
       if (!source) return state;
 
-      const syncPath = source.path !== NEW_FILE ? source.path : null;
       const newPanes = state.panes.map((pane) => {
-        if (!pane.tabs.some((t) => t.id === tabId || (syncPath !== null && t.path === syncPath))) return pane;
+        if (!pane.tabs.some((t) => t.id === tabId || sharesFileWith(t, source))) return pane;
         return {
           ...pane,
-          tabs: pane.tabs.map((tab) =>
-            tab.id === tabId || (syncPath !== null && tab.path === syncPath) ? { ...tab, content } : tab,
-          ),
+          tabs: pane.tabs.map((tab) => (tab.id === tabId || sharesFileWith(tab, source) ? { ...tab, content } : tab)),
         };
       }) as [PaneState, PaneState];
 

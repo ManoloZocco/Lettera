@@ -1,45 +1,15 @@
 import { useEditor, EditorContent } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
-import Placeholder from "@tiptap/extension-placeholder";
-import Underline from "@tiptap/extension-underline";
-import Link from "@tiptap/extension-link";
-import { ImageWithRelativeSrc } from "./extensions/ImageWithRelativeSrc";
-import { LetteraStarterKit, LetteraHighlight } from "./extensions/MarkNesting";
-import Superscript from "@tiptap/extension-superscript";
-import Subscript from "@tiptap/extension-subscript";
-import TextAlign from "@tiptap/extension-text-align";
-import TaskList from "@tiptap/extension-task-list";
-import TaskItem from "@tiptap/extension-task-item";
-import CharacterCount from "@tiptap/extension-character-count";
-import { TextStyle } from "@tiptap/extension-text-style";
-import { Color } from "@tiptap/extension-color";
-import { Table } from "./extensions/Table";
-import { TableRow } from "@tiptap/extension-table-row";
-import { TableCell } from "./extensions/TableCell";
-import { TableHeader } from "./extensions/TableHeader";
 import { CellSelection, selectedRect } from "@tiptap/pm/tables";
-import { EditorState, Plugin, Selection } from "@tiptap/pm/state";
+import { EditorState, Selection } from "@tiptap/pm/state";
 import { DOMParser, Node as ProseMirrorNode } from "@tiptap/pm/model";
-import { Extension } from "@tiptap/core";
-import { CodeBlockWithCopy } from "./extensions/CodeBlockWithCopy";
-import { AutoCloseBrackets, SmartTypography } from "./extensions/EditorPreferences";
-import { common, createLowlight } from "lowlight";
-import { MathBlock } from "./extensions/MathBlock";
-import { MathInline } from "./extensions/MathInline";
-import { MermaidDiagram } from "./extensions/MermaidDiagram";
-import { Callout } from "./extensions/Callout";
-import { FootnoteRef, FootnoteContent, FootnoteRenumber } from "./extensions/Footnote";
-import { ImageDrop } from "./extensions/ImageDrop";
-import { SnippetExpander } from "./extensions/SnippetExpander";
-import { Variable } from "./extensions/Variable";
-import { LayoutRow } from "./extensions/LayoutRow";
-import { LayoutColumn } from "./extensions/LayoutColumn";
-import { DialogueFocus, setDialogueFocusEnabled } from "./extensions/DialogueFocus";
-import { FocusScope } from "./extensions/FocusScope";
-import Focus from "@tiptap/extension-focus";
 import "katex/dist/katex.min.css";
-import { useAppStore } from "@/stores/app-store";
-import { useEffect, useCallback, useState, useRef, useMemo, lazy, Suspense } from "react";
+import { createDocumentExtensions } from "./document-extensions";
+import { useEditorSurfaceStyle } from "./useEditorSurfaceStyle";
+import { setDialogueFocusEnabled } from "./extensions/DialogueFocus";
+import { useAppStore, sharesFileWith } from "@/stores/app-store";
+import { resolveEditorFontCss } from "@/lib/themes";
+import { useEffect, useCallback, useState, useRef, lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { useAutoLanguageDetect } from "@/hooks/useAutoLanguageDetect";
@@ -48,6 +18,7 @@ import type { ActionId } from "@/lib/keybindings";
 import { saveCurrentDocument, saveDocumentAs, readClipboardText } from "@/lib/tauri";
 import { duplicateSelection, insertPlainText, runFormatAction } from "@/lib/format-actions";
 import { NEW_FILE } from "@/lib/path-utils";
+import { toggleMarkdownPreview } from "@/lib/markdown-preview";
 import { isBlankHtml } from "@/lib/html-content";
 import { cursorLineCol } from "@/lib/doc-stats";
 import { registerContentFlusher } from "@/lib/editor-content-flush";
@@ -74,10 +45,7 @@ import { toast } from "sonner";
 import { DistractionFreeControls } from "./DistractionFreeControls";
 import { TableSelectionLayer } from "./table/TableSelectionLayer";
 import { useTableSelectionController } from "./table/useTableSelectionController";
-import { resolveEditorFontCss, LINE_HEIGHT_VALUES, EDITOR_WIDTH_VALUES, SPACING_MULTIPLIERS } from "@/lib/themes";
 import { perfMonitor } from "@/lib/debug/perf-monitor";
-
-const lowlight = createLowlight(common);
 
 /** Pause in typing after which the editor's HTML is written into the store. */
 const CONTENT_SETTLE_MS = 300;
@@ -123,21 +91,12 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   const typewriterMode = useAppStore((s) => s.typewriterMode);
   const typewriterPosition = useAppStore((s) => s.settings.typewriterPosition);
   const typewriterScrollOnClick = useAppStore((s) => s.settings.typewriterScrollOnClick);
-  const fontSize = useAppStore((s) => s.settings.fontSize);
-  const editorZoom = useAppStore((s) => s.settings.editorZoom);
   const spellcheck = useAppStore((s) => s.settings.spellcheck);
   const spellcheckLanguage = useAppStore((s) => s.settings.spellcheckLanguage);
   const focusMode = useAppStore((s) => s.focusMode);
   const focusModeScope = useAppStore((s) => s.settings.focusModeScope);
   const setActiveHeadingId = useAppStore((s) => s.setActiveHeadingId);
   const fontFamily = useAppStore((s) => s.settings.fontFamily);
-  const lineHeight = useAppStore((s) => s.settings.lineHeight);
-  const editorWidth = useAppStore((s) => s.settings.editorWidth);
-  const headingSpacing = useAppStore((s) => s.settings.headingSpacing);
-  const paragraphSpacing = useAppStore((s) => s.settings.paragraphSpacing);
-  const listSpacing = useAppStore((s) => s.settings.listSpacing);
-  const listItemSpacing = useAppStore((s) => s.settings.listItemSpacing);
-  const paragraphIndent = useAppStore((s) => s.settings.paragraphIndent);
   const distractionFree = useAppStore((s) => s.distractionFree);
   const dfFontSize = useAppStore((s) => s.settings.distractionFreeFontSize);
   const dfWidth = useAppStore((s) => s.settings.distractionFreeWidth);
@@ -216,35 +175,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
 
   const [viewReady, setViewReady] = useState(false);
 
-  const editorStyles = useMemo(() => {
-    const activeFontSize = distractionFree ? dfFontSize : fontSize;
-    const activeWidth = distractionFree ? `${dfWidth}px` : (EDITOR_WIDTH_VALUES[editorWidth] ?? "65ch");
-    return {
-      fontFamily: resolveEditorFontCss(fontFamily),
-      fontSize: `${Math.round(activeFontSize * editorZoom * 10) / 10}px`,
-      lineHeight: LINE_HEIGHT_VALUES[lineHeight] ?? 1.65,
-      // Consumed by `.editor-content-box` (globals.css), which adds the block
-      // handle gutter on top of this width instead of eating into it.
-      "--editor-text-width": activeWidth,
-      "--sp-heading": SPACING_MULTIPLIERS[headingSpacing] ?? 1,
-      "--sp-paragraph": SPACING_MULTIPLIERS[paragraphSpacing] ?? 1,
-      "--sp-list": SPACING_MULTIPLIERS[listSpacing] ?? 1,
-      "--sp-list-item": SPACING_MULTIPLIERS[listItemSpacing] ?? 1,
-    } as React.CSSProperties;
-  }, [
-    fontFamily,
-    fontSize,
-    lineHeight,
-    editorWidth,
-    distractionFree,
-    dfFontSize,
-    dfWidth,
-    editorZoom,
-    headingSpacing,
-    paragraphSpacing,
-    listSpacing,
-    listItemSpacing,
-  ]);
+  const { style: editorStyles, className: editorClassName } = useEditorSurfaceStyle();
 
   // DF local sizing remains available, but global Cmd+=/- is reserved for editor zoom.
   useEffect(() => {
@@ -281,124 +212,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   }, [distractionFree, dfFontSize, dfWidth, setDfFontSize, setDfWidth]);
 
   const editor = useEditor({
-    extensions: [
-      LetteraStarterKit.configure({
-        codeBlock: false,
-        // Disabled here because we add our own custom-configured versions below.
-        // StarterKit v3 includes both by default — omitting these flags causes
-        // duplicate extension warnings and double schema/parse overhead.
-        link: false,
-        underline: false,
-        horizontalRule: {
-          HTMLAttributes: {
-            class: "lettera-hr",
-          },
-        },
-      }),
-      Placeholder.configure({
-        placeholder: t("editor.placeholder"),
-        emptyEditorClass: "is-editor-empty",
-      }),
-      SmartTypography,
-      AutoCloseBrackets,
-      Underline,
-      LetteraHighlight.configure({ multicolor: true }),
-      Link.configure({
-        openOnClick: false,
-        HTMLAttributes: {
-          class: "lettera-link",
-        },
-      }),
-      Extension.create({
-        name: "linkStoredMarksCleaner",
-        addProseMirrorPlugins() {
-          return [
-            new Plugin({
-              appendTransaction(_transactions, _oldState, newState) {
-                const { selection, storedMarks } = newState;
-                if (!selection.empty || !storedMarks?.length) return null;
-                const linkMark = newState.schema.marks.link;
-                if (!linkMark) return null;
-                const hasStoredLink = storedMarks.some(m => m.type === linkMark);
-                if (!hasStoredLink) return null;
-                const { $from } = selection;
-                const nodeBeforeHasLink = $from.nodeBefore && linkMark.isInSet($from.nodeBefore.marks);
-                const nodeAfterHasLink = $from.nodeAfter && linkMark.isInSet($from.nodeAfter.marks);
-                if (!nodeBeforeHasLink && !nodeAfterHasLink) {
-                  return newState.tr.removeStoredMark(linkMark);
-                }
-                return null;
-              },
-            }),
-          ];
-        },
-      }),
-      ImageWithRelativeSrc.configure({
-        inline: false,
-        allowBase64: true,
-      }),
-      Superscript.extend({
-        addKeyboardShortcuts() {
-          return {};
-        },
-      }),
-      Subscript.extend({
-        addKeyboardShortcuts() {
-          return {};
-        },
-      }),
-      TextAlign.configure({
-        types: ["heading", "paragraph"],
-      }),
-      TaskList,
-      TaskItem.configure({ nested: true }),
-      CharacterCount,
-      TextStyle,
-      Color,
-      Table.configure({
-        resizable: true,
-        // Default 25px is too narrow for new columns under table-layout: fixed (colgroup sets column width).
-        cellMinWidth: 80,
-        HTMLAttributes: {
-          class: "lettera-table",
-        },
-      }),
-      TableRow,
-      TableCell,
-      TableHeader,
-      CodeBlockWithCopy.configure({
-        lowlight,
-        HTMLAttributes: {
-          class: "lettera-code-block",
-        },
-      }),
-      MathBlock,
-      MathInline,
-      // The store is read here, not imported by the extension, which would
-      // close an import cycle (the store imports editor code).
-      MermaidDiagram.configure({
-        isSplitView: () => useAppStore.getState().settings.mermaidSplitView ?? false,
-      }),
-      Callout,
-      FootnoteRef,
-      FootnoteContent,
-      FootnoteRenumber,
-      ImageDrop,
-      SnippetExpander,
-      Variable,
-      LayoutRow,
-      LayoutColumn,
-      DialogueFocus.configure({
-        getWritingLanguage: () => useAppStore.getState().settings.spellcheckLanguage,
-      }),
-      FocusScope.configure({
-        getScope: () => {
-          const s = useAppStore.getState();
-          return s.focusMode ? s.settings.focusModeScope : "off";
-        },
-      }),
-      Focus,
-    ],
+    extensions: createDocumentExtensions({ placeholder: t("editor.placeholder") }),
     content,
     autofocus: "start",
     editorProps: {
@@ -480,7 +294,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
 
       // The same file open in the other pane mirrors every keystroke, as before.
       const twinOpen = paneIndex !== undefined && tab.path !== NEW_FILE &&
-        s.panes[paneIndex === 0 ? 1 : 0].tabs.some((t) => t.path === tab.path);
+        s.panes[paneIndex === 0 ? 1 : 0].tabs.some((t) => sharesFileWith(t, tab));
       if (twinOpen || Date.now() - pendingSinceRef.current >= CONTENT_MAX_WAIT_MS) {
         flushPendingContent();
         return;
@@ -575,7 +389,8 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       if (!myTab) return null;
 
       const otherPane = state.panes[otherPaneIdx];
-      const otherTab = otherPane.tabs.find((t) => t.path === myTab.path);
+      // Code and preview tabs of the same file are not twins: they show other text.
+      const otherTab = otherPane.tabs.find((t) => sharesFileWith(t, myTab));
       return otherTab?.content ?? null;
     };
 
@@ -904,6 +719,9 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
           break;
         case "view.splitOrientation":
           useAppStore.getState().toggleSplitOrientation();
+          break;
+        case "view.markdownPreview":
+          void toggleMarkdownPreview();
           break;
         // Their default combos are also StarterKit keymaps, which mark the
         // event handled and so never get here; what arrives is a combo the
@@ -1307,7 +1125,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
             onClick={(e) => e.stopPropagation()}
           >
             <div
-              className={`mx-auto editor-content-box py-12 ${paragraphIndent === "first-line" ? "indent-paragraphs" : ""}`}
+              className={editorClassName}
               style={editorStyles}
             >
               <div
@@ -1318,7 +1136,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
           </div>
         )}
         <div
-          className={`mx-auto editor-content-box py-12 ${paragraphIndent === "first-line" ? "indent-paragraphs" : ""}`}
+          className={editorClassName}
           style={editorStyles}
         >
           {viewReady && <BubbleToolbar editor={editor} />}

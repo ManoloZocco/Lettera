@@ -129,6 +129,16 @@ describe("code tab chrome", () => {
     expect(chain).not.toHaveBeenCalled();
   });
 
+  it("menu availability enables the Markdown preview for a Markdown tab only", () => {
+    show([mdTab], mdTab.id);
+    useAppStore.setState({ editor: {} as never });
+    expect(computeMenuAvailability().canToggleMarkdownPreview).toBe(true);
+
+    show([codeTab], codeTab.id);
+    useAppStore.setState({ editor: null });
+    expect(computeMenuAvailability().canToggleMarkdownPreview).toBe(false);
+  });
+
   it("edit.find reaches the code view through the find request", async () => {
     show([codeTab], codeTab.id);
     await dispatchMenuCommand("edit.find");

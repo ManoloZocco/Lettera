@@ -44,7 +44,9 @@ export type ActionId =
   | "mode.dialogueFocus"
   // Split view
   | "view.splitToggle"
-  | "view.splitOrientation";
+  | "view.splitOrientation"
+  // Markdown preview
+  | "view.markdownPreview";
 
 export interface ActionDefinition {
   id: ActionId;
@@ -110,6 +112,7 @@ export const ACTIONS: ActionDefinition[] = [
   // Split View
   { id: "view.splitToggle",      labelKey: "keybindings.action.view.splitToggle",      groupKey: "keybindings.group.view", defaultKey: "Mod+Shift+\\" },
   { id: "view.splitOrientation", labelKey: "keybindings.action.view.splitOrientation", groupKey: "keybindings.group.view", defaultKey: "Mod+Alt+\\", nativeMenu: true },
+  { id: "view.markdownPreview", labelKey: "keybindings.action.view.markdownPreview", groupKey: "keybindings.group.view", defaultKey: "Mod+Alt+P", nativeMenu: true },
 ];
 
 const ACTIONS_MAP = new Map(ACTIONS.map((a) => [a.id, a]));

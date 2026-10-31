@@ -72,6 +72,18 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.52",
+    date: "2026-10-31",
+    highlights: [
+      {
+        tag: "new",
+        title: "Anteprima Markdown",
+        description:
+          "Un documento Markdown si può scrivere come testo sorgente in un riquadro e vederlo formattato nell'altro mentre si scrive. Vai in Vista › Anteprima Markdown, o premi ⌘⌥P: si torna all'editor normale con lo stesso comando. Mentre scorri il sorgente l'anteprima ti segue; se preferisci muoverla da sola, spegni lo scorrimento sincronizzato con l'icona a catena in alto a destra.",
+      },
+    ],
+  },
+  {
     version: "0.2.50",
     date: "2026-10-26",
     highlights: [
