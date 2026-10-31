@@ -31,7 +31,7 @@ jobs:
           # script and pushes the version bump back to main, so the three
           # jobs never race each other on the same branch. It also builds
           # for Intel Macs, at the end of the job (see the last step).
-          - platform: macos-14
+          - platform: macos-15
             rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
             args: --target aarch64-apple-darwin
             primary: true
