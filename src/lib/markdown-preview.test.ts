@@ -486,6 +486,22 @@ describe("markdown preview mode", () => {
       expect(state().panes[0].tabs[0]).toMatchObject({ kind: "code", isUnsaved: true });
       expect(state().panes[1].tabs[0]?.kind).toBe("preview");
     });
+
+    it("entering from a code tab keeps a rich twin of the document that has unsaved edits", async () => {
+      seed({
+        panes: [[codeTab()], [richTab({ id: "twin", isUnsaved: true, content: "<p>modifiche</p>" })]],
+        splitMode: "horizontal",
+        activePane: 0,
+        active: ["code-1", "twin"],
+      });
+
+      await toggleMarkdownPreview();
+
+      const s = state();
+      expect(s.panes[1].tabs.map((t) => t.id)).toEqual(["twin", s.panes[1].activeTabId]);
+      expect(s.panes[1].tabs[0]).toMatchObject({ id: "twin", isUnsaved: true, content: "<p>modifiche</p>" });
+      expect(s.panes[1].tabs[1]).toMatchObject({ kind: "preview", previewSourceId: "code-1" });
+    });
   });
 
   describe("untitled documents", () => {
@@ -643,6 +659,26 @@ describe("markdown preview mode", () => {
 
       expect(state().panes[0].tabs.map((t) => t.id)).toEqual(["code-1"]);
       expect(markdownPreviewStatus(state())).toBe("active");
+    });
+
+    it("closeOtherTabs keeps a kept preview with its source, and trims each pane to its half of the pair", () => {
+      seed({
+        panes: [
+          [codeTab(), richTab({ id: "sibling-source", path: OTHER_PATH, title: "altra" })],
+          [richTab({ id: "sibling-preview", path: OTHER_PATH, title: "altra" }), previewTab("code-1")],
+        ],
+        splitMode: "horizontal",
+        activePane: 1,
+        active: ["code-1", "preview-1"],
+      });
+
+      state().closeOtherTabs("preview-1");
+
+      const s = state();
+      expect(s.panes[0].tabs.map((t) => t.id)).toEqual(["code-1"]);
+      expect(s.panes[1].tabs.map((t) => t.id)).toEqual(["preview-1"]);
+      expect(s.splitMode).toBe("horizontal");
+      expect(markdownPreviewStatus(s)).toBe("active");
     });
   });
 

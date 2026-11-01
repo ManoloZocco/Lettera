@@ -92,7 +92,13 @@ function layoutAfterLeaving(state: State, source: Located, preview: Located, ric
  * The layout after entering the preview mode: the code tab takes the rich
  * tab's place, and the other pane shows the preview of it.
  */
-function layoutAfterEntering(state: State, rich: Located, code: Tab, preview: Tab): Partial<State> {
+function layoutAfterEntering(
+  state: State,
+  rich: Located,
+  code: Tab,
+  preview: Tab,
+  keepUnsavedTwins: boolean,
+): Partial<State> {
   const richPane = rich.pane;
   const otherPane: PaneIndex = richPane === 0 ? 1 : 0;
 
@@ -102,8 +108,10 @@ function layoutAfterEntering(state: State, rich: Located, code: Tab, preview: Ta
     activeTabId: code.id,
   };
   // The other pane keeps no other copy of the document: its rich or code tab goes.
+  // Entering from a code tab keeps a copy with unsaved edits of its own, since the code tab does not hold them.
+  const keeps = (t: Tab) => !isSameDocument(t, rich.tab) || (keepUnsavedTwins && t.isUnsaved);
   panes[otherPane] = {
-    tabs: [...state.panes[otherPane].tabs.filter((t) => !isSameDocument(t, rich.tab)), preview],
+    tabs: [...state.panes[otherPane].tabs.filter(keeps), preview],
     activeTabId: preview.id,
   };
 
@@ -236,7 +244,7 @@ async function enterPreview(): Promise<void> {
     const state = useAppStore.getState();
     const located = findTabInPanes(state, (t) => t.id === active.id);
     if (!located) return;
-    useAppStore.setState(layoutAfterEntering(state, located, located.tab, previewOf(located.tab)));
+    useAppStore.setState(layoutAfterEntering(state, located, located.tab, previewOf(located.tab), true));
     return;
   }
 
@@ -266,7 +274,7 @@ async function enterPreview(): Promise<void> {
     lastKnownMtime: rich.tab.lastKnownMtime,
     ...fields,
   };
-  useAppStore.setState(layoutAfterEntering(state, rich, code, previewOf(code)));
+  useAppStore.setState(layoutAfterEntering(state, rich, code, previewOf(code), false));
 }
 
 /**

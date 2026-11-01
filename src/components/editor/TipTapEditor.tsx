@@ -15,9 +15,8 @@ import { useAutoSave } from "@/hooks/useAutoSave";
 import { useAutoLanguageDetect } from "@/hooks/useAutoLanguageDetect";
 import { useKeybindings } from "@/hooks/useKeybindings";
 import type { ActionId } from "@/lib/keybindings";
-import { saveCurrentDocument, saveDocumentAs, readClipboardText } from "@/lib/tauri";
+import { saveOrSaveAs, readClipboardText } from "@/lib/tauri";
 import { duplicateSelection, insertPlainText, runFormatAction } from "@/lib/format-actions";
-import { NEW_FILE } from "@/lib/path-utils";
 import { toggleMarkdownPreview } from "@/lib/markdown-preview";
 import { isBlankHtml } from "@/lib/html-content";
 import { cursorLineCol } from "@/lib/doc-stats";
@@ -647,12 +646,9 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
             useAppStore.getState().newFile();
           }
           break;
-        case "file.save": {
-          const { currentFile } = useAppStore.getState();
-          if (currentFile && currentFile !== NEW_FILE) void saveCurrentDocument();
-          else void saveDocumentAs();
+        case "file.save":
+          void saveOrSaveAs();
           break;
-        }
         case "file.closeTab": {
           const { activeTabId } = useAppStore.getState();
           if (activeTabId) useAppStore.getState().safeCloseTab(activeTabId);

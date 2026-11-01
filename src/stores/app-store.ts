@@ -1512,17 +1512,29 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       if (!found) return;
       pi = otherPi;
     }
-    // A kept preview keeps its source with it: a preview with nothing to render is useless.
+    // A kept preview keeps its source: with the source in the other pane, each pane keeps
+    // only its half of the pair; in the same pane the source stays and the preview goes.
     const preview = found;
     const source = isPreviewTab(preview) ? findTabInPanes(state, (t) => t.id === preview.previewSourceId) : null;
-    const tab = source ? source.tab : preview;
-    if (source) pi = source.pane;
-
-    const newPanes = [...state.panes] as [PaneState, PaneState];
-    newPanes[pi] = { tabs: [tab], activeTabId: tab.id };
-    // The previews dropped from this pane end, and their sources go back to rich text.
+    let newPanes = [...state.panes] as [PaneState, PaneState];
+    if (source && source.pane !== pi) {
+      const keep = new Set([source.tab.id, preview.id]);
+      newPanes = state.panes.map((pane) => {
+        const tabs = pane.tabs.filter((t) => keep.has(t.id));
+        return { tabs, activeTabId: tabs[0]?.id ?? null };
+      }) as [PaneState, PaneState];
+    } else {
+      const tab = source ? source.tab : preview;
+      newPanes[pi] = { tabs: [tab], activeTabId: tab.id };
+    }
+    // The previews that are gone end, and their sources go back to rich text.
+    const kept = new Set(newPanes.flatMap((pane) => pane.tabs.map((t) => t.id)));
     const sourceIds = new Set(
-      state.panes[pi].tabs.filter((t) => t.id !== tab.id && isPreviewTab(t)).map((t) => t.previewSourceId).filter(isDefined),
+      state.panes
+        .flatMap((pane) => pane.tabs)
+        .filter((t) => isPreviewTab(t) && !kept.has(t.id))
+        .map((t) => t.previewSourceId)
+        .filter(isDefined),
     );
     const { panes } = endPreviewSources(newPanes, sourceIds);
     set(mirrorActivePane(panes, state.activePaneIndex));

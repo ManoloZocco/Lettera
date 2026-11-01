@@ -47,7 +47,7 @@ export async function saveSettings(settings: AppSettings): Promise<void> {
   return invoke<void>("save_settings", { settings });
 }
 
-function isTauriDesktop(): boolean {
+export function isTauriDesktop(): boolean {
   return typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window);
 }
 
@@ -413,6 +413,20 @@ export async function saveDocumentAs(): Promise<boolean> {
     await reportSaveError(err, path);
     return false;
   }
+}
+
+/**
+ * Save (⌘S) for the active document: a file that has a path is written in
+ * place; an untitled document asks where to save it first, as Save As does.
+ */
+export async function saveOrSaveAs(): Promise<boolean> {
+  const [{ useAppStore }, { NEW_FILE }] = await Promise.all([
+    import("@/stores/app-store"),
+    import("@/lib/path-utils"),
+  ]);
+  const { currentFile } = useAppStore.getState();
+  if (currentFile && currentFile !== NEW_FILE) return saveCurrentDocument();
+  return saveDocumentAs();
 }
 
 /** A tab `saveAllDocuments` could not write, and why. */

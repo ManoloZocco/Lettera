@@ -11,7 +11,7 @@ import { useAppStore, type Tab } from "@/stores/app-store";
 import { NEW_FILE } from "@/lib/path-utils";
 import { noteDocumentSaved } from "@/lib/document-saved";
 import { registerCodeView, type CodeViewHandle } from "@/lib/code-view-registry";
-import { saveCurrentDocument, saveAllDocuments, saveDocumentAs } from "@/lib/tauri";
+import { saveCurrentDocument, saveAllDocuments, saveDocumentAs, saveOrSaveAs } from "@/lib/tauri";
 import { useAutoSave } from "@/hooks/useAutoSave";
 
 vi.mock("@tauri-apps/api/core", () => ({ Channel: class {}, invoke: vi.fn() }));
@@ -145,6 +145,25 @@ describe("saving code tabs", () => {
     const s = useAppStore.getState();
     expect(s.panes[0].tabs[0]).toMatchObject({ path: "/y/Nota.md", title: "Nota", isUnsaved: false, kind: "code" });
     expect(s.panes[0].tabs[1]).toMatchObject({ kind: "preview", path: "/y/Nota.md", title: "Nota" });
+  });
+
+  it("saveOrSaveAs writes a saved file in place, without asking where", async () => {
+    showTabs([codeTab({ path: "/x/a.ini" })], "code-1");
+    await expect(saveOrSaveAs()).resolves.toBe(true);
+    expect(saveDialog).not.toHaveBeenCalled();
+    expect(invokeCalls("write_text_file")).toHaveLength(1);
+  });
+
+  it("saveOrSaveAs asks where to save an untitled Markdown code tab, and writes it there", async () => {
+    showTabs(
+      [codeTab({ path: NEW_FILE, title: "Senza titolo", codeLanguage: "markdown", content: "# Titolo\n", textEncoding: { encoding: "utf-8", bom: false } })],
+      "code-1",
+    );
+    vi.mocked(saveDialog).mockResolvedValue("/y/Nota.md");
+    await expect(saveOrSaveAs()).resolves.toBe(true);
+    expect(vi.mocked(saveDialog).mock.calls[0]![0]!.defaultPath).toBe("Senza titolo.md");
+    expect(invokeCalls("write_text_file")[0]![1]).toMatchObject({ path: "/y/Nota.md", text: "# Titolo\n" });
+    expect(useAppStore.getState().panes[0].tabs[0]).toMatchObject({ path: "/y/Nota.md", isUnsaved: false });
   });
 
   it("an unmappable character stops the save with a message", async () => {

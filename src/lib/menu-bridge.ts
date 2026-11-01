@@ -2,12 +2,11 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCodeView, type CodeViewHandle } from "@/lib/code-view-registry";
 import { invoke } from "@tauri-apps/api/core";
 import { useAppStore } from "@/stores/app-store";
-import { readClipboardText, saveCurrentDocument, saveDocumentAs, writeClipboardText } from "@/lib/tauri";
+import { readClipboardText, saveDocumentAs, saveOrSaveAs, writeClipboardText } from "@/lib/tauri";
 import { openSettingsWindow } from "@/lib/settings-window";
 import { duplicateSelection, insertPlainText, runFormatAction } from "@/lib/format-actions";
 import { checkForUpdates } from "@/lib/updater";
 import { buildCrashReport, formatCrashReportForClipboard } from "@/lib/crash-reporter";
-import { NEW_FILE } from "@/lib/path-utils";
 import { printCurrentDocument } from "@/lib/print";
 import { canToggleMarkdownPreview, toggleMarkdownPreview } from "@/lib/markdown-preview";
 
@@ -151,11 +150,8 @@ export function computeMenuAvailability(): MenuAvailabilityState {
   const isCodeTab = activeTab?.kind === "code";
   const hasEditor = Boolean(state.editor);
   const canTextEdit = hasEditor && !isCardMode && !isImageTab && !isCodeTab;
-  const canSave =
-    (canTextEdit || isCodeTab) &&
-    state.isUnsaved &&
-    Boolean(state.currentFile) &&
-    state.currentFile !== NEW_FILE;
+  // An untitled document can be saved too: Save asks where to put it (saveOrSaveAs).
+  const canSave = (canTextEdit || isCodeTab) && state.isUnsaved && Boolean(state.currentFile);
   const canSaveAs = canTextEdit || isCodeTab;
 
   return {
@@ -315,7 +311,7 @@ export async function dispatchMenuCommand(id: string): Promise<void> {
     }
 
     case "file.save":
-      await saveCurrentDocument();
+      await saveOrSaveAs();
       return;
 
     case "file.save-as":

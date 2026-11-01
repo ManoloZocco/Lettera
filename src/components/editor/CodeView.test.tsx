@@ -7,11 +7,13 @@ import { useAppStore, type Tab } from "@/stores/app-store";
 import { getCodeView, liveCodeText, setPendingReveal } from "@/lib/code-view-registry";
 import { detectLineSeparator } from "@/lib/line-separator";
 import { activeDocumentFileText, applyRestoredVersion } from "@/lib/history-store";
+import { saveOrSaveAs } from "@/lib/tauri";
 import { CodeView } from "./CodeView";
 
 vi.mock("@/lib/tauri", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/tauri")>()),
   saveCodeFile: vi.fn(),
+  saveOrSaveAs: vi.fn(),
   getFileMtime: vi.fn().mockResolvedValue(null),
 }));
 
@@ -50,6 +52,7 @@ describe("CodeView", () => {
   let container: HTMLDivElement;
 
   beforeEach(() => {
+    vi.mocked(saveOrSaveAs).mockClear();
     useAppStore.setState(useAppStore.getInitialState());
     useAppStore.setState({ panes: [{ tabs: [tab], activeTabId: tab.id }, { tabs: [], activeTabId: null }], tabs: [tab], activeTabId: tab.id });
     container = document.createElement("div");
@@ -66,6 +69,27 @@ describe("CodeView", () => {
     act(() => root.render(<CodeView tabId={tab.id} paneIndex={0} path={tab.path} content={tab.content} language="ini" />));
     return EditorView.findFromDOM(container.querySelector(".cm-editor") as HTMLElement)!;
   }
+
+  it("⌘S in the code view saves through saveOrSaveAs", () => {
+    mount();
+    const content = container.querySelector(".cm-content") as HTMLElement;
+    content.dispatchEvent(new KeyboardEvent("keydown", { key: "s", metaKey: true, bubbles: true, cancelable: true }));
+    expect(saveOrSaveAs).toHaveBeenCalledTimes(1);
+  });
+
+  it("on desktop ⌘S is left to the native menu, which runs the save", () => {
+    (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {};
+    try {
+      mount();
+      const content = container.querySelector(".cm-content") as HTMLElement;
+      const event = new KeyboardEvent("keydown", { key: "s", metaKey: true, bubbles: true, cancelable: true });
+      content.dispatchEvent(event);
+      expect(saveOrSaveAs).not.toHaveBeenCalled();
+      expect(event.defaultPrevented).toBe(false);
+    } finally {
+      delete (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
+    }
+  });
 
   it("renders the text with line numbers and no spellcheck", () => {
     mount();

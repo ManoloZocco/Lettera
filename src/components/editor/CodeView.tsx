@@ -15,6 +15,8 @@ import { useAppStore, type Tab } from "@/stores/app-store";
 import { loadCodeLanguage, type CodeLanguageId } from "@/lib/code-languages";
 import { notifyCodeScroll, notifyCodeTextChange, registerCodeView, takePendingReveal } from "@/lib/code-view-registry";
 import { useAutoSave } from "@/hooks/useAutoSave";
+import { eventToKeyCombo, resolveKeybindings } from "@/lib/keybindings";
+import { isTauriDesktop, saveOrSaveAs } from "@/lib/tauri";
 import { registerContentFlusher } from "@/lib/editor-content-flush";
 import { detectLineSeparator } from "@/lib/line-separator";
 import { codeViewHighlightStyle, codeViewTheme } from "./code-view-theme";
@@ -59,6 +61,17 @@ export function CodeView({ tabId, paneIndex, path, content, language }: CodeView
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
+
+    // ⌘S in the webview. On desktop the native menu runs the save for its default combo,
+    // so this leaves the key alone there (the menu would otherwise save twice).
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isTauriDesktop() || e.defaultPrevented) return;
+      if (eventToKeyCombo(e) !== resolveKeybindings(useAppStore.getState().keybindings)["file.save"]) return;
+      e.preventDefault();
+      void saveOrSaveAs();
+    };
+    host.addEventListener("keydown", onKeyDown);
+
     const languageSlot = new Compartment();
     const editableSlot = new Compartment();
 
@@ -186,6 +199,7 @@ export function CodeView({ tabId, paneIndex, path, content, language }: CodeView
       unregister();
       unregisterFlusher();
       view.scrollDOM.removeEventListener("scroll", onScroll);
+      host.removeEventListener("keydown", onKeyDown);
       if (scrollFrame !== null) cancelAnimationFrame(scrollFrame);
       writeBack();
       view.destroy();
