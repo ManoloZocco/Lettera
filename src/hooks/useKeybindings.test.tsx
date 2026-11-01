@@ -10,18 +10,18 @@ import { useKeybindings } from "./useKeybindings";
 
 const editor = {} as Editor;
 
-function Probe({ onAction }: { onAction: (id: ActionId) => void }) {
-  useKeybindings({ editor, onAction });
+function Probe({ onAction, isActive }: { onAction: (id: ActionId) => void; isActive?: () => boolean }) {
+  useKeybindings({ editor, onAction, isActive });
   return null;
 }
 
 let root: Root | null = null;
 
-function mount(onAction: (id: ActionId) => void) {
+function mount(onAction: (id: ActionId) => void, isActive?: () => boolean) {
   const container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
-  act(() => root!.render(<Probe onAction={onAction} />));
+  act(() => root!.render(<Probe onAction={onAction} isActive={isActive} />));
 }
 
 /** Dispatches a keydown on the body and says whether the page prevented it. */
@@ -65,5 +65,17 @@ describe("useKeybindings on desktop", () => {
     mount(onAction);
     expect(press({ key: "f", code: "KeyF", metaKey: true })).toBe(true);
     expect(onAction).toHaveBeenCalledWith("edit.find", expect.anything());
+  });
+});
+
+describe("useKeybindings in an inactive editor", () => {
+  beforeEach(() => useAppStore.setState({ keybindings: {} }));
+  afterEach(() => act(() => root?.unmount()));
+
+  it("leaves the key alone, so the active pane or the native menu gets it", () => {
+    const onAction = vi.fn();
+    mount(onAction, () => false);
+    expect(press({ key: "s", code: "KeyS", metaKey: true })).toBe(false);
+    expect(onAction).not.toHaveBeenCalled();
   });
 });

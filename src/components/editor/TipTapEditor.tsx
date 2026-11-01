@@ -634,7 +634,6 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   const handleAction = useCallback(
     (actionId: ActionId) => {
       if (!editor) return;
-      if (paneIndex !== undefined && useAppStore.getState().activePaneIndex !== paneIndex) return;
 
       switch (actionId) {
         case "file.new":
@@ -735,10 +734,14 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
           break;
       }
     },
-    [editor, findVisible, paneIndex, openThesaurus],
+    [editor, findVisible, openThesaurus],
   );
 
-  useKeybindings({ editor, onAction: handleAction });
+  const isActivePane = useCallback(
+    () => paneIndex === undefined || useAppStore.getState().activePaneIndex === paneIndex,
+    [paneIndex],
+  );
+  useKeybindings({ editor, onAction: handleAction, isActive: isActivePane });
 
   // Respond to find/replace requests dispatched via the store (e.g. from CommandPalette)
   useEffect(() => {

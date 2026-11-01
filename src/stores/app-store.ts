@@ -1588,8 +1588,10 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     // every component subscribed to `tabs`/`panes[0].tabs` (sidebar, tab bar,
     // the other pane's same-file sync, autosave) doesn't re-render on a
     // reference change that carries no actual data change.
-    const pane0Paths = new Set(pane0Tabs.map((t) => t.path));
-    const uniquePane1Tabs = panes[1].tabs.filter((t) => !pane0Paths.has(t.path));
+    const pane0Paths = new Set(pane0Tabs.filter((t) => t.path !== NEW_FILE).map((t) => t.path));
+    const uniquePane1Tabs = panes[1].tabs.filter((t) =>
+      t.path === NEW_FILE ? !pane0Tabs.some((p0) => isSameDocument(t, p0)) : !pane0Paths.has(t.path),
+    );
     const mergedTabs = uniquePane1Tabs.length > 0
       ? [...pane0Tabs, ...uniquePane1Tabs]
       : pane0Tabs;

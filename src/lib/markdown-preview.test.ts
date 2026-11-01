@@ -741,6 +741,17 @@ describe("markdown preview mode", () => {
       expect(s.panes.flatMap((p) => p.tabs).some((t) => t.kind === "preview")).toBe(false);
     });
 
+    it("closeSplit keeps two different untitled documents, and merges an untitled twin", () => {
+      const a = richTab({ id: "a", path: NEW_FILE, title: "A", twinKey: "ka", content: "<p>a</p>" });
+      const aTwin = richTab({ id: "a2", path: NEW_FILE, title: "A", twinKey: "ka", content: "<p>a</p>" });
+      const b = richTab({ id: "b", path: NEW_FILE, title: "B", content: "<p>b</p>", isUnsaved: true });
+      seed({ panes: [[a], [aTwin, b]], splitMode: "horizontal" });
+
+      state().closeSplit();
+
+      expect(state().panes[0].tabs.map((t) => t.id)).toEqual(["a", "b"]);
+    });
+
     it("closeSplit keeps an unsaved code tab of a saved file as code, with its text", () => {
       seed({
         panes: [[codeTab({ isUnsaved: true, content: "# Nuovo\n\ntesto\n" })], [previewTab("code-1")]],

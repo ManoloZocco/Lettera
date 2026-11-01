@@ -87,6 +87,18 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         description:
           "Chiudendo la vista doppia, o la scheda dell'anteprima con × o ⌘W, il documento restava nel sorgente senza più l'anteprima, e non la si poteva riattivare. Ora torna formattato, come quando si esce dall'anteprima. Se il sorgente ha modifiche non ancora salvate nel file, resta sorgente, e l'anteprima si riattiva con ⌘⌥P.",
       },
+      {
+        tag: "fixed",
+        title: "Chiudere la vista doppia non perde un documento nuovo",
+        description:
+          "Con due documenti mai salvati, uno per riquadro, chiudere la vista doppia ne teneva uno solo. Ora restano entrambi; solo la copia dello stesso documento si unisce, come prima.",
+      },
+      {
+        tag: "fixed",
+        title: "⌘S salva anche nella vista codice accanto a un testo formattato",
+        description:
+          "Con un riquadro nel sorgente e l'altro nel testo formattato, ⌘S poteva non salvare. Ora salva sempre il riquadro attivo, e nel sorgente funziona anche una scorciatoia di Salva personalizzata.",
+      },
     ],
   },
   {

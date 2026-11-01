@@ -8,13 +8,18 @@ import type { Editor } from "@tiptap/react";
 interface UseKeybindingsOptions {
   editor: Editor | null;
   onAction: (actionId: ActionId, e: KeyboardEvent) => void;
+  /**
+   * Whether this editor takes keys now. One that doesn't leaves them alone, so
+   * the editor of the active pane, or the native menu, still gets them.
+   */
+  isActive?: () => boolean;
 }
 
 /**
  * Listens for keydown events and dispatches actions based on the
  * user's keybinding configuration. Replaces all hardcoded shortcut handlers.
  */
-export function useKeybindings({ editor, onAction }: UseKeybindingsOptions) {
+export function useKeybindings({ editor, onAction, isActive }: UseKeybindingsOptions) {
   const keybindings = useAppStore((s) => s.keybindings);
 
   useEffect(() => {
@@ -37,6 +42,7 @@ export function useKeybindings({ editor, onAction }: UseKeybindingsOptions) {
       // the editor's own keymap (Mod+B, Mod+Z, Mod+Shift+S…). Acting on it
       // again would undo the first toggle.
       if (e.defaultPrevented) return;
+      if (isActive && !isActive()) return;
 
       // Compute once per event, compare by string equality
       const pressed = eventToKeyCombo(e);
@@ -58,5 +64,5 @@ export function useKeybindings({ editor, onAction }: UseKeybindingsOptions) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [editor, keybindings, onAction]);
+  }, [editor, keybindings, onAction, isActive]);
 }

@@ -91,6 +91,21 @@ describe("CodeView", () => {
     }
   });
 
+  it("on desktop a remapped save combo is handled here, since the menu only knows ⌘S", () => {
+    (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {};
+    useAppStore.setState({ keybindings: { "file.save": "Mod+Shift+K" } });
+    try {
+      mount();
+      const content = container.querySelector(".cm-content") as HTMLElement;
+      const event = new KeyboardEvent("keydown", { key: "K", code: "KeyK", metaKey: true, shiftKey: true, bubbles: true, cancelable: true });
+      content.dispatchEvent(event);
+      expect(saveOrSaveAs).toHaveBeenCalledTimes(1);
+      expect(event.defaultPrevented).toBe(true);
+    } finally {
+      delete (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
+    }
+  });
+
   it("renders the text with line numbers and no spellcheck", () => {
     mount();
     expect(container.querySelector(".cm-lineNumbers")).not.toBeNull();
