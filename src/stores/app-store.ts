@@ -6,7 +6,7 @@ import { readFile, registerTrustedScope, type TextFileEncoding } from "@/lib/tau
 import type { CodeLanguageId } from "@/lib/code-languages";
 import { resolveOpenKind, loadCodeTabFields, codeOpenErrorMessage } from "@/lib/code-file-open";
 import { toLocalFileUrl } from "@/lib/local-file-url";
-import { markdownToHtml, isMarkdownContent, resolveImagePaths, extractFrontmatter, sanitizeStoredHtml } from "@/lib/markdown";
+import { markdownToHtml, markdownToRichTab, isMarkdownContent, resolveImagePaths, extractFrontmatter, sanitizeStoredHtml } from "@/lib/markdown";
 import type { KeybindingsMap, ActionId } from "@/lib/keybindings";
 import type { SnippetsList } from "@/lib/snippets";
 import type { WritingStats } from "@/lib/writing-stats";
@@ -751,6 +751,21 @@ export function mirrorActivePane(panes: [PaneState, PaneState], activePaneIndex:
     fileContent: active?.content ?? null,
     isUnsaved: active?.isUnsaved ?? false,
     documentTitle: active?.title ?? "Lettera",
+  };
+}
+
+/**
+ * The rich-text tab a code tab becomes when its preview ends, as leaving the
+ * preview mode makes it. Unsaved text stays unsaved, so the rich tab saves it.
+ */
+export function richTabFromCode(code: Tab): Tab {
+  return {
+    id: generateTabId(),
+    path: code.path,
+    title: code.title,
+    isUnsaved: code.isUnsaved,
+    lastKnownMtime: code.lastKnownMtime,
+    ...markdownToRichTab(code.content, code.path),
   };
 }
 
@@ -1504,9 +1519,20 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   closeSplit: () => {
     flushEditorContent();
     const state = get();
-    // Preview tabs exist only beside their code tab, so they go with the split.
-    const withoutPreviews = (tabs: Tab[]) => (tabs.some(isPreviewTab) ? tabs.filter((t) => !isPreviewTab(t)) : tabs);
-    const pane0Tabs = withoutPreviews(state.panes[0].tabs);
+    // Preview tabs exist only beside their code tab, so they go with the split,
+    // and the code tab goes back to the rich-text tab it was: left as it is,
+    // the document would stay in code view with no preview to leave.
+    const allTabs = [...state.panes[0].tabs, ...state.panes[1].tabs];
+    const richTabs = new Map<string, Tab>();
+    for (const preview of allTabs.filter(isPreviewTab)) {
+      const code = allTabs.find((t) => t.id === preview.previewSourceId && isCodeTab(t));
+      if (code && !richTabs.has(code.id)) richTabs.set(code.id, richTabFromCode(code));
+    }
+    const restoredTabs = (tabs: Tab[]) =>
+      tabs.some((t) => isPreviewTab(t) || richTabs.has(t.id))
+        ? tabs.filter((t) => !isPreviewTab(t)).map((t) => richTabs.get(t.id) ?? t)
+        : tabs;
+    const pane0Tabs = restoredTabs(state.panes[0].tabs);
     // Merge pane 1 tabs into pane 0, avoiding duplicates by path. Reuse the
     // existing pane 0 tabs array when there's nothing new to merge (the
     // common case — pane 1 usually just duplicates pane 0's active tab) so
@@ -1514,13 +1540,17 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     // the other pane's same-file sync, autosave) doesn't re-render on a
     // reference change that carries no actual data change.
     const pane0Paths = new Set(pane0Tabs.map((t) => t.path));
-    const uniquePane1Tabs = withoutPreviews(state.panes[1].tabs).filter((t) => !pane0Paths.has(t.path));
+    const uniquePane1Tabs = restoredTabs(state.panes[1].tabs).filter((t) => !pane0Paths.has(t.path));
     const mergedTabs = uniquePane1Tabs.length > 0
       ? [...pane0Tabs, ...uniquePane1Tabs]
       : pane0Tabs;
-    // The active tab stays active unless it was a preview that was just removed.
+    // The active tab stays active. When it was a preview, or the code tab of
+    // one, its rich-text tab takes its place.
     const pane0Active = state.panes[0].activeTabId;
-    const activeId = mergedTabs.some((t) => t.id === pane0Active) ? pane0Active : (mergedTabs[0]?.id ?? null);
+    const activePreview = allTabs.find((t) => t.id === pane0Active && isPreviewTab(t));
+    const activeSourceId = activePreview ? activePreview.previewSourceId : pane0Active;
+    const wantedId = (activeSourceId && richTabs.get(activeSourceId)?.id) || pane0Active;
+    const activeId = mergedTabs.some((t) => t.id === wantedId) ? wantedId : (mergedTabs[0]?.id ?? null);
     const activeTab = mergedTabs.find((t) => t.id === activeId);
     set({
       splitMode: "none",

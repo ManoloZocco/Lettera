@@ -72,6 +72,24 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.56",
+    date: "2026-11-01",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "L'Anteprima Markdown funziona anche su un documento non salvato",
+        description:
+          "Il pulsante e ⌘⌥P attivano l'anteprima anche su un documento mai salvato: Lettera chiede dove salvarlo, come fa Salva, e poi apre l'anteprima. Prima il comando non compariva finché il documento non era su un file.",
+      },
+      {
+        tag: "fixed",
+        title: "Chiudere la vista doppia esce dall'anteprima",
+        description:
+          "Chiudendo la vista doppia mentre l'anteprima Markdown era aperta, il documento restava nel sorgente senza più l'anteprima, e non la si poteva riattivare. Ora il documento torna formattato, come quando si esce dall'anteprima, e l'anteprima si riapre come prima.",
+      },
+    ],
+  },
+  {
     version: "0.2.55",
     date: "2026-11-01",
     highlights: [
