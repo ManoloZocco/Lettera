@@ -392,12 +392,13 @@ export async function saveDocumentAs(): Promise<boolean> {
     const html = state.editor.getHTML();
     await registerTrustedScope(paths.getFolderPath(path));
     await saveDocumentHtml(path, html, activeTab?.frontmatter);
-    state.updateActiveTabInPane(state.activePaneIndex, {
-      path,
-      title: paths.stripExtension(paths.getFileName(path)),
-      content: html,
-      isUnsaved: false,
-    });
+    // An unsaved document open in both panes becomes this file in both;
+    // a saved one saved under a new name leaves its twin on the old file.
+    state.updateActiveTabInPane(
+      state.activePaneIndex,
+      { path, title: paths.stripExtension(paths.getFileName(path)), content: html, isUnsaved: false, twinKey: undefined },
+      { syncMatchingPath: activeTab?.path === paths.NEW_FILE },
+    );
     void useAppStore.getState().refreshTabMtime(path);
     return true;
   } catch (err) {

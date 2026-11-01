@@ -142,7 +142,44 @@ describe("sharesFileWith", () => {
     expect(sharesFileWith(tab("x", { kind: "code" }), tab("y", { path: "/notes/x.md" }))).toBe(false);
   });
 
-  it("is false for an untitled document", () => {
+  it("is false for two unrelated untitled documents", () => {
     expect(sharesFileWith(tab("x", { path: NEW_FILE }), tab("y", { path: NEW_FILE }))).toBe(false);
+    expect(sharesFileWith(tab("x", { path: NEW_FILE, twinKey: "k1" }), tab("y", { path: NEW_FILE, twinKey: "k2" }))).toBe(false);
+  });
+
+  it("is true for an untitled document and its copy, linked by a twin key", () => {
+    expect(sharesFileWith(tab("x", { path: NEW_FILE, twinKey: "k" }), tab("y", { path: NEW_FILE, twinKey: "k" }))).toBe(true);
+  });
+});
+
+describe("split view of an untitled document", () => {
+  beforeEach(() => {
+    const draft = tab("draft", { path: NEW_FILE, content: "<p>ciao</p>", isUnsaved: true });
+    useAppStore.setState({
+      splitMode: "none",
+      activePaneIndex: 0,
+      panes: [{ tabs: [draft], activeTabId: "draft" }, { tabs: [], activeTabId: null }],
+      tabs: [draft],
+      activeTabId: "draft",
+    });
+  });
+
+  it("opens a copy linked to the original, so an edit in one pane reaches the other", () => {
+    useAppStore.getState().toggleSplit();
+    const { panes } = useAppStore.getState();
+    const [original, copy] = [panes[0].tabs[0]!, panes[1].tabs[0]!];
+    expect(copy.id).not.toBe(original.id);
+    expect(sharesFileWith(copy, original)).toBe(true);
+
+    useAppStore.getState().updateTabContent(original.id, "<p>ciao, come stai?</p>");
+    expect(useAppStore.getState().panes[1].tabs[0]!.content).toBe("<p>ciao, come stai?</p>");
+  });
+
+  it("does not link the copy to another untitled document", () => {
+    const other = tab("other", { path: NEW_FILE, content: "<p>altro</p>" });
+    useAppStore.setState((s) => ({ panes: [{ ...s.panes[0], tabs: [...s.panes[0].tabs, other] }, s.panes[1]] }));
+    useAppStore.getState().toggleSplit();
+    useAppStore.getState().updateTabContent("draft", "<p>nuovo</p>");
+    expect(useAppStore.getState().panes[0].tabs.find((t) => t.id === "other")!.content).toBe("<p>altro</p>");
   });
 });

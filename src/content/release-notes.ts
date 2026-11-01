@@ -72,6 +72,18 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.53",
+    date: "2026-11-01",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Un documento non salvato si aggiorna in tutti e due i riquadri",
+        description:
+          "Aprendo la vista doppia su un documento mai salvato, quello che scrivevi in un riquadro non compariva nell'altro, che restava fermo al testo di partenza. Ora i due riquadri mostrano lo stesso documento anche prima del primo salvataggio, e salvandolo diventano entrambi quel file.",
+      },
+    ],
+  },
+  {
     version: "0.2.52",
     date: "2026-10-31",
     highlights: [

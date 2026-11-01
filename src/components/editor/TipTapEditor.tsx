@@ -293,7 +293,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       }
 
       // The same file open in the other pane mirrors every keystroke, as before.
-      const twinOpen = paneIndex !== undefined && tab.path !== NEW_FILE &&
+      const twinOpen = paneIndex !== undefined &&
         s.panes[paneIndex === 0 ? 1 : 0].tabs.some((t) => sharesFileWith(t, tab));
       if (twinOpen || Date.now() - pendingSinceRef.current >= CONTENT_MAX_WAIT_MS) {
         flushPendingContent();

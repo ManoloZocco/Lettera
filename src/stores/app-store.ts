@@ -259,6 +259,11 @@ export interface Tab {
   textEncoding?: TextFileEncoding;
   /** Bumped when a code tab is reloaded from disk, so a live code view replaces its text. */
   diskVersion?: number;
+  /**
+   * Shared by an unsaved tab and its copy in the other pane: with no path to
+   * match them, this is what makes them one document (see `sharesFileWith`).
+   */
+  twinKey?: string;
 }
 
 export function isCodeTab(tab: Pick<Tab, "kind"> | null | undefined): boolean {
@@ -473,6 +478,12 @@ interface AppState {
   updateTabContent: (tabId: string, content: string) => void;
   openFileInPane: (path: string, paneIndex: 0 | 1) => Promise<void>;
   moveTabToOtherPane: (tabId: string) => void;
+  /**
+   * Shows `tabId` of pane `from` in the other pane too, as the same document:
+   * switches to its twin there if there is one, otherwise adds a linked copy.
+   * Returns whether the twin was already open.
+   */
+  openTwinInOtherPane: (tabId: string, from: 0 | 1) => boolean;
   getPaneTabs: (paneIndex: 0 | 1) => Tab[];
   getPaneActiveTabId: (paneIndex: 0 | 1) => string | null;
   switchTabInPane: (tabId: string, paneIndex: 0 | 1) => void;
@@ -716,10 +727,13 @@ function updateActiveTab(
 
 /**
  * Whether `tab` is a twin of `source`: the same file and the same kind. A code
- * tab and its rich-text or preview twin keep their own text.
+ * tab and its rich-text or preview twin keep their own text. Unsaved tabs all
+ * share the NEW_FILE path, so two of them are twins only through `twinKey`.
  */
 export function sharesFileWith(tab: Tab, source: Tab): boolean {
-  return source.path !== NEW_FILE && tab.path === source.path && (tab.kind ?? null) === (source.kind ?? null);
+  if ((tab.kind ?? null) !== (source.kind ?? null) || tab.path !== source.path) return false;
+  if (source.path !== NEW_FILE) return true;
+  return source.twinKey !== undefined && tab.twinKey === source.twinKey;
 }
 
 /** The compatibility fields, which mirror the active tab of the active pane. */
@@ -1481,15 +1495,8 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       return;
     }
     // Open split — duplicate active tab into pane 1
-    const activeTab = state.panes[0].tabs.find((t) => t.id === state.panes[0].activeTabId);
-    const pane1: PaneState = activeTab
-      ? { tabs: [{ ...activeTab, id: generateTabId() }], activeTabId: null }
-      : { tabs: [], activeTabId: null };
-    if (pane1.tabs.length > 0) pane1.activeTabId = pane1.tabs[0]!.id;
-    set({
-      splitMode: "horizontal",
-      panes: [state.panes[0], pane1],
-    });
+    set({ splitMode: "horizontal", panes: [state.panes[0], { tabs: [], activeTabId: null }] });
+    if (state.panes[0].activeTabId) get().openTwinInOtherPane(state.panes[0].activeTabId, 0);
   },
 
   closeSplit: () => {
@@ -1711,6 +1718,26 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     } catch (err) {
       console.error("Failed to open file in pane:", err);
     }
+  },
+
+  openTwinInOtherPane: (tabId, from) => {
+    const state = get();
+    const to = from === 0 ? 1 : 0;
+    const tab = state.panes[from].tabs.find((t) => t.id === tabId);
+    if (!tab) return false;
+    const twin = state.panes[to].tabs.find((t) => sharesFileWith(t, tab));
+    if (twin) {
+      get().switchTabInPane(twin.id, to);
+      return true;
+    }
+    // An unsaved tab has no path to pair it with its copy: a shared key does.
+    const linked = tab.path === NEW_FILE && !tab.twinKey ? { ...tab, twinKey: generateTabId() } : tab;
+    const copy = { ...linked, id: generateTabId() };
+    const newPanes = [...state.panes] as [PaneState, PaneState];
+    newPanes[from] = { ...state.panes[from], tabs: state.panes[from].tabs.map((t) => (t === tab ? linked : t)) };
+    newPanes[to] = { tabs: [...state.panes[to].tabs, copy], activeTabId: copy.id };
+    set(mirrorActivePane(newPanes, state.activePaneIndex));
+    return false;
   },
 
   moveTabToOtherPane: (tabId) => {

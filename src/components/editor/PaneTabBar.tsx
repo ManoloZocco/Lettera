@@ -156,17 +156,11 @@ export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
       if (!tab) return;
 
       // Unsaved tabs don't have a real filesystem path, so `openFileInPane`
-      // cannot open them in the destination pane. Clone via `newFile()`.
+      // cannot open them in the destination pane: the store links a copy instead.
       if (tab.path === NEW_FILE) {
+        const alreadyOpen = useAppStore.getState().openTwinInOtherPane(tab.id, paneIndex);
         if (activePaneIndex !== otherPaneIdx) setActivePaneIndex(otherPaneIdx);
-        newFile();
-        useAppStore.getState().updateActiveTabInPane(otherPaneIdx, {
-          content: tab.content,
-          title: tab.title,
-          isUnsaved: tab.isUnsaved,
-          isCardMode: tab.isCardMode,
-        });
-        toast.success(t("split.openedInOtherPane"));
+        toast.success(t(alreadyOpen ? "split.alreadyOpenInOtherPane" : "split.openedInOtherPane"));
         return;
       }
 
@@ -182,7 +176,7 @@ export function PaneTabBar({ paneIndex }: PaneTabBarProps) {
           : t("split.openedInOtherPane"),
       );
     },
-    [activePaneIndex, newFile, openFileInPane, otherPaneIdx, paneIndex, setActivePaneIndex, t],
+    [activePaneIndex, openFileInPane, otherPaneIdx, paneIndex, setActivePaneIndex, t],
   );
 
   // Same keyboard model as the title bar tabs: arrows and Home/End move, Enter
