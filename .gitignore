@@ -60,3 +60,12 @@ scripts/thesaurus/cache/
 dist-prova/
 scripts/sito/.cache/
 scripts/sito/prova-pagina/
+
+# Claude Code: file locali della sessione (la config condivisa in .claude/ resta tracciata)
+.claude/.headroom_*
+.claude/launch.json
+.claude/settings.local.json
+.claude/worktrees/
+
+# Log locali
+*.log
