@@ -460,6 +460,8 @@ interface AppState {
   toggleSplit: () => void;
   closeSplit: () => void;
   toggleSplitOrientation: () => void;
+  /** Puts each pane's tabs in the other pane: left and right (or top and bottom) trade places. */
+  swapPanes: () => void;
   setActivePaneIndex: (index: 0 | 1) => void;
   setSplitRatio: (ratio: number) => void;
   setEditorForPane: (paneIndex: 0 | 1, editor: Editor | null) => void;
@@ -1537,6 +1539,19 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     const state = get();
     if (state.splitMode === "none") return;
     set({ splitMode: state.splitMode === "horizontal" ? "vertical" : "horizontal" });
+  },
+
+  swapPanes: () => {
+    if (get().splitMode === "none") return;
+    flushEditorContent();
+    const state = get();
+    // The editors stay where they are mounted; the focus follows its tab.
+    const activePaneIndex = state.activePaneIndex === 0 ? 1 : 0;
+    set({
+      ...mirrorActivePane([state.panes[1], state.panes[0]], activePaneIndex),
+      editor: state.editorsByPane[activePaneIndex],
+      splitRatio: 1 - state.splitRatio,
+    });
   },
 
   setActivePaneIndex: (index) => {

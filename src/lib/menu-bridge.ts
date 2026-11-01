@@ -62,6 +62,7 @@ const MENU_IDS_BY_CAPABILITY = {
   ],
   isSplit: [
     "view.splitOrientation",
+    "view.swapPanes",
   ],
   canToggleMarkdownPreview: [
     "view.markdownPreview",
@@ -402,6 +403,9 @@ export async function dispatchMenuCommand(id: string): Promise<void> {
       return;
     case "view.splitOrientation":
       store.toggleSplitOrientation();
+      return;
+    case "view.swapPanes":
+      store.swapPanes();
       return;
     case "view.markdownPreview":
       void toggleMarkdownPreview();

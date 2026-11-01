@@ -45,6 +45,7 @@ export type ActionId =
   // Split view
   | "view.splitToggle"
   | "view.splitOrientation"
+  | "view.swapPanes"
   // Markdown preview
   | "view.markdownPreview";
 
@@ -112,6 +113,7 @@ export const ACTIONS: ActionDefinition[] = [
   // Split View
   { id: "view.splitToggle",      labelKey: "keybindings.action.view.splitToggle",      groupKey: "keybindings.group.view", defaultKey: "Mod+Shift+\\" },
   { id: "view.splitOrientation", labelKey: "keybindings.action.view.splitOrientation", groupKey: "keybindings.group.view", defaultKey: "Mod+Alt+\\", nativeMenu: true },
+  { id: "view.swapPanes",        labelKey: "keybindings.action.view.swapPanes",        groupKey: "keybindings.group.view", defaultKey: "Mod+Alt+S", nativeMenu: true },
   { id: "view.markdownPreview", labelKey: "keybindings.action.view.markdownPreview", groupKey: "keybindings.group.view", defaultKey: "Mod+Alt+P", nativeMenu: true },
 ];
 

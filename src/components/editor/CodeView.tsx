@@ -15,6 +15,7 @@ import { useAppStore, type Tab } from "@/stores/app-store";
 import { loadCodeLanguage, type CodeLanguageId } from "@/lib/code-languages";
 import { notifyCodeScroll, notifyCodeTextChange, registerCodeView, takePendingReveal } from "@/lib/code-view-registry";
 import { useAutoSave } from "@/hooks/useAutoSave";
+import { registerContentFlusher } from "@/lib/editor-content-flush";
 import { detectLineSeparator } from "@/lib/line-separator";
 import { codeViewHighlightStyle, codeViewTheme } from "./code-view-theme";
 
@@ -105,6 +106,14 @@ export function CodeView({ tabId, paneIndex, path, content, language }: CodeView
       if (!cancelled && ext) view.dispatch({ effects: languageSlot.reconfigure(ext) });
     });
 
+    // The tab's text is only written when the view goes; store actions that
+    // copy or move the tab before then get it through flushEditorContent().
+    const writeBack = () => {
+      const text = view.state.sliceDoc();
+      if (findTab(tabId) && findTab(tabId)?.content !== text) patchTab(tabId, { content: text });
+    };
+    const unregisterFlusher = registerContentFlusher(writeBack);
+
     const unregister = registerCodeView(paneIndex, tabId, {
       getText: () => view.state.sliceDoc(),
       undo: () => undo(view),
@@ -175,10 +184,10 @@ export function CodeView({ tabId, paneIndex, path, content, language }: CodeView
       cancelled = true;
       unsubscribe();
       unregister();
+      unregisterFlusher();
       view.scrollDOM.removeEventListener("scroll", onScroll);
       if (scrollFrame !== null) cancelAnimationFrame(scrollFrame);
-      const text = view.state.sliceDoc();
-      if (findTab(tabId) && findTab(tabId)?.content !== text) patchTab(tabId, { content: text });
+      writeBack();
       view.destroy();
       viewRef.current = null;
     };

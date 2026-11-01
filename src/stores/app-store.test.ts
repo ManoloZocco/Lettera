@@ -183,3 +183,34 @@ describe("split view of an untitled document", () => {
     expect(useAppStore.getState().panes[0].tabs.find((t) => t.id === "other")!.content).toBe("<p>altro</p>");
   });
 });
+
+describe("swapPanes", () => {
+  beforeEach(() => {
+    const code = tab("code", { kind: "code", content: "# Titolo" });
+    const preview = tab("preview", { path: "/notes/code.md", kind: "preview", previewSourceId: "code" });
+    useAppStore.setState({
+      splitMode: "horizontal",
+      splitRatio: 0.6,
+      activePaneIndex: 0,
+      panes: [{ tabs: [code], activeTabId: "code" }, { tabs: [preview], activeTabId: "preview" }],
+      tabs: [code],
+      activeTabId: "code",
+    });
+  });
+
+  it("puts each pane's tabs in the other, and the focus with its tab", () => {
+    useAppStore.getState().swapPanes();
+    const s = useAppStore.getState();
+    expect(s.panes[0].tabs.map((t) => t.id)).toEqual(["preview"]);
+    expect(s.panes[1].tabs.map((t) => t.id)).toEqual(["code"]);
+    expect(s.activePaneIndex).toBe(1);
+    expect(s.activeTabId).toBe("code");
+    expect(s.splitRatio).toBeCloseTo(0.4);
+  });
+
+  it("does nothing without a split", () => {
+    useAppStore.setState({ splitMode: "none" });
+    useAppStore.getState().swapPanes();
+    expect(useAppStore.getState().panes[0].tabs[0]!.id).toBe("code");
+  });
+});

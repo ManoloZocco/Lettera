@@ -720,6 +720,9 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
         case "view.splitOrientation":
           useAppStore.getState().toggleSplitOrientation();
           break;
+        case "view.swapPanes":
+          useAppStore.getState().swapPanes();
+          break;
         case "view.markdownPreview":
           void toggleMarkdownPreview();
           break;

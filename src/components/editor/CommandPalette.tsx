@@ -10,7 +10,7 @@ import {
   Settings, AlignCenter, Eye, Maximize, PanelLeft,
   FileText, Search, Replace, Minus, Download, Keyboard, LayoutTemplate, Layers,
   Bug, Printer, Table2, Pilcrow, MessageSquareQuote, FolderOpen, Hash, Clipboard, BookOpen,
-  PlayCircle, Sparkles, Compass, CheckSquare, ImageIcon, Link, Square, AudioLines, BookA, BookOpenText, Link2,
+  PlayCircle, Sparkles, Compass, CheckSquare, ImageIcon, Link, Square, AudioLines, BookA, BookOpenText, Link2, ArrowLeftRight,
 } from "lucide-react";
 import { turnInto as turnIntoBlock } from "@/lib/turn-into";
 import { CALLOUT_TYPES } from "./extensions/Callout";
@@ -120,6 +120,8 @@ const COMMANDS_DEF = [
   { id: "distraction-free", labelKey: "command.toggleDistractionFree", icon: <Maximize size={14} aria-hidden="true" />, categoryKey: "command.category.view", action: () => useAppStore.getState().toggleDistractionFree() },
   { id: "dialogue-focus", labelKey: "command.toggleDialogueFocus", icon: <MessageSquareQuote size={14} aria-hidden="true" />, categoryKey: "command.category.view", keywords: ["dialogo", "dialogue", "quotes", "virgolette"], action: () => useAppStore.getState().toggleDialogueFocus() },
   { id: "sidebar", labelKey: "command.toggleSidebar", icon: <PanelLeft size={14} aria-hidden="true" />, categoryKey: "command.category.view", action: () => useAppStore.getState().toggleSidebar() },
+  // Listed only in the split view.
+  { id: "swap-panes", labelKey: "keybindings.action.view.swapPanes", shortcut: "Ctrl+Alt+S", icon: <ArrowLeftRight size={14} aria-hidden="true" />, categoryKey: "command.category.view", keywords: ["scambia", "swap", "riquadri", "panes", "sinistra", "destra", "anteprima", "preview"], splitOnly: true, action: () => useAppStore.getState().swapPanes() },
   // Listed only when the active tab can enter the Markdown preview; needs no TipTap editor.
   { id: "markdown-preview", labelKey: "keybindings.action.view.markdownPreview", shortcut: "Ctrl+Alt+P", icon: <BookOpenText size={14} aria-hidden="true" />, categoryKey: "command.category.view", keywords: ["markdown", "anteprima", "preview", "sorgente", "source"], markdownPreviewOnly: true, action: () => void toggleMarkdownPreview() },
   // Listed only while a Markdown preview pair is active; flips the setting that links the two panes.
@@ -350,13 +352,16 @@ export function CommandPalette({
   const previewStatus = useAppStore((s) => (visible ? markdownPreviewStatus(s) : "none"));
   const canPreviewMarkdown = previewStatus !== "none";
   const hasPreviewPair = previewStatus === "active";
+  const isSplit = useAppStore((s) => visible && s.splitMode !== "none");
 
   const isGoToLine = query.startsWith(":");
 
   const COMMANDS: Command[] = useMemo(() => {
     const baseCommands = COMMANDS_DEF.filter(
       (def) =>
-        (!("markdownPreviewOnly" in def) || canPreviewMarkdown) && (!("previewPairOnly" in def) || hasPreviewPair),
+        (!("markdownPreviewOnly" in def) || canPreviewMarkdown) &&
+        (!("previewPairOnly" in def) || hasPreviewPair) &&
+        (!("splitOnly" in def) || isSplit),
     ).map((def) => ({
       id: def.id,
       label: t(def.labelKey),
@@ -391,7 +396,7 @@ export function CommandPalette({
     const all = [...baseCommands, ...fileCommands];
     // Without an editor (e.g. Start Screen), hide commands that need one.
     return editor ? all : all.filter((c) => !c.requiresEditor);
-  }, [t, tabs, recentFiles, editor, canPreviewMarkdown, hasPreviewPair]);
+  }, [t, tabs, recentFiles, editor, canPreviewMarkdown, hasPreviewPair, isSplit]);
 
   const filtered = useMemo(() => {
     if (!query.trim()) return COMMANDS;

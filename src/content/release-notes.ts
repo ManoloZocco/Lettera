@@ -76,6 +76,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     date: "2026-11-01",
     highlights: [
       {
+        tag: "new",
+        title: "Scambia i riquadri",
+        description:
+          "Nella vista doppia, Vista › Scambia riquadri (⌘⌥S) mette a sinistra quello che stava a destra e viceversa. Con l'Anteprima Markdown scegli così da che parte scrivere il sorgente e da che parte vederlo formattato; ogni riquadro tiene la sua larghezza.",
+      },
+      {
         tag: "fixed",
         title: "Un documento non salvato si aggiorna in tutti e due i riquadri",
         description:

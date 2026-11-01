@@ -6,7 +6,8 @@
  * Saving never minds, since every save path reads the live editor. Store
  * actions that copy, move or merge tab objects do mind: they would carry the
  * stale content along. They call flushEditorContent() first, which makes every
- * mounted editor write its pending HTML synchronously.
+ * mounted editor write its pending HTML synchronously. A code view, which
+ * writes its text only when it goes, hands it over the same way.
  */
 const flushers = new Set<() => void>();
 

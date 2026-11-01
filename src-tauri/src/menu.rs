@@ -299,6 +299,11 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
                 .build(app)?,
         )
         .item(
+            &MenuItemBuilder::with_id("view.swapPanes", "Swap Panes")
+                .accelerator("CmdOrCtrl+Alt+S")
+                .build(app)?,
+        )
+        .item(
             &MenuItemBuilder::with_id("view.markdownPreview", "Markdown Preview")
                 .accelerator("CmdOrCtrl+Alt+P")
                 .build(app)?,
