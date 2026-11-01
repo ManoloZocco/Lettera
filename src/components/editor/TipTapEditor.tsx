@@ -15,7 +15,7 @@ import { useAutoSave } from "@/hooks/useAutoSave";
 import { useAutoLanguageDetect } from "@/hooks/useAutoLanguageDetect";
 import { useKeybindings } from "@/hooks/useKeybindings";
 import type { ActionId } from "@/lib/keybindings";
-import { saveOrSaveAs, readClipboardText } from "@/lib/tauri";
+import { isTauriDesktop, saveOrSaveAs, readClipboardText } from "@/lib/tauri";
 import { duplicateSelection, insertPlainText, runFormatAction } from "@/lib/format-actions";
 import { toggleMarkdownPreview } from "@/lib/markdown-preview";
 import { isBlankHtml } from "@/lib/html-content";
@@ -55,10 +55,6 @@ interface TipTapEditorProps {
   content?: string;
   onUpdate?: (content: string) => void;
   paneIndex?: 0 | 1;
-}
-
-function isTauriDesktop(): boolean {
-  return typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window);
 }
 
 function isEditorViewReady(editor: Editor | null | undefined): boolean {

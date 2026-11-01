@@ -10,6 +10,7 @@ import {
   useAppStore,
   isCodeTab,
   isPreviewTab,
+  isSameDocument,
   findTabInPanes,
   generateTabId,
   mirrorActivePane,
@@ -20,10 +21,10 @@ import {
 import { codeOpenErrorMessage, loadCodeTabFields } from "@/lib/code-file-open";
 import { saveCodeFile, saveCurrentDocument } from "@/lib/tauri";
 import { liveCodeText } from "@/lib/code-view-registry";
-import { MARKDOWN_EXTENSIONS } from "@/lib/document-formats";
+import { isMarkdownPath } from "@/lib/document-formats";
 import { flushEditorContent } from "@/lib/editor-content-flush";
 import { composeMarkdownFile, htmlToMarkdown } from "@/lib/markdown";
-import { NEW_FILE, getExtension } from "@/lib/path-utils";
+import { NEW_FILE } from "@/lib/path-utils";
 
 type State = ReturnType<typeof useAppStore.getState>;
 type PaneIndex = 0 | 1;
@@ -47,15 +48,6 @@ let switching = false;
 function activeTabOf(state: State): Tab | undefined {
   const pane = state.panes[state.activePaneIndex];
   return pane.tabs.find((t) => t.id === pane.activeTabId);
-}
-
-/**
- * Whether `tab` shows the same document as `rich`: the same file, or, for an
- * untitled document that has no file, its linked twin (the same twinKey).
- */
-function isSameDocument(tab: Tab, rich: Tab): boolean {
-  if (rich.path === NEW_FILE) return rich.twinKey !== undefined && tab.twinKey === rich.twinKey;
-  return tab.path === rich.path;
 }
 
 /**
@@ -136,10 +128,6 @@ export function findActivePreviewPair(state: State): PreviewPair | null {
   const preview = findTabInPanes(state, (t) => isPreviewTab(t) && t.previewSourceId === active.id);
   if (!preview) return null;
   return { source: active, sourcePane: state.activePaneIndex, preview: preview.tab, previewPane: preview.pane };
-}
-
-function isMarkdownPath(path: string): boolean {
-  return (MARKDOWN_EXTENSIONS as readonly string[]).includes(getExtension(path));
 }
 
 /**

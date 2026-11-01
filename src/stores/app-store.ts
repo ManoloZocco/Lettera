@@ -733,9 +733,17 @@ function updateActiveTab(
  * share the NEW_FILE path, so two of them are twins only through `twinKey`.
  */
 export function sharesFileWith(tab: Tab, source: Tab): boolean {
-  if ((tab.kind ?? null) !== (source.kind ?? null) || tab.path !== source.path) return false;
-  if (source.path !== NEW_FILE) return true;
-  return source.twinKey !== undefined && tab.twinKey === source.twinKey;
+  return (tab.kind ?? null) === (source.kind ?? null) && isSameDocument(tab, source);
+}
+
+/**
+ * Whether two tabs, of any kind, show the same document: the same file, or,
+ * for untitled documents (which all share the NEW_FILE path), the same twinKey.
+ */
+export function isSameDocument(tab: Tab, other: Tab): boolean {
+  if (tab.path !== other.path) return false;
+  if (other.path !== NEW_FILE) return true;
+  return other.twinKey !== undefined && tab.twinKey === other.twinKey;
 }
 
 /** The compatibility fields, which mirror the active tab of the active pane. */
@@ -770,47 +778,42 @@ export function richTabFromCode(code: Tab): Tab {
   };
 }
 
-function isDefined<T>(value: T | null | undefined): value is T {
-  return value !== null && value !== undefined;
-}
-
 /**
- * The rich-text tab a Markdown code tab goes back to when its preview is gone,
- * or null when it must stay code: a saved file with unsaved edits. Its text
- * would be rewritten through HTML, and closing cannot save it (leaving the
- * preview from the toolbar does). An untitled document never had a file.
+ * `after`, once the previews that `before` had and `after` lost are gone: the
+ * code tab each one rendered goes back to rich text. A saved file with unsaved
+ * edits stays code: its text would be rewritten through HTML, and closing
+ * cannot save it (leaving the preview from the toolbar does). An untitled
+ * document never had a file. `replaced` maps the old id of each changed tab to
+ * its new id; with nothing to change, `after` comes back as it is.
  */
-export function richTabForSource(code: Tab): Tab | null {
-  if (code.isUnsaved && code.path !== NEW_FILE) return null;
-  return richTabFromCode(code);
-}
-
-/**
- * The panes once the previews of the code tabs `sourceIds` are gone: each of
- * those code tabs goes back to rich text (see richTabForSource), or stays code.
- * `replaced` maps the old id of each tab that changed to its new id.
- */
-function endPreviewSources(
-  panes: [PaneState, PaneState],
-  sourceIds: ReadonlySet<string>,
+function endRemovedPreviews(
+  before: [PaneState, PaneState],
+  after: [PaneState, PaneState],
 ): { panes: [PaneState, PaneState]; replaced: Map<string, string> } {
-  const replaced = new Map<string, string>();
-  const rich = new Map<string, Tab>();
-  for (const pane of panes) {
-    for (const tab of pane.tabs) {
-      if (!sourceIds.has(tab.id) || !isCodeTab(tab)) continue;
-      const next = richTabForSource(tab);
-      if (next) rich.set(tab.id, next);
+  const left = new Set(after.flatMap((pane) => pane.tabs.map((t) => t.id)));
+  const sourceIds = new Set<string>();
+  for (const pane of before) {
+    for (const t of pane.tabs) {
+      if (isPreviewTab(t) && t.previewSourceId && !left.has(t.id)) sourceIds.add(t.previewSourceId);
     }
   }
-  if (rich.size === 0) return { panes, replaced };
+  const replaced = new Map<string, string>();
+  const rich = new Map<string, Tab>();
+  for (const pane of after) {
+    for (const tab of pane.tabs) {
+      if (!sourceIds.has(tab.id) || !isCodeTab(tab) || (tab.isUnsaved && tab.path !== NEW_FILE)) continue;
+      const next = richTabFromCode(tab);
+      rich.set(tab.id, next);
+      replaced.set(tab.id, next.id);
+    }
+  }
+  if (rich.size === 0) return { panes: after, replaced };
 
-  for (const [oldId, tab] of rich) replaced.set(oldId, tab.id);
   const swap = (pane: PaneState): PaneState => ({
     tabs: pane.tabs.map((t) => rich.get(t.id) ?? t),
     activeTabId: (pane.activeTabId && replaced.get(pane.activeTabId)) ?? pane.activeTabId,
   });
-  return { panes: [swap(panes[0]), swap(panes[1])], replaced };
+  return { panes: [swap(after[0]), swap(after[1])], replaced };
 }
 
 /**
@@ -1445,17 +1448,14 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   closeTab: (tabId) => {
     flushEditorContent();
     // Preview tabs render this tab, so they close with it, in either pane.
-    const tabs = get().panes.flatMap((pane) => pane.tabs);
-    const previewIds = tabs.filter((t) => t.previewSourceId === tabId).map((t) => t.id);
-    const closed = tabs.find((t) => t.id === tabId);
+    const before = get().panes;
+    const previewIds = before.flatMap((pane) => pane.tabs).filter((t) => t.previewSourceId === tabId).map((t) => t.id);
     closeOneTab(tabId, get, set);
     for (const previewId of previewIds) closeOneTab(previewId, get, set);
 
     // A closed preview leaves its source behind: that goes back to rich text.
-    const sourceId = closed && isPreviewTab(closed) ? closed.previewSourceId : undefined;
-    if (!sourceId) return;
     const state = get();
-    const { panes } = endPreviewSources(state.panes, new Set([sourceId]));
+    const { panes } = endRemovedPreviews(before, state.panes);
     if (panes !== state.panes) set(mirrorActivePane(panes, state.activePaneIndex));
   },
 
@@ -1527,16 +1527,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
       const tab = source ? source.tab : preview;
       newPanes[pi] = { tabs: [tab], activeTabId: tab.id };
     }
-    // The previews that are gone end, and their sources go back to rich text.
-    const kept = new Set(newPanes.flatMap((pane) => pane.tabs.map((t) => t.id)));
-    const sourceIds = new Set(
-      state.panes
-        .flatMap((pane) => pane.tabs)
-        .filter((t) => isPreviewTab(t) && !kept.has(t.id))
-        .map((t) => t.previewSourceId)
-        .filter(isDefined),
-    );
-    const { panes } = endPreviewSources(newPanes, sourceIds);
+    const { panes } = endRemovedPreviews(state.panes, newPanes);
     set(mirrorActivePane(panes, state.activePaneIndex));
   },
 
@@ -1585,12 +1576,12 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     flushEditorContent();
     const state = get();
     // Preview tabs exist only beside their code tab, so they go with the split;
-    // their code tabs go back to rich text where they can (see endPreviewSources).
+    // their code tabs go back to rich text where they can (see endRemovedPreviews).
     const allTabs = [...state.panes[0].tabs, ...state.panes[1].tabs];
-    const sourceIds = new Set(allTabs.filter(isPreviewTab).map((t) => t.previewSourceId).filter(isDefined));
-    const { panes, replaced } = endPreviewSources(state.panes, sourceIds);
-    const withoutPreviews = (tabs: Tab[]) => (tabs.some(isPreviewTab) ? tabs.filter((t) => !isPreviewTab(t)) : tabs);
-    const pane0Tabs = withoutPreviews(panes[0].tabs);
+    const withoutPreviews = (pane: PaneState): PaneState =>
+      pane.tabs.some(isPreviewTab) ? { ...pane, tabs: pane.tabs.filter((t) => !isPreviewTab(t)) } : pane;
+    const { panes, replaced } = endRemovedPreviews(state.panes, [withoutPreviews(state.panes[0]), withoutPreviews(state.panes[1])]);
+    const pane0Tabs = panes[0].tabs;
     // Merge pane 1 tabs into pane 0, avoiding duplicates by path. Reuse the
     // existing pane 0 tabs array when there's nothing new to merge (the
     // common case — pane 1 usually just duplicates pane 0's active tab) so
@@ -1598,7 +1589,7 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
     // the other pane's same-file sync, autosave) doesn't re-render on a
     // reference change that carries no actual data change.
     const pane0Paths = new Set(pane0Tabs.map((t) => t.path));
-    const uniquePane1Tabs = withoutPreviews(panes[1].tabs).filter((t) => !pane0Paths.has(t.path));
+    const uniquePane1Tabs = panes[1].tabs.filter((t) => !pane0Paths.has(t.path));
     const mergedTabs = uniquePane1Tabs.length > 0
       ? [...pane0Tabs, ...uniquePane1Tabs]
       : pane0Tabs;

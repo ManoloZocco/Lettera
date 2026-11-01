@@ -2,11 +2,8 @@ import { useEffect } from "react";
 import { useAppStore } from "@/stores/app-store";
 import { resolveKeybindings, eventToKeyCombo, isHandledByNativeMenu } from "@/lib/keybindings";
 import type { ActionId } from "@/lib/keybindings";
+import { isTauriDesktop } from "@/lib/tauri";
 import type { Editor } from "@tiptap/react";
-
-function isTauriDesktop(): boolean {
-  return typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window);
-}
 
 interface UseKeybindingsOptions {
   editor: Editor | null;

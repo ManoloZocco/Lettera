@@ -37,10 +37,15 @@ export type OpenKind = "rich" | "import" | "code";
 
 /** Decides how a (non-image) file is opened, based on its extension alone. */
 export function classifyByExtension(path: string): OpenKind {
+  if (isMarkdownPath(path)) return "rich";
   const ext = getExtension(path);
-  if ((MARKDOWN_EXTENSIONS as readonly string[]).includes(ext)) return "rich";
   if ((IMPORT_EXTENSIONS as readonly string[]).includes(ext)) return "import";
   return "code";
+}
+
+/** A Markdown file, which opens in the rich-text editor. */
+export function isMarkdownPath(path: string): boolean {
+  return (MARKDOWN_EXTENSIONS as readonly string[]).includes(getExtension(path));
 }
 
 /** Plain-text files that may be prose inside a Lettera project. */

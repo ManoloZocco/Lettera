@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, lazy, Suspense } from "react";
 import "@/i18n"; // Initialize i18n — actual language changes go through the store
 import { installGlobalErrorHandlers } from "@/lib/crash-reporter";
+import { isTauriDesktop } from "@/lib/tauri";
 import { useCloseGuard } from "@/hooks/useCloseGuard";
 import { useBackup } from "@/hooks/useBackup";
 import { useSync } from "@/hooks/useSync";
@@ -51,10 +52,6 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Toaster } from "sonner";
 import { useTranslation } from "react-i18next";
 import { perfMonitor } from "@/lib/debug/perf-monitor";
-
-function isTauriDesktop(): boolean {
-  return typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window);
-}
 
 // Install crash reporting handlers once at module load (before React renders)
 installGlobalErrorHandlers();
