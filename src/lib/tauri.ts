@@ -276,7 +276,7 @@ export async function reportSaveError(err: unknown, path: string, enc?: TextFile
 
 /** "Save as" for a code tab: same extension, same encoding, still a code tab. */
 async function saveCodeTabAs(tab: import("@/stores/app-store").Tab): Promise<boolean> {
-  const [{ useAppStore }, { save: saveDialog }, i18nMod, paths, { liveCodeText }, { codeLanguageForPath }] = await Promise.all([
+  const [{ useAppStore, mirrorActivePane }, { save: saveDialog }, i18nMod, paths, { liveCodeText }, { codeLanguageForPath }] = await Promise.all([
     import("@/stores/app-store"),
     import("@tauri-apps/plugin-dialog"),
     import("i18next"),
@@ -284,14 +284,15 @@ async function saveCodeTabAs(tab: import("@/stores/app-store").Tab): Promise<boo
     import("@/lib/code-view-registry"),
     import("@/lib/code-languages"),
   ]);
-  const fileName = paths.getFileName(tab.path);
-  const ext = paths.getExtension(tab.path);
+  // An untitled document is Markdown (its preview is built from the editor): it is saved as .md.
+  const untitled = tab.path === paths.NEW_FILE;
+  const ext = untitled ? "md" : paths.getExtension(tab.path);
   const path = await saveDialog({
     filters: [
       ...(ext ? [{ name: `*.${ext}`, extensions: [ext] }] : []),
       { name: i18nMod.default.t("dialog.allFiles"), extensions: ["*"] },
     ],
-    defaultPath: fileName,
+    defaultPath: untitled ? `${tab.title || "Untitled"}.md` : paths.getFileName(tab.path),
   });
   if (!path) return false;
 
@@ -303,13 +304,20 @@ async function saveCodeTabAs(tab: import("@/stores/app-store").Tab): Promise<boo
     await reportSaveError(err, path, tab.textEncoding);
     return false;
   }
+  const title = paths.stripExtension(paths.getFileName(path));
   const state = useAppStore.getState();
-  state.updateActiveTabInPane(state.activePaneIndex, {
-    path,
-    title: paths.stripExtension(paths.getFileName(path)),
-    content: text,
-    isUnsaved: false,
-    codeLanguage: codeLanguageForPath(path),
+  state.updateActiveTabInPane(
+    state.activePaneIndex,
+    { path, title, content: text, isUnsaved: false, codeLanguage: codeLanguageForPath(path) },
+    { syncMatchingPath: untitled },
+  );
+  // The preview of this code tab now renders the file it was saved as: images resolve from its path.
+  useAppStore.setState((s) => {
+    const panes = s.panes.map((pane) => ({
+      ...pane,
+      tabs: pane.tabs.map((t) => (t.previewSourceId === tab.id ? { ...t, path, title } : t)),
+    })) as typeof s.panes;
+    return mirrorActivePane(panes, s.activePaneIndex);
   });
   void useAppStore.getState().refreshTabMtime(path);
   return true;

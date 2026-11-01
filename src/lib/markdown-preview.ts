@@ -3,7 +3,8 @@
  * switched to the code view of its source text, and back. Entering keeps the
  * code tab where the rich tab was and opens a read-only preview tab, which
  * renders that text, in the other pane. Leaving saves the text if it changed
- * and puts the rich tab back in the source's place.
+ * and puts the rich tab back in the source's place. A Markdown code tab that
+ * has no preview (after its preview was closed) only gets one.
  */
 import {
   useAppStore,
@@ -17,10 +18,11 @@ import {
   type Tab,
 } from "@/stores/app-store";
 import { codeOpenErrorMessage, loadCodeTabFields } from "@/lib/code-file-open";
-import { saveCodeFile, saveCurrentDocument, saveDocumentAs } from "@/lib/tauri";
+import { saveCodeFile, saveCurrentDocument } from "@/lib/tauri";
 import { liveCodeText } from "@/lib/code-view-registry";
 import { MARKDOWN_EXTENSIONS } from "@/lib/document-formats";
 import { flushEditorContent } from "@/lib/editor-content-flush";
+import { composeMarkdownFile, htmlToMarkdown } from "@/lib/markdown";
 import { NEW_FILE, getExtension } from "@/lib/path-utils";
 
 type State = ReturnType<typeof useAppStore.getState>;
@@ -45,6 +47,15 @@ let switching = false;
 function activeTabOf(state: State): Tab | undefined {
   const pane = state.panes[state.activePaneIndex];
   return pane.tabs.find((t) => t.id === pane.activeTabId);
+}
+
+/**
+ * Whether `tab` shows the same document as `rich`: the same file, or, for an
+ * untitled document that has no file, its linked twin (the same twinKey).
+ */
+function isSameDocument(tab: Tab, rich: Tab): boolean {
+  if (rich.path === NEW_FILE) return rich.twinKey !== undefined && tab.twinKey === rich.twinKey;
+  return tab.path === rich.path;
 }
 
 /**
@@ -90,9 +101,9 @@ function layoutAfterEntering(state: State, rich: Located, code: Tab, preview: Ta
     tabs: state.panes[richPane].tabs.map((t) => (t.id === rich.tab.id ? code : t)),
     activeTabId: code.id,
   };
-  // The other pane keeps no other copy of the file: its rich or code tab goes.
+  // The other pane keeps no other copy of the document: its rich or code tab goes.
   panes[otherPane] = {
-    tabs: [...state.panes[otherPane].tabs.filter((t) => t.path !== code.path), preview],
+    tabs: [...state.panes[otherPane].tabs.filter((t) => !isSameDocument(t, rich.tab)), preview],
     activeTabId: preview.id,
   };
 
@@ -124,18 +135,15 @@ function isMarkdownPath(path: string): boolean {
 }
 
 /**
- * The active tab is a rich-text Markdown document that can enter the preview
- * mode. A new document has no file yet; entering the preview saves it first.
+ * The active tab can enter the preview mode: a Markdown document in the
+ * rich-text editor (an untitled one too), or a Markdown code tab that has no
+ * preview beside it yet.
  */
 function canEnterPreview(state: State): boolean {
   const active = activeTabOf(state);
-  return (
-    !!active &&
-    (active.path === NEW_FILE || isMarkdownPath(active.path)) &&
-    active.kind === undefined &&
-    active.isCardMode !== true &&
-    !active.content.startsWith("__IMAGE__")
-  );
+  if (!active || active.isCardMode === true || active.content.startsWith("__IMAGE__")) return false;
+  if (isCodeTab(active)) return isMarkdownPath(active.path);
+  return active.kind === undefined && (active.path === NEW_FILE || isMarkdownPath(active.path));
 }
 
 /** The active tab can enter the preview mode, or is part of an active preview pair. */
@@ -162,7 +170,8 @@ async function leavePreview(pair: PreviewPair): Promise<void> {
   const { source } = pair;
   const text = liveCodeText(source.id) ?? source.content;
 
-  if (source.isUnsaved) {
+  // An untitled document has no file to save to: its text stays in the document, unsaved.
+  if (source.isUnsaved && source.path !== NEW_FILE) {
     try {
       await saveCodeFile(source.path, text, source.textEncoding);
     } catch (err) {
@@ -179,9 +188,41 @@ async function leavePreview(pair: PreviewPair): Promise<void> {
   const preview = findTabInPanes(state, (t) => t.id === pair.preview.id);
   if (!current || !preview || !isCodeTab(current.tab)) return;
 
-  // The text was just saved, so the rich tab starts out clean.
-  const rich = richTabFromCode({ ...current.tab, content: text, isUnsaved: false });
+  // A saved text was just written, so its rich tab starts out clean.
+  const rich = richTabFromCode({ ...current.tab, content: text, isUnsaved: current.tab.path === NEW_FILE });
   useAppStore.setState(layoutAfterLeaving(state, current, preview, rich));
+}
+
+/** The fields a code tab takes from its text: read from disk, or built from the editor. */
+type CodeFields = Pick<Tab, "content"> & Partial<Tab>;
+
+/** A read-only preview tab that renders `source`, beside it. */
+function previewOf(source: Tab): Tab {
+  return {
+    id: generateTabId(),
+    path: source.path,
+    title: source.title,
+    content: "",
+    isUnsaved: false,
+    kind: "preview",
+    previewSourceId: source.id,
+  };
+}
+
+/**
+ * The code view of an untitled document: its markdown as the editor holds it,
+ * written as saving it would write it. There is no file, so it stays unsaved.
+ */
+function untitledCodeFields(rich: Tab): CodeFields {
+  const html = useAppStore.getState().editor?.getHTML() ?? rich.content;
+  return {
+    content: composeMarkdownFile(htmlToMarkdown(html), rich.frontmatter),
+    kind: "code",
+    codeLanguage: "markdown",
+    textEncoding: { encoding: "utf-8", bom: false },
+    isUnsaved: true,
+    twinKey: rich.twinKey,
+  };
 }
 
 /** Enters the preview mode: the rich tab becomes its code tab, and a preview opens beside it. */
@@ -190,21 +231,26 @@ async function enterPreview(): Promise<void> {
   const active = activeTabOf(useAppStore.getState());
   if (!active) return;
 
-  if (active.path === NEW_FILE) {
-    // A new document has no file yet: saving it asks where, as Save does.
-    if (!(await saveDocumentAs())) return;
-  } else if (active.isUnsaved && !(await saveCurrentDocument())) return;
-
-  // The save gives a new document its path, and the state may have moved on.
-  const saved = findTabInPanes(useAppStore.getState(), (t) => t.id === active.id);
-  if (!saved || !isMarkdownPath(saved.tab.path)) return;
-
-  let fields: Awaited<ReturnType<typeof loadCodeTabFields>>;
-  try {
-    fields = await loadCodeTabFields(saved.tab.path);
-  } catch (err) {
-    await reportError(codeOpenErrorMessage(err));
+  // A Markdown code tab is already the source: only its preview is added beside it.
+  if (isCodeTab(active)) {
+    const state = useAppStore.getState();
+    const located = findTabInPanes(state, (t) => t.id === active.id);
+    if (!located) return;
+    useAppStore.setState(layoutAfterEntering(state, located, located.tab, previewOf(located.tab)));
     return;
+  }
+
+  let fields: CodeFields;
+  if (active.path === NEW_FILE) {
+    fields = untitledCodeFields(active);
+  } else {
+    if (active.isUnsaved && !(await saveCurrentDocument())) return;
+    try {
+      fields = await loadCodeTabFields(active.path);
+    } catch (err) {
+      await reportError(codeOpenErrorMessage(err));
+      return;
+    }
   }
 
   // The state may have moved on while the file was read.
@@ -220,16 +266,7 @@ async function enterPreview(): Promise<void> {
     lastKnownMtime: rich.tab.lastKnownMtime,
     ...fields,
   };
-  const preview: Tab = {
-    id: generateTabId(),
-    path: rich.tab.path,
-    title: rich.tab.title,
-    content: "",
-    isUnsaved: false,
-    kind: "preview",
-    previewSourceId: code.id,
-  };
-  useAppStore.setState(layoutAfterEntering(state, rich, code, preview));
+  useAppStore.setState(layoutAfterEntering(state, rich, code, previewOf(code)));
 }
 
 /**

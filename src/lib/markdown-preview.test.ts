@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const loadCodeTabFields = vi.fn();
 const saveCodeFile = vi.fn();
 const saveCurrentDocument = vi.fn();
-const saveDocumentAs = vi.fn();
 const getFileMtime = vi.fn();
 const liveCodeText = vi.fn();
 const toastError = vi.fn();
@@ -18,7 +17,6 @@ vi.mock("@/lib/tauri", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/tauri")>()),
   saveCodeFile: (...args: unknown[]) => saveCodeFile(...args),
   saveCurrentDocument: (...args: unknown[]) => saveCurrentDocument(...args),
-  saveDocumentAs: (...args: unknown[]) => saveDocumentAs(...args),
   getFileMtime: (...args: unknown[]) => getFileMtime(...args),
 }));
 
@@ -126,13 +124,12 @@ function state() {
 
 describe("markdown preview mode", () => {
   beforeEach(() => {
-    for (const mock of [loadCodeTabFields, saveCodeFile, saveCurrentDocument, saveDocumentAs, getFileMtime, liveCodeText, toastError]) {
+    for (const mock of [loadCodeTabFields, saveCodeFile, saveCurrentDocument, getFileMtime, liveCodeText, toastError]) {
       mock.mockReset();
     }
     loadCodeTabFields.mockImplementation(async () => codeFields());
     saveCodeFile.mockResolvedValue(undefined);
     saveCurrentDocument.mockResolvedValue(true);
-    saveDocumentAs.mockResolvedValue(true);
     getFileMtime.mockResolvedValue(null);
     liveCodeText.mockReturnValue(null);
   });
@@ -148,7 +145,7 @@ describe("markdown preview mode", () => {
       expect(canToggleMarkdownPreview(state())).toBe(false);
     });
 
-    it("is true for an unsaved new document, which is saved before the preview opens", () => {
+    it("is true for an unsaved new document", () => {
       seed({ panes: [[richTab({ path: NEW_FILE, title: "Untitled", isUnsaved: true })], []] });
       expect(canToggleMarkdownPreview(state())).toBe(true);
       expect(markdownPreviewStatus(state())).toBe("can");
@@ -164,8 +161,13 @@ describe("markdown preview mode", () => {
       expect(canToggleMarkdownPreview(state())).toBe(false);
     });
 
-    it("is false for a code tab without a preview", () => {
+    it("is true for a Markdown code tab without a preview, which can get one", () => {
       seed({ panes: [[codeTab()], []] });
+      expect(canToggleMarkdownPreview(state())).toBe(true);
+    });
+
+    it("is false for a plain-text code tab", () => {
+      seed({ panes: [[codeTab({ path: TXT_PATH, title: "appunti" })], []] });
       expect(canToggleMarkdownPreview(state())).toBe(false);
     });
 
@@ -274,52 +276,6 @@ describe("markdown preview mode", () => {
       expect(state().panes[1].tabs[0]?.kind).toBe("preview");
     });
 
-    it("asks where to save a new document, then opens the preview of the file it became", async () => {
-      seed({ panes: [[richTab({ id: "rich-1", path: NEW_FILE, title: "Untitled", isUnsaved: true })], []] });
-      saveDocumentAs.mockImplementation(async () => {
-        const s = state();
-        s.updateActiveTabInPane(s.activePaneIndex, { path: PATH, title: "nota", isUnsaved: false }, { syncMatchingPath: true });
-        return true;
-      });
-
-      await toggleMarkdownPreview();
-
-      expect(saveDocumentAs).toHaveBeenCalledTimes(1);
-      expect(saveCurrentDocument).not.toHaveBeenCalled();
-      expect(loadCodeTabFields).toHaveBeenCalledWith(PATH);
-      const s = state();
-      expect(s.splitMode).toBe("horizontal");
-      expect(s.panes[0].tabs[0]).toMatchObject({ kind: "code", path: PATH, title: "nota" });
-      expect(s.panes[1].tabs[0]).toMatchObject({ kind: "preview", path: PATH, previewSourceId: s.panes[0].tabs[0]!.id });
-    });
-
-    it("changes nothing when the save dialog is cancelled for a new document", async () => {
-      seed({ panes: [[richTab({ path: NEW_FILE, title: "Untitled", isUnsaved: true })], []] });
-      saveDocumentAs.mockResolvedValue(false);
-      const before = state().panes;
-
-      await toggleMarkdownPreview();
-
-      expect(saveDocumentAs).toHaveBeenCalledTimes(1);
-      expect(loadCodeTabFields).not.toHaveBeenCalled();
-      expect(state().panes).toBe(before);
-      expect(state().splitMode).toBe("none");
-    });
-
-    it("does not open a preview when a new document is saved under a non-Markdown name", async () => {
-      seed({ panes: [[richTab({ path: NEW_FILE, title: "Untitled", isUnsaved: true })], []] });
-      saveDocumentAs.mockImplementation(async () => {
-        const s = state();
-        s.updateActiveTabInPane(s.activePaneIndex, { path: TXT_PATH, title: "appunti", isUnsaved: false }, { syncMatchingPath: true });
-        return true;
-      });
-
-      await toggleMarkdownPreview();
-
-      expect(loadCodeTabFields).not.toHaveBeenCalled();
-      expect(state().splitMode).toBe("none");
-      expect(state().panes[0].tabs[0]?.kind).toBeUndefined();
-    });
 
     it("changes nothing and shows a message when the file cannot be read", async () => {
       seed({ panes: [[richTab()], []] });
@@ -504,6 +460,192 @@ describe("markdown preview mode", () => {
     });
   });
 
+  describe("code tabs without a preview", () => {
+    it("adds a preview beside a Markdown code tab, without reading or saving the file", async () => {
+      seed({ panes: [[codeTab()], []] });
+
+      await toggleMarkdownPreview();
+
+      const s = state();
+      expect(s.splitMode).toBe("horizontal");
+      expect(s.activePaneIndex).toBe(0);
+      expect(s.panes[0].tabs[0]).toMatchObject({ id: "code-1", kind: "code", path: PATH });
+      expect(s.panes[0].activeTabId).toBe("code-1");
+      expect(s.panes[1].tabs[0]).toMatchObject({ kind: "preview", path: PATH, previewSourceId: "code-1" });
+      expect(loadCodeTabFields).not.toHaveBeenCalled();
+      expect(saveCodeFile).not.toHaveBeenCalled();
+    });
+
+    it("adds the preview to an unsaved code tab without saving it", async () => {
+      seed({ panes: [[codeTab({ isUnsaved: true })], []] });
+      liveCodeText.mockReturnValue("# typed\n");
+
+      await toggleMarkdownPreview();
+
+      expect(saveCodeFile).not.toHaveBeenCalled();
+      expect(state().panes[0].tabs[0]).toMatchObject({ kind: "code", isUnsaved: true });
+      expect(state().panes[1].tabs[0]?.kind).toBe("preview");
+    });
+  });
+
+  describe("untitled documents", () => {
+    const UNTITLED = (over: Partial<Tab> = {}) =>
+      richTab({ id: "rich-1", path: NEW_FILE, title: "Untitled", isUnsaved: true, content: "<h1>Titolo</h1><p>corpo</p>", ...over });
+
+    /** The rich editor of the active pane, as the store holds it. */
+    function withEditor(html: string): void {
+      useAppStore.setState({ editor: { getHTML: () => html } as never });
+    }
+
+    it("opens the preview of the editor's text without saving the document", async () => {
+      seed({ panes: [[UNTITLED()], []] });
+      withEditor("<h1>Titolo</h1><p>corpo</p>");
+
+      await toggleMarkdownPreview();
+
+      expect(saveCurrentDocument).not.toHaveBeenCalled();
+      expect(saveCodeFile).not.toHaveBeenCalled();
+      expect(loadCodeTabFields).not.toHaveBeenCalled();
+      const s = state();
+      expect(s.splitMode).toBe("horizontal");
+      expect(s.panes[0].tabs[0]).toMatchObject({ kind: "code", path: NEW_FILE, codeLanguage: "markdown", isUnsaved: true });
+      expect(s.panes[0].tabs[0]?.content).toContain("# Titolo");
+      expect(s.panes[1].tabs[0]).toMatchObject({ kind: "preview", path: NEW_FILE, previewSourceId: s.panes[0].tabs[0]!.id });
+    });
+
+    it("removes only the untitled twin of the document from the other pane", async () => {
+      seed({
+        panes: [
+          [UNTITLED({ twinKey: "k" })],
+          [UNTITLED({ id: "twin", twinKey: "k" }), UNTITLED({ id: "other", twinKey: undefined })],
+        ],
+        splitMode: "horizontal",
+      });
+      withEditor("<h1>Titolo</h1>");
+
+      await toggleMarkdownPreview();
+
+      const s = state();
+      expect(s.panes[1].tabs.map((t) => t.id)).toEqual(["other", s.panes[1].activeTabId]);
+      expect(s.panes[1].tabs[1]).toMatchObject({ kind: "preview", previewSourceId: s.panes[0].tabs[0]!.id });
+    });
+
+    it("leaves the preview without saving, and the document stays unsaved", async () => {
+      seed({ panes: [[UNTITLED()], []] });
+      withEditor("<h1>Titolo</h1><p>corpo</p>");
+
+      await toggleMarkdownPreview();
+      await toggleMarkdownPreview();
+
+      expect(saveCodeFile).not.toHaveBeenCalled();
+      const s = state();
+      expect(s.splitMode).toBe("none");
+      expect(s.panes[0].tabs[0]).toMatchObject({ path: NEW_FILE, isUnsaved: true });
+      expect(s.panes[0].tabs[0]?.kind).toBeUndefined();
+      expect(s.panes[0].tabs[0]?.content).toContain("Titolo");
+    });
+  });
+
+  describe("closing the preview tab", () => {
+    it("returns the source to rich text when the preview is closed with its × button", () => {
+      seed({ panes: [[codeTab()], [previewTab("code-1")]], splitMode: "horizontal", activePane: 1, active: ["code-1", "preview-1"] });
+
+      state().closeTabInPane("preview-1", 1);
+
+      const s = state();
+      expect(s.splitMode).toBe("none");
+      expect(s.panes[0].tabs).toHaveLength(1);
+      expect(s.panes[0].tabs[0]).toMatchObject({ path: PATH, isUnsaved: false });
+      expect(s.panes[0].tabs[0]?.kind).toBeUndefined();
+      expect(s.activeTabId).toBe(s.panes[0].tabs[0]!.id);
+      expect(markdownPreviewStatus(s)).toBe("can");
+    });
+
+    it("returns the source to rich text when the preview is closed beside other tabs", () => {
+      seed({
+        panes: [[codeTab()], [richTab({ id: "alt", path: OTHER_PATH, title: "altra" }), previewTab("code-1")]],
+        splitMode: "horizontal",
+        activePane: 1,
+        active: ["code-1", "preview-1"],
+      });
+
+      state().closeTab("preview-1");
+
+      const s = state();
+      expect(s.splitMode).toBe("horizontal");
+      expect(s.panes[1].tabs.map((t) => t.id)).toEqual(["alt"]);
+      expect(s.panes[0].tabs[0]).toMatchObject({ path: PATH });
+      expect(s.panes[0].tabs[0]?.kind).toBeUndefined();
+      expect(canToggleMarkdownPreview(s)).toBe(true);
+    });
+
+    it("keeps an unsaved code tab of a saved file as code, which can enter the preview again", async () => {
+      seed({
+        panes: [[codeTab({ isUnsaved: true, content: "# Nuovo\n" })], [previewTab("code-1")]],
+        splitMode: "horizontal",
+        activePane: 1,
+        active: ["code-1", "preview-1"],
+      });
+
+      state().closeTab("preview-1");
+
+      expect(state().panes[0].tabs[0]).toMatchObject({ kind: "code", isUnsaved: true, content: "# Nuovo\n" });
+      expect(canToggleMarkdownPreview(state())).toBe(true);
+      await toggleMarkdownPreview();
+      expect(markdownPreviewStatus(state())).toBe("active");
+    });
+
+    it("keeps the text of an untitled document as an unsaved rich tab", () => {
+      seed({
+        panes: [
+          [codeTab({ path: NEW_FILE, title: "Untitled", isUnsaved: true, content: "# Nuovo\n" })],
+          [previewTab("code-1", { path: NEW_FILE, title: "Untitled" })],
+        ],
+        splitMode: "horizontal",
+        activePane: 1,
+        active: ["code-1", "preview-1"],
+      });
+
+      state().closeTab("preview-1");
+
+      const s = state();
+      expect(s.panes[0].tabs[0]).toMatchObject({ path: NEW_FILE, isUnsaved: true });
+      expect(s.panes[0].tabs[0]?.kind).toBeUndefined();
+      expect(s.panes[0].tabs[0]?.content).toContain("Nuovo");
+    });
+
+    it("closeOtherTabs returns the source of the preview it drops to rich text", () => {
+      seed({
+        panes: [[codeTab()], [richTab({ id: "alt", path: OTHER_PATH, title: "altra" }), previewTab("code-1")]],
+        splitMode: "horizontal",
+        activePane: 1,
+        active: ["code-1", "alt"],
+      });
+
+      state().closeOtherTabs("alt");
+
+      const s = state();
+      expect(s.panes[1].tabs.map((t) => t.id)).toEqual(["alt"]);
+      expect(s.panes[0].tabs[0]).toMatchObject({ path: PATH });
+      expect(s.panes[0].tabs[0]?.kind).toBeUndefined();
+      expect(s.activeTabId).toBe("alt");
+    });
+
+    it("closeOtherTabs keeps the preview pair when it keeps the code tab", () => {
+      seed({
+        panes: [[codeTab(), richTab({ id: "other", path: OTHER_PATH })], [previewTab("code-1")]],
+        splitMode: "horizontal",
+        activePane: 0,
+        active: ["code-1", "preview-1"],
+      });
+
+      state().closeOtherTabs("code-1");
+
+      expect(state().panes[0].tabs.map((t) => t.id)).toEqual(["code-1"]);
+      expect(markdownPreviewStatus(state())).toBe("active");
+    });
+  });
+
   describe("markdownPreviewStatus", () => {
     it("is can for an active Markdown rich-text tab", () => {
       seed({ panes: [[richTab()], []] });
@@ -563,7 +705,7 @@ describe("markdown preview mode", () => {
       expect(s.panes.flatMap((p) => p.tabs).some((t) => t.kind === "preview")).toBe(false);
     });
 
-    it("closeSplit keeps the unsaved text of the code tab, as an unsaved rich tab", () => {
+    it("closeSplit keeps an unsaved code tab of a saved file as code, with its text", () => {
       seed({
         panes: [[codeTab({ isUnsaved: true, content: "# Nuovo\n\ntesto\n" })], [previewTab("code-1")]],
         splitMode: "horizontal",
@@ -571,10 +713,9 @@ describe("markdown preview mode", () => {
 
       state().closeSplit();
 
-      const rich = state().panes[0].tabs[0];
-      expect(rich).toMatchObject({ path: PATH, isUnsaved: true });
-      expect(rich?.kind).toBeUndefined();
-      expect(rich?.content).toContain("Nuovo");
+      const s = state();
+      expect(s.panes[0].tabs[0]).toMatchObject({ kind: "code", path: PATH, isUnsaved: true, content: "# Nuovo\n\ntesto\n" });
+      expect(s.panes.flatMap((p) => p.tabs).some((t) => t.kind === "preview")).toBe(false);
     });
 
     it("closeSplit makes the restored rich tab active when the active tab was the preview", () => {

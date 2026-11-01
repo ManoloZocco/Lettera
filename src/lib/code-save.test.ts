@@ -8,6 +8,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
 import { useAppStore, type Tab } from "@/stores/app-store";
+import { NEW_FILE } from "@/lib/path-utils";
 import { noteDocumentSaved } from "@/lib/document-saved";
 import { registerCodeView, type CodeViewHandle } from "@/lib/code-view-registry";
 import { saveCurrentDocument, saveAllDocuments, saveDocumentAs } from "@/lib/tauri";
@@ -120,6 +121,30 @@ describe("saving code tabs", () => {
     const tab = useAppStore.getState().panes[0].tabs[0]!;
     expect(tab.path).toBe("/y/run2.bat");
     expect(tab.kind).toBe("code");
+  });
+
+  it("saving an untitled Markdown code tab proposes a .md name, and its preview takes the new path", async () => {
+    showTabs(
+      [
+        codeTab({
+          path: NEW_FILE,
+          title: "Senza titolo",
+          codeLanguage: "markdown",
+          content: "# Titolo\n",
+          textEncoding: { encoding: "utf-8", bom: false },
+        }),
+        { id: "prev-1", path: NEW_FILE, title: "Senza titolo", content: "", isUnsaved: false, kind: "preview", previewSourceId: "code-1" },
+      ],
+      "code-1",
+    );
+    vi.mocked(saveDialog).mockResolvedValue("/y/Nota.md");
+    await expect(saveDocumentAs()).resolves.toBe(true);
+    const options = vi.mocked(saveDialog).mock.calls[0]![0]!;
+    expect(options.defaultPath).toBe("Senza titolo.md");
+    expect(options.filters?.[0]?.extensions).toEqual(["md"]);
+    const s = useAppStore.getState();
+    expect(s.panes[0].tabs[0]).toMatchObject({ path: "/y/Nota.md", title: "Nota", isUnsaved: false, kind: "code" });
+    expect(s.panes[0].tabs[1]).toMatchObject({ kind: "preview", path: "/y/Nota.md", title: "Nota" });
   });
 
   it("an unmappable character stops the save with a message", async () => {
