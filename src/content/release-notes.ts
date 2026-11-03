@@ -72,6 +72,24 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.57",
+    date: "2026-11-03",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "La barra della selezione mostra subito gli stili applicati",
+        description:
+          "Premendo grassetto, corsivo, sottolineato e gli altri pulsanti della barra che compare sul testo selezionato, il pulsante si colora subito, senza dover cliccare fuori dalla finestra. E selezionando testo già formattato, la barra colora i pulsanti degli stili che ha.",
+      },
+      {
+        tag: "new",
+        title: "Rimuovi formattazione",
+        description:
+          "Un nuovo pulsante nella barra della selezione toglie in un colpo tutti gli stili dal testo selezionato (grassetto, corsivo, sottolineato, evidenziato, codice e così via), senza spegnerli uno per uno. I link restano.",
+      },
+    ],
+  },
+  {
     version: "0.2.56",
     date: "2026-11-01",
     highlights: [

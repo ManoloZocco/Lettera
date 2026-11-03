@@ -90,6 +90,7 @@
   "command.insertImagePlaceholder": "Image placeholder",
   "toolbar.superscript": "Superscript",
   "toolbar.subscript": "Subscript",
+  "toolbar.clearFormatting": "Clear formatting",
   "toolbar.link": "Link",
   "command.placeholder": "Type a command...",
   "command.empty": "No commands found",

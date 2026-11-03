@@ -1,5 +1,5 @@
 import type { Editor } from "@tiptap/react";
-import { useEffect, useRef, useState, useCallback, useMemo } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo, useReducer } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -12,6 +12,7 @@ import {
   Link,
   Superscript,
   Subscript,
+  Eraser,
   Pilcrow,
   Heading1,
   Heading2,
@@ -39,8 +40,52 @@ interface BubbleToolbarProps {
   editor: Editor;
 }
 
+/**
+ * Removes all inline marks from the current selection (or storedMarks if collapsed)
+ * across the editor's schema, except for `link`. Leaves block nodes, node attributes,
+ * and text alignment untouched.
+ */
+/* eslint-disable-next-line react-refresh/only-export-components */
+export function clearInlineFormatting(editor: Editor): boolean {
+  return editor
+    .chain()
+    .focus()
+    .command(({ tr, state }) => {
+      const { selection } = state;
+      const { from, to, empty } = selection;
+
+      for (const [name, markType] of Object.entries(editor.schema.marks)) {
+        if (name === "link") continue;
+        tr.removeMark(from, to, markType);
+      }
+
+      if (empty) {
+        const currentMarks = state.storedMarks ?? selection.$from.marks();
+        const linkMarks = currentMarks.filter((m) => m.type.name === "link");
+        tr.setStoredMarks(linkMarks.length > 0 ? linkMarks : []);
+      }
+
+      return true;
+    })
+    .run();
+}
+
 export function BubbleToolbar({ editor }: BubbleToolbarProps) {
   const { t } = useTranslation();
+  const [, rerender] = useReducer((c: number) => c + 1, 0);
+
+  useEffect(() => {
+    if (editor.isDestroyed) return;
+
+    editor.on("transaction", rerender);
+    editor.on("selectionUpdate", rerender);
+
+    return () => {
+      editor.off("transaction", rerender);
+      editor.off("selectionUpdate", rerender);
+    };
+  }, [editor]);
+
   const [visible, setVisible] = useState(false);
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const [showLinkInput, setShowLinkInput] = useState(false);
@@ -596,6 +641,11 @@ export function BubbleToolbar({ editor }: BubbleToolbarProps) {
       title: t("toolbar.subscript"),
     },
     {
+      icon: Eraser,
+      action: () => clearInlineFormatting(editor),
+      title: t("toolbar.clearFormatting"),
+    },
+    {
       icon: Link,
       action: () => {
         const previousUrl = editor.getAttributes("link").href ?? "";
@@ -774,7 +824,10 @@ function TurnIntoTrigger({
   onOpenChange,
 }: { editor: Editor; onOpenChange?: (open: boolean) => void }) {
   const { t } = useTranslation();
-  const current = getCurrentBlockType(editor);
+  // No subscription of its own: it renders inside BubbleToolbar, which re-renders on every transaction.
+  const current = editor.isDestroyed
+    ? { kind: "paragraph" as const }
+    : getCurrentBlockType(editor);
 
   const Icon = (() => {
     switch (current.kind) {

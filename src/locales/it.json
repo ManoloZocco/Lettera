@@ -90,6 +90,7 @@
   "command.insertImagePlaceholder": "Segnaposto immagine",
   "toolbar.superscript": "Apice",
   "toolbar.subscript": "Pedice",
+  "toolbar.clearFormatting": "Rimuovi formattazione",
   "toolbar.link": "Collegamento",
   "command.placeholder": "Scrivi un comando...",
   "command.empty": "Nessun comando trovato",
