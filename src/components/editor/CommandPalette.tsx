@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "@/lib/motion";
+import { MarkdownIcon } from "@/components/icons/MarkdownIcon";
 import { useAppStore, isCodeTab, type Tab } from "@/stores/app-store";
 import { getCodeView, setPendingReveal } from "@/lib/code-view-registry";
 import { markdownPreviewStatus, toggleMarkdownPreview } from "@/lib/markdown-preview";
@@ -10,7 +11,7 @@ import {
   Settings, AlignCenter, Eye, Maximize, PanelLeft,
   FileText, Search, Replace, Minus, Download, Keyboard, LayoutTemplate, Layers,
   Bug, Printer, Table2, Pilcrow, MessageSquareQuote, FolderOpen, Hash, Clipboard, BookOpen,
-  PlayCircle, Sparkles, Compass, CheckSquare, ImageIcon, Link, Square, AudioLines, BookA, BookOpenText, Link2, ArrowLeftRight,
+  PlayCircle, Sparkles, Compass, CheckSquare, ImageIcon, Link, Square, AudioLines, BookA, Link2, ArrowLeftRight,
 } from "lucide-react";
 import { turnInto as turnIntoBlock } from "@/lib/turn-into";
 import { CALLOUT_TYPES } from "./extensions/Callout";
@@ -123,7 +124,7 @@ const COMMANDS_DEF = [
   // Listed only in the split view.
   { id: "swap-panes", labelKey: "keybindings.action.view.swapPanes", shortcut: "Ctrl+Alt+S", icon: <ArrowLeftRight size={14} aria-hidden="true" />, categoryKey: "command.category.view", keywords: ["scambia", "swap", "riquadri", "panes", "sinistra", "destra", "anteprima", "preview"], splitOnly: true, action: () => useAppStore.getState().swapPanes() },
   // Listed only when the active tab can enter the Markdown preview; needs no TipTap editor.
-  { id: "markdown-preview", labelKey: "keybindings.action.view.markdownPreview", shortcut: "Ctrl+Alt+P", icon: <BookOpenText size={14} aria-hidden="true" />, categoryKey: "command.category.view", keywords: ["markdown", "anteprima", "preview", "sorgente", "source"], markdownPreviewOnly: true, action: () => void toggleMarkdownPreview() },
+  { id: "markdown-preview", labelKey: "keybindings.action.view.markdownPreview", shortcut: "Ctrl+Alt+P", icon: <MarkdownIcon size={14} aria-hidden="true" />, categoryKey: "command.category.view", keywords: ["markdown", "anteprima", "preview", "sorgente", "source"], markdownPreviewOnly: true, action: () => void toggleMarkdownPreview() },
   // Listed only while a Markdown preview pair is active; flips the setting that links the two panes.
   { id: "markdown-preview-scroll-sync", labelKey: "markdownPreview.scrollSync", icon: <Link2 size={14} aria-hidden="true" />, categoryKey: "command.category.view", keywords: ["scroll", "scorrimento", "sincronizza", "sync", "anteprima", "preview"], previewPairOnly: true, action: () => {
     const store = useAppStore.getState();

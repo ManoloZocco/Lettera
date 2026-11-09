@@ -49,6 +49,18 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.60",
+    date: "2026-11-09",
+    highlights: [
+      {
+        tag: "improved",
+        title: "Un'icona più chiara per l'anteprima Markdown",
+        description:
+          "Il pulsante in alto che apre l'anteprima di un file Markdown mostra ora il simbolo di Markdown («M↓») al posto del libro aperto, e lo stesso simbolo accompagna il comando nella palette.",
+      },
+    ],
+  },
+  {
     version: "0.2.59",
     date: "2026-11-09",
     highlights: [

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
-import { PanelLeft, Columns2, BookOpenText } from "lucide-react";
+import { PanelLeft, Columns2 } from "lucide-react";
+import { MarkdownIcon } from "@/components/icons/MarkdownIcon";
 import { cn } from "@/lib/utils";
 import { markdownPreviewStatus, toggleMarkdownPreview } from "@/lib/markdown-preview";
 import { Button } from "@/components/ui/Button";
@@ -61,7 +62,7 @@ export function TitlebarActions({ side }: TitlebarActionsProps) {
           aria-label={t("keybindings.action.view.markdownPreview")}
           title={t("keybindings.action.view.markdownPreview")}
         >
-          <BookOpenText size={16} aria-hidden="true" />
+          <MarkdownIcon size={16} aria-hidden="true" />
         </button>
       )}
     </div>
