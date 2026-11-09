@@ -158,6 +158,10 @@ pub fn run() {
         eprintln!("[PANIC] {} at {}", payload, location);
     }));
 
+    // reqwest uses rustls without a built-in crypto provider (see Cargo.toml):
+    // install ring, the one the updater and iroh already bring.
+    let _ = rustls::crypto::ring::default_provider().install_default();
+
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())

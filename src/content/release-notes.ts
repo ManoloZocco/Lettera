@@ -64,6 +64,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         description:
           "Nei documenti lunghi ogni tasto costa meno: il conteggio di parole e caratteri, la riga e la colonna nella barra di stato, l'evidenziazione dei blocchi di codice e l'aspetto delle tabelle rifanno i conti solo sul paragrafo che stai scrivendo, non su tutto il testo.",
       },
+      {
+        tag: "improved",
+        title: "Un'app più snella",
+        description:
+          "Lettera usa per i download (aggiornamenti, suoni ambientali, immagini da un indirizzo) lo stesso client di rete del resto dell'app, invece di portarne con sé un secondo. Gli aggiornamenti seguono anche il proxy impostato nel sistema.",
+      },
     ],
   },
   {
