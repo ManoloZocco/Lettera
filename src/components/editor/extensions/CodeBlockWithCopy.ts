@@ -1,7 +1,15 @@
-import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
+import { CodeBlock } from "@tiptap/extension-code-block";
 import i18n from "@/i18n";
+import { CodeHighlightPlugin } from "./code-highlight";
 
-export const CodeBlockWithCopy = CodeBlockLowlight.extend({
+export const CodeBlockWithCopy = CodeBlock.extend({
+  addProseMirrorPlugins() {
+    return [
+      ...(this.parent?.() ?? []),
+      CodeHighlightPlugin({ name: this.name, defaultLanguage: this.options.defaultLanguage ?? null }),
+    ];
+  },
+
   addNodeView() {
     return ({ node, HTMLAttributes }) => {
       const container = document.createElement("div");

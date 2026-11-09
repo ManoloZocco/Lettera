@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
+import { motion } from "@/lib/motion";
 import { useAppStore } from "@/stores/app-store";
 import { isDarkThemeId } from "@/lib/themes";
 import {

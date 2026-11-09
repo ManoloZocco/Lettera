@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useReducer } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { Editor } from "@tiptap/react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "@/lib/motion";
 import { useAppStore } from "@/stores/app-store";
 import { AmbientPanelButton } from "@/components/ambient/AmbientPanelButton";
 import { useSessionStats, getUnflushedSessionWords } from "@/hooks/useSessionStats";

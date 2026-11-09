@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "@/lib/motion";
 import type { Editor } from "@tiptap/react";
 import { X, ChevronDown, ChevronUp, Replace, ReplaceAll } from "lucide-react";
 import { TextSelection, Plugin, PluginKey } from "@tiptap/pm/state";

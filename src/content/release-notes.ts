@@ -1,10 +1,8 @@
 /**
  * Central source of user-facing release notes.
  *
- * The newest entry must be at the top. `CURRENT_VERSION` is the single
- * source of truth that drives the "What's New" auto-open logic and the
- * dynamic About panel. Keep it in lockstep with `package.json`'s
- * `version` field.
+ * The newest entry must be at the top. The build's own version lives in
+ * ./app-version, which the app shell loads without these notes.
  */
 
 export type ReleaseTag = "new" | "improved" | "fixed";
@@ -22,27 +20,6 @@ export interface ReleaseNote {
   date: string;
   highlights: ReleaseHighlight[];
 }
-
-/**
- * Build-time fallback. Prefer the runtime value from Tauri's
- * `@tauri-apps/api/app` `getVersion()` when available, then
- * `import.meta.env.VITE_APP_VERSION`, then this constant.
- */
-const ENV_VERSION = (
-  import.meta.env as unknown as { VITE_APP_VERSION?: string }
-).VITE_APP_VERSION;
-
-export const CURRENT_VERSION: string = ENV_VERSION ?? "0.1.0";
-
-/**
- * ISO timestamp of the commit this build was produced from. Populated at
- * build-time via `VITE_BUILD_DATE` (see release-build.yml); `undefined` for
- * unreleased dev builds, where callers should fall back to the newest
- * hand-written `RELEASE_NOTES` entry's date instead.
- */
-export const BUILD_DATE: string | undefined = (
-  import.meta.env as unknown as { VITE_BUILD_DATE?: string }
-).VITE_BUILD_DATE;
 
 /** Compares two "x.y.z" versions; a missing or non-numeric part counts as 0. */
 function compareVersions(a: string, b: string): number {
@@ -71,6 +48,24 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 }
 
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: "0.2.58",
+    date: "2026-11-09",
+    highlights: [
+      {
+        tag: "improved",
+        title: "Lettera si apre più in fretta",
+        description:
+          "All'avvio la finestra carica un quarto di codice in meno: l'evidenziazione del codice, il riconoscimento della lingua, le note di rilascio, i pannelli della barra laterale e le animazioni arrivano quando servono, non prima.",
+      },
+      {
+        tag: "improved",
+        title: "Scrivere nei documenti lunghi è più leggero",
+        description:
+          "Nei documenti lunghi ogni tasto costa meno: il conteggio di parole e caratteri, la riga e la colonna nella barra di stato, l'evidenziazione dei blocchi di codice e l'aspetto delle tabelle rifanno i conti solo sul paragrafo che stai scrivendo, non su tutto il testo.",
+      },
+    ],
+  },
   {
     version: "0.2.57",
     date: "2026-11-03",

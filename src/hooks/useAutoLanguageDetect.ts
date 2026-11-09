@@ -1,16 +1,15 @@
 import { useEffect, useRef } from "react";
 import type { Editor } from "@tiptap/react";
 import { useAppStore } from "@/stores/app-store";
-import { detectWritingLanguage, isManualLanguageOverrideActive } from "@/lib/language-detect";
+import { detectWritingLanguage, documentSample, isManualLanguageOverrideActive } from "@/lib/language-detect";
 
 const DEBOUNCE_MS = 2000;
 
-function runDetection(editor: Editor) {
+async function runDetection(editor: Editor) {
   if (isManualLanguageOverrideActive()) return;
 
-  const text = editor.getText();
-  const detected = detectWritingLanguage(text);
-  if (!detected) return;
+  const detected = await detectWritingLanguage(documentSample(editor.state.doc));
+  if (!detected || editor.isDestroyed || isManualLanguageOverrideActive()) return;
 
   const current = useAppStore.getState().settings.spellcheckLanguage;
   if (detected !== current) {

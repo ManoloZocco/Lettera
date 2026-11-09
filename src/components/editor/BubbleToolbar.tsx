@@ -31,7 +31,7 @@ import {
 import { cn } from "@/lib/utils";
 import { getThesaurusTarget } from "@/lib/thesaurus";
 import { useAppStore } from "@/stores/app-store";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "@/lib/motion";
 import { TurnIntoMenu } from "./TurnIntoMenu";
 import { getCurrentBlockType } from "@/lib/turn-into";
 import { Button } from "@/components/ui/Button";
@@ -73,20 +73,19 @@ export function clearInlineFormatting(editor: Editor): boolean {
 export function BubbleToolbar({ editor }: BubbleToolbarProps) {
   const { t } = useTranslation();
   const [, rerender] = useReducer((c: number) => c + 1, 0);
+  const [visible, setVisible] = useState(false);
 
+  // The active styles follow every transaction while the toolbar is shown.
+  // Hidden, it renders nothing and does not listen: typing does not re-render
+  // it, and showing it is a render of its own, with the state of that moment.
   useEffect(() => {
-    if (editor.isDestroyed) return;
-
+    if (!visible || editor.isDestroyed) return;
     editor.on("transaction", rerender);
-    editor.on("selectionUpdate", rerender);
-
     return () => {
       editor.off("transaction", rerender);
-      editor.off("selectionUpdate", rerender);
     };
-  }, [editor]);
+  }, [editor, visible]);
 
-  const [visible, setVisible] = useState(false);
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const [showLinkInput, setShowLinkInput] = useState(false);
   const showLinkInputRef = useRef(false);

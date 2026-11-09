@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
+import { motion } from "@/lib/motion";
 import type { Editor } from "@tiptap/react";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import type { SpellcheckLanguage } from "@/stores/app-store";

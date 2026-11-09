@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useId } from "react";
 import { useTranslation } from "react-i18next";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "@/lib/motion";
 import { Download, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ExportOptions, ExportFormat, ExportResolution } from "./types";

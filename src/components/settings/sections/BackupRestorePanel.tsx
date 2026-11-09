@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "@/lib/motion";
 import { toast } from "sonner";
 import { ChevronRight, History, FolderOpen, RotateCcw, Loader2 } from "lucide-react";
 import { useAppStore } from "@/stores/app-store";

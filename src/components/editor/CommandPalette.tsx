@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo, useCallback, useId } from "react";
 import { useTranslation } from "react-i18next";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "@/lib/motion";
 import { useAppStore, isCodeTab, type Tab } from "@/stores/app-store";
 import { getCodeView, setPendingReveal } from "@/lib/code-view-registry";
 import { markdownPreviewStatus, toggleMarkdownPreview } from "@/lib/markdown-preview";

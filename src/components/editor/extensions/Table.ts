@@ -2,6 +2,7 @@ import { Table as BaseTable } from "@tiptap/extension-table";
 import type { Node } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { changedRanges, forEachTouched } from "./changed-ranges";
 
 export type TableBorderStyle = "all" | "horizontal" | "none";
 export type TableAlign = "left" | "center" | "right";
@@ -19,39 +20,45 @@ export const TABLE_DEFAULTS = {
 
 const tableAppearanceKey = new PluginKey("tableAppearance");
 
+/** The look of one table (padding, borders, alignment), or null when it has the defaults. */
+function tableDecoration(node: Node, pos: number): Decoration | null {
+  const attrs: Record<string, string> = {};
+  const styleParts: string[] = [];
+
+  const padding = node.attrs.padding as number;
+  if (padding !== TABLE_DEFAULTS.padding) styleParts.push(`--table-padding: ${padding}px`);
+
+  const lineHeight = node.attrs.lineHeight as number;
+  if (lineHeight !== TABLE_DEFAULTS.lineHeight) styleParts.push(`--table-line-height: ${lineHeight}`);
+
+  const borderColor = node.attrs.borderColor as string;
+  if (borderColor !== TABLE_DEFAULTS.borderColor) styleParts.push(`--table-border-color: ${borderColor}`);
+
+  const borderWidth = node.attrs.borderWidth as number;
+  if (borderWidth !== TABLE_DEFAULTS.borderWidth) styleParts.push(`--table-border-width: ${borderWidth}px`);
+
+  const align = node.attrs.align as TableAlign;
+  if (align !== TABLE_DEFAULTS.align) styleParts.push(`--table-align: ${align}`);
+
+  const valign = node.attrs.valign as TableValign;
+  if (valign !== TABLE_DEFAULTS.valign) styleParts.push(`--table-valign: ${valign}`);
+
+  if (styleParts.length > 0) attrs.style = styleParts.join("; ");
+
+  const borderStyle = node.attrs.borderStyle as TableBorderStyle;
+  if (borderStyle && borderStyle !== "all") attrs["data-border-style"] = borderStyle;
+
+  return Object.keys(attrs).length > 0 ? Decoration.node(pos, pos + node.nodeSize, attrs) : null;
+}
+
 function buildTableAppearanceDecorations(doc: Node, tableType: string) {
   const decorations: Decoration[] = [];
   doc.descendants((node, pos) => {
+    // Tables are blocks: no need to walk the text inside paragraphs.
+    if (node.isTextblock) return false;
     if (node.type.name !== tableType) return true;
-    const attrs: Record<string, string> = {};
-    const styleParts: string[] = [];
-
-    const padding = node.attrs.padding as number;
-    if (padding !== TABLE_DEFAULTS.padding) styleParts.push(`--table-padding: ${padding}px`);
-
-    const lineHeight = node.attrs.lineHeight as number;
-    if (lineHeight !== TABLE_DEFAULTS.lineHeight) styleParts.push(`--table-line-height: ${lineHeight}`);
-
-    const borderColor = node.attrs.borderColor as string;
-    if (borderColor !== TABLE_DEFAULTS.borderColor) styleParts.push(`--table-border-color: ${borderColor}`);
-
-    const borderWidth = node.attrs.borderWidth as number;
-    if (borderWidth !== TABLE_DEFAULTS.borderWidth) styleParts.push(`--table-border-width: ${borderWidth}px`);
-
-    const align = node.attrs.align as TableAlign;
-    if (align !== TABLE_DEFAULTS.align) styleParts.push(`--table-align: ${align}`);
-
-    const valign = node.attrs.valign as TableValign;
-    if (valign !== TABLE_DEFAULTS.valign) styleParts.push(`--table-valign: ${valign}`);
-
-    if (styleParts.length > 0) attrs.style = styleParts.join("; ");
-
-    const borderStyle = node.attrs.borderStyle as TableBorderStyle;
-    if (borderStyle && borderStyle !== "all") attrs["data-border-style"] = borderStyle;
-
-    if (Object.keys(attrs).length > 0) {
-      decorations.push(Decoration.node(pos, pos + node.nodeSize, attrs));
-    }
+    const decoration = tableDecoration(node, pos);
+    if (decoration) decorations.push(decoration);
     // Tables never nest, no need to descend.
     return false;
   });
@@ -159,7 +166,16 @@ export const Table = BaseTable.extend({
             return buildTableAppearanceDecorations(doc, tableType);
           },
           apply(tr, oldSet) {
-            return tr.docChanged ? buildTableAppearanceDecorations(tr.doc, tableType) : oldSet;
+            if (!tr.docChanged) return oldSet;
+            // Decorations move with the text (and go with a deleted table);
+            // only the tables an edit reached are looked at again.
+            let set = (oldSet as DecorationSet).map(tr.mapping, tr.doc);
+            forEachTouched(tr.doc, changedRanges(tr), tableType, (node, pos) => {
+              const decoration = tableDecoration(node, pos);
+              set = set.remove(set.find(pos, pos + node.nodeSize).filter((d) => d.from === pos));
+              if (decoration) set = set.add(tr.doc, [decoration]);
+            });
+            return set;
           },
         },
         props: {

@@ -34,6 +34,18 @@ export default tseslint.config(
         { allowConstantExport: true },
       ],
       '@typescript-eslint/no-explicit-any': 'warn',
+      // framer-motion's animation code loads after startup: see src/lib/motion.ts.
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'framer-motion',
+              message: 'Import from "@/lib/motion": it keeps framer\'s animation code out of the startup bundle.',
+            },
+          ],
+        },
+      ],
       '@typescript-eslint/no-unused-vars': [
         'warn',
         {
@@ -52,6 +64,12 @@ export default tseslint.config(
     files: ['src/main.tsx'],
     rules: {
       'react-refresh/only-export-components': 'off',
+    },
+  },
+  {
+    files: ['src/lib/motion.ts', 'src/lib/motion-features.ts', 'src/lib/motion-preload.ts'],
+    rules: {
+      'no-restricted-imports': 'off',
     },
   }
 );

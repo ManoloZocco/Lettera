@@ -1,4 +1,4 @@
-import { francAll } from "franc-min";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { SpellcheckLanguage } from "@/stores/app-store";
 
 // ISO 639-3 → app language code (must mirror SpellcheckLanguage options)
@@ -22,6 +22,9 @@ const MIN_SCORE = 0.5;
 // produce unreliable n-gram distributions.
 const MIN_TEXT_LENGTH = 100;
 
+// Detection reads this many characters from the start of the text.
+const SAMPLE_LENGTH = 600;
+
 // Suppress auto-detection for 30 minutes after a manual language pick.
 const MANUAL_OVERRIDE_MS = 30 * 60 * 1000;
 
@@ -36,13 +39,25 @@ export function isManualLanguageOverrideActive(): boolean {
 }
 
 /**
- * Returns the detected SpellcheckLanguage for the given plain text, or null
- * if the text is too short, ambiguous, or not in any supported language.
+ * The start of a document, enough text for {@link detectWritingLanguage}
+ * without serialising a long document on every check. Positions also count
+ * block boundaries, hence the room to spare.
  */
-export function detectWritingLanguage(text: string): SpellcheckLanguage | null {
-  const sample = text.trim().slice(0, 600);
+export function documentSample(doc: ProseMirrorNode): string {
+  return doc.textBetween(0, Math.min(doc.content.size, SAMPLE_LENGTH * 4), "\n\n");
+}
+
+/**
+ * Resolves to the detected SpellcheckLanguage for the given plain text, or
+ * null if the text is too short, ambiguous, or not in any supported language.
+ * franc's trigram tables (~100 KB) load on the first call that needs them,
+ * not with the app.
+ */
+export async function detectWritingLanguage(text: string): Promise<SpellcheckLanguage | null> {
+  const sample = text.trim().slice(0, SAMPLE_LENGTH);
   if (sample.length < MIN_TEXT_LENGTH) return null;
 
+  const { francAll } = await import("franc-min");
   const results = francAll(sample);
   const top = results.find(([code, score]: [string, number]) => SUPPORTED.has(code) && score >= MIN_SCORE);
   if (!top) return null;

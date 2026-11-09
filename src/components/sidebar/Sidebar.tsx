@@ -1,12 +1,10 @@
-import { useState, useMemo, useEffect, useRef, useCallback, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback, lazy, Suspense, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "@/lib/motion";
 import { useAppStore } from "@/stores/app-store";
 import { FileTree, FileCardList } from "./FileTree";
 import { SearchFilter } from "./SearchFilter";
 import { DocumentOutline } from "./DocumentOutline";
-import { StatsPanel } from "./StatsPanel";
-import { VersionHistoryPanel } from "./VersionHistoryPanel";
 import { SidebarToolbar } from "./SidebarToolbar";
 import { RecentSection } from "./RecentSection";
 import { FileTreeContext, sortEntries, type SortMode } from "./FileTreeContext";
@@ -18,11 +16,21 @@ import { FolderOpen, Files, ListTree, BarChart3, LayoutTemplate, Pin, BookOpen, 
 import { cn } from "@/lib/utils";
 import type { FileEntry } from "@/stores/app-store";
 import type { LucideIcon } from "lucide-react";
-import { CardSettingsPanel } from "@/components/card-mode/CardSettingsPanel";
-import { TableSettingsPanel } from "./TableSettingsPanel";
-import { WorkspaceSearch } from "./WorkspaceSearch";
 import { getFileName } from "@/lib/path-utils";
 import { Button } from "@/components/ui/Button";
+
+// Panels behind a sidebar tab load when the tab is first opened, not with the app.
+const StatsPanel = lazy(() => import("./StatsPanel").then((m) => ({ default: m.StatsPanel })));
+const VersionHistoryPanel = lazy(() =>
+  import("./VersionHistoryPanel").then((m) => ({ default: m.VersionHistoryPanel })),
+);
+const TableSettingsPanel = lazy(() =>
+  import("./TableSettingsPanel").then((m) => ({ default: m.TableSettingsPanel })),
+);
+const WorkspaceSearch = lazy(() => import("./WorkspaceSearch").then((m) => ({ default: m.WorkspaceSearch })));
+const CardSettingsPanel = lazy(() =>
+  import("@/components/card-mode/CardSettingsPanel").then((m) => ({ default: m.CardSettingsPanel })),
+);
 
 function PinnedSection() {
   const { t } = useTranslation();
@@ -443,123 +451,126 @@ export function Sidebar() {
           aria-labelledby={currentFolder || hasOpenTabs ? `sidebar-tab-${activeTab}` : undefined}
           className="flex-1 flex flex-col min-h-0"
         >
-          {!currentFolder && !hasOpenTabs ? (
-            <div className="flex-1 flex flex-col min-h-0">
-              <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2 pt-2">
-                <PinnedSection />
-                <RecentSection />
-              </div>
-              <div className="px-2 py-3 flex justify-center shrink-0">
-                <Button variant="ghost" size="md"
-                  onClick={handleOpenFolder}
-                  className="flex-col gap-2 px-4 py-3"
-                >
-                  <FolderOpen size={28} strokeWidth={1.5} className="opacity-50" aria-hidden="true" />
-                  <span className="text-xs text-center">
-                    {t("sidebar.openFolder")}
-                  </span>
-                </Button>
-              </div>
-            </div>
-          ) : activeTab === "search" ? (
-            <WorkspaceSearch />
-          ) : activeTab === "stats" ? (
-            <StatsPanel />
-          ) : activeTab === "versions" ? (
-            <VersionHistoryPanel />
-          ) : activeTab === "tableSettings" && isCursorInTable ? (
-            <TableSettingsPanel />
-          ) : activeTab === "card" && isCardMode ? (
-            <div className="flex-1 overflow-y-auto scrollbar-auto-hide">
-              {activeCardSettings ? (
-                <CardSettingsPanel
-                  settings={activeCardSettings}
-                  onChange={setActiveCardSettings}
-                />
-              ) : (
-                <div role="status" className="flex items-center justify-center h-full text-xs text-muted-foreground">
-                  {t("common.loading", "Loading...")}
+          {/* The panels behind a tab load on first use: nothing shows meanwhile. */}
+          <Suspense fallback={null}>
+            {!currentFolder && !hasOpenTabs ? (
+              <div className="flex-1 flex flex-col min-h-0">
+                <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2 pt-2">
+                  <PinnedSection />
+                  <RecentSection />
                 </div>
-              )}
-            </div>
-          ) : activeTab === "outline" ? (
-            showOutline ? (
-              <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2">
-                <DocumentOutline editor={editor} />
+                <div className="px-2 py-3 flex justify-center shrink-0">
+                  <Button variant="ghost" size="md"
+                    onClick={handleOpenFolder}
+                    className="flex-col gap-2 px-4 py-3"
+                  >
+                    <FolderOpen size={28} strokeWidth={1.5} className="opacity-50" aria-hidden="true" />
+                    <span className="text-xs text-center">
+                      {t("sidebar.openFolder")}
+                    </span>
+                  </Button>
+                </div>
               </div>
-            ) : (
-              <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-2 px-4">
-                <ListTree size={32} strokeWidth={1.5} className="opacity-40" aria-hidden="true" />
-                <p className="text-xs text-center">
-                  {t("sidebar.noOutline")}
-                </p>
-              </div>
-            )
-          ) : activeTab === "files" && currentFolder ? (
-            <div className="flex-1 flex flex-col min-h-0">
-              <SearchFilter value={searchQuery} onChange={setSearchQuery} />
-              <SidebarToolbar
-                sortMode={sortMode}
-                onSortChange={setSortMode}
-                onNewFile={toolbarNewFile}
-                onNewFolder={toolbarNewFolder}
-                onCollapseAll={fileView === "tree" ? toolbarCollapseAll : undefined}
-              />
-              <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2 relative">
-                {importState === "importing" && (
-                  <div role="status" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-background/70 backdrop-blur-sm">
-                    <Loader2 size={20} aria-hidden="true" className="animate-spin text-muted-foreground" />
-                    <span className="text-xs text-muted-foreground">{t("import.importing", "Importazione…")}</span>
-                  </div>
-                )}
-                <PinnedSection />
-                <RecentSection />
-                {fileView === "card" ? (
-                  <FileCardList entries={sortEntries(filteredTree, sortMode)} depth={0} />
+            ) : activeTab === "search" ? (
+              <WorkspaceSearch />
+            ) : activeTab === "stats" ? (
+              <StatsPanel />
+            ) : activeTab === "versions" ? (
+              <VersionHistoryPanel />
+            ) : activeTab === "tableSettings" && isCursorInTable ? (
+              <TableSettingsPanel />
+            ) : activeTab === "card" && isCardMode ? (
+              <div className="flex-1 overflow-y-auto scrollbar-auto-hide">
+                {activeCardSettings ? (
+                  <CardSettingsPanel
+                    settings={activeCardSettings}
+                    onChange={setActiveCardSettings}
+                  />
                 ) : (
-                  <FileTreeContext.Provider value={fileTreeCtxValue}>
-                    <FileTree entries={filteredTree} depth={0} />
-                  </FileTreeContext.Provider>
-                )}
-                {filteredTree.length === 0 && fileTree.length === 0 && (
-                  <div className="flex flex-col items-center justify-center py-8 px-4 gap-3 text-muted-foreground">
-                    <FolderOpen size={32} strokeWidth={1.2} className="opacity-40" aria-hidden="true" />
-                    <p className="text-xs text-center">{t("sidebar.emptyFolder", "Cartella vuota")}</p>
-                    <button
-                      onClick={toolbarNewFile}
-                      className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg hover:bg-foreground/5 hover:text-foreground transition-colors"
-                    >
-                      <FilePlus size={13} aria-hidden="true" />
-                      {t("sidebar.newFile", "Nuovo file")}
-                    </button>
+                  <div role="status" className="flex items-center justify-center h-full text-xs text-muted-foreground">
+                    {t("common.loading", "Loading...")}
                   </div>
                 )}
-                {filteredTree.length === 0 && fileTree.length > 0 && debouncedSearchQuery && (
-                  <p role="status" className="text-xs text-center text-muted-foreground py-6 px-4">
-                    {t("sidebar.noResults", "Nessun risultato")}
+              </div>
+            ) : activeTab === "outline" ? (
+              showOutline ? (
+                <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2">
+                  <DocumentOutline editor={editor} />
+                </div>
+              ) : (
+                <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-2 px-4">
+                  <ListTree size={32} strokeWidth={1.5} className="opacity-40" aria-hidden="true" />
+                  <p className="text-xs text-center">
+                    {t("sidebar.noOutline")}
                   </p>
-                )}
+                </div>
+              )
+            ) : activeTab === "files" && currentFolder ? (
+              <div className="flex-1 flex flex-col min-h-0">
+                <SearchFilter value={searchQuery} onChange={setSearchQuery} />
+                <SidebarToolbar
+                  sortMode={sortMode}
+                  onSortChange={setSortMode}
+                  onNewFile={toolbarNewFile}
+                  onNewFolder={toolbarNewFolder}
+                  onCollapseAll={fileView === "tree" ? toolbarCollapseAll : undefined}
+                />
+                <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2 relative">
+                  {importState === "importing" && (
+                    <div role="status" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-background/70 backdrop-blur-sm">
+                      <Loader2 size={20} aria-hidden="true" className="animate-spin text-muted-foreground" />
+                      <span className="text-xs text-muted-foreground">{t("import.importing", "Importazione…")}</span>
+                    </div>
+                  )}
+                  <PinnedSection />
+                  <RecentSection />
+                  {fileView === "card" ? (
+                    <FileCardList entries={sortEntries(filteredTree, sortMode)} depth={0} />
+                  ) : (
+                    <FileTreeContext.Provider value={fileTreeCtxValue}>
+                      <FileTree entries={filteredTree} depth={0} />
+                    </FileTreeContext.Provider>
+                  )}
+                  {filteredTree.length === 0 && fileTree.length === 0 && (
+                    <div className="flex flex-col items-center justify-center py-8 px-4 gap-3 text-muted-foreground">
+                      <FolderOpen size={32} strokeWidth={1.2} className="opacity-40" aria-hidden="true" />
+                      <p className="text-xs text-center">{t("sidebar.emptyFolder", "Cartella vuota")}</p>
+                      <button
+                        onClick={toolbarNewFile}
+                        className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg hover:bg-foreground/5 hover:text-foreground transition-colors"
+                      >
+                        <FilePlus size={13} aria-hidden="true" />
+                        {t("sidebar.newFile", "Nuovo file")}
+                      </button>
+                    </div>
+                  )}
+                  {filteredTree.length === 0 && fileTree.length > 0 && debouncedSearchQuery && (
+                    <p role="status" className="text-xs text-center text-muted-foreground py-6 px-4">
+                      {t("sidebar.noResults", "Nessun risultato")}
+                    </p>
+                  )}
+                </div>
               </div>
-            </div>
-          ) : activeTab === "files" && !currentFolder ? (
-            <div className="flex-1 flex flex-col min-h-0">
-              <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2 pt-2">
-                <PinnedSection />
-                <RecentSection />
+            ) : activeTab === "files" && !currentFolder ? (
+              <div className="flex-1 flex flex-col min-h-0">
+                <div className="flex-1 overflow-y-auto scrollbar-auto-hide px-1 pb-2 pt-2">
+                  <PinnedSection />
+                  <RecentSection />
+                </div>
+                <div className="px-2 py-3 flex justify-center shrink-0">
+                  <Button variant="ghost" size="md"
+                    onClick={handleOpenFolder}
+                    className="flex-col gap-2 px-4 py-3"
+                  >
+                    <FolderOpen size={28} strokeWidth={1.5} className="opacity-50" aria-hidden="true" />
+                    <span className="text-xs text-center">
+                      {t("sidebar.openFolder")}
+                    </span>
+                  </Button>
+                </div>
               </div>
-              <div className="px-2 py-3 flex justify-center shrink-0">
-                <Button variant="ghost" size="md"
-                  onClick={handleOpenFolder}
-                  className="flex-col gap-2 px-4 py-3"
-                >
-                  <FolderOpen size={28} strokeWidth={1.5} className="opacity-50" aria-hidden="true" />
-                  <span className="text-xs text-center">
-                    {t("sidebar.openFolder")}
-                  </span>
-                </Button>
-              </div>
-            </div>
-          ) : null}
+            ) : null}
+          </Suspense>
         </div>
 
         {/* Compile button — or project creation when a workspace is open without one */}

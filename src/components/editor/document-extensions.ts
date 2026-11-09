@@ -20,7 +20,6 @@ import { Plugin } from "@tiptap/pm/state";
 import { Extension } from "@tiptap/core";
 import { CodeBlockWithCopy } from "./extensions/CodeBlockWithCopy";
 import { AutoCloseBrackets, SmartTypography } from "./extensions/EditorPreferences";
-import { common, createLowlight } from "lowlight";
 import { MathBlock } from "./extensions/MathBlock";
 import { MathInline } from "./extensions/MathInline";
 import { MermaidDiagram } from "./extensions/MermaidDiagram";
@@ -35,8 +34,6 @@ import { DialogueFocus } from "./extensions/DialogueFocus";
 import { FocusScope } from "./extensions/FocusScope";
 import Focus from "@tiptap/extension-focus";
 import { useAppStore } from "@/stores/app-store";
-
-const lowlight = createLowlight(common);
 
 /**
  * The extensions of the rich-text document editor. Order matters: TipTapEditor
@@ -141,7 +138,6 @@ export function createDocumentExtensions(options: { placeholder: string; readOnl
   TableCell,
   TableHeader,
   CodeBlockWithCopy.configure({
-    lowlight,
     HTMLAttributes: {
       class: "lettera-code-block",
     },

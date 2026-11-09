@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { motion } from "@/lib/motion";
 import { useField } from "./field-context";
 
 const SPRING = { type: "spring" as const, stiffness: 500, damping: 30 };

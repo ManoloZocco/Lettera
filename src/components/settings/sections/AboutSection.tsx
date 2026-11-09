@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ExternalLink, Sparkles, RefreshCw } from "lucide-react";
 import { useAppStore, type UpdateChannel } from "@/stores/app-store";
-import { CURRENT_VERSION } from "@/content/release-notes";
+import { CURRENT_VERSION } from "@/content/app-version";
 import { announceUpdateToEditor, checkForUpdates } from "@/lib/updater";
 import { openExternalUrl } from "@/lib/tauri";
 import { getDesktopSystemInfo } from "@/lib/platform";

@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "@/lib/motion";
 import { useAppStore } from "@/stores/app-store";
 import { useEditorDocVersion } from "@/hooks/useEditorDocVersion";
 import {

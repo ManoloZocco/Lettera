@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
-import { MotionConfig } from "framer-motion";
+import { LazyMotion, MotionConfig, loadMotionFeatures } from "@/lib/motion";
 import App from "./App";
 import { useAppStore } from "./stores/app-store";
 import { perfMonitor } from "./lib/debug/perf-monitor";
@@ -75,8 +75,10 @@ function Root() {
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <MotionConfig reducedMotion="user">
-      <Root />
-    </MotionConfig>
+    <LazyMotion features={loadMotionFeatures}>
+      <MotionConfig reducedMotion="user">
+        <Root />
+      </MotionConfig>
+    </LazyMotion>
   </React.StrictMode>
 );

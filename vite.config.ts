@@ -38,7 +38,7 @@ export default defineConfig(async ({ mode }) => ({
             "@tiptap/core",
             "@tiptap/react",
             "@tiptap/starter-kit",
-            "@tiptap/extension-code-block-lowlight",
+            "@tiptap/extension-code-block",
             "@tiptap/extension-table",
             "@tiptap/extension-table-cell",
             "@tiptap/extension-table-header",

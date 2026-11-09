@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useAppStore } from "@/stores/app-store";
-import { AnimatePresence, motion, useMotionValue } from "framer-motion";
+import { AnimatePresence, motion, useMotionValue } from "@/lib/motion";
 import { SettingsSurface } from "./SettingsSurface";
 
 export function SettingsDialog() {

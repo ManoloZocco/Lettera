@@ -87,6 +87,20 @@ describe("Table extension appearance attrs", () => {
     editor.destroy();
   });
 
+  it("keeps each table's look while typing around it, and drops it back to defaults", () => {
+    const editor = makeEditor("<p>prima</p>");
+    editor.commands.insertTable({ rows: 2, cols: 2 });
+    editor.chain().updateAttributes("table", { padding: 20 }).run();
+    // Typing before the table moves it: its decoration must follow.
+    editor.commands.insertContentAt(1, "testo ");
+    const tableEl = () => editor.view.dom.querySelector("table") as HTMLTableElement;
+    expect(tableEl().style.getPropertyValue("--table-padding")).toBe("20px");
+
+    editor.chain().updateAttributes("table", { padding: TABLE_DEFAULTS.padding }).run();
+    expect(tableEl().style.getPropertyValue("--table-padding")).toBe("");
+    editor.destroy();
+  });
+
   it("no longer declares the old density/borders attrs", () => {
     const editor = makeEditor();
     editor.commands.insertTable({ rows: 1, cols: 1 });

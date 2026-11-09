@@ -2,13 +2,8 @@ import { useEffect, useState } from "react";
 import { X, ExternalLink, Sparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
-import {
-  RELEASE_NOTES,
-  CURRENT_VERSION,
-  releaseNotesUpTo,
-  BUILD_DATE,
-  type ReleaseTag,
-} from "@/content/release-notes";
+import { RELEASE_NOTES, releaseNotesUpTo, type ReleaseTag } from "@/content/release-notes";
+import { BUILD_DATE, CURRENT_VERSION } from "@/content/app-version";
 import { Button } from "@/components/ui/Button";
 import { openExternalUrl } from "@/lib/tauri";
 import { Dialog, DialogClose, DialogTitle } from "@/components/ui/Dialog";

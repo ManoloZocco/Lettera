@@ -47,7 +47,7 @@ const UpdateBanner = lazy(() =>
 const WelcomeWindow = lazy(() =>
   import("@/components/welcome/WelcomeWindow").then((m) => ({ default: m.WelcomeWindow }))
 );
-import { CURRENT_VERSION } from "@/content/release-notes";
+import { CURRENT_VERSION } from "@/content/app-version";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Toaster } from "sonner";
 import { useTranslation } from "react-i18next";
