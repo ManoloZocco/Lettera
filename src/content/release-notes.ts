@@ -53,6 +53,18 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     date: "2026-11-09",
     highlights: [
       {
+        tag: "fixed",
+        title: "La barra della selezione mostra subito gli stili applicati",
+        description:
+          "Premendo grassetto, corsivo, sottolineato e gli altri pulsanti della barra che compare sul testo selezionato, il pulsante si colora subito, senza dover cliccare fuori dalla finestra. E selezionando testo già formattato, la barra colora i pulsanti degli stili che ha.",
+      },
+      {
+        tag: "new",
+        title: "Rimuovi formattazione",
+        description:
+          "Un nuovo pulsante nella barra della selezione toglie in un colpo tutti gli stili dal testo selezionato (grassetto, corsivo, sottolineato, evidenziato, codice e così via), senza spegnerli uno per uno. I link restano.",
+      },
+      {
         tag: "improved",
         title: "Lettera si apre più in fretta",
         description:
@@ -69,24 +81,6 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         title: "Un'app più snella",
         description:
           "Lettera usa per i download (aggiornamenti, suoni ambientali, immagini da un indirizzo) lo stesso client di rete del resto dell'app, invece di portarne con sé un secondo. Gli aggiornamenti seguono anche il proxy impostato nel sistema.",
-      },
-    ],
-  },
-  {
-    version: "0.2.57",
-    date: "2026-11-03",
-    highlights: [
-      {
-        tag: "fixed",
-        title: "La barra della selezione mostra subito gli stili applicati",
-        description:
-          "Premendo grassetto, corsivo, sottolineato e gli altri pulsanti della barra che compare sul testo selezionato, il pulsante si colora subito, senza dover cliccare fuori dalla finestra. E selezionando testo già formattato, la barra colora i pulsanti degli stili che ha.",
-      },
-      {
-        tag: "new",
-        title: "Rimuovi formattazione",
-        description:
-          "Un nuovo pulsante nella barra della selezione toglie in un colpo tutti gli stili dal testo selezionato (grassetto, corsivo, sottolineato, evidenziato, codice e così via), senza spegnerli uno per uno. I link restano.",
       },
     ],
   },
