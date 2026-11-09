@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/stores/app-store";
+import { useCursorStore } from "@/stores/cursor-store";
 import { codeLanguageLabel } from "@/lib/code-languages";
 
 const ENCODING_LABELS: Record<string, string> = {
@@ -15,7 +16,7 @@ export function CodeStatusBar({ paneIndex }: { paneIndex: 0 | 1 }) {
     const pane = s.panes[paneIndex];
     return pane.tabs.find((x) => x.id === pane.activeTabId);
   });
-  const cursor = useAppStore((s) => s.paneCursorPositions[paneIndex]);
+  const cursor = useCursorStore((s) => s.positions[paneIndex]);
   if (tab?.kind !== "code") return null;
 
   const encoding = tab.textEncoding?.encoding;

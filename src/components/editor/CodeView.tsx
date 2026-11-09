@@ -12,6 +12,7 @@ import { defaultKeymap, history, historyKeymap, indentWithTab, undo, redo } from
 import { search, searchKeymap, openSearchPanel, gotoLine } from "@codemirror/search";
 import { indentOnInput, syntaxHighlighting } from "@codemirror/language";
 import { useAppStore, type Tab } from "@/stores/app-store";
+import { useCursorStore } from "@/stores/cursor-store";
 import { loadCodeLanguage, type CodeLanguageId } from "@/lib/code-languages";
 import { notifyCodeScroll, notifyCodeTextChange, registerCodeView, takePendingReveal } from "@/lib/code-view-registry";
 import { useAutoSave } from "@/hooks/useAutoSave";
@@ -108,7 +109,7 @@ export function CodeView({ tabId, paneIndex, path, content, language }: CodeView
             if (update.docChanged || update.selectionSet) {
               const head = update.state.selection.main.head;
               const line = update.state.doc.lineAt(head);
-              useAppStore.getState().setPaneCursorPosition(paneIndex, { line: line.number, col: head - line.from + 1 });
+              useCursorStore.getState().setPaneCursorPosition(paneIndex, { line: line.number, col: head - line.from + 1 });
             }
           }),
         ],

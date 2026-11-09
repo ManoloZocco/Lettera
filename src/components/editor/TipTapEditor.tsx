@@ -8,6 +8,7 @@ import { createDocumentExtensions } from "./document-extensions";
 import { useEditorSurfaceStyle } from "./useEditorSurfaceStyle";
 import { setDialogueFocusEnabled } from "./extensions/DialogueFocus";
 import { useAppStore, sharesFileWith } from "@/stores/app-store";
+import { useCursorStore } from "@/stores/cursor-store";
 import { resolveEditorFontCss } from "@/lib/themes";
 import { useEffect, useCallback, useState, useRef, lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
@@ -82,7 +83,6 @@ function notifyEditorContentSwapped(editor: Editor) {
 export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditorProps) {
   const { t, i18n } = useTranslation();
   const setEditorForPane = useAppStore((s) => s.setEditorForPane);
-  const setPaneCursorPosition = useAppStore((s) => s.setPaneCursorPosition);
   const typewriterMode = useAppStore((s) => s.typewriterMode);
   const typewriterPosition = useAppStore((s) => s.settings.typewriterPosition);
   const typewriterScrollOnClick = useAppStore((s) => s.settings.typewriterScrollOnClick);
@@ -915,10 +915,12 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   // Track selection line/col for StatusBar
   useEffect(() => {
     if (!editor) return;
+    // A keystroke emits both events on the same state: compute it once.
+    let measured: typeof editor.state | null = null;
     const update = () => {
-      if (paneIndex !== undefined) {
-        setPaneCursorPosition(paneIndex, cursorLineCol(editor.state));
-      }
+      if (paneIndex === undefined || editor.state === measured) return;
+      measured = editor.state;
+      useCursorStore.getState().setPaneCursorPosition(paneIndex, cursorLineCol(editor.state));
     };
     update();
     editor.on("selectionUpdate", update);
@@ -927,7 +929,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       editor.off("selectionUpdate", update);
       editor.off("update", update);
     };
-  }, [editor, paneIndex, setPaneCursorPosition]);
+  }, [editor, paneIndex]);
 
   // Track whether the selection is inside a table, driving the conditional
   // "tableSettings" sidebar tab. Only the pane matching activePaneIndex

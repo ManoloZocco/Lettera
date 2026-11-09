@@ -292,7 +292,6 @@ export function findTabInPanes(
 }
 
 export type SplitMode = "none" | "horizontal" | "vertical";
-export type PaneCursorPosition = { line: number; col: number };
 
 function safeSetLocalStorage(key: string, value: string): void {
   try {
@@ -456,7 +455,6 @@ interface AppState {
   activePaneIndex: 0 | 1;
   splitRatio: number;
   editorsByPane: [Editor | null, Editor | null];
-  paneCursorPositions: [PaneCursorPosition, PaneCursorPosition];
   toggleSplit: () => void;
   closeSplit: () => void;
   toggleSplitOrientation: () => void;
@@ -465,7 +463,6 @@ interface AppState {
   setActivePaneIndex: (index: 0 | 1) => void;
   setSplitRatio: (ratio: number) => void;
   setEditorForPane: (paneIndex: 0 | 1, editor: Editor | null) => void;
-  setPaneCursorPosition: (paneIndex: 0 | 1, position: PaneCursorPosition) => void;
   updateActiveTabInPane: (
     paneIndex: 0 | 1,
     patch: Partial<Tab>,
@@ -1554,10 +1551,6 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
   activePaneIndex: 0 as 0 | 1,
   splitRatio: 0.5,
   editorsByPane: [null, null] as [Editor | null, Editor | null],
-  paneCursorPositions: [
-    { line: 1, col: 1 },
-    { line: 1, col: 1 },
-  ] as [PaneCursorPosition, PaneCursorPosition],
 
   toggleSplit: () => {
     flushEditorContent();
@@ -1660,16 +1653,6 @@ export const useAppStore = create<AppState>()(subscribeWithSelector((set, get) =
         editorsByPane,
         editor: paneIndex === state.activePaneIndex ? editor : state.editor,
       };
-    });
-  },
-
-  setPaneCursorPosition: (paneIndex, position) => {
-    set((state) => {
-      const current = state.paneCursorPositions[paneIndex];
-      if (current.line === position.line && current.col === position.col) return state;
-      const paneCursorPositions = [...state.paneCursorPositions] as [PaneCursorPosition, PaneCursorPosition];
-      paneCursorPositions[paneIndex] = position;
-      return { paneCursorPositions };
     });
   },
 

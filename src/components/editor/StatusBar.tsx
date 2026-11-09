@@ -1,37 +1,30 @@
-import { useState, useEffect, useRef, useReducer } from "react";
-import { createPortal } from "react-dom";
+import { memo, useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { Editor } from "@tiptap/react";
 import { motion, AnimatePresence } from "@/lib/motion";
 import { useAppStore } from "@/stores/app-store";
 import { AmbientPanelButton } from "@/components/ambient/AmbientPanelButton";
-import { useSessionStats, getUnflushedSessionWords } from "@/hooks/useSessionStats";
-import { countCharacters, countWords } from "@/lib/doc-stats";
+import { useSessionStats } from "@/hooks/useSessionStats";
 import { markManualLanguageOverride } from "@/lib/language-detect";
 import { usePlatform } from "@/hooks/usePlatform";
 import { revealLabelKey } from "@/lib/platform";
 import { revealPath } from "@/lib/tauri";
 import { NEW_FILE } from "@/lib/path-utils";
-import { getTodayRecord } from "@/lib/writing-stats";
 import {
-  Target, X, Eye, Maximize, Pen, Check, Loader2, Timer,
-  LayoutTemplate, AlignCenter, Play, Pause, Square, MessageSquareQuote,
+  Target, Eye, Maximize, Pen, Check, Loader2,
+  LayoutTemplate, AlignCenter, MessageSquareQuote,
   Minus, Plus, SpellCheck, FolderOpen,
 } from "lucide-react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { cn } from "@/lib/utils";
-import { anchorAbove } from "@/lib/anchor";
-import { usePomodoro } from "@/hooks/usePomodoro";
 import type { SpellcheckLanguage } from "@/stores/app-store";
-import { Button } from "@/components/ui/Button";
+import { CursorPosition, DailyGoalProgress, DocumentCounts } from "./StatusBarDocument";
+import { StatusBarPomodoro } from "./StatusBarPomodoro";
 
 interface StatusBarProps {
   editor: Editor;
   paneIndex?: 0 | 1;
 }
-
-/** Matches the popover's old `w-56`. */
-const POMODORO_POPOVER_WIDTH = 224;
 
 const SPELLCHECK_OPTIONS: { value: SpellcheckLanguage; labelKey: string; fallback: string }[] = [
   { value: "disabled", labelKey: "statusBar.spellcheck.disabled", fallback: "Disabled" },
@@ -43,31 +36,15 @@ const SPELLCHECK_OPTIONS: { value: SpellcheckLanguage; labelKey: string; fallbac
   { value: "pt", labelKey: "statusBar.spellcheck.pt", fallback: "Portuguese" },
 ];
 
-function formatMmSs(totalSeconds: number): string {
-  const s = Math.max(0, Math.floor(totalSeconds));
-  const mm = Math.floor(s / 60);
-  const ss = s % 60;
-  return `${mm.toString().padStart(2, "0")}:${ss.toString().padStart(2, "0")}`;
-}
-
-export function StatusBar({ editor, paneIndex }: StatusBarProps) {
+/**
+ * The status bar of a rich-text tab. It depends on the store alone and does not
+ * re-render on a keystroke: only the parts that follow the document or the
+ * cursor (StatusBarDocument) do, and the Pomodoro countdown and the session
+ * stats tick in components of their own.
+ */
+export const StatusBar = memo(function StatusBar({ editor, paneIndex }: StatusBarProps) {
   const { t } = useTranslation();
   const platform = usePlatform();
-  // Force re-render on every editor update so word/char counts and cursor
-  // position stay in sync.
-  const [, rerender] = useReducer((x: number) => x + 1, 0);
-  useEffect(() => {
-    editor.on("update", rerender);
-    editor.on("selectionUpdate", rerender);
-    return () => {
-      editor.off("update", rerender);
-      editor.off("selectionUpdate", rerender);
-    };
-  }, [editor]);
-  // The editor already publishes the cursor position on every selection or
-  // content change (TipTapEditor); computing it again here would walk the text
-  // up to the cursor twice per keystroke.
-  const { line, col } = useAppStore((s) => s.paneCursorPositions[paneIndex ?? s.activePaneIndex]);
   const isUnsaved = useAppStore((s) => s.isUnsaved);
   const saveState = useAppStore((s) => s.saveState);
   const currentFile = useAppStore((s) => {
@@ -75,9 +52,7 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
     const pane = s.panes[pi];
     return pane.tabs.find((t) => t.id === pane.activeTabId)?.path ?? s.currentFile;
   });
-  const dailyWordGoal = useAppStore((s) => s.settings.dailyWordGoal);
   const setDailyWordGoal = useAppStore((s) => s.setDailyWordGoal);
-  const writingStats = useAppStore((s) => s.writingStats);
   const typewriterMode = useAppStore((s) => s.typewriterMode);
   const focusMode = useAppStore((s) => s.focusMode);
   const dialogueFocus = useAppStore((s) => s.dialogueFocus);
@@ -92,114 +67,8 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
   const editorZoom = useAppStore((s) => s.settings.editorZoom);
   const setEditorZoom = useAppStore((s) => s.setEditorZoom);
   const resetEditorZoom = useAppStore((s) => s.resetEditorZoom);
-  const requestGoToLine = useAppStore((s) => s.requestGoToLine);
-  const {
-    phase: pomodoroPhase,
-    paused: pomodoroPaused,
-    timeLeftSec: pomodoroTimeLeftSec,
-    start: pomodoroStart,
-    pause: pomodoroPause,
-    stop: pomodoroStop,
-    workSessionsInCycle,
-  } = usePomodoro();
-  const pomodoroSessionsUntilLongBreak = useAppStore((s) => s.settings.pomodoroSessionsUntilLongBreak);
-  const setPomodoroWorkDuration = useAppStore((s) => s.setPomodoroWorkDuration);
-  const setPomodoroShortBreakDuration = useAppStore((s) => s.setPomodoroShortBreakDuration);
-  const setPomodoroLongBreakDuration = useAppStore((s) => s.setPomodoroLongBreakDuration);
-  const setPomodoroSessionsUntilLongBreak = useAppStore((s) => s.setPomodoroSessionsUntilLongBreak);
-  const pomodoroWorkDuration = useAppStore((s) => s.settings.pomodoroWorkDuration);
-  const pomodoroShortBreakDuration = useAppStore((s) => s.settings.pomodoroShortBreakDuration);
-  const pomodoroLongBreakDuration = useAppStore((s) => s.settings.pomodoroLongBreakDuration);
-  const [pomodoroPopoverOpen, setPomodoroPopoverOpen] = useState(false);
-  const pomodoroPopoverRef = useRef<HTMLDivElement>(null);
-  const pomodoroButtonRef = useRef<HTMLButtonElement>(null);
-  const [pomodoroPosition, setPomodoroPosition] = useState<{ bottom: number; left: number } | null>(null);
-  // The popover is portalled out of the status bar, which scrolls and would
-  // clip it, and placed above the button in fixed coordinates.
-  const placePomodoroPopover = () => {
-    const rect = pomodoroButtonRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    setPomodoroPosition(
-      anchorAbove(rect, POMODORO_POPOVER_WIDTH, { width: window.innerWidth, height: window.innerHeight }, "left"),
-    );
-  };
-  useEffect(() => {
-    if (!pomodoroPopoverOpen) return;
-    const onResize = () => {
-      const rect = pomodoroButtonRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      setPomodoroPosition(
-        anchorAbove(rect, POMODORO_POPOVER_WIDTH, { width: window.innerWidth, height: window.innerHeight }, "left"),
-      );
-    };
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, [pomodoroPopoverOpen]);
-
-  // Close pomodoro popover on outside click
-  useEffect(() => {
-    if (!pomodoroPopoverOpen) return;
-    const handler = (e: MouseEvent) => {
-      if (
-        pomodoroPopoverRef.current?.contains(e.target as Node) ||
-        pomodoroButtonRef.current?.contains(e.target as Node)
-      ) return;
-      setPomodoroPopoverOpen(false);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [pomodoroPopoverOpen]);
-  // Esc closes the popover and hands the focus back to its button.
-  useEffect(() => {
-    if (!pomodoroPopoverOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        setPomodoroPopoverOpen(false);
-        pomodoroButtonRef.current?.focus();
-      }
-    };
-    document.addEventListener("keydown", onKey, true);
-    return () => document.removeEventListener("keydown", onKey, true);
-  }, [pomodoroPopoverOpen]);
   const [showGoalInput, setShowGoalInput] = useState(false);
   const [goalInput, setGoalInput] = useState("");
-  const { getStats } = useSessionStats();
-  const [sessionDisplay, setSessionDisplay] = useState({ wordsWritten: 0, activeMinutes: 0 });
-  const prevSessionRef = useRef(sessionDisplay);
-
-  // Update session stats every 10 seconds, with change-detection guard
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const next = getStats();
-      const prev = prevSessionRef.current;
-      if (next.wordsWritten !== prev.wordsWritten || next.activeMinutes !== prev.activeMinutes) {
-        prevSessionRef.current = next;
-        setSessionDisplay(next);
-      }
-    }, 10_000);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial sync from external session-stats source
-    setSessionDisplay(getStats());
-    return () => clearInterval(interval);
-  }, [getStats]);
-
-  const chars = countCharacters(editor.state.doc);
-  const words = countWords(editor.state.doc);
-  const readingTime = Math.max(1, Math.ceil(words / 200));
-
-  // Selection stats
-  const { from, to, empty } = editor.state.selection;
-  const selectedText = empty ? "" : editor.state.doc.textBetween(from, to, " ");
-  const selectedWords = empty ? 0 : selectedText.trim().split(/\s+/).filter(Boolean).length;
-  const selectedChars = empty ? 0 : to - from;
-
-  // Daily goal progress: words already flushed to store + unflushed session words
-  const todayRecord = getTodayRecord(writingStats);
-  const wordsToday = (todayRecord?.wordsWritten ?? 0) + getUnflushedSessionWords();
-  const hasGoal = dailyWordGoal > 0;
-  const progress = hasGoal ? Math.min(1, wordsToday / dailyWordGoal) : 0;
-  const progressPercent = Math.round(progress * 100);
-  const goalReached = hasGoal && wordsToday >= dailyWordGoal;
 
   const handleSetGoal = () => {
     const val = parseInt(goalInput, 10);
@@ -227,49 +96,13 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
       style={{ backgroundColor: "rgba(0, 0, 0, 0.02)" }}
     >
       <div className="flex items-center gap-3 shrink-0">
-        <div className="flex items-center gap-1">
-          <span>{words.toLocaleString()} {t("common.words")}</span>
-          {!empty && selectedWords > 0 && (
-            <>
-              <span aria-hidden="true" className="text-primary font-medium">({selectedWords})</span>
-              <span className="sr-only">{t("statusBar.selectedWords", { count: selectedWords })}</span>
-            </>
-          )}
-        </div>
-        <div className="flex items-center gap-1">
-          <span>{chars.toLocaleString()} {t("common.chars")}</span>
-          {!empty && (
-            <>
-              <span aria-hidden="true" className="text-primary font-medium">({selectedChars})</span>
-              <span className="sr-only">{t("statusBar.selectedChars", { count: selectedChars })}</span>
-            </>
-          )}
-        </div>
-        <span>{readingTime} {t("status.minRead")}</span>
+        <DocumentCounts editor={editor} />
 
         {/* Cursor position */}
         <span aria-hidden="true" className="text-muted-foreground">|</span>
-        <button
-          onClick={() => requestGoToLine()}
-          className="tabular-nums text-muted-foreground hover:text-foreground transition-colors"
-          title={t("statusBar.cursorPosition", "Go to line")}
-        >
-          {t("statusBar.ln", "Ln")} {line} · {t("statusBar.col", "Col")} {col}
-        </button>
+        <CursorPosition paneIndex={paneIndex} />
 
-        {/* Session stats */}
-        {sessionDisplay.wordsWritten > 0 && (
-          <>
-            <span aria-hidden="true" className="text-muted-foreground">|</span>
-            <span className="flex items-center gap-1" title={t("status.sessionWords")}>
-              <Pen size={9} aria-hidden="true" />
-              +{sessionDisplay.wordsWritten}
-            </span>
-            {sessionDisplay.activeMinutes > 0 && (
-              <span>{sessionDisplay.activeMinutes}{t("status.mActive")}</span>
-            )}
-          </>
-        )}
+        <SessionStats />
 
         {/* Ambient sounds */}
         <span aria-hidden="true" className="text-muted-foreground">|</span>
@@ -277,187 +110,10 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
 
         {/* Pomodoro */}
         <span aria-hidden="true" className="text-muted-foreground">|</span>
-        <div className="relative">
-          <button
-            ref={pomodoroButtonRef}
-            onClick={() => {
-              if (!pomodoroPopoverOpen) placePomodoroPopover();
-              setPomodoroPopoverOpen((v) => !v);
-            }}
-            aria-haspopup="dialog"
-            aria-expanded={pomodoroPopoverOpen}
-            className={cn(
-              "flex items-center gap-1.5 px-1.5 py-0.5 rounded-sm transition-colors group",
-              pomodoroPhase === "work" && !pomodoroPaused && "text-warning bg-warning/5 hover:bg-warning/10",
-              pomodoroPhase === "work" && pomodoroPaused && "text-warning bg-warning/5 hover:bg-warning/10",
-              (pomodoroPhase === "break" || pomodoroPhase === "longBreak") && "text-success bg-success/5 hover:bg-success/10",
-              pomodoroPhase === "idle" && "text-muted-foreground hover:text-foreground hover:bg-foreground/5"
-            )}
-          >
-            <Timer size={10} className={cn(pomodoroPhase !== "idle" && !pomodoroPaused && "animate-pulse")} aria-hidden="true" />
-            <div className="flex items-center gap-1.5 tabular-nums">
-              <span className="font-medium">
-                {pomodoroPhase === "idle" ? t("status.pomodoro") : formatMmSs(pomodoroTimeLeftSec)}
-              </span>
-              {pomodoroPhase !== "idle" && (
-                <span className="text-caption font-normal border-l border-current pl-1.5">
-                  {workSessionsInCycle + (pomodoroPhase === "work" ? 1 : 0)}/{pomodoroSessionsUntilLongBreak}
-                </span>
-              )}
-            </div>
-          </button>
-
-          {/* Pomodoro popover */}
-          {createPortal(
-          <AnimatePresence>
-            {pomodoroPopoverOpen && pomodoroPosition && (
-              <motion.div
-                ref={pomodoroPopoverRef}
-                role="dialog"
-                aria-label={t("pomodoro.title")}
-                initial={{ opacity: 0, y: 4, scale: 0.97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 4, scale: 0.97 }}
-                transition={{ duration: 0.12 }}
-                style={{ bottom: pomodoroPosition.bottom, left: pomodoroPosition.left, width: POMODORO_POPOVER_WIDTH }}
-                className="fixed z-(--z-popover) rounded-lg border border-border bg-background shadow-lg p-3 text-caption text-muted-foreground"
-              >
-                {/* Timer display */}
-                <div className={cn(
-                  "text-center text-2xl font-mono font-semibold mb-2 tabular-nums",
-                  pomodoroPhase === "work" && "text-warning",
-                  (pomodoroPhase === "break" || pomodoroPhase === "longBreak") && "text-success",
-                  pomodoroPhase === "idle" && "text-muted-foreground",
-                )}>
-                  {pomodoroPhase === "idle"
-                    ? formatMmSs(pomodoroWorkDuration * 60)
-                    : formatMmSs(pomodoroTimeLeftSec)}
-                </div>
-
-                {/* Phase label */}
-                <div role="status" className="text-center text-muted-foreground mb-3 text-caption">
-                  {pomodoroPhase === "idle" && t("pomodoro.ready")}
-                  {pomodoroPhase === "work" && !pomodoroPaused && t("pomodoro.session", { current: workSessionsInCycle + 1, total: pomodoroSessionsUntilLongBreak })}
-                  {pomodoroPhase === "work" && pomodoroPaused && t("pomodoro.paused")}
-                  {pomodoroPhase === "break" && t("pomodoro.shortBreak")}
-                  {pomodoroPhase === "longBreak" && t("pomodoro.longBreak")}
-                </div>
-
-                {/* Controls */}
-                <div className="flex items-center justify-center gap-2 mb-3">
-                  {pomodoroPhase === "idle" ? (
-                    <button
-                      onClick={pomodoroStart}
-                      className="flex items-center gap-1 px-3 py-1.5 rounded-sm bg-warning text-warning-foreground hover:bg-warning/90 transition-colors text-caption font-medium"
-                    >
-                      <Play size={10} aria-hidden="true" />
-                      {t("pomodoro.start")}
-                    </button>
-                  ) : (
-                    <>
-                      <button
-                        onClick={pomodoroPause}
-                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-sm bg-foreground/8 hover:bg-foreground/15 transition-colors text-foreground"
-                        aria-label={pomodoroPaused ? t("pomodoro.resume") : t("pomodoro.pause")}
-                        title={pomodoroPaused ? t("pomodoro.resume") : t("pomodoro.pause")}
-                      >
-                        {pomodoroPaused ? <Play size={10} aria-hidden="true" /> : <Pause size={10} aria-hidden="true" />}
-                      </button>
-                      <button
-                        onClick={pomodoroStop}
-                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-sm bg-foreground/8 hover:bg-foreground/15 transition-colors text-foreground"
-                        aria-label={t("pomodoro.stop")}
-                        title={t("pomodoro.stop")}
-                      >
-                        <Square size={10} aria-hidden="true" />
-                      </button>
-                    </>
-                  )}
-                </div>
-
-                {/* Settings */}
-                <div className="border-t border-border pt-2 space-y-1.5">
-                  <PomodoroSetting
-                    label={t("pomodoro.workMinutes")}
-                    value={pomodoroWorkDuration}
-                    min={1} max={90}
-                    onChange={setPomodoroWorkDuration}
-                  />
-                  <PomodoroSetting
-                    label={t("pomodoro.shortBreakMinutes")}
-                    value={pomodoroShortBreakDuration}
-                    min={1} max={30}
-                    onChange={setPomodoroShortBreakDuration}
-                  />
-                  <PomodoroSetting
-                    label={t("pomodoro.longBreakMinutes")}
-                    value={pomodoroLongBreakDuration}
-                    min={1} max={60}
-                    onChange={setPomodoroLongBreakDuration}
-                  />
-                  <PomodoroSetting
-                    label={t("pomodoro.sessionsPerCycle")}
-                    value={pomodoroSessionsUntilLongBreak}
-                    min={1} max={10}
-                    onChange={setPomodoroSessionsUntilLongBreak}
-                  />
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>,
-          document.body,
-          )}
-        </div>
+        <StatusBarPomodoro />
 
         {/* Daily word goal progress */}
-        <AnimatePresence mode="wait">
-          {hasGoal && (
-            <motion.div
-              key="goal-progress"
-              initial={{ opacity: 0, width: 0 }}
-              animate={{ opacity: 1, width: "auto" }}
-              exit={{ opacity: 0, width: 0 }}
-              className="flex items-center gap-1.5 overflow-hidden"
-            >
-              <span aria-hidden="true" className="text-muted-foreground">|</span>
-              <div className="flex items-center gap-1.5">
-                <div
-                  role="progressbar"
-                  aria-label={t("stats.goalProgress")}
-                  aria-valuemin={0}
-                  aria-valuemax={dailyWordGoal}
-                  aria-valuenow={Math.min(wordsToday, dailyWordGoal)}
-                  className="w-16 h-1.5 rounded-full bg-foreground/10 overflow-hidden"
-                >
-                  <motion.div
-                    className={`h-full rounded-full ${
-                      goalReached
-                        ? "bg-success"
-                        : "bg-primary"
-                    }`}
-                    initial={{ width: 0 }}
-                    animate={{ width: `${progressPercent}%` }}
-                    transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                  />
-                </div>
-                <span className={goalReached ? "text-success" : ""}>
-                  {progressPercent}%
-                </span>
-                <span className="text-muted-foreground">
-                  ({wordsToday.toLocaleString()}/{dailyWordGoal.toLocaleString()})
-                </span>
-                <Button variant="ghost" size="icon"
-                  onClick={() => setDailyWordGoal(0)}
-                  aria-label={t("status.clearGoal")}
-                 
-                  title={t("status.clearGoal")}
-                >
-                  <X size={12} aria-hidden="true" />
-                </Button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <DailyGoalProgress editor={editor} />
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
@@ -752,35 +408,41 @@ export function StatusBar({ editor, paneIndex }: StatusBarProps) {
       </div>
     </motion.div>
   );
-}
+});
 
-// Small stepper control used inside the pomodoro popover
-function PomodoroSetting({
-  label, value, min, max, onChange,
-}: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  onChange: (v: number) => void;
-}) {
+/** Words written and active minutes in this session, refreshed every 10 seconds. */
+function SessionStats() {
   const { t } = useTranslation();
+  const { getStats } = useSessionStats();
+  const [sessionDisplay, setSessionDisplay] = useState({ wordsWritten: 0, activeMinutes: 0 });
+  const prevSessionRef = useRef(sessionDisplay);
+
+  // Update session stats every 10 seconds, with change-detection guard
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const next = getStats();
+      const prev = prevSessionRef.current;
+      if (next.wordsWritten !== prev.wordsWritten || next.activeMinutes !== prev.activeMinutes) {
+        prevSessionRef.current = next;
+        setSessionDisplay(next);
+      }
+    }, 10_000);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial sync from external session-stats source
+    setSessionDisplay(getStats());
+    return () => clearInterval(interval);
+  }, [getStats]);
+
+  if (sessionDisplay.wordsWritten === 0) return null;
   return (
-    <div className="flex items-center justify-between gap-2">
-      <span className="text-muted-foreground flex-1">{label}</span>
-      <div className="flex items-center gap-1">
-        <Button variant="ghost" size="icon"
-          onClick={() => onChange(Math.max(min, value - 1))}
-          aria-label={t("pomodoro.decrease", { label })}
-          className="text-base leading-none"
-        ><span aria-hidden="true">−</span></Button>
-        <span className="w-6 text-center tabular-nums text-foreground" aria-live="polite">{value}</span>
-        <Button variant="ghost" size="icon"
-          onClick={() => onChange(Math.min(max, value + 1))}
-          aria-label={t("pomodoro.increase", { label })}
-          className="text-base leading-none"
-        ><span aria-hidden="true">+</span></Button>
-      </div>
-    </div>
+    <>
+      <span aria-hidden="true" className="text-muted-foreground">|</span>
+      <span className="flex items-center gap-1" title={t("status.sessionWords")}>
+        <Pen size={9} aria-hidden="true" />
+        +{sessionDisplay.wordsWritten}
+      </span>
+      {sessionDisplay.activeMinutes > 0 && (
+        <span>{sessionDisplay.activeMinutes}{t("status.mActive")}</span>
+      )}
+    </>
   );
 }

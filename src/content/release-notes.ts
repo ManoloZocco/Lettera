@@ -49,6 +49,18 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.59",
+    date: "2026-11-09",
+    highlights: [
+      {
+        tag: "improved",
+        title: "Digitazione più fluida",
+        description:
+          "A ogni tasto la barra di stato aggiorna solo i conteggi e la posizione del cursore, invece di ridisegnarsi tutta, e la posizione del cursore non fa più ricalcolare il resto della finestra. Nei documenti lunghi ogni tasto arriva sullo schermo prima.",
+      },
+    ],
+  },
+  {
     version: "0.2.58",
     date: "2026-11-09",
     highlights: [

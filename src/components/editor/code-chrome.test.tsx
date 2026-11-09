@@ -2,6 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAppStore, type Tab } from "@/stores/app-store";
+import { useCursorStore } from "@/stores/cursor-store";
 import { registerCodeView, type CodeViewHandle } from "@/lib/code-view-registry";
 
 vi.mock("./TipTapEditor", () => ({ TipTapEditor: () => <div data-testid="tiptap" /> }));
@@ -75,7 +76,7 @@ describe("code tab chrome", () => {
 
   it("CodeStatusBar shows language and cursor position, no encoding for UTF-8", () => {
     show([codeTab], codeTab.id);
-    useAppStore.getState().setPaneCursorPosition(0, { line: 4, col: 7 });
+    useCursorStore.getState().setPaneCursorPosition(0, { line: 4, col: 7 });
     act(() => root.render(<CodeStatusBar paneIndex={0} />));
     expect(container.textContent).toContain("Python");
     expect(container.textContent).toMatch(/4.*7/);

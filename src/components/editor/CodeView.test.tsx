@@ -161,12 +161,11 @@ describe("CodeView", () => {
 
   it("store updates that do not touch the tab never copy the document", () => {
     mount();
-    // Copying a 50 MB file on every keystroke (the cursor position goes
-    // through the store each time) is what made typing lag in big files.
+    // Copying a 50 MB file on every unrelated store update made typing lag in big files.
     const slices = vi.spyOn(EditorState.prototype, "sliceDoc");
     act(() => {
-      for (let col = 1; col <= 50; col++) {
-        useAppStore.getState().setPaneCursorPosition(0, { line: 1, col });
+      for (let i = 1; i <= 50; i++) {
+        useAppStore.getState().setSplitRatio(0.2 + i / 100);
       }
     });
     expect(slices).not.toHaveBeenCalled();
