@@ -49,6 +49,18 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.62",
+    date: "2026-11-09",
+    highlights: [
+      {
+        tag: "improved",
+        title: "Uscire da una citazione con la tastiera",
+        description:
+          "Come per i riquadri: sulla riga vuota in fondo a una citazione compare «Invio per uscire dalla citazione», e un Invio porta il cursore subito sotto senza lasciare righe vuote. Da qualunque riga della citazione, ⌘↩ fa lo stesso.",
+      },
+    ],
+  },
+  {
     version: "0.2.61",
     date: "2026-11-09",
     highlights: [

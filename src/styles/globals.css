@@ -724,9 +724,9 @@
   outline: none;
 }
 
-/* The empty document, and the empty last line of a callout (Enter leaves it). */
+/* The empty document, and the empty last line of a callout or a quote (Enter leaves it). */
 .tiptap .is-editor-empty:first-child::before,
-.tiptap .lettera-callout-exit-hint::before {
+.tiptap .lettera-block-exit-hint::before {
   content: attr(data-placeholder);
   float: left;
   color: var(--muted-foreground);
@@ -953,6 +953,16 @@
    table nested in it, where every item would get its own pair. */
 .tiptap blockquote :not(p):not(blockquote) p::before,
 .tiptap blockquote :not(p):not(blockquote) p::after {
+  content: none;
+}
+
+/* The quote's text is already muted and italic: its exit hint goes lighter
+   to stay apart, and the closing quotation mark waits for a real line. */
+.tiptap blockquote .lettera-block-exit-hint::before {
+  opacity: 0.6;
+}
+
+.tiptap blockquote .lettera-block-exit-hint::after {
   content: none;
 }
 

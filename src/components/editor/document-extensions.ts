@@ -24,6 +24,7 @@ import { MathBlock } from "./extensions/MathBlock";
 import { MathInline } from "./extensions/MathInline";
 import { MermaidDiagram } from "./extensions/MermaidDiagram";
 import { Callout } from "./extensions/Callout";
+import { BlockExit, DEFAULT_EXIT_HINTS } from "./extensions/BlockExit";
 import { FootnoteRef, FootnoteContent, FootnoteRenumber } from "./extensions/Footnote";
 import { ImageDrop } from "./extensions/ImageDrop";
 import { SnippetExpander } from "./extensions/SnippetExpander";
@@ -44,8 +45,8 @@ import { useAppStore } from "@/stores/app-store";
  */
 export function createDocumentExtensions(options: {
   placeholder: string;
-  /** Shown on the empty last line of a callout, where Enter leaves it. */
-  calloutExitHint?: string;
+  /** Shown on the empty last line of a callout or a quote, where Enter leaves it. */
+  exitHints?: typeof DEFAULT_EXIT_HINTS;
   readOnly?: boolean;
 }): Extensions {
   const editing = options.readOnly !== true;
@@ -154,11 +155,13 @@ export function createDocumentExtensions(options: {
   MermaidDiagram.configure({
     isSplitView: () => useAppStore.getState().settings.mermaidSplitView ?? false,
   }),
-  Callout.configure({ exitHint: options.calloutExitHint ?? "" }),
+  Callout,
   FootnoteRef,
   FootnoteContent,
   FootnoteRenumber,
-  ...(editing ? [ImageDrop, SnippetExpander] : []),
+  ...(editing
+    ? [ImageDrop, SnippetExpander, BlockExit.configure({ hints: options.exitHints ?? DEFAULT_EXIT_HINTS })]
+    : []),
   Variable,
   LayoutRow,
   LayoutColumn,

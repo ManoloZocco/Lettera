@@ -14,6 +14,7 @@ const EDITING_ONLY = [
   "characterCount",
   "imageDrop",
   "snippetExpander",
+  "blockExit",
   "dialogueFocus",
   "focusScope",
   "focus",
