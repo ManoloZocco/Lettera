@@ -49,6 +49,24 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.61",
+    date: "2026-11-09",
+    highlights: [
+      {
+        tag: "improved",
+        title: "Uscire da un riquadro con la tastiera",
+        description:
+          "Sulla riga vuota in fondo a un riquadro (nota, avviso, errore…) compare «Invio per uscire dal riquadro»: un Invio porta il cursore subito sotto, senza lasciare righe vuote. Da qualunque riga del riquadro, ⌘↩ fa lo stesso.",
+      },
+      {
+        tag: "fixed",
+        title: "⌘⇧C toglie qualunque riquadro",
+        description:
+          "Su un riquadro di errore, avviso o di un altro tipo che non fosse «info», ⌘⇧C ne creava uno nuovo dentro invece di toglierlo. Ora lo toglie, qualunque sia il tipo.",
+      },
+    ],
+  },
+  {
     version: "0.2.60",
     date: "2026-11-09",
     highlights: [

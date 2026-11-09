@@ -213,6 +213,7 @@ export function ShortcutsPanel() {
             ["shortcuts.fixed.cardCopy", "Mod+Shift+C"],
             ["shortcuts.fixed.editLink", "Mod+Shift+K"],
             ["shortcuts.fixed.openLink", "Mod+Enter"],
+            ["shortcuts.fixed.exitCallout", "Mod+Enter"],
           ] as const
         ).map(([labelKey, combo]) => (
           <div key={labelKey} className="flex items-center justify-between py-1.5 px-2">

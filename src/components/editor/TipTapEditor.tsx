@@ -207,7 +207,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
   }, [distractionFree, dfFontSize, dfWidth, setDfFontSize, setDfWidth]);
 
   const editor = useEditor({
-    extensions: createDocumentExtensions({ placeholder: t("editor.placeholder") }),
+    extensions: createDocumentExtensions({ placeholder: t("editor.placeholder"), calloutExitHint: t("editor.calloutExitHint") }),
     content,
     autofocus: "start",
     editorProps: {

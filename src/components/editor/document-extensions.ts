@@ -42,7 +42,12 @@ import { useAppStore } from "@/stores/app-store";
  * With `readOnly`, only the schema and the rendering are kept: the extensions
  * that type, edit or follow the cursor are left out (the Markdown preview).
  */
-export function createDocumentExtensions(options: { placeholder: string; readOnly?: boolean }): Extensions {
+export function createDocumentExtensions(options: {
+  placeholder: string;
+  /** Shown on the empty last line of a callout, where Enter leaves it. */
+  calloutExitHint?: string;
+  readOnly?: boolean;
+}): Extensions {
   const editing = options.readOnly !== true;
   return [
   LetteraStarterKit.configure({
@@ -149,7 +154,7 @@ export function createDocumentExtensions(options: { placeholder: string; readOnl
   MermaidDiagram.configure({
     isSplitView: () => useAppStore.getState().settings.mermaidSplitView ?? false,
   }),
-  Callout,
+  Callout.configure({ exitHint: options.calloutExitHint ?? "" }),
   FootnoteRef,
   FootnoteContent,
   FootnoteRenumber,

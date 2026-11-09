@@ -724,7 +724,9 @@
   outline: none;
 }
 
-.tiptap .is-editor-empty:first-child::before {
+/* The empty document, and the empty last line of a callout (Enter leaves it). */
+.tiptap .is-editor-empty:first-child::before,
+.tiptap .lettera-callout-exit-hint::before {
   content: attr(data-placeholder);
   float: left;
   color: var(--muted-foreground);
