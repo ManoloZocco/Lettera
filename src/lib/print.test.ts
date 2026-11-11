@@ -157,6 +157,27 @@ describe("printHtml fix-ups", () => {
     expect(document.querySelector('#lettera-print-root [data-type="math-block"] .katex-display')).not.toBeNull();
   });
 
+  it("shrinks a display formula wider than the text, and only that one", async () => {
+    // jsdom lays nothing out: the copy is 600px wide, and a formula is as
+    // wide as its source says.
+    const scrollWidth = vi
+      .spyOn(HTMLElement.prototype, "scrollWidth", "get")
+      .mockImplementation(function (this: HTMLElement) {
+        return this.textContent === "larga" ? 800 : 300;
+      });
+    const clientWidth = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(600);
+    try {
+      await printHtml('<div data-type="math-block">larga</div><div data-type="math-block">stretta</div>', layout);
+    } finally {
+      scrollWidth.mockRestore();
+      clientWidth.mockRestore();
+    }
+
+    const [wide, narrow] = document.querySelectorAll<HTMLElement>('#lettera-print-root [data-type="math-block"]');
+    expect(wide!.style.fontSize).toBe("0.75em");
+    expect(narrow!.style.fontSize).toBe("");
+  });
+
   it("draws diagrams again in the light theme, or keeps their source when they do not draw", async () => {
     await printHtml(
       '<div data-type="mermaid-diagram"><pre><code>graph TD</code></pre></div>' +

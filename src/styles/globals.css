@@ -1265,15 +1265,22 @@
   box-shadow: 0 0 0 1px var(--ring);
 }
 
+/* A formula wider than the column starts at the left edge and scrolls; a
+   narrower one stays centered. */
 .tiptap .lettera-math-preview {
   text-align: center;
   min-height: 2rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.tiptap .lettera-math-block.is-editing .lettera-math-preview,
+.tiptap .lettera-math-block:not(.is-editing) .lettera-math-input {
+  display: none;
 }
 
 .tiptap .lettera-math-preview.is-empty {
+  line-height: 2rem;
   color: var(--muted-foreground);
   opacity: 0.5;
   font-style: italic;

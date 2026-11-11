@@ -49,6 +49,18 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.63",
+    date: "2026-11-11",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Le formule lunghe restano nella pagina",
+        description:
+          "Una formula più larga della colonna di testo (una tabella, un sistema di equazioni con i commenti a fianco) usciva dal riquadro da entrambi i lati, finiva sopra i margini e la sua parte iniziale non si poteva leggere. Ora comincia dal bordo sinistro del riquadro, che scorre di lato, e quando stampi o esporti in PDF un documento viene rimpicciolita quanto basta per stare nella pagina.",
+      },
+    ],
+  },
+  {
     version: "0.2.62",
     date: "2026-11-09",
     highlights: [

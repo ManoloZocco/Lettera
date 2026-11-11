@@ -113,8 +113,6 @@ export const MathBlock = Node.create<MathBlockOptions>({
         if (isEditing) return;
         isEditing = true;
         container.classList.add("is-editing");
-        input.style.display = "block";
-        preview.style.display = "none";
         input.focus();
       };
 
@@ -122,8 +120,6 @@ export const MathBlock = Node.create<MathBlockOptions>({
         if (!isEditing) return;
         isEditing = false;
         container.classList.remove("is-editing");
-        input.style.display = "none";
-        preview.style.display = "block";
         renderMath(input.textContent || "");
       };
 
@@ -150,9 +146,7 @@ export const MathBlock = Node.create<MathBlockOptions>({
         }
       });
 
-      // Start in preview mode
-      input.style.display = "none";
-
+      // The stylesheet shows the preview or, with `is-editing`, the source.
       container.appendChild(preview);
       container.appendChild(input);
 

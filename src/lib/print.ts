@@ -215,6 +215,25 @@ function fitWideTables(copy: HTMLElement): void {
   });
 }
 
+/**
+ * Shrinks the display formulas that do not fit the text width, which would
+ * otherwise run past the margin and be cut off at the edge of the paper.
+ * KaTeX sizes everything in em, so a smaller font size scales the whole
+ * formula; the ratio is rounded down so it is sure to fit.
+ */
+function fitWideFormulas(copy: HTMLElement): void {
+  // Every width is read before any font size is set: a write between two
+  // reads would lay the whole copy out again.
+  const textWidth = copy.clientWidth;
+  const formulas = [...copy.querySelectorAll<HTMLElement>('[data-type="math-block"]')];
+  const widths = formulas.map((formula) => formula.scrollWidth);
+  formulas.forEach((formula, i) => {
+    if (widths[i]! > textWidth + 1) {
+      formula.style.fontSize = `${Math.floor((textWidth / widths[i]!) * 1000) / 1000}em`;
+    }
+  });
+}
+
 /** Optional extras for `printHtml`. */
 export interface PrintOptions {
   /** Names the print job, and the file "Save as PDF" suggests. */
@@ -255,6 +274,7 @@ export async function printHtml(
     ...[...root.querySelectorAll("img")].map((img) => Promise.resolve().then(() => img.decode()).catch(() => {})),
   ]);
   fitWideTables(root);
+  fitWideFormulas(root);
 
   const { invoke } = await import("@tauri-apps/api/core");
   await invoke("print_page", {
