@@ -163,19 +163,27 @@ export function buildCompiledHtml(
   return parts.join("\n");
 }
 
+/** The manuscript as `compile_project_to_pdf` takes it. */
+export interface PdfManuscript {
+  documents: CompileDocument[];
+  /** The page's stylesheet for the formulas, or "" when there are none. */
+  stylesheet: string;
+}
+
 /**
- * The chapters as the PDF of the manuscript needs them, for
- * `compile_project_to_pdf`: that page is printed by Chrome, outside the app,
- * so its images point at `file://` URLs, its formulas are already drawn in
- * MathML (it has no KaTeX stylesheet, and runs no scripts) and its diagrams
- * in SVG.
+ * The chapters as the PDF of the manuscript needs them: that page is printed
+ * by Chrome, outside the app, and runs no scripts, so its images point at
+ * `file://` URLs, its diagrams are drawn in SVG and its formulas with KaTeX,
+ * as in the editor, with KaTeX's stylesheet and fonts (Chrome's MathML would
+ * lose the alignment of equation systems, boxed results and the rules of
+ * arrays) and the rule that fits a wide formula to its column.
  */
 export async function preparePdfDocuments(
   docs: CompileDocument[],
   projectDir?: string | null,
-): Promise<CompileDocument[]> {
-  const { drawFormulas, drawDiagrams } = await import("@/lib/print");
-  const prepared: CompileDocument[] = [];
+): Promise<PdfManuscript> {
+  const { drawFormulas, drawDiagrams, measureFormulas, fitFormulasCss } = await import("@/lib/print");
+  const pages: { doc: CompileDocument; page: HTMLElement }[] = [];
   for (const doc of docs) {
     if (doc.missing) continue;
     // An inert document: in the app's own, the images would start loading.
@@ -185,11 +193,16 @@ export async function preparePdfDocuments(
       const path = fromLocalFileUrl(img.getAttribute("src") ?? "");
       if (path) img.setAttribute("src", toFileUrl(path));
     });
-    await drawFormulas(page, "mathml");
+    await drawFormulas(page);
     await drawDiagrams(page);
-    prepared.push({ ...doc, html: page.innerHTML });
+    pages.push({ doc, page });
   }
-  return prepared;
+  await measureFormulas(pages.map(({ page }) => page));
+  const hasFormulas = pages.some(({ page }) => page.querySelector(".katex"));
+  return {
+    documents: pages.map(({ doc, page }) => ({ ...doc, html: page.innerHTML })),
+    stylesheet: hasFormulas ? (await import("@/lib/katex-assets")).katexCssWithFonts + fitFormulasCss() : "",
+  };
 }
 
 /**

@@ -41,7 +41,7 @@ vi.mock("../../lib/compile", async () => ({
   buildCompiledHtmlPage: vi.fn().mockReturnValue("<html><p>Test</p></html>"),
   buildCompiledMarkdown: vi.fn().mockReturnValue("Test"),
   compileSelection: (await vi.importActual<typeof import("../../lib/compile")>("../../lib/compile")).compileSelection,
-  preparePdfDocuments: vi.fn(async (docs: unknown[]) => docs),
+  preparePdfDocuments: vi.fn(async (documents: unknown[]) => ({ documents, stylesheet: ".katex {}" })),
 }));
 
 describe("CompileDialog Integration", () => {
@@ -113,12 +113,15 @@ describe("CompileDialog Integration", () => {
     // Now it should have been called
     expect(compileProjectToPdfMock).toHaveBeenCalledTimes(1);
     expect(compileProjectToPdfMock).toHaveBeenCalledWith(
-      [
-        { id: "1", title: "Test Doc", html: "<p>Test</p>", markdown: "Test", wordCount: 1, path: "", missing: false }
-      ],
+      {
+        documents: [
+          { id: "1", title: "Test Doc", html: "<p>Test</p>", markdown: "Test", wordCount: 1, path: "", missing: false }
+        ],
+        stylesheet: ".katex {}",
+      },
       expect.objectContaining({
         fontFamily: "Literata",
-      })
+      }),
     );
   });
 

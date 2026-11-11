@@ -222,11 +222,20 @@ pub async fn pdf_engine_available() -> bool {
     find_chrome_executable().is_some()
 }
 
+/// Compiles the manuscript to a PDF. `stylesheet` is added to the page as it
+/// is: the formulas' (KaTeX's stylesheet with its fonts, made by the app), or
+/// empty when there are none.
 #[tauri::command]
 pub async fn compile_project_to_pdf(
     documents: Vec<CompileDocumentInput>,
     config: CompileConfigInput,
+    stylesheet: String,
 ) -> Result<String, String> {
+    compile_html_to_pdf(&manuscript_html(&documents, &config, &stylesheet))
+}
+
+/// The page Chrome prints the manuscript from.
+fn manuscript_html(documents: &[CompileDocumentInput], config: &CompileConfigInput, stylesheet: &str) -> String {
     let empty_map = HashMap::new();
     let variables = config.variables.as_ref().unwrap_or(&empty_map);
 
@@ -305,7 +314,7 @@ pub async fn compile_project_to_pdf(
         String::new()
     };
 
-    let full_html = format!(
+    format!(
         r#"<!DOCTYPE html>
 <html>
 <head>
@@ -355,15 +364,21 @@ pub async fn compile_project_to_pdf(
     min-width: 0;
   }}
 </style>
+<style>{}</style>
 </head>
 <body>
   {}
 </body>
 </html>"#,
-        margin_css, page_numbers_css, font_family, font_size_pt, line_height_css, combined_html
-    );
-
-    compile_html_to_pdf(&full_html)
+        margin_css,
+        page_numbers_css,
+        font_family,
+        font_size_pt,
+        line_height_css,
+        // "</" cannot close the element: CSS reads "<\/" the same way.
+        stylesheet.replace("</", "<\\/"),
+        combined_html
+    )
 }
 
 #[cfg(test)]
@@ -392,10 +407,33 @@ mod tests {
         struct Args {
             documents: Vec<CompileDocumentInput>,
             config: CompileConfigInput,
+            #[serde(default)]
+            stylesheet: String,
         }
         let args: Args = serde_json::from_str(&std::fs::read_to_string(std::env::var("DEMO_COMPILE_ARGS").unwrap()).unwrap()).unwrap();
-        let pdf = tauri::async_runtime::block_on(compile_project_to_pdf(args.documents, args.config)).unwrap();
+        let pdf = tauri::async_runtime::block_on(compile_project_to_pdf(args.documents, args.config, args.stylesheet)).unwrap();
         std::fs::copy(pdf, std::env::var("DEMO_COMPILE_OUT").unwrap()).unwrap();
+    }
+
+    #[test]
+    fn manuscript_html_adds_the_stylesheet_and_keeps_it_inside_its_element() {
+        let config: CompileConfigInput = serde_json::from_value(serde_json::json!({
+            "separator": "none", "autoHeading": false, "headingLevel": 1, "fontFamily": "Georgia",
+            "fontSizePt": 12.0, "lineSpacing": "single", "margins": "normal", "pageNumbers": false,
+            "pageNumberPosition": "bottomCenter", "variables": null
+        }))
+        .unwrap();
+        let documents = [CompileDocumentInput {
+            id: "1".into(),
+            title: "Uno".into(),
+            html: "<p>Testo</p>".into(),
+            markdown: String::new(),
+        }];
+
+        let html = manuscript_html(&documents, &config, ".katex { font: 1.21em KaTeX_Main; }</style><script>x</script>");
+
+        assert!(html.contains("<style>.katex { font: 1.21em KaTeX_Main; }<\\/style><script>x<\\/script></style>"));
+        assert!(html.contains("<p>Testo</p>"));
     }
 
     #[test]

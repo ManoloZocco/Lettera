@@ -107,6 +107,7 @@ export function printCss(layout: PrintLayout, pageMargin = true): string {
     ${root} col { width: auto !important; }
     ${root} table.${FIT_CLASS} { table-layout: fixed; }
     ${root} table.${FIT_CLASS} :is(td, th) { overflow-wrap: anywhere; }
+    ${fitFormulasCss(root)}
     @media print {
       @page { margin: ${pageMargin ? layout.margin : "0"}; }
       html, body {
@@ -161,10 +162,9 @@ function restoreDroppedAttributes(copy: HTMLElement, html: string): void {
 /**
  * Draws the copy's formulas with KaTeX: the HTML of a document only holds
  * their source, and a compiled manuscript has no editor that drew them. A
- * formula that fails to draw keeps its source. `output` is "mathml" for a
- * page printed outside the app, which has no KaTeX stylesheet.
+ * formula that fails to draw keeps its source.
  */
-export async function drawFormulas(copy: HTMLElement, output: "html" | "mathml" = "html"): Promise<void> {
+export async function drawFormulas(copy: HTMLElement): Promise<void> {
   const formulas = [...copy.querySelectorAll<HTMLElement>('[data-type="math-inline"], [data-type="math-block"]')];
   if (formulas.length === 0) return;
   const katex = (await import("katex")).default;
@@ -174,7 +174,6 @@ export async function drawFormulas(copy: HTMLElement, output: "html" | "mathml" 
     try {
       formula.innerHTML = katex.renderToString(source, {
         displayMode: formula.dataset.type === "math-block",
-        output,
         throwOnError: true,
         strict: false,
       });
@@ -215,23 +214,51 @@ function fitWideTables(copy: HTMLElement): void {
   });
 }
 
+const MATH_WIDTH = "--lettera-math-width";
+
 /**
- * Shrinks the display formulas that do not fit the text width, which would
- * otherwise run past the margin and be cut off at the edge of the paper.
- * KaTeX sizes everything in em, so a smaller font size scales the whole
- * formula; the ratio is rounded down so it is sure to fit.
+ * Writes on each drawn display formula its width in em, which does not depend
+ * on the font size: with `fitFormulasCss`, a formula wider than its column
+ * would otherwise run past the margin and be cut off at the edge of the
+ * paper. Measured in the app, with its KaTeX stylesheet and fonts, so it also
+ * holds for a page printed elsewhere with the same ones; rounded up a little
+ * so that a formula just as wide as its column still fits.
  */
-function fitWideFormulas(copy: HTMLElement): void {
-  // Every width is read before any font size is set: a write between two
-  // reads would lay the whole copy out again.
-  const textWidth = copy.clientWidth;
-  const formulas = [...copy.querySelectorAll<HTMLElement>('[data-type="math-block"]')];
-  const widths = formulas.map((formula) => formula.scrollWidth);
+export async function measureFormulas(copies: HTMLElement[]): Promise<void> {
+  // A formula that did not draw keeps its source, which wraps.
+  const formulas = copies
+    .flatMap((copy) => [...copy.querySelectorAll<HTMLElement>('[data-type="math-block"]')])
+    .filter((formula) => formula.querySelector(":scope > .katex-display"));
+  if (formulas.length === 0) return;
+  const probe = document.createElement("div");
+  probe.setAttribute("aria-hidden", "true");
+  probe.style.cssText = "position: absolute; left: -10000px; top: 0; visibility: hidden; font-size: 100px;";
+  for (const formula of formulas) {
+    const box = probe.appendChild(document.createElement("div"));
+    box.style.width = "max-content";
+    box.innerHTML = formula.innerHTML;
+  }
+  document.body.append(probe);
+  // Laying the probe out asks for the fonts it uses; they must have arrived.
+  void probe.offsetWidth;
+  await document.fonts?.ready;
+  const widths = [...probe.children].map((box) => box.getBoundingClientRect().width / 100);
+  probe.remove();
   formulas.forEach((formula, i) => {
-    if (widths[i]! > textWidth + 1) {
-      formula.style.fontSize = `${Math.floor((textWidth / widths[i]!) * 1000) / 1000}em`;
-    }
+    if (widths[i]! > 0) formula.style.setProperty(MATH_WIDTH, (Math.ceil(widths[i]! * 1005) / 1000).toFixed(3));
   });
+}
+
+/**
+ * Shrinks a display formula wider than its column (the text, or a list, a
+ * callout or a layout column) to fit it: `100cqi` is the column's width, and
+ * `measureFormulas` gives the formula's own in em.
+ */
+export function fitFormulasCss(scope = ""): string {
+  return `
+    ${scope} div[data-type="math-block"] { container-type: inline-size; }
+    ${scope} div[data-type="math-block"] > .katex-display { font-size: min(1em, 100cqi / var(${MATH_WIDTH})); }
+  `;
 }
 
 /** Optional extras for `printHtml`. */
@@ -266,6 +293,7 @@ export async function printHtml(
   restoreDroppedAttributes(root, html);
   await drawFormulas(root);
   await drawDiagrams(root);
+  await measureFormulas([root]);
 
   // WebKit counts the pages when printing starts: a font or an image that
   // arrives later makes the text longer and the end of it is cut off.
@@ -274,7 +302,6 @@ export async function printHtml(
     ...[...root.querySelectorAll("img")].map((img) => Promise.resolve().then(() => img.decode()).catch(() => {})),
   ]);
   fitWideTables(root);
-  fitWideFormulas(root);
 
   const { invoke } = await import("@tauri-apps/api/core");
   await invoke("print_page", {

@@ -22,18 +22,45 @@ describe("i capitoli del manoscritto", () => {
     expect(html).toContain('src="localfile://localhost/progetto/capitoli/img/mare.png"');
   });
 
-  it("per il PDF hanno immagini file://, formule in MathML e diagrammi disegnati", async () => {
-    const [doc] = await preparePdfDocuments(
+  it("per il PDF hanno immagini file://, formule e diagrammi disegnati", async () => {
+    const {
+      documents: [doc],
+      stylesheet,
+    } = await preparePdfDocuments(
       [chapter("![mare](img/mare.png)\n\nEnergia $E=mc^2$.\n\n```mermaid\ngraph TD\n```")],
       "/progetto",
     );
     expect(doc!.html).toContain('src="file:///progetto/capitoli/img/mare.png"');
-    expect(doc!.html).toContain("<math");
+    expect(doc!.html).toContain('class="katex"');
     expect(doc!.html).toContain('<svg data-source="graph TD');
+    // Vitest hands CSS files over empty: KaTeX's stylesheet is not checked here.
+    expect(stylesheet).toContain("container-type: inline-size");
+  });
+
+  it("per il PDF non portano il foglio di stile delle formule se non ce ne sono", async () => {
+    expect((await preparePdfDocuments([chapter("Solo testo.")])).stylesheet).toBe("");
+  });
+
+  it("per il PDF segnano su ogni formula in blocco la sua larghezza in em", async () => {
+    // jsdom lays nothing out: the probe gives every formula 2300px at 100px.
+    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 2300 } as DOMRect);
+    try {
+      const {
+        documents: [doc],
+      } = await preparePdfDocuments([chapter("$$\na+b\n$$\n\n$$\n\\frac{\n$$")]);
+      const [drawn, failed] = new DOMParser()
+        .parseFromString(doc!.html, "text/html")
+        .querySelectorAll<HTMLElement>('[data-type="math-block"]');
+      // Rounded up by half a percent, so that it surely fits.
+      expect(drawn!.style.getPropertyValue("--lettera-math-width")).toBe("23.115");
+      expect(failed!.getAttribute("style")).toBeNull();
+    } finally {
+      rect.mockRestore();
+    }
   });
 
   it("per il PDF saltano i capitoli mancanti", async () => {
-    expect(await preparePdfDocuments([{ ...chapter("x"), missing: true }], "/progetto")).toEqual([]);
+    expect((await preparePdfDocuments([{ ...chapter("x"), missing: true }], "/progetto")).documents).toEqual([]);
   });
 });
 

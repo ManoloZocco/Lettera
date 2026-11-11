@@ -212,7 +212,7 @@ export function CompileDialog() {
               defaultPath: `${title}.pdf`,
             });
             if (!path) break;
-            const pdf = pdfPath && !compiling ? pdfPath : await compileProjectToPdf((await pdfDocs) ?? [], config);
+            const pdf = pdfPath && !compiling ? pdfPath : await compileProjectToPdf((await pdfDocs) ?? { documents: [], stylesheet: "" }, config);
             await copyFile(pdf, path);
             break;
           }

@@ -49,6 +49,18 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.64",
+    date: "2026-11-11",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Le formule nel PDF di Compila come nell'editor",
+        description:
+          "Nel PDF del manoscritto le formule perdevano l'allineamento dei sistemi di equazioni, le cornici dei risultati e le linee delle tabelle, ed erano più piccole e con un altro carattere. Ora sono disegnate come nell'editor, e una formula più larga della colonna viene rimpicciolita quanto basta per starci.",
+      },
+    ],
+  },
+  {
     version: "0.2.63",
     date: "2026-11-11",
     highlights: [

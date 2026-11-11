@@ -554,10 +554,10 @@ export async function saveJsonFile<T>(path: string, data: T): Promise<void> {
 }
 
 export async function compileProjectToPdf(
-  documents: { id: string; title: string; html: string; markdown: string }[],
+  { documents, stylesheet }: { documents: { id: string; title: string; html: string; markdown: string }[]; stylesheet: string },
   config: CompileConfig,
 ): Promise<string> {
-  return invoke<string>("compile_project_to_pdf", { documents, config });
+  return invoke<string>("compile_project_to_pdf", { documents, config, stylesheet });
 }
 
 /** Whether the manuscript PDF can be made: it is printed by Google Chrome. */
