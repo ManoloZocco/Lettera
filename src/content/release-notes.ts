@@ -49,6 +49,18 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.67",
+    date: "2026-11-28",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Librerie aggiornate, con le loro correzioni di sicurezza",
+        description:
+          "Lettera usa le versioni nuove delle librerie che puliscono il testo incollato o importato, che creano il PDF delle schede, che disegnano i diagrammi e che scaricano e installano gli aggiornamenti. Contengono le correzioni di sicurezza uscite negli ultimi mesi; il modo di usare Lettera non cambia.",
+      },
+    ],
+  },
+  {
     version: "0.2.66",
     date: "2026-11-28",
     highlights: [
