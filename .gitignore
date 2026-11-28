@@ -65,10 +65,10 @@ scripts/sito/prova-pagina/
 
 # Personal tooling, notes and generated files: kept on disk, not in the repo
 CLAUDE.md
-.claude/
+.claude
 .agent/
 .zed/
-.design-sync/
+.design-sync
 graphify-out/
 dashboard/
 docs/plans/
