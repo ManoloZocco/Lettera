@@ -14,7 +14,7 @@
 (function () {
   "use strict";
 
-  var REPO = "ManoloZocco/Lettera";
+  var REPO = "ManoloZocco/lettera";
   var API = "https://api.github.com/repos/" + REPO + "/releases/latest";
   // Il numero nella chiave cambia quando cambia la forma dei dati salvati.
   var CACHE_KEY = "lettera-latest-release-v3";
