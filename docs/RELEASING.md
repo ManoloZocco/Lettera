@@ -106,7 +106,7 @@ It is not `bundle.macOS.minimumSystemVersion` because that also becomes
 proc-macro dylibs that rustc cannot load ("can't find crate for
 `zerofrom_derive`").
 
-The download page in lettera-releases (`docs/assets/app.js`, `SIGNED_SINCE`)
+The download page (`docs/assets/app.js` on the `gh-pages` branch, `SIGNED_SINCE`)
 shows the "Open Anyway" steps only from the first release signed this way.
 
 ### Quick installer (non-notarized builds)
@@ -153,6 +153,9 @@ those tag markers.
 `ManoloZocco/Lettera` (public, GPL-3.0-or-later) holds the code and, since
 0.2.65, the releases: installers, `latest.json`, the install script and the
 `ambient-v1` sounds. The workflow publishes with the job's own `GITHUB_TOKEN`.
+The download page, <https://manolozocco.github.io/lettera/>, is the `docs/`
+folder of the `gh-pages` branch (worktree `../lettera-sito`, which
+`scripts/sito/` writes to); pushing there does not start a release.
 
 Copies installed up to 0.2.64 look for updates in the old
 `ManoloZocco/lettera-releases` (`resolve_channel_endpoint` in
@@ -160,7 +163,8 @@ Copies installed up to 0.2.64 look for updates in the old
 newest stable one). 0.2.65 was also published there, once and by hand, with
 only its `latest.json` and the install script: its download links point here,
 and the version those copies install reads this repo from then on. While
-lettera-releases stays public, copies that open late still find that bridge;
+lettera-releases stays public, copies that open late still find that bridge
+(its Pages site is now only a redirect to manolozocco.github.io/lettera);
 once it is private or gone they stay on their version until they are
 reinstalled by hand.
 
@@ -199,6 +203,6 @@ the version bump back to main. Its last step builds for Intel Macs,
 cross-compiled on the Apple Silicon runner; the comments on that step and in
 `src-tauri/.cargo/config.toml` say why it is built that way.
 
-The download page (`docs/assets/app.js` in lettera-releases, `ASSETS`) and the
+The download page (`docs/assets/app.js` on the `gh-pages` branch, `ASSETS`) and the
 install script (`DMG_ARCH`) find each file by the end of its name: keep them
 in step if a bundle name changes.

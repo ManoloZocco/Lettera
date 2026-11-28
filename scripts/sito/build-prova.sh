@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Builds the demo version of Lettera for the website and copies it into the
-# site's repository, next to this one: ../lettera-releases/docs/prova/.
-# SITE=<path to lettera-releases> to use another checkout.
+# site's worktree (branch gh-pages), next to this one: ../lettera-sito/docs/prova/.
+# SITE=<path to a gh-pages checkout> to use another one.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
-site="${SITE:-$root/../lettera-releases}"
+site="${SITE:-$root/../lettera-sito}"
 [ -d "$site/docs" ] || { echo "Non trovo la pagina del sito in $site/docs" >&2; exit 1; }
 
 cd "$root"

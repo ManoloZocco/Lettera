@@ -8,7 +8,7 @@ import { openDemo } from "./lib.mjs";
 
 // The built demo, served with the site: in the dev server KaTeX's fonts do not load.
 const PROVA = process.env.PROVA_URL ?? "http://localhost:1440/prova/";
-const [docs = "../lettera-releases/docs", ...asked] = process.argv.slice(2);
+const [docs = "../lettera-sito/docs", ...asked] = process.argv.slice(2);
 
 /** name → the scene it shows, at the size it is taken and, if smaller, kept. */
 const catalogo = JSON.parse(readFileSync(new URL("./catalogo.json", import.meta.url), "utf8"));

@@ -1,6 +1,6 @@
 // Writes the catalog of the website from scripts/sito/catalogo.json into the
 // page, between <!-- catalogo:inizio --> and <!-- catalogo:fine -->:
-// `node scripts/sito/catalogo.mjs [../lettera-releases/docs/index.html]`.
+// `node scripts/sito/catalogo.mjs [../lettera-sito/docs/index.html]`.
 // The text of each feature is HTML written by hand (bold, marks, shortcuts as
 // [[⌘ K]]); the rest is escaped.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -8,7 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const page = process.argv[2] ?? path.join(here, "../../../lettera-releases/docs/index.html");
+const page = process.argv[2] ?? path.join(here, "../../../lettera-sito/docs/index.html");
 const catalog = JSON.parse(readFileSync(path.join(here, "catalogo.json"), "utf8"));
 
 const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

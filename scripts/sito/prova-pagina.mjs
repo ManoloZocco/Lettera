@@ -1,5 +1,5 @@
 // Checks the website page with the demo inside: served locally (PAGINA_URL,
-// e.g. `npx vite preview --outDir ../lettera-releases/docs --port 1440`), in
+// e.g. `npx vite preview --outDir ../lettera-sito/docs --port 1440`), in
 // Chrome, Safari and on an iPhone, it scrolls through the chapters and checks
 // that the window plays each one, that a jump from the header plays at most
 // one scene and leaves the page where it landed, that on a phone Lettera can

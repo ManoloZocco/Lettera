@@ -2,7 +2,7 @@
 
 Editor di testo per chi ama scrivere, per macOS (chip Apple e Intel), Windows e Linux (64 bit).
 
-Lettera è software libero, con licenza [GNU GPL 3.0 o successiva](#licenza). Qui ci sono il codice e, nelle [release](https://github.com/ManoloZocco/Lettera/releases), gli installer. La [pagina di download](https://manolozocco.github.io/lettera-releases/) sceglie il file giusto e spiega il primo avvio su ogni sistema.
+Lettera è software libero, con licenza [GNU GPL 3.0 o successiva](#licenza). Qui ci sono il codice e, nelle [release](https://github.com/ManoloZocco/Lettera/releases), gli installer. La [pagina di download](https://manolozocco.github.io/lettera/) sceglie il file giusto e spiega il primo avvio su ogni sistema.
 
 ## Installazione (macOS)
 
