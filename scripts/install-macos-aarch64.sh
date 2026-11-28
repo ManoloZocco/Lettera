@@ -3,7 +3,7 @@
 # or the Intel build to match the Mac. The name dates from when there was only
 # the Apple Silicon one, and stays because links point to it:
 #
-#   curl -fsSL https://github.com/ManoloZocco/lettera-releases/releases/latest/download/install-macos-aarch64.sh | bash
+#   curl -fsSL https://github.com/ManoloZocco/Lettera/releases/latest/download/install-macos-aarch64.sh | bash
 #
 # It has to work on a Mac nobody has tinkered with, run by someone who has
 # never opened Terminal before:
@@ -19,7 +19,7 @@
 #   in case it got there some other way.
 set -euo pipefail
 
-REPO="ManoloZocco/lettera-releases"
+REPO="ManoloZocco/Lettera"
 TAG="latest"
 APP_NAME="Lettera"
 # The DMG is named after the product, whatever the app is installed as.
@@ -34,7 +34,7 @@ Usage:
   install-macos-aarch64.sh [--repo owner/name] [--tag vX.Y.Z] [--app AppName]
 
 Options:
-  --repo   GitHub repo slug. Default: ManoloZocco/lettera-releases
+  --repo   GitHub repo slug. Default: ManoloZocco/Lettera
   --tag    Release tag. Use "latest" (default) or an explicit tag (for example v0.1.1).
   --app    App bundle name in Applications. Default: Lettera
   -h, --help  Show this help

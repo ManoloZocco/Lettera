@@ -3,6 +3,7 @@ name = "sync-peer"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.77.2"
+license = "GPL-3.0-or-later"
 description = "Headless Lettera sync peer, for testing replication between machines"
 
 [dependencies]

@@ -23,7 +23,7 @@ mkdir -p "$cache" dist-prova/ambient
   while read -r id sha; do
     file="$cache/$id.ogg"
     if [ ! -f "$file" ] || [ "$(shasum -a 256 "$file" | cut -d' ' -f1)" != "$sha" ]; then
-      curl -fsSL -o "$file" "https://github.com/ManoloZocco/lettera-releases/releases/download/$release/$id.ogg"
+      curl -fsSL -o "$file" "https://github.com/ManoloZocco/Lettera/releases/download/$release/$id.ogg"
       [ "$(shasum -a 256 "$file" | cut -d' ' -f1)" = "$sha" ] || { echo "$id.ogg non corrisponde al catalogo" >&2; exit 1; }
     fi
     cp -p "$file" dist-prova/ambient/

@@ -31,7 +31,11 @@ describe("AboutSection links", () => {
     await act(async () => root!.render(<AboutSection />));
 
     const links = Array.from(container.querySelectorAll<HTMLAnchorElement>('a[href^="https://"]'));
-    expect(links.length).toBe(2);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([
+      "https://github.com/ManoloZocco/Lettera/releases",
+      "https://github.com/ManoloZocco/Lettera#readme",
+      "https://github.com/ManoloZocco/Lettera",
+    ]);
     for (const link of links) {
       const click = new MouseEvent("click", { bubbles: true, cancelable: true });
       await act(async () => {

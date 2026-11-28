@@ -39,22 +39,6 @@ In the repo → Settings → Secrets and variables → Actions, add:
 | ---- | ----- |
 | `TAURI_SIGNING_PRIVATE_KEY` | Full contents of `~/.tauri/lettera.key` (paste the output of `cat ~/.tauri/lettera.key`, including the `untrusted comment:` lines). |
 | `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | The password for the private key. |
-| `LETTERA_UPDATE_PAT` | Fine-grained PAT, repo scope `contents: read`, this repo only. Create at <https://github.com/settings/personal-access-tokens/new>. Set expiry to the longest allowed; you'll rotate it when the repo goes public. |
-
-The PAT is what lets the shipped app download release assets while the repo is
-private. It gets baked into the bundle at build time — see
-`src/lib/updater.ts`. Treat it as a build-time secret, not a real secret: any
-user can extract it from an installed binary. That's why its scope is
-intentionally minimal (read-only, single repo).
-
-### Placeholders to replace
-
-A couple of `{{OWNER}}/{{REPO}}` and `your-org/lettera` placeholders are left
-in the tree so the repo builds before it's actually hosted. Before the first
-release, find-and-replace them with the real `gh-username/lettera`:
-
-- `src-tauri/tauri.conf.json` → `plugins.updater.endpoints` (`{{OWNER}}/{{REPO}}`)
-- `src/components/settings/sections/AboutSection.tsx` → `GITHUB_URL`, `DOCS_URL` (`your-org/lettera`)
 
 ---
 
@@ -89,7 +73,7 @@ Repeat this section for every new version.
 5. **Nothing to publish by hand.** The release goes public as soon as the
    first job uploads to it (`releaseDraft: false`). Tags containing `test`,
    `beta` or `dev` become prereleases, which the updater endpoint
-   (`https://github.com/{{OWNER}}/{{REPO}}/releases/latest/download/latest.json`)
+   (`https://github.com/ManoloZocco/Lettera/releases/latest/download/latest.json`)
    does not serve.
 
 6. **Verify from an installed app.** Install the previous version, hit
@@ -127,23 +111,13 @@ shows the "Open Anyway" steps only from the first release signed this way.
 
 ### Quick installer (non-notarized builds)
 
-For internal/beta users, provide this one-liner install command. It downloads
+The README offers this one-liner install command. It downloads
 and runs the installer script that installs the app in `/Applications` and
 removes `com.apple.quarantine`. It picks the Apple Silicon or the Intel DMG to
 match the Mac; the `aarch64` in its name dates from when there was only one.
 
-Public repo (no auth required, stable URL from release assets):
-
 ```bash
 curl -fsSL https://github.com/ManoloZocco/Lettera/releases/latest/download/install-macos-aarch64.sh | bash
-```
-
-Private repo (requires token with `repo` read access):
-
-```bash
-curl -fsSL \
-  -H "Authorization: Bearer $GITHUB_TOKEN" \
-  https://github.com/ManoloZocco/Lettera/releases/latest/download/install-macos-aarch64.sh | bash
 ```
 
 Useful variants:
@@ -151,9 +125,6 @@ Useful variants:
 ```bash
 # Install a specific tag instead of latest published release
 curl -fsSL https://github.com/ManoloZocco/Lettera/releases/latest/download/install-macos-aarch64.sh | bash -s -- --tag v0.1.1
-
-# Same, but with explicit repo slug
-curl -fsSL https://github.com/ManoloZocco/Lettera/releases/latest/download/install-macos-aarch64.sh | bash -s -- --repo ManoloZocco/Lettera --tag v0.1.1
 ```
 
 ---
@@ -166,7 +137,7 @@ The About pane channel selector is wired:
   (`/releases/latest/download/latest.json`).
 - `beta` / `dev` resolve the most recent matching prerelease tag via GitHub
   Releases API, then install from
-  `https://github.com/{{OWNER}}/{{REPO}}/releases/download/<tag>/latest.json`.
+  `https://github.com/ManoloZocco/Lettera/releases/download/<tag>/latest.json`.
 - Non-stable channel install is routed through
   `src-tauri/src/commands/updates.rs` because the JS updater API does not
   expose a runtime endpoint override.
@@ -177,18 +148,21 @@ those tag markers.
 
 ---
 
-## 4. When the repo goes public
+## 4. One repo for code and releases
 
-Once the repo is public, GitHub Releases can be downloaded anonymously and the
-PAT is no longer needed. Remove it in three places:
+`ManoloZocco/Lettera` (public, GPL-3.0-or-later) holds the code and, since
+0.2.65, the releases: installers, `latest.json`, the install script and the
+`ambient-v1` sounds. The workflow publishes with the job's own `GITHUB_TOKEN`.
 
-1. In `src/lib/updater.ts`, delete the `PAT` constant, `authHeaders()` /
-   `authHeaderEntries()` helpers, and the auth headers passed to updater /
-   GitHub API calls.
-2. In GitHub → Settings → Secrets → Actions, delete `LETTERA_UPDATE_PAT`.
-3. In `.github/workflows/release.yml`, remove the `VITE_UPDATE_PAT` env line.
-
-That's it — the endpoint URL stays the same, just stops needing auth.
+Copies installed up to 0.2.64 look for updates in the old
+`ManoloZocco/lettera-releases` (`resolve_channel_endpoint` in
+`src-tauri/src/commands/updates.rs` lists that repo's releases and takes the
+newest stable one). 0.2.65 was also published there, once and by hand, with
+only its `latest.json` and the install script: its download links point here,
+and the version those copies install reads this repo from then on. While
+lettera-releases stays public, copies that open late still find that bridge;
+once it is private or gone they stay on their version until they are
+reinstalled by hand.
 
 ---
 

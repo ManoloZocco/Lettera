@@ -5,6 +5,7 @@ import { useAppStore, type UpdateChannel } from "@/stores/app-store";
 import { CURRENT_VERSION } from "@/content/app-version";
 import { announceUpdateToEditor, checkForUpdates } from "@/lib/updater";
 import { openExternalUrl } from "@/lib/tauri";
+import { RELEASES_URL, SOURCE_URL } from "@/lib/repo-links";
 import { getDesktopSystemInfo } from "@/lib/platform";
 import { SettingRow } from "../shared";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -18,10 +19,7 @@ const COMMIT_SHA: string =
   (import.meta.env as unknown as { VITE_COMMIT_SHA?: string }).VITE_COMMIT_SHA
     ?? "local";
 
-// The source repo is private: links point at the public releases repo, where
-// the installers and the installation guide live.
-const RELEASES_URL = "https://github.com/ManoloZocco/lettera-releases/releases";
-const INSTALL_GUIDE_URL = "https://github.com/ManoloZocco/lettera-releases#readme";
+const INSTALL_GUIDE_URL = `${SOURCE_URL}#readme`;
 
 /** The webview opens no new windows: links go to the system's browser. */
 const openInBrowser = (url: string) => (e: MouseEvent) => {
@@ -150,24 +148,22 @@ export function AboutSection() {
 
       {/* Links */}
       <div className="pt-4 border-t border-border flex flex-col items-start gap-1">
-        <a
-          href={RELEASES_URL}
-          onClick={openInBrowser(RELEASES_URL)}
-          className="inline-flex h-6 items-center gap-1.5 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
-        >
-          {t("about.links.releases", "Downloads and releases")}
-          <ExternalLink aria-hidden="true" size={11} />
-          <span className="sr-only">{t("common.opensInNewWindow")}</span>
-        </a>
-        <a
-          href={INSTALL_GUIDE_URL}
-          onClick={openInBrowser(INSTALL_GUIDE_URL)}
-          className="inline-flex h-6 items-center gap-1.5 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
-        >
-          {t("about.links.installGuide", "Installation guide")}
-          <ExternalLink aria-hidden="true" size={11} />
-          <span className="sr-only">{t("common.opensInNewWindow")}</span>
-        </a>
+        {[
+          { url: RELEASES_URL, label: t("about.links.releases", "Downloads and releases") },
+          { url: INSTALL_GUIDE_URL, label: t("about.links.installGuide", "Installation guide") },
+          { url: SOURCE_URL, label: t("about.links.source", "Source code") },
+        ].map(({ url, label }) => (
+          <a
+            key={url}
+            href={url}
+            onClick={openInBrowser(url)}
+            className="inline-flex h-6 items-center gap-1.5 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
+          >
+            {label}
+            <ExternalLink aria-hidden="true" size={11} />
+            <span className="sr-only">{t("common.opensInNewWindow")}</span>
+          </a>
+        ))}
       </div>
 
       {/* Help: replay the first-run Welcome window */}
@@ -198,7 +194,7 @@ export function AboutSection() {
           {t("app.tagline")}
         </p>
         <p className="mt-1 text-caption text-muted-foreground">
-          © Lettera · MIT License
+          {t("about.license", "© Manolo Zocco · Free software, GNU GPL 3.0 or later")}
         </p>
         <p className="mt-1 text-caption text-muted-foreground">
           {t(

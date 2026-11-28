@@ -6,6 +6,8 @@ use tauri::{Runtime, Webview};
 use tauri_plugin_updater::UpdaterExt;
 use url::Url;
 
+use super::{RELEASES_API_URL, RELEASES_DOWNLOAD_URL};
+
 /// Progress of an in-app update, streamed to the webview so it can say what
 /// is happening instead of sitting on a spinner.
 #[derive(Clone, Serialize)]
@@ -106,6 +108,22 @@ fn is_tag_for_channel(tag: &str, channel: &str) -> bool {
     }
 }
 
+/// The updater manifest of a GitHub release: its `.json` asset, or the
+/// address the release workflow uploads it to.
+fn manifest_url(release: &serde_json::Value) -> String {
+    release["assets"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|a| a["name"].as_str().is_some_and(|n| n.ends_with(".json")))
+        .find_map(|a| a["browser_download_url"].as_str())
+        .map(str::to_string)
+        .unwrap_or_else(|| {
+            let tag = release["tag_name"].as_str().unwrap_or_default();
+            format!("{RELEASES_DOWNLOAD_URL}/{tag}/latest.json")
+        })
+}
+
 pub async fn resolve_channel_endpoint(channel: &str) -> Result<String, String> {
     let client = reqwest::Client::builder()
         .user_agent("lettera-updater")
@@ -113,9 +131,9 @@ pub async fn resolve_channel_endpoint(channel: &str) -> Result<String, String> {
         .build()
         .map_err(|e| format!("Failed to build HTTP client: {e}"))?;
 
-    let url = "https://api.github.com/repos/ManoloZocco/lettera-releases/releases?per_page=50";
+    let url = format!("{RELEASES_API_URL}?per_page=50");
     let response = client
-        .get(url)
+        .get(&url)
         .send()
         .await
         .map_err(|e| format!("GitHub API request failed: {e}"))?;
@@ -140,23 +158,7 @@ pub async fn resolve_channel_endpoint(channel: &str) -> Result<String, String> {
             });
 
         match matched {
-            Some(r) => {
-                // Look for an asset that ends with .json
-                if let Some(assets) = r["assets"].as_array() {
-                    for asset in assets {
-                        if let Some(name) = asset["name"].as_str() {
-                            if name.ends_with(".json") {
-                                if let Some(download_url) = asset["browser_download_url"].as_str() {
-                                    return Ok(download_url.to_string());
-                                }
-                            }
-                        }
-                    }
-                }
-                // Fallback to standard URL
-                let tag = r["tag_name"].as_str().unwrap_or("v0.1.0");
-                Ok(format!("https://github.com/ManoloZocco/lettera-releases/releases/download/{}/latest.json", tag))
-            }
+            Some(r) => Ok(manifest_url(&r)),
             None => Err("No published stable release found".to_string()),
         }
     } else {
@@ -171,22 +173,7 @@ pub async fn resolve_channel_endpoint(channel: &str) -> Result<String, String> {
             });
 
         match matched {
-            Some(r) => {
-                // Look for an asset that ends with .json
-                if let Some(assets) = r["assets"].as_array() {
-                    for asset in assets {
-                        if let Some(name) = asset["name"].as_str() {
-                            if name.ends_with(".json") {
-                                if let Some(download_url) = asset["browser_download_url"].as_str() {
-                                    return Ok(download_url.to_string());
-                                }
-                            }
-                        }
-                    }
-                }
-                let tag = r["tag_name"].as_str().unwrap_or("");
-                Ok(format!("https://github.com/ManoloZocco/lettera-releases/releases/download/{}/latest.json", tag))
-            }
+            Some(r) => Ok(manifest_url(&r)),
             None => Err(format!("No published {channel} release found")),
         }
     }

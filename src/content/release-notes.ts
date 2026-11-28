@@ -49,6 +49,18 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.65",
+    date: "2026-11-28",
+    highlights: [
+      {
+        tag: "new",
+        title: "Lettera è software libero",
+        description:
+          "Il codice di Lettera è pubblico su GitHub, con licenza GNU GPL 3.0 o successiva: puoi leggerlo, compilarlo e modificarlo, e chi ne distribuisce una versione modificata deve condividerla con la stessa licenza. Aggiornamenti, installer e suoni d'ambiente arrivano ora dallo stesso repository. In Impostazioni › Informazioni trovi il link al codice sorgente e la licenza, che prima era indicata per errore come MIT.",
+      },
+    ],
+  },
+  {
     version: "0.2.64",
     date: "2026-11-11",
     highlights: [

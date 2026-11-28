@@ -124,10 +124,9 @@ jobs:
       - uses: tauri-apps/tauri-action@v0
         # Shared with "Build for Intel Macs" below.
         env: &tauri_env
-          GITHUB_TOKEN: ${{ secrets.LETTERA_RELEASES_PAT }}
+          GITHUB_TOKEN: ${{ github.token }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          VITE_UPDATE_PAT: ${{ secrets.LETTERA_UPDATE_PAT }}
           VITE_COMMIT_SHA: ${{ github.sha }}
           VITE_BUILD_DATE: ${{ github.event.head_commit.timestamp }}
           # The AppImage tooling mounts itself through FUSE, which the Ubuntu
@@ -135,8 +134,6 @@ jobs:
           # support. Ignored on the other two platforms.
           APPIMAGE_EXTRACT_AND_RUN: 1
         with:
-          owner: ManoloZocco
-          repo: lettera-releases
           tagName: ${{ inputs.tag_name }}
           releaseName: "Lettera ${{ inputs.tag_name }}"
           releaseDraft: false
@@ -154,11 +151,11 @@ jobs:
       - name: Upload installer script asset
         if: matrix.primary
         env:
-          GH_TOKEN: ${{ secrets.LETTERA_RELEASES_PAT }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh release upload "${{ inputs.tag_name }}" \
             "scripts/install-macos-aarch64.sh#install-macos-aarch64.sh" \
-            --repo "ManoloZocco/lettera-releases" \
+            --repo "${{ github.repository }}" \
             --clobber
 
       # Without this, package.json/tauri.conf.json/Cargo.toml stay frozen at
@@ -198,8 +195,6 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env: *tauri_env
         with:
-          owner: ManoloZocco
-          repo: lettera-releases
           tagName: ${{ inputs.tag_name }}
           releaseName: "Lettera ${{ inputs.tag_name }}"
           releaseDraft: false

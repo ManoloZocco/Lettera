@@ -17,10 +17,13 @@ crates/*/target/
 **/.DS_Store
 Thumbs.db
 
-# Env
+# Env and keys: never in the repository
 .env
-.env.local
-.env.production.local
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
 .worktrees
 
 # Test project for Binder compile
@@ -41,15 +44,11 @@ documenti_test/
 # TypeScript incremental build cache
 tsconfig.tsbuildinfo
 
-
 # design-sync
 .ds-sync/
 ds-bundle/
-.design-sync/.cache/
-.design-sync/learnings/
-.design-sync/node_modules
 
-# ambient sounds: generated release assets (published on lettera-releases)
+# ambient sounds: generated release assets (the ambient-v1 release)
 scripts/ambient/out/
 __pycache__/
 
@@ -61,11 +60,23 @@ dist-prova/
 scripts/sito/.cache/
 scripts/sito/prova-pagina/
 
-# Claude Code: file locali della sessione (la config condivisa in .claude/ resta tracciata)
-.claude/.headroom_*
-.claude/launch.json
-.claude/settings.local.json
-.claude/worktrees/
-
 # Log locali
 *.log
+
+# Personal tooling, notes and generated files: kept on disk, not in the repo
+CLAUDE.md
+.claude/
+.agent/
+.zed/
+.design-sync/
+graphify-out/
+dashboard/
+docs/plans/
+docs/superpowers/
+docs/audit-*.md
+docs/debug-card-mode.md
+Proposte loghi-icone/
+scripts/build-app-icon.py
+stato e sviluppo.md
+PLAN.md
+stressfiles/

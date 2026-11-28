@@ -11,7 +11,7 @@ import { WhatsNewDialog } from "./WhatsNewDialog";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const ALL_RELEASES_URL = "https://github.com/ManoloZocco/lettera-releases/releases";
+const ALL_RELEASES_URL = "https://github.com/ManoloZocco/Lettera/releases";
 
 describe("WhatsNewDialog", () => {
   let root: Root | null = null;

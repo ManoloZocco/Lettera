@@ -6,9 +6,9 @@ import { RELEASE_NOTES, releaseNotesUpTo, type ReleaseTag } from "@/content/rele
 import { BUILD_DATE, CURRENT_VERSION } from "@/content/app-version";
 import { Button } from "@/components/ui/Button";
 import { openExternalUrl } from "@/lib/tauri";
+import { RELEASES_URL } from "@/lib/repo-links";
 import { Dialog, DialogClose, DialogTitle } from "@/components/ui/Dialog";
 
-const ALL_RELEASES_URL = "https://github.com/ManoloZocco/lettera-releases/releases";
 
 function tagToTone(tag: ReleaseTag): string {
   switch (tag) {
@@ -166,10 +166,10 @@ export function WhatsNewDialog() {
         }}
       >
         <a
-          href={ALL_RELEASES_URL}
+          href={RELEASES_URL}
           onClick={(e) => {
             e.preventDefault();
-            void openExternalUrl(ALL_RELEASES_URL).catch((err) => console.error("Failed to open URL:", err));
+            void openExternalUrl(RELEASES_URL).catch((err) => console.error("Failed to open URL:", err));
           }}
           className="inline-flex h-6 items-center gap-1.5 text-caption text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
         >

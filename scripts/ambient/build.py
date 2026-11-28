@@ -4,7 +4,7 @@ Build Lettera's ambient sounds: seamless Ogg Vorbis loops cut from the
 Freesound originals listed in sounds.json.
 
 Lettera does not ship these files: it downloads them on first use from the
-`ambient-v1` release of the public lettera-releases repo. This script turns
+`ambient-v1` release of the Lettera repo. This script turns
 the originals (kept outside the repo, ~450 MB) into those release assets and
 writes the catalog the app verifies them against.
 

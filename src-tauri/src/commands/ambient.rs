@@ -1,7 +1,7 @@
 //! Recorded ambient sounds, downloaded on first use.
 //!
 //! The loops are not bundled with the app (they would add ~22 MB to every
-//! installer): they are release assets of the public lettera-releases repo,
+//! installer): they are assets of the `ambient-v1` release of this repo,
 //! built by `scripts/ambient/build.py`. The catalog that script writes is
 //! compiled in, so the webview can only ever ask for a sound by id: the URL
 //! and the expected SHA-256 come from here, and a file that does not match is
@@ -25,7 +25,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use tauri::ipc::{Channel, Response};
 
-const RELEASES_URL: &str = "https://github.com/ManoloZocco/lettera-releases/releases/download";
+use super::RELEASES_DOWNLOAD_URL;
 
 #[derive(Deserialize)]
 struct Catalog {
@@ -135,7 +135,7 @@ pub fn ambient_downloaded() -> Vec<String> {
 /// Downloads one sound, checking its size and SHA-256. `on_progress` gets the
 /// bytes received so far.
 async fn fetch_verified(s: &CatalogSound, mut on_progress: impl FnMut(u64)) -> Result<Vec<u8>, String> {
-    let url = format!("{RELEASES_URL}/{}/{}", CATALOG.release, s.file);
+    let url = format!("{RELEASES_DOWNLOAD_URL}/{}/{}", CATALOG.release, s.file);
     let client = reqwest::Client::builder()
         .user_agent("lettera")
         .connect_timeout(Duration::from_secs(20))

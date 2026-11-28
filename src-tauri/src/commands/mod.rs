@@ -1,3 +1,8 @@
+/// Where the releases live: installers, updater manifests and the ambient
+/// sounds share the code's repo.
+pub(crate) const RELEASES_DOWNLOAD_URL: &str = "https://github.com/ManoloZocco/Lettera/releases/download";
+pub(crate) const RELEASES_API_URL: &str = "https://api.github.com/repos/ManoloZocco/Lettera/releases";
+
 pub mod ambient;
 pub mod clipboard;
 pub mod compile;

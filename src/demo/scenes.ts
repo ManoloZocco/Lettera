@@ -1,6 +1,5 @@
 /**
- * The scenes of the website's story, one per chapter of the page
- * (docs/superpowers/specs/2026-10-26-sito-lettera-viva-design.md). Each one
+ * The scenes of the website's story, one per chapter of the page. Each one
  * starts from the state `resetFor` leaves and only uses what a person could
  * do: typing, clicking, the app's own commands.
  */
