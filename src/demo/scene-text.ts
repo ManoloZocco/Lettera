@@ -1,40 +1,56 @@
 /**
- * The words the scenes need in each language of the demo: where their
- * documents live, the sentences of the story they look for and what they
- * type. The app's own labels come from its translations instead (i18n).
+ * The words the scenes need in each language of the demo: their documents,
+ * the sentences they look for and what they type. The scenes of the page's
+ * story describe what they show as it happens, in documents of their own
+ * (the drafts folder of the vault, see seed/index.ts); the showcase scenes,
+ * which make the photos of the catalog, keep the sample story. The app's own
+ * labels come from its translations instead (i18n).
  */
 import { DEMO_LANG } from "./lang";
 
 const IT = {
-  scratch: "Prove",
+  /** The documents the scenes write from scratch, in the scenes' folder. */
   letter: "Una lettera.md",
   form: "Forma.md",
   formulas: "Formule e diagrammi.md",
+  /** The scenes' documents written beforehand, in the scenes' folder. */
+  blocks: "Blocchi.md",
+  split: "Il foglio diviso.md",
+  focus: "Focus.md",
+  synonyms: "Sinonimi.md",
+  sounds: "Suoni.md",
+  everyDay: "Ogni giorno.md",
+  /** Notes of the story. */
   characters: "Appunti/Personaggi.md",
   structure: "Appunti/Struttura.md",
   code: "Appunti/conta_parole.py",
 
-  /** Sentences of the story the scenes point at. */
+  /** What the scenes look for in their documents. */
+  formSelect: "queste parole",
+  formNoteStart: "Nota: un clic",
+  blockMoved: "Prendo questo paragrafo",
+  blockTarget: "Ogni paragrafo è un blocco",
+  blockToQuote: "Con l'icona accanto",
+  focusSentence: "Questa è la frase su cui sono, e la vedi accesa.",
+  /** The word the thesaurus scene looks up, and the synonym it picks. */
+  synonymWord: "cantavamo",
+  synonymPick: "canticchiavamo",
+  /** What the showcase scenes look for in the story. */
   sharp: "in punto",
-  noteStart: "Nota: controllare",
   nobodyLookedUp: "Nessuno alzò gli occhi.",
-  /** The word the thesaurus scenes look up, and the synonym they pick. */
   thesaurusWord: "cantavamo",
   thesaurusPick: "canticchiavamo",
-  doYouPlay: "Lei suona?",
-  viaDeiMille: "Alla fermata di via dei Mille",
-  iUsedTo: "Una volta",
 
   /** What the scenes type. */
   letterText: "Cara scrittrice, caro scrittore,\nqui c'è solo la pagina. Il resto ti aspetta al bordo.",
-  formTitle: "## Il tram delle sette\nAlle sette **in punto** il tram partì. <<Aspetti!>> gridò Marta -- e corse.\n",
-  formNote: "Nota: controllare l'orario del 1958.\n> Certe coincidenze vanno annotate.",
-  formula: "Il ritardo del tram, se la linea è lunga d e il tram va a velocità v:\n",
-  diagramIntro: "Le fermate del racconto:\n",
-  diagram: "graph LR\n  A[Lunedì] --> B[La fermata]\n  B --> C[Marta]\n  C --> D[Il ritorno]",
-  splitLine: " Il tram ripartì senza di lei, e per la prima volta non le dispiacque.",
-  focusLine: " Fuori, la città si svegliava piano.",
-  everyDayLine: " Il giorno dopo, Marta comprò un quaderno nuovo.",
+  formTitle: "## Due cancelletti fanno un titolo\nDue asterischi, ed è **grassetto**; due trattini -- una lineetta; <<così>> le virgolette basse.\n",
+  formNote: "Ora seleziono **queste parole** e aggiungo evidenziato e corsivo.\nNota: un clic, e il paragrafo diventa un riquadro.\n> E il segno > all'inizio della riga apre una citazione.",
+  formula: "Scrivo il LaTeX, premo Invio, e la formula si compone:\n",
+  diagramIntro: "Poche righe di Mermaid, e il diagramma compare:\n",
+  diagram: "graph LR\n  A[Idea] --> B[Scaletta]\n  B --> C[Bozza]\n  C --> D[Revisione]",
+  splitLine: " questa frase. A sinistra, intanto, resta l'inizio.",
+  focusLine: " Ora è acceso tutto il paragrafo, e la riga resta ferma a metà schermo.",
+  everyDayLine: " Intanto scrivo, e ogni parola conta per l'obiettivo di oggi.",
   mixName: "Notte di pioggia",
 
   /** The formatting document of the showcase, already written. */
@@ -55,32 +71,41 @@ const IT = {
 };
 
 const EN: typeof IT = {
-  scratch: "Drafts",
   letter: "A letter.md",
   form: "Formatting.md",
   formulas: "Formulas and diagrams.md",
+  blocks: "Blocks.md",
+  split: "Split view.md",
+  focus: "Focus.md",
+  synonyms: "Synonyms.md",
+  sounds: "Sounds.md",
+  everyDay: "A little every day.md",
   characters: "Notes/Characters.md",
   structure: "Notes/Structure.md",
   code: "Notes/word_count.py",
 
+  formSelect: "these words",
+  formNoteStart: "Note: one click",
+  blockMoved: "I grab this paragraph",
+  blockTarget: "Every paragraph is a block",
+  blockToQuote: "With the icon next",
+  focusSentence: "This is the sentence I'm on, and you can see it lit.",
+  synonymWord: "crawled",
+  synonymPick: "crept",
   sharp: "sharp",
-  noteStart: "Note: check",
   nobodyLookedUp: "Nobody looked up.",
   thesaurusWord: "noise",
   thesaurusPick: "racket",
-  doYouPlay: "Do you play?",
-  viaDeiMille: "At the Via dei Mille stop",
-  iUsedTo: "I used to",
 
   letterText: "Dear writer,\nthere is only the page here. Everything else waits at the edges.",
-  formTitle: "## The Seven O'Clock Tram\nAt seven **sharp** the tram pulled away. \"Wait!\" Marta shouted -- and ran.\n",
-  formNote: "Note: check the 1958 timetable.\n> Some coincidences are meant to be noted down.",
-  formula: "How late the tram is, when the line is d long and the tram's speed is v:\n",
-  diagramIntro: "The stops in the story:\n",
-  diagram: "graph LR\n  A[Monday] --> B[The Stop]\n  B --> C[Marta]\n  C --> D[The Return]",
-  splitLine: " The tram left without her, and for the first time she didn't mind.",
-  focusLine: " Outside, the city was slowly waking up.",
-  everyDayLine: " The next day, Marta bought a new notebook.",
+  formTitle: "## Two hashes make a heading\nTwo asterisks, and it's **bold**; two hyphens -- a dash; \"this\" gets curly quotes.\n",
+  formNote: "Now I select **these words** and add highlight and italic.\nNote: one click, and the paragraph becomes a callout.\n> And a > at the start of a line opens a quote.",
+  formula: "I type the LaTeX, press Enter, and the formula sets itself:\n",
+  diagramIntro: "A few lines of Mermaid, and the diagram appears:\n",
+  diagram: "graph LR\n  A[Idea] --> B[Outline]\n  B --> C[Draft]\n  C --> D[Revision]",
+  splitLine: " this sentence. On the left, the beginning stays in view.",
+  focusLine: " Now the whole paragraph is lit, and the line stays in the middle of the screen.",
+  everyDayLine: " Meanwhile I write, and every word counts toward today's goal.",
   mixName: "Rainy night",
 
   formWritten: [

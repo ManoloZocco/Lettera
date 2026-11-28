@@ -44,9 +44,12 @@ export async function openDemo(url = DEMO_URL, { frame, ...options } = {}) {
   const opened = await openPage(url, {
     ...options,
     // Before the demo's own scripts: «pronta» comes as soon as it has drawn.
+    // Each message keeps the time it arrived (`at`, ms since the epoch).
     init: () => {
       window.__messaggi = [];
-      window.addEventListener("message", (e) => window.__messaggi.push(e.data));
+      window.addEventListener("message", (e) =>
+        window.__messaggi.push(e.data && typeof e.data === "object" ? { ...e.data, at: Date.now() } : e.data),
+      );
     },
   });
   const { page } = opened;

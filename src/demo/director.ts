@@ -7,6 +7,7 @@
  * Page → demo: `{ lettera: "scena", nome }`, `{ lettera: "suono", acceso }`,
  * `{ lettera: "ferma" }` (the story left the screen).
  * Demo → page: `{ lettera: "pronta" }`, `{ lettera: "controllo" }`,
+ * `{ lettera: "via", nome }` (the app is set for the scene, which starts now),
  * `{ lettera: "fine", nome }`.
  */
 import { TextSelection } from "@tiptap/pm/state";
@@ -47,6 +48,7 @@ export type SceneName = (typeof SCENES)[number];
 export type DemoMessage =
   | { lettera: "pronta" }
   | { lettera: "controllo" }
+  | { lettera: "via"; nome: SceneName }
   | { lettera: "fine"; nome: SceneName };
 
 export interface Stage {
@@ -225,6 +227,7 @@ export function createDirector({ scenes, reset, post, origin, stage, onSound }: 
       if (controller.signal.aborted) return;
       await reset(name, controller.signal);
       if (controller.signal.aborted) return;
+      post({ lettera: "via", nome: name });
       await scene(stage(controller.signal));
       if (!controller.signal.aborted) post({ lettera: "fine", nome: name });
     })().catch((err: unknown) => {

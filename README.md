@@ -17,7 +17,7 @@ Underneath, each document is a Markdown file in your own folders. Obsidian opens
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/format-dark.webp">
-  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/format-light.webp" alt="A heading, a sentence with the word “sharp” selected and the formatting bar below it, a green callout, a quote and a to-do list.">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/format-light.webp" alt="Lettera writing a page that explains itself: two hashes turn into a heading, two asterisks into bold, two hyphens into a dash; the words “these words” get highlight and italic from the formatting bar, a note becomes a green callout and a line becomes a quote.">
 </picture>
 
 ## Only what you are writing stays lit
@@ -26,16 +26,16 @@ Focus keeps your current sentence lit, or the paragraph, or the line if you writ
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/focus-dark.webp">
-  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/focus-light.webp" alt="The first chapter in Focus: the whole text is faded except the sentence “Nobody looked up.”">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/focus-light.webp" alt="A page about Focus: first only the sentence “This is the sentence I'm on” stays lit, then its whole paragraph, Typewriter keeps the line in the middle of the screen, and Distraction-free hides the bars.">
 </picture>
 
 ## Words in the right form
 
-The thesaurus works back to the base form of a word and offers synonyms in the form your sentence needs. For the Italian “cantavamo” (we used to sing) it finds the verb “cantare” and suggests “canticchiavamo”, already conjugated. It knows tense, person, gender and number in Italian and in English, and it works offline.
+The thesaurus works back to the base form of a word and offers synonyms in the form your sentence needs. For “crawled” it finds “crawl” and suggests “crept”, already in the past tense; in Italian, “cantavamo” (we used to sing) becomes “canticchiavamo”. It knows tense, person, gender and number in Italian and in English, and it works offline.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/thesaurus-dark.webp">
-  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/thesaurus-light.webp" alt="The thesaurus open on the word “noise”, with synonyms grouped by meaning: sound, racket, dissonance, auditory sensation, interference.">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/thesaurus-light.webp" alt="The sentence “As children we crawled under the table to hide.”: the word “crawled” is selected, the thesaurus opens with synonyms already in the past tense, and “crept” takes its place.">
 </picture>
 
 ## One page, split in two
@@ -44,7 +44,7 @@ The same chapter from the beginning on the left and from the end on the right, o
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/split-dark.webp">
-  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/split-light.webp" alt="Split view: the chapter “Monday” on the left, “The Stop” on the right, and the chapters of the project “The Seven O'Clock Tram” in the sidebar.">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/split-light.webp" alt="A page about split view splits in two: the beginning on the left, the end on the right, where a new sentence is typed.">
 </picture>
 
 ## From draft to book
@@ -55,7 +55,7 @@ If you write in the vault, the folder you choose for your writing, every chapter
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/history-dark.webp">
-  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/history-light.webp" alt="The history of the chapter “The Stop”: three earlier versions, one of them open with removed lines in red and added lines in green.">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/history-light.webp" alt="The chapters of the project “The Seven O'Clock Tram” in the sidebar, the Compile window with the preview of the manuscript, then the history of the chapter “The Stop” with an earlier version open, removed lines in red and added lines in green.">
 </picture>
 
 ## Formulas and diagrams as you type them
@@ -64,7 +64,7 @@ Type the LaTeX and the formula draws itself. Type the lines of a Mermaid diagram
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/formulas-dark.webp">
-  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/formulas-light.webp" alt="A Mermaid diagram with the five chapters in a row and, below it, the formula for how late the tram is, typeset from LaTeX.">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/formulas-light.webp" alt="A formula typed in LaTeX, t = d over v, sets itself on Enter; then a few lines of Mermaid draw a diagram: Idea, Outline, Draft, Revision.">
 </picture>
 
 ## Real sounds, and a place to write in
@@ -73,7 +73,7 @@ Recordings of two real mechanical keyboards, Cherry MX Brown and Cherry MX Black
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/ambient-dark.webp">
-  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/ambient-light.webp" alt="The ambient sound mixer open next to the chapter “The Rain”, with rain and fireplace switched on.">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/ambient-light.webp" alt="The ambient sound mixer opens from the status bar next to a page about sounds: rain, fireplace and café are switched on with their volumes, and the mix is saved as “Rainy night”.">
 </picture>
 
 ## A little every day
@@ -82,7 +82,7 @@ You set a word goal for the day and a bar fills up as you write; the sidebar kee
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/goals-dark.webp">
-  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/goals-light.webp" alt="The statistics of the last month: a map of the writing days, 12,110 words, the current streak and the longest one.">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/goals-light.webp" alt="A page about daily goals: the statistics open in the sidebar with today's words and the streak, the Pomodoro timer starts in the status bar, and a new sentence is typed.">
 </picture>
 
 The [Lettera page](https://manolozocco.github.io/lettera/#funzioni) lists every feature, grouped by topic, next to a live window to try (the page is in Italian for now).

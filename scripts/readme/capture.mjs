@@ -1,15 +1,15 @@
 // Makes the pictures of README.md (English) and README.it.md (Italian) in
 // .github/readme/<lang>/: the opening (the website's first lines above a
-// window that writes a letter, an animated WebP) and one still for each
-// feature, each in the light and the dark scheme. They come from the demo of
-// the website, in its own language (?lang=en for English), framed the way the
-// website frames it.
+// window that writes a letter) and a film of each feature, the website's
+// scene that shows it, each in the light and the dark scheme. All of them are
+// animated WebP, recorded from the demo of the website in its own language
+// (?lang=en for English), framed the way the website frames it.
 //
 //   npx vite build --mode demo     (once, after changing the app or the demo)
-//   node scripts/readme/capture.mjs [en|it ...] [hero|<still> ...]
+//   node scripts/readme/capture.mjs [en|it ...] [hero|<film> ...]
 //
 // Needs the site tools' playwright-core (`cd scripts/sito && bun install`),
-// the system Chrome, img2webp and cwebp (`brew install webp`).
+// the system Chrome and img2webp (`brew install webp`).
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -36,16 +36,24 @@ const COPY = {
   },
 };
 
-/** Still name → the demo scene it shows, and the window height that holds it without empty paper. */
-const STILLS = {
-  format: { scene: "vetrina-scrivere", h: 520 },
-  focus: { scene: "vetrina-modalita", h: 600 },
-  thesaurus: { scene: "vetrina-thesaurus", h: 800 },
-  split: { scene: "vetrina-progetti", h: 720 },
-  history: { scene: "vetrina-versioni", h: 640 },
-  formulas: { scene: "vetrina-formule", h: 520 },
-  ambient: { scene: "vetrina-suoni", h: 800 },
-  goals: { scene: "vetrina-statistiche", h: 640 },
+/**
+ * Each picture: the demo scene it records, its frame and how it plays. The
+ * opening is the website's own first screen, in real time. A film is the
+ * website's window, as wide as on the website, with the fake pointer showing
+ * where the scene clicks; it plays faster than the website's scenes, which
+ * keep the pace of someone typing.
+ */
+const film = (scene, h) => ({ scene, frame: { w: 920, h, pad: "40px", zoom: 1.5 }, play: { hold: [900, 2500], speed: 1.5 } });
+const PICTURES = {
+  hero: { scene: "apertura", frame: { w: 888, h: 340, pad: "36px 56px 48px", zoom: 1.6, hero: true }, play: { hold: [700, 3500] } },
+  format: film("forma", 470),
+  focus: film("focus", 600),
+  thesaurus: film("sinonimi", 560),
+  split: film("diviso", 600),
+  history: film("libro", 660),
+  formulas: film("formule", 560),
+  ambient: film("atmosfera", 660),
+  goals: film("ogni-giorno", 560),
 };
 
 /**
@@ -77,28 +85,28 @@ const framePage = ({ lang, w, h, pad, zoom, hero }) => `<!doctype html><html lan
 <h1>${COPY[lang].title} <span>${COPY[lang].second}</span></h1>
 <p class="lead">${COPY[lang].lead}</p>` : ""}
 <div class="window"><iframe src="/?lang=${lang}"></iframe></div></div>
-<script>
-  // The fake pointer of the website's story stays out of the pictures.
+${hero ? `<script>
+  // The opening writes by itself: the fake pointer of the website's story stays out.
   const demo = document.querySelector("iframe");
   demo.addEventListener("load", () => {
     const style = demo.contentDocument.createElement("style");
     style.textContent = "[data-demo-ghost] { display: none !important; }";
     demo.contentDocument.head.append(style);
   });
-</script></html>`;
+</script>` : ""}</html>`;
 
 /** Opens the framed demo with the page as large as the enlarged stage. */
-async function openFrame(base, scheme, { zoom = 1, scale = 1, ...frame }) {
+async function openFrame(base, scheme, frame) {
   const opened = await openDemo(`${base}__readme/frame`, {
     frame: "iframe",
     colorScheme: scheme,
     locale: frame.lang === "en" ? "en-US" : "it-IT",
     width: 2000,
     height: 2000,
-    scale,
+    scale: 1,
     waitUntil: "load",
     before: async (page) => {
-      await page.route("**/__readme/frame", (r) => r.fulfill({ contentType: "text/html", body: framePage({ ...frame, zoom }) }));
+      await page.route("**/__readme/frame", (r) => r.fulfill({ contentType: "text/html", body: framePage(frame) }));
       await page.route("**/__readme/icon.png", (r) => r.fulfill({ path: path.join(ROOT, "src-tauri/icons/icon.png") }));
     },
   });
@@ -107,21 +115,23 @@ async function openFrame(base, scheme, { zoom = 1, scale = 1, ...frame }) {
   // or the stage is measured with the fallback serif and comes out shorter.
   await page.evaluate(() => Promise.all(["500 70px Literata", "600 23px Literata", "400 22px Literata"].map((f) => document.fonts.load(f))));
   const [w, h] = await page.evaluate(() => [document.querySelector(".stage").offsetWidth, document.querySelector(".stage").offsetHeight]);
-  await page.setViewportSize({ width: Math.ceil(w * zoom), height: Math.ceil(h * zoom) });
+  await page.setViewportSize({ width: Math.ceil(w * frame.zoom), height: Math.ceil(h * frame.zoom) });
   return opened;
 }
 
 const pngSize = (png) => ({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) });
 
 /**
- * The opening: the website's first lines, and below them the window typing the
- * letter of the website's opening scene, recorded frame by frame.
+ * Records `scene` frame by frame, from the moment the app is set for it to
+ * its end. It plays once off camera first, so fonts, sounds and documents
+ * are ready and the film shows the scene, not the loading.
  */
-async function hero(base, lang, scheme, dir) {
-  const { browser, page, play, problems } = await openFrame(base, scheme,
-    { lang, w: 888, h: 340, pad: "36px 56px 48px", zoom: 1.6, hero: true });
-  // Once off camera, so the recording starts on the blank letter rather than on the start screen.
-  if (!(await play("apertura"))) throw new Error("La scena apertura non è finita");
+async function record(base, lang, scheme, { scene, frame }) {
+  const { browser, page, play, problems } = await openFrame(base, scheme, { ...frame, lang });
+  const act = async () => {
+    if (!(await play(scene))) throw new Error(`La scena ${scene} non è finita`);
+  };
+  await act();
   const client = await page.context().newCDPSession(page);
   // Headless Chrome's screencast leaves out a strip at the foot of the page
   // (its simulated window frame, 87 pixels here): one frame measures it, and
@@ -144,58 +154,53 @@ async function hero(base, lang, scheme, dir) {
   });
   await client.send("Page.startScreencast", { format: "png", everyNthFrame: 1 });
   await page.waitForTimeout(300);
-  // The scene first opens the letter again, blank: the film starts on its empty page.
-  const emptied = page
-    .waitForFunction(() => document.querySelector("iframe").contentDocument.querySelector(".ProseMirror .is-editor-empty"), null, { polling: "raf", timeout: 10000 })
-    .then(() => Date.now() / 1000);
-  if (!(await play("apertura"))) throw new Error("La scena apertura non è finita");
-  const start = await emptied;
-  await page.waitForTimeout(1200);
+  await act();
+  // When the app was set for this take: the demo says «via», and the page notes the time.
+  const start = await page.evaluate((n) => window.__messaggi.findLast((m) => m?.lettera === "via" && m.nome === n).at / 1000, scene);
+  await page.waitForTimeout(400);
   await client.send("Page.stopScreencast");
   await browser.close();
+  if (problems.length) throw new Error(problems.join("\n"));
+  // From the first screen of the scene: the one painted once it was set.
   frames.splice(0, Math.max(0, frames.findIndex((f) => f.t >= start)));
   const shot = pngSize(frames[0].png);
   if (shot.width !== width || shot.height !== height) {
     throw new Error(`Fotogrammi di ${shot.width}×${shot.height} invece di ${width}×${height}: lo screencast taglia la pagina`);
   }
-  if (problems.length) throw new Error(problems.join("\n"));
-
-  const tmp = mkdtempSync(path.join(tmpdir(), "lettera-readme-"));
-  const args = ["-loop", "0", "-lossy", "-q", "72", "-m", "4", "-mixed"];
-  frames.forEach((f, i) => {
-    const file = path.join(tmp, `${String(i).padStart(4, "0")}.png`);
-    writeFileSync(file, f.png);
-    const next = frames[i + 1];
-    // A beat on the blank page, the frame times as recorded, and the letter held at the end.
-    const ms = i === 0 ? 700 : next ? Math.max(20, Math.round((next.t - f.t) * 1000)) : 3500;
-    args.push("-d", String(ms), file);
-  });
-  const webp = path.join(dir, `hero-${scheme}.webp`);
-  execFileSync("img2webp", [...args, "-o", webp]);
-  rmSync(tmp, { recursive: true });
-  console.log(`  ✓ ${path.relative(ROOT, webp)} (${frames.length} fotogrammi)`);
+  return frames;
 }
 
-async function still(base, lang, scheme, dir, name) {
-  const { browser, page, play, problems } = await openFrame(base, scheme, { lang, w: 1280, h: STILLS[name].h, pad: "48px", scale: 2 });
-  if (!(await play(STILLS[name].scene))) throw new Error(`La scena ${STILLS[name].scene} non è finita`);
-  await page.waitForTimeout(500);
+/**
+ * Writes `frames` as an animated WebP that loops: a beat on the first frame,
+ * the frame times as recorded, `speed` times faster, and the last frame held.
+ * At most about 16 frames a second: a scene's typing changes the screen at
+ * every paint, and more frames would only weigh more.
+ */
+function encode(frames, file, { hold: [first, last], speed = 1 }) {
+  const kept = [];
+  for (const f of frames) if (!kept.length || (f.t - kept.at(-1).t) / speed >= 0.06) kept.push(f);
+  if (kept.at(-1) !== frames.at(-1)) kept.push(frames.at(-1));
   const tmp = mkdtempSync(path.join(tmpdir(), "lettera-readme-"));
-  const png = path.join(tmp, `${name}.png`);
-  await page.screenshot({ path: png });
-  await browser.close();
-  if (problems.length) throw new Error(problems.join("\n"));
-  const webp = path.join(dir, `${name}-${scheme}.webp`);
-  execFileSync("cwebp", ["-quiet", "-q", "84", "-m", "6", "-sharp_yuv", "-resize", "1760", "0", png, "-o", webp]);
+  const args = ["-loop", "0", "-lossy", "-q", "72", "-m", "4", "-mixed"];
+  kept.forEach((f, i) => {
+    const png = path.join(tmp, `${String(i).padStart(4, "0")}.png`);
+    writeFileSync(png, f.png);
+    const next = kept[i + 1];
+    const gap = next ? Math.round(((next.t - f.t) * 1000) / speed) : 0;
+    const ms = i === 0 ? Math.max(first, gap) : next ? Math.max(20, gap) : last;
+    args.push("-d", String(ms), png);
+  });
+  execFileSync("img2webp", [...args, "-o", file]);
   rmSync(tmp, { recursive: true });
-  console.log(`  ✓ ${path.relative(ROOT, webp)}`);
+  return kept.length;
 }
 
 // Languages and pictures, in any order; none of either means all of them.
 const args = process.argv.slice(2);
 const langs = args.filter((a) => a in COPY);
-const pictures = args.filter((a) => !(a in COPY));
-const wants = (what) => pictures.length === 0 || pictures.includes(what);
+const asked = args.filter((a) => !(a in COPY));
+const unknown = asked.filter((a) => !(a in PICTURES));
+if (unknown.length) throw new Error(`Immagini sconosciute: ${unknown.join(", ")}`);
 
 if (!existsSync(path.join(ROOT, "dist-prova/index.html"))) throw new Error("Manca dist-prova: npx vite build --mode demo");
 const server = await preview({ root: ROOT, mode: "demo", preview: { port: 0, open: false }, logLevel: "silent" });
@@ -205,8 +210,12 @@ try {
     const dir = path.join(OUT, lang);
     mkdirSync(dir, { recursive: true });
     for (const scheme of SCHEMES) {
-      if (wants("hero")) await hero(base, lang, scheme, dir);
-      for (const name of Object.keys(STILLS).filter(wants)) await still(base, lang, scheme, dir, name);
+      for (const name of asked.length ? asked : Object.keys(PICTURES)) {
+        const file = path.join(dir, `${name}-${scheme}.webp`);
+        const picture = PICTURES[name];
+        const count = encode(await record(base, lang, scheme, picture), file, picture.play);
+        console.log(`  ✓ ${path.relative(ROOT, file)} (${count} fotogrammi)`);
+      }
     }
   }
 } finally {

@@ -17,7 +17,7 @@ Sotto non c'è un formato chiuso: resta un file Markdown nelle tue cartelle, che
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/format-dark.webp">
-  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/format-light.webp" alt="Un titolo, una frase con le parole «in punto» selezionate e la barra di formattazione sotto, un riquadro verde, una citazione e un elenco di cose da fare.">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/format-light.webp" alt="Lettera scrive una pagina che si spiega da sola: due cancelletti diventano un titolo, due asterischi il grassetto, due trattini una lineetta; le parole «queste parole» prendono evidenziato e corsivo dalla barra, una nota diventa un riquadro verde e una riga una citazione.">
 </picture>
 
 ## Resta acceso solo quello che scrivi
@@ -26,7 +26,7 @@ Con il Focus resta accesa la frase su cui sei, o il paragrafo, o la riga se scri
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/focus-dark.webp">
-  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/focus-light.webp" alt="Il primo capitolo in Focus: tutto il testo è attenuato tranne la frase «Nessuno alzò gli occhi.»">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/focus-light.webp" alt="Una pagina sul Focus: prima resta accesa solo la frase «Questa è la frase su cui sono», poi tutto il suo paragrafo, la Macchina da scrivere tiene la riga a metà schermo e Senza distrazioni toglie le barre.">
 </picture>
 
 ## Parole nella forma giusta
@@ -35,7 +35,7 @@ Il Thesaurus risale alla parola base, da «cantavamo» a «cantare», e ti propo
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/thesaurus-dark.webp">
-  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/thesaurus-light.webp" alt="Il Thesaurus aperto sulla parola «cantavamo», con i sinonimi già coniugati: eseguivamo, interpretavamo, recitavamo, canticchiavamo.">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/thesaurus-light.webp" alt="La frase «Da bambini cantavamo in macchina, a ogni viaggio.»: la parola «cantavamo» è selezionata, il Thesaurus si apre con i sinonimi già coniugati e «canticchiavamo» prende il suo posto.">
 </picture>
 
 ## Il foglio diviso in due
@@ -44,7 +44,7 @@ Lo stesso capitolo a sinistra dall'inizio e a destra dalla fine, oppure due docu
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/split-dark.webp">
-  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/split-light.webp" alt="La vista divisa: a sinistra il capitolo «Lunedì», a destra «La fermata», e nella barra laterale i capitoli del progetto «Il tram delle sette».">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/split-light.webp" alt="Una pagina sulla vista divisa si divide in due: a sinistra l'inizio, a destra la fine, dove si scrive una frase nuova.">
 </picture>
 
 ## Dalla bozza al libro
@@ -55,7 +55,7 @@ Se scrivi nel vault, la cartella che scegli per i tuoi testi, ogni capitolo tien
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/history-dark.webp">
-  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/history-light.webp" alt="La cronologia del capitolo «La fermata»: tre versioni precedenti, una aperta con le righe tolte in rosso e quelle aggiunte in verde.">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/history-light.webp" alt="I capitoli del progetto «Il tram delle sette» nella barra laterale, la finestra Compila con l'anteprima del manoscritto, poi la cronologia del capitolo «La fermata» con una versione precedente aperta, le righe tolte in rosso e quelle aggiunte in verde.">
 </picture>
 
 ## Formule e diagrammi mentre li scrivi
@@ -64,7 +64,7 @@ Scrivi il LaTeX, e la formula si disegna. Scrivi le righe di un diagramma Mermai
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/formulas-dark.webp">
-  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/formulas-light.webp" alt="Un diagramma Mermaid con i cinque capitoli in fila e, sotto, la formula del ritardo del tram composta in LaTeX.">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/formulas-light.webp" alt="Una formula scritta in LaTeX, t uguale d fratto v, si compone premendo Invio; poi poche righe di Mermaid disegnano un diagramma: Idea, Scaletta, Bozza, Revisione.">
 </picture>
 
 ## Suoni veri, e la tua atmosfera
@@ -73,7 +73,7 @@ Due tastiere meccaniche registrate dal vero, Cherry MX Brown e Cherry MX Black, 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/ambient-dark.webp">
-  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/ambient-light.webp" alt="Il mixer dei suoni ambientali aperto accanto al capitolo «La pioggia», con la pioggia e il caminetto accesi.">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/ambient-light.webp" alt="Il mixer dei suoni ambientali si apre dalla barra di stato accanto a una pagina sui suoni: pioggia, caminetto e caffè si accendono con i loro volumi, e il mix si salva come «Notte di pioggia».">
 </picture>
 
 ## Ogni giorno un po'
@@ -82,7 +82,7 @@ Un obiettivo di parole per la giornata e la barra che si riempie mentre scrivi, 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/goals-dark.webp">
-  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/goals-light.webp" alt="Le statistiche dell'ultimo mese: la mappa dei giorni di scrittura, 12.110 parole, la serie attuale e la più lunga.">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/goals-light.webp" alt="Una pagina sugli obiettivi: le statistiche si aprono nella barra laterale con le parole di oggi e la serie, il Pomodoro parte nella barra di stato e si scrive una frase nuova.">
 </picture>
 
 Sulla [pagina di Lettera](https://manolozocco.github.io/lettera/#funzioni) ci sono tutte le funzioni, divise per argomento, e la finestra vera da provare.

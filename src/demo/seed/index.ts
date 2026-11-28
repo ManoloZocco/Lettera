@@ -1,7 +1,9 @@
 /**
  * What the demo starts from: the vault with the sample story «Il tram delle
  * sette» (its chapters, notes, image and the history of one chapter), the
- * settings, a month of writing statistics and the recorded thesaurus answers.
+ * documents the scenes of the website open, each describing what its scene
+ * shows, the settings, a month of writing statistics and the recorded
+ * thesaurus answers.
  * With `?lang=en` (see ../lang.ts) the same vault comes in English, as «The
  * Seven O'Clock Tram», and the app speaks English.
  */
@@ -9,10 +11,13 @@ import type { WritingStats } from "@/lib/writing-stats";
 import { DEMO_CONFIG_DIR, type DemoSeed } from "../backend";
 import { DEMO_LANG, type DemoLang } from "../lang";
 
-/** The names of the vault in each language: the vault, the story's folder, the story and its notes. */
+/**
+ * The names of the vault in each language: the vault, the story's folder,
+ * the story, its notes and the scenes' own documents.
+ */
 const PLACES = {
-  it: { root: "/Documenti", folder: "./racconto/", project: "Il tram delle sette", notes: "Appunti" },
-  en: { root: "/Documents", folder: "./racconto-en/", project: "The Seven O'Clock Tram", notes: "Notes" },
+  it: { root: "/Documenti", folder: "./racconto/", project: "Il tram delle sette", notes: "Appunti", drafts: "Prove" },
+  en: { root: "/Documents", folder: "./racconto-en/", project: "The Seven O'Clock Tram", notes: "Notes", drafts: "Drafts" },
 } as const;
 
 const texts = import.meta.glob<string>(["./racconto*/**/*.{md,json,py}", "./racconto*/.lettera/**/*.md"], {
@@ -26,7 +31,7 @@ const images = import.meta.glob<string>(["./racconto/Immagini/*", "./racconto-en
   eager: true,
 });
 
-/** The files of the story in `lang`, by their path in ./racconto(-en). */
+/** The files of the vault in `lang`, by their path in ./racconto(-en). */
 const ofLang = (lang: DemoLang, files: Record<string, string>) =>
   Object.entries(files).filter(([file]) => file.startsWith(PLACES[lang].folder));
 
@@ -34,16 +39,18 @@ const ofLang = (lang: DemoLang, files: Record<string, string>) =>
 export const DEMO_ROOT = PLACES[DEMO_LANG].root;
 /** The project in the vault. */
 export const DEMO_PROJECT = `${DEMO_ROOT}/${PLACES[DEMO_LANG].project}`;
+/** The folder of the scenes' documents, next to the project. */
+export const DEMO_DRAFTS = `${DEMO_ROOT}/${PLACES[DEMO_LANG].drafts}`;
 
-/** Where a file of the story lives in the vault: history goes in the vault's own .lettera. */
+/** Where a file of ./racconto(-en) lives in the vault: history goes in the vault's own .lettera. */
 function vaultPath(lang: DemoLang, file: string): string {
-  const { root, folder, project, notes } = PLACES[lang];
+  const { root, folder, project, notes, drafts } = PLACES[lang];
   const relative = file.slice(folder.length);
   if (relative.startsWith(".lettera/history/")) {
     return `${root}/.lettera/history/${project}/${relative.slice(".lettera/history/".length)}`;
   }
-  // The notes sit next to the project, so they stay out of the manuscript.
-  if (relative.startsWith(`${notes}/`)) return `${root}/${relative}`;
+  // The notes and the scenes' documents sit next to the project, so they stay out of the manuscript.
+  if (relative.startsWith(`${notes}/`) || relative.startsWith(`${drafts}/`)) return `${root}/${relative}`;
   return `${root}/${project}/${relative}`;
 }
 
@@ -68,13 +75,13 @@ function writingStats(lastChapter: string, today = new Date()): WritingStats {
 /** The vault, the settings and the thesaurus answers of the demo in `lang`. */
 export function buildSeed(lang: DemoLang): { seed: DemoSeed; assets: Record<string, string>; chapters: string[] } {
   const { root, project } = PLACES[lang];
-  const story = Object.fromEntries(ofLang(lang, texts).map(([file, text]) => [vaultPath(lang, file), text]));
+  const vault = Object.fromEntries(ofLang(lang, texts).map(([file, text]) => [vaultPath(lang, file), text]));
   // The chapters, in order, as the project's binder lists them.
-  const manifest = JSON.parse(story[`${root}/${project}/lettera.json`]!) as { tree: { path: string }[] };
+  const manifest = JSON.parse(vault[`${root}/${project}/lettera.json`]!) as { tree: { path: string }[] };
   const chapters = manifest.tree.map((item) => `${root}/${project}/${item.path}`);
   const seed: DemoSeed = {
     files: {
-      ...story,
+      ...vault,
       [`${DEMO_CONFIG_DIR}/writing-stats.json`]: JSON.stringify(writingStats(chapters[chapters.length - 1]!)),
     },
     settings: {

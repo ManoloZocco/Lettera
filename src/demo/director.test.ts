@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { createDirector, createStage, type Scene, type SceneName, type Stage } from "./director";
+import { createDirector, createStage, type DemoMessage, type Scene, type SceneName, type Stage } from "./director";
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
@@ -20,13 +20,16 @@ function waitingScene(log: string[], name: string): Scene {
 }
 
 describe("il regista", () => {
-  let posted: unknown[];
+  let posted: DemoMessage[];
   let log: string[];
 
   beforeEach(() => {
     posted = [];
     log = [];
   });
+
+  /** What the director told the page, without the start of each scene. */
+  const notStarts = () => posted.filter((m) => m.lettera !== "via");
 
   function director(scenes: Partial<Record<SceneName, Scene>>) {
     return createDirector({
@@ -43,6 +46,13 @@ describe("il regista", () => {
     await d.receive({ origin: "https://manolozocco.github.io", data: { lettera: "scena", nome: "forma" } });
     expect(log).toEqual(["reset:forma", "forma"]);
     expect(posted).toContainEqual({ lettera: "fine", nome: "forma" });
+  });
+
+  it("dice alla pagina quando la scena parte, dopo lo stato pulito e prima della fine", async () => {
+    const d = director({ forma: async () => void log.push(`forma dopo ${posted.length} messaggi`) });
+    await d.receive({ origin: "https://manolozocco.github.io", data: { lettera: "scena", nome: "forma" } });
+    expect(posted).toEqual([{ lettera: "via", nome: "forma" }, { lettera: "fine", nome: "forma" }]);
+    expect(log).toEqual(["reset:forma", "forma dopo 1 messaggi"]);
   });
 
   it("ignora i messaggi di un'altra origine", async () => {
@@ -98,7 +108,7 @@ describe("il regista", () => {
     all.push(ask(d, "blocchi"), ask(d, "formule"), ask(d, "diviso"));
     await Promise.all(all);
     expect(log).toEqual(["reset:forma", "forma:inizio", "forma:fine", "reset:diviso", "diviso"]);
-    expect(posted).toEqual([{ lettera: "fine", nome: "diviso" }]);
+    expect(notStarts()).toEqual([{ lettera: "fine", nome: "diviso" }]);
   });
 
   it("si ferma senza passare il controllo quando la pagina lo chiede", async () => {
@@ -108,7 +118,7 @@ describe("il regista", () => {
     await d.receive({ origin: "https://manolozocco.github.io", data: { lettera: "ferma" } });
     await running;
     expect(log).toContain("forma:AbortError");
-    expect(posted).toEqual([]);
+    expect(notStarts()).toEqual([]);
   });
 
   it("un clic mentre la scena di prima si chiude ferma anche quella che aspettava", async () => {
@@ -119,7 +129,7 @@ describe("il regista", () => {
     d.takeOver();
     await Promise.all(all);
     expect(log).not.toContain("blocchi");
-    expect(posted).toEqual([{ lettera: "controllo" }]);
+    expect(notStarts()).toEqual([{ lettera: "controllo" }]);
   });
 });
 

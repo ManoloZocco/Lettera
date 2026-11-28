@@ -11,11 +11,11 @@ import { useAppStore } from "@/stores/app-store";
 import type { Scene, SceneName, Stage } from "./director";
 import { invoke } from "./tauri-core";
 import { TEXT } from "./scene-text";
-import { DEMO_CHAPTERS, DEMO_PROJECT, DEMO_ROOT, seed } from "./seed";
+import { DEMO_CHAPTERS, DEMO_DRAFTS, DEMO_PROJECT, DEMO_ROOT, seed } from "./seed";
 import { find, findText, onStage, until } from "./wait";
 
-/** Where the scenes keep the documents they write from scratch. */
-const SCRATCH = `${DEMO_ROOT}/${TEXT.scratch}`;
+/** A document of the scenes' own folder. */
+const DRAFT = (name: string) => `${DEMO_DRAFTS}/${name}`;
 /** The story's chapters, in order, and its notes, in the vault. */
 const [monday, stop, marta, rain, ending] = DEMO_CHAPTERS as [string, string, string, string, string];
 const NOTE = (path: string) => `${DEMO_ROOT}/${path}`;
@@ -44,8 +44,9 @@ function rangeOf(text: string): { from: number; to: number } {
 }
 
 /**
- * Opens `path` with `markdown` as its content, or the story's own text: a
- * scene always finds the document as it was, whatever came before it.
+ * Opens `path` with `markdown` as its content, or the vault's own text (a
+ * chapter, a note or a scene's document): a scene always finds the document
+ * as it was, whatever came before it.
  */
 async function openDocument(path: string, markdown = seed.files[path]): Promise<void> {
   if (markdown !== undefined) await invoke("write_text_file", { path, text: markdown });
@@ -86,18 +87,19 @@ export async function resetFor(name: SceneName, signal: AbortSignal): Promise<vo
 }
 
 const SCENE_DOCUMENTS: Record<SceneName, [string, string?]> = {
-  apertura: [`${SCRATCH}/${TEXT.letter}`, ""],
-  forma: [`${SCRATCH}/${TEXT.form}`, ""],
-  blocchi: [stop],
-  formule: [`${SCRATCH}/${TEXT.formulas}`, ""],
-  diviso: [monday],
-  focus: [monday],
-  tastiere: [rain],
-  atmosfera: [rain],
-  sinonimi: [marta],
+  apertura: [DRAFT(TEXT.letter), ""],
+  forma: [DRAFT(TEXT.form), ""],
+  blocchi: [DRAFT(TEXT.blocks)],
+  formule: [DRAFT(TEXT.formulas), ""],
+  diviso: [DRAFT(TEXT.split)],
+  focus: [DRAFT(TEXT.focus)],
+  tastiere: [DRAFT(TEXT.sounds)],
+  atmosfera: [DRAFT(TEXT.sounds)],
+  sinonimi: [DRAFT(TEXT.synonyms)],
+  // Compile and the versions show a book: the story's own.
   libro: [stop],
-  "ogni-giorno": [ending],
-  "vetrina-scrivere": [`${SCRATCH}/${TEXT.form}`, TEXT.formWritten],
+  "ogni-giorno": [DRAFT(TEXT.everyDay)],
+  "vetrina-scrivere": [DRAFT(TEXT.form), TEXT.formWritten],
   "vetrina-tabelle": [NOTE(TEXT.characters)],
   "vetrina-formule": [NOTE(TEXT.structure)],
   "vetrina-modalita": [monday],
@@ -214,9 +216,9 @@ const forma: Scene = async (stage) => {
   await stage.type(TEXT.formTitle);
   await stage.type(TEXT.formNote);
   await stage.wait(500);
-  await highlightNested(stage, TEXT.sharp);
+  await highlightNested(stage, TEXT.formSelect);
   await stage.wait(600);
-  const { from } = rangeOf(TEXT.noteStart);
+  const { from } = rangeOf(TEXT.formNoteStart);
   await stage.moveTo(blockAt(from));
   stage.select(from, from);
   editor()!.chain().focus().setCalloutType("tip").run();
@@ -254,13 +256,13 @@ async function hover(stage: Stage, block: HTMLElement): Promise<void> {
 const blocchi: Scene = async (stage) => {
   await stage.wait(500);
   const ed = editor()!;
-  const dialogue = blockAt(rangeOf(TEXT.doYouPlay).from);
-  await hover(stage, dialogue);
+  const moved = blockAt(rangeOf(TEXT.blockMoved).from);
+  await hover(stage, moved);
   const grip = await find(`.block-handle-container [title='${label("blockHandle.dragTitle")}']`);
-  const target = blockAt(rangeOf(TEXT.viaDeiMille).from).getBoundingClientRect();
+  const target = blockAt(rangeOf(TEXT.blockTarget).from).getBoundingClientRect();
   await stage.drag(grip, { x: target.left + 40, y: target.top + 4 });
   await stage.wait(700);
-  await hover(stage, blockAt(rangeOf(TEXT.iUsedTo).from));
+  await hover(stage, blockAt(rangeOf(TEXT.blockToQuote).from));
   await stage.click(await find(`.block-handle-container button[aria-label='${label("turnInto.label")}']`));
   await stage.wait(400);
   await stage.click(await findText("[role='menu'] [role^='menuitem']", label("toolbar.blockquote"), { exact: true }));
@@ -273,7 +275,7 @@ const formule: Scene = async (stage) => {
   await stage.type(TEXT.formula);
   editor()!.commands.setMathBlock();
   const formula = await find<HTMLElement>(".lettera-math-block.is-editing .lettera-math-input");
-  await stage.typeInField(formula, String.raw`t = \frac{d}{v} + 7\,\text{min}`);
+  await stage.typeInField(formula, String.raw`t = \frac{d}{v}`);
   await stage.press(formula, "Enter");
   await stage.wait(500);
   editor()!.chain().focus("end").createParagraphNear().run();
@@ -308,7 +310,7 @@ const focus: Scene = async (stage) => {
   const s = store();
   s.setFocusModeScope("sentence");
   s.setWritingMode("focus");
-  const { from, to } = rangeOf(TEXT.nobodyLookedUp);
+  const { from, to } = rangeOf(TEXT.focusSentence);
   stage.select(to, to);
   await stage.moveTo(blockAt(from));
   await stage.wait(1800);
@@ -348,12 +350,12 @@ const atmosfera: Scene = async (stage) => {
 
 const sinonimi: Scene = async (stage) => {
   await stage.wait(400);
-  const { from, to } = rangeOf(TEXT.thesaurusWord);
+  const { from, to } = rangeOf(TEXT.synonymWord);
   await stage.moveTo(blockAt(from));
   stage.select(from, to);
   await stage.wait(400);
   await stage.press(editor()!.view.dom, "T", { shift: true, mod: true });
-  const choice = await findText("[role='dialog'] button, [role='listbox'] [role='option']", TEXT.thesaurusPick);
+  const choice = await findText("[role='dialog'] button, [role='listbox'] [role='option']", TEXT.synonymPick);
   await stage.wait(1200);
   await stage.click(choice);
 };
