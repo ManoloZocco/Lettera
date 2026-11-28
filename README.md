@@ -1,103 +1,191 @@
-# Lettera
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/hero-dark.webp">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/hero-light.webp" alt="Lettera. A text editor for people who write. Nothing in the way. Let only one thing stay on the page: your text. The Lettera window: a letter writes itself on a blank page, “Dear writer, there is only the page here. Everything else waits at the edges.”">
+</picture>
 
-Editor di testo per chi ama scrivere, per macOS (chip Apple e Intel), Windows e Linux (64 bit).
+Lettera is a text editor for macOS, Windows and Linux. Its tools turn up when you look for them, and what you write stays in plain Markdown files on your own computer. It is free and will stay free, with no account and no subscription, and its code is right here, under the GPL 3.
 
-Lettera è software libero, con licenza [GNU GPL 3.0 o successiva](#licenza). Qui ci sono il codice e, nelle [release](https://github.com/ManoloZocco/Lettera/releases), gli installer. La [pagina di download](https://manolozocco.github.io/lettera/) sceglie il file giusto e spiega il primo avvio su ogni sistema.
+**[Download Lettera](https://manolozocco.github.io/lettera/#scarica)** · [Try it in your browser](https://manolozocco.github.io/lettera/prova/?lang=en) · [All releases](https://github.com/ManoloZocco/lettera/releases)
 
-## Installazione (macOS)
+**English** · [Italiano](README.it.md)
 
-Serve macOS 13.3 Ventura o successivo. Ci sono due `.dmg`: quello che finisce in `_aarch64.dmg` per i Mac con chip Apple e quello che finisce in `_x64.dmg` per i Mac con processore Intel. Se scarichi il `.dmg` dal browser, la prima volta macOS blocca l'app: da macOS 15 si sblocca una volta sola da *Impostazioni di Sistema › Privacy e sicurezza › Apri comunque*. Lo script qui sotto evita questo passaggio.
+## Write, and the formatting follows
 
-Puoi installare rapidamente l'applicazione eseguendo il seguente comando nel Terminale. Lo script scarica dall'ultima release pubblica il DMG adatto al tuo Mac, copia l'app in `/Applications`, le toglie l'attributo di quarantena di macOS e la apre. Funziona su un Mac così com'è: non serve installare altro (né gli strumenti per sviluppatori né Python) e non tocca Gatekeeper, SIP o altre impostazioni di sicurezza.
+Two hashes and a space make a heading. Two asterisks around a word make it bold. Select a word and a bar appears below it: highlight, italic, underline, even one inside the other. When a note deserves a box of its own there are eight kinds, from note to warning.
+
+Underneath, each document is a Markdown file in your own folders. Obsidian opens it today, and so will any editor twenty years from now.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/format-dark.webp">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/format-light.webp" alt="A heading, a sentence with the word “sharp” selected and the formatting bar below it, a green callout, a quote and a to-do list.">
+</picture>
+
+## Only what you are writing stays lit
+
+Focus keeps your current sentence lit, or the paragraph, or the line if you write verse, and lets the rest fade. Typewriter keeps the line still in the middle of the screen, like the platen. Distraction-free hides the bars and menus until you move the mouse to the edge, and Dialogue focus lights up only the lines people speak.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/focus-dark.webp">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/focus-light.webp" alt="The first chapter in Focus: the whole text is faded except the sentence “Nobody looked up.”">
+</picture>
+
+## Words in the right form
+
+The thesaurus works back to the base form of a word and offers synonyms in the form your sentence needs. For the Italian “cantavamo” (we used to sing) it finds the verb “cantare” and suggests “canticchiavamo”, already conjugated. It knows tense, person, gender and number in Italian and in English, and it works offline.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/thesaurus-dark.webp">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/thesaurus-light.webp" alt="The thesaurus open on the word “noise”, with synonyms grouped by meaning: sound, racket, dissonance, auditory sensation, interference.">
+</picture>
+
+## One page, split in two
+
+The same chapter from the beginning on the left and from the end on the right, or two different documents side by side, each with its own tabs: the outline next to the chapter, the notes next to the draft. The book's folder sits in the sidebar.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/split-dark.webp">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/split-light.webp" alt="Split view: the chapter “Monday” on the left, “The Stop” on the right, and the chapters of the project “The Seven O'Clock Tram” in the sidebar.">
+</picture>
+
+## From draft to book
+
+A project is a folder of chapters. Put them in order, choose which ones go in, and Compile joins them into one manuscript, as Word, OpenDocument or PDF, with page numbers and the layout you pick.
+
+If you write in the vault, the folder you choose for your writing, every chapter keeps its own history: the versions of the last month, to compare with the text as it is now and to restore without losing what was there.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/history-dark.webp">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/history-light.webp" alt="The history of the chapter “The Stop”: three earlier versions, one of them open with removed lines in red and added lines in green.">
+</picture>
+
+## Formulas and diagrams as you type them
+
+Type the LaTeX and the formula draws itself. Type the lines of a Mermaid diagram and the diagram appears. A formula copied from ChatGPT or NotebookLM turns into a formula as soon as you paste it. The file keeps the LaTeX and the Mermaid code, readable in any editor, and there are tables and footnotes too.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/formulas-dark.webp">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/formulas-light.webp" alt="A Mermaid diagram with the five chapters in a row and, below it, the formula for how late the tram is, typeset from LaTeX.">
+</picture>
+
+## Real sounds, and a place to write in
+
+Three mechanical keyboards recorded for real, Cherry MX Brown, Cherry MX and Topre; the two Cherry boards have a sound for every key. And seven channels to mix: rain, thunderstorm, fireplace, stream, waves, café and a white, pink or brown noise. Save the mix you like under a name, “Rainy night”, and it is there tomorrow.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/ambient-dark.webp">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/ambient-light.webp" alt="The ambient sound mixer open next to the chapter “The Rain”, with rain and fireplace switched on.">
+</picture>
+
+## A little every day
+
+You set a word goal for the day and a bar fills up as you write; the sidebar keeps your streak of days in a row and a map of the last month. The Pomodoro timer sits in the status bar, with twenty-five minutes of writing and five of rest.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/goals-dark.webp">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/goals-light.webp" alt="The statistics of the last month: a map of the writing days, 12,110 words, the current streak and the longest one.">
+</picture>
+
+The [Lettera page](https://manolozocco.github.io/lettera/#funzioni) lists every feature, grouped by topic, next to a live window to try (the page is in Italian for now).
+
+## Install
+
+| System | You need | File to download |
+| --- | --- | --- |
+| macOS | 13.3 Ventura or later, Apple silicon or Intel | `_aarch64.dmg` for Apple silicon, `_x64.dmg` for Intel |
+| Windows | 10 (version 1803 or later) or 11, 64-bit | `_x64-setup.exe` |
+| Linux | 64-bit: Ubuntu 24.04, Debian 13, Fedora 40 or later | `.AppImage`, `.deb` or `.rpm` |
+
+The files are in the [latest release](https://github.com/ManoloZocco/lettera/releases/latest). Lettera doesn't come from an app store and isn't signed with Apple's or Microsoft's paid certificate, so the first time macOS and Windows ask you to confirm once more:
+
+- macOS 15 and later: open Lettera from Applications and, at “Lettera Not Opened”, click *Done*. Then in *System Settings › Privacy & Security* click *Open Anyway*, and when macOS asks again click *Open Anyway* once more (not the blue button), confirming with Touch ID or your password. On macOS 14 and earlier, right-click Lettera, choose *Open* and confirm.
+- Windows: if the browser says the file isn't commonly downloaded, choose to keep it. At the blue “Windows protected your PC” window, click *More info*, then *Run anyway*.
+
+From then on Lettera updates itself.
+
+<details>
+<summary>macOS from the Terminal</summary>
+
+The script downloads the right `.dmg` for your Mac, copies Lettera to Applications, removes the quarantine flag and opens it, so macOS shows no warning. It installs nothing else and doesn't change your Mac's security settings.
 
 ```bash
-curl -fsSL https://github.com/ManoloZocco/Lettera/releases/latest/download/install-macos-aarch64.sh | bash
+curl -fsSL https://github.com/ManoloZocco/lettera/releases/latest/download/install-macos-aarch64.sh | bash
 ```
 
-### Opzioni Avanzate
-
-Se desideri installare una versione specifica (es. una pre-release come `v0.1.1-test5`), puoi scaricare ed eseguire lo script passando il tag come argomento:
+For a specific version, pre-releases included, download the script and pass it the tag:
 
 ```bash
-# Scarica lo script di installazione
-curl -fsSL -o install.sh https://github.com/ManoloZocco/Lettera/releases/latest/download/install-macos-aarch64.sh
-
-# Esegui per installare una versione specifica
-bash install.sh --tag v0.1.1-test5
-
-# Pulisci il file temporaneo
+curl -fsSL -o install.sh https://github.com/ManoloZocco/lettera/releases/latest/download/install-macos-aarch64.sh
+bash install.sh --tag v0.2.67
 rm install.sh
 ```
 
----
+On an administrator account the script doesn't ask for a password; on a standard account it installs Lettera in your own Applications folder (`~/Applications`).
 
-*Nota: con un account amministratore, il tipo predefinito su un Mac personale, lo script non chiede la password. La chiede solo per sostituire una copia di Lettera installata come amministratore dalle versioni precedenti dello script. Con un account standard l'app viene installata nella cartella Applicazioni dell'utente (`~/Applications`).*
+</details>
 
-## Installazione (Windows)
-
-Scarica il file `.exe` dalla [pagina delle release](https://github.com/ManoloZocco/Lettera/releases/latest) ed eseguilo.
-
-L'installer non è firmato con un certificato commerciale, quindi al primo avvio Windows SmartScreen mostra un avviso: scegli *Ulteriori informazioni* e poi *Esegui comunque*. Gli aggiornamenti successivi vengono installati dall'applicazione stessa, senza ripetere questo passaggio.
-
-## Installazione (Linux 64 bit)
-
-Dalla stessa pagina delle release scegli il formato che preferisci:
+<details>
+<summary>Linux from the terminal</summary>
 
 ```bash
-# Debian, Ubuntu e derivate
-sudo dpkg -i Lettera_*_amd64.deb
+cd "$(xdg-user-dir DOWNLOAD)"
 
-# Fedora, openSUSE e derivate
-sudo rpm -i Lettera-*.x86_64.rpm
-
-# Qualsiasi distribuzione, senza installare nulla
+# AppImage: a single file, nothing to install
 chmod +x Lettera_*_amd64.AppImage
 ./Lettera_*_amd64.AppImage
+
+# .deb, for Debian, Ubuntu and derivatives
+sudo apt install ./Lettera_*_amd64.deb
+
+# .rpm, for Fedora and derivatives (on openSUSE: sudo zypper install)
+sudo dnf install ./Lettera-*.x86_64.rpm
 ```
 
-I pacchetti sono compilati su Ubuntu 24.04: richiedono quindi Ubuntu 24.04, Debian 13 o una distribuzione di pari età. Lettera si aggiorna da sola in tutti e tre i formati; con `.deb` e `.rpm` chiede la password per installare la versione nuova.
+With `.deb` and `.rpm`, updates ask for your password.
 
-## Compilare dal codice
+</details>
 
-Servono [Bun](https://bun.sh), [Rust](https://rustup.rs) stabile e le dipendenze di sistema di Tauri 2 ([elenco per sistema](https://v2.tauri.app/start/prerequisites/)). Su Ubuntu e Debian (la stessa lista che usa il workflow di rilascio):
+## Build from source
+
+You need [Bun](https://bun.sh), stable [Rust](https://rustup.rs) and the system dependencies of Tauri 2 ([list for each system](https://v2.tauri.app/start/prerequisites/)). On Ubuntu and Debian, the same list the release workflow uses:
 
 ```bash
 sudo apt-get install libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
   librsvg2-dev libxdo-dev libssl-dev patchelf file build-essential
 ```
 
-Poi:
+Then:
 
 ```bash
-git clone https://github.com/ManoloZocco/Lettera.git
-cd Lettera
+git clone https://github.com/ManoloZocco/lettera.git
+cd lettera
 bun install
-bun tauri dev        # avvia l'app in modalità sviluppo
-bun run test         # test del frontend
-cargo test --manifest-path src-tauri/Cargo.toml   # test del backend Rust
+bun tauri dev        # run the app in development mode
+bun run test         # frontend tests
+cargo test --manifest-path src-tauri/Cargo.toml   # Rust backend tests
 ```
 
-Per creare gli installer senza la chiave con cui sono firmati gli aggiornamenti ufficiali:
+To build the installers without the key that signs the official updates:
 
 ```bash
 bun tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'
 ```
 
-I file finiscono in `src-tauri/target/release/bundle/`. Una copia compilata così cerca comunque gli aggiornamenti ufficiali e, alla prima versione nuova, li installa al posto della tua. Le release ufficiali le costruisce GitHub Actions a ogni push su `main` (vedi [docs/RELEASING.md](docs/RELEASING.md)).
+The files end up in `src-tauri/target/release/bundle/`. A copy built this way still looks for official updates and, at the first new version, replaces itself with it. The official releases are built by GitHub Actions on every push to `main`: see [docs/RELEASING.md](docs/RELEASING.md).
 
-## Segnalare un problema
+## Report a problem
 
-Apri una [issue](https://github.com/ManoloZocco/Lettera/issues) indicando la versione (Impostazioni › Informazioni), il sistema operativo e i passi per riprodurre il problema.
+Open an [issue](https://github.com/ManoloZocco/lettera/issues) with the version (Settings › About), your operating system and the steps that lead to the problem. Security vulnerabilities should be reported privately instead: see [SECURITY.md](SECURITY.md).
 
-## Licenza
+## License and thanks
 
 Copyright © 2026 Manolo Zocco.
 
-Lettera è software libero: puoi ridistribuirlo e modificarlo secondo i termini della GNU General Public License pubblicata dalla Free Software Foundation, versione 3 o (a tua scelta) qualsiasi versione successiva. È distribuito senza alcuna garanzia. Il testo completo è nel file [LICENSE](LICENSE).
+Lettera is free software: you can redistribute it and modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 or (at your option) any later version. It comes without any warranty. The full text is in [LICENSE](LICENSE).
 
-I dati e le risorse di terze parti che l'app include o scarica restano sotto le loro licenze:
+Lettera stands on other people's work, and I'm grateful for it. The data and assets the app includes or downloads keep their own licenses:
 
-- thesaurus: [src-tauri/resources/thesaurus/NOTICE.md](src-tauri/resources/thesaurus/NOTICE.md);
-- suoni di digitazione (Mechvibes, MIT): `public/sounds/*/CREDITS.md`;
-- suoni d'ambiente (Freesound, CC0): [scripts/ambient/CREDITS.md](scripts/ambient/CREDITS.md);
-- caratteri Inter, JetBrains Mono e Literata (SIL Open Font License 1.1) e Special Elite (Apache 2.0): i testi sono accanto ai file in `public/fonts/`.
+- Thesaurus: Italian synonyms from the Italian Wiktionary (CC BY-SA 4.0) and from LibreOffice's Italian thesaurus, maintained by LibreItalia (GPL 3); inflected forms from Morph-it! by Marco Baroni and Eros Zanchetta (CC BY-SA 2.0); English synonyms from Open English WordNet (CC BY 4.0), based on Princeton WordNet; word order from Robyn Speer's wordfreq frequencies. Details in [NOTICE.md](src-tauri/resources/thesaurus/NOTICE.md).
+- Keyboard sounds: the [Mechvibes](https://github.com/hainguyents13/mechvibes) packs distributed through [thock-soundpacks](https://github.com/kamillobinski/thock-soundpacks) (MIT), credited in `public/sounds/*/CREDITS.md`.
+- Ambient sounds: recordings from [Freesound](https://freesound.org) in the public domain (CC0), with their authors listed in [scripts/ambient/CREDITS.md](scripts/ambient/CREDITS.md).
+- Typefaces: Literata, Inter and JetBrains Mono (SIL Open Font License 1.1) and Special Elite (Apache 2.0), with their licenses next to the files in `public/fonts/`.
+- Code: [Tauri](https://tauri.app), [React](https://react.dev), [TipTap](https://tiptap.dev) and [ProseMirror](https://prosemirror.net), [CodeMirror](https://codemirror.net), [KaTeX](https://katex.org), [Mermaid](https://mermaid.js.org) and the other libraries listed in `package.json` and the `Cargo.toml` files.

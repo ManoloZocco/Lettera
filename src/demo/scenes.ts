@@ -3,17 +3,29 @@
  * starts from the state `resetFor` leaves and only uses what a person could
  * do: typing, clicking, the app's own commands.
  */
-import { AMBIENT_CHANNEL_IDS } from "@/lib/ambient-sounds";
+import i18n from "@/i18n";
+import { AMBIENT_CHANNEL_IDS, AMBIENT_CHANNELS } from "@/lib/ambient-sounds";
 import { loadProjectManifest } from "@/lib/binder";
 import { readDirectory } from "@/lib/tauri";
 import { useAppStore } from "@/stores/app-store";
 import type { Scene, SceneName, Stage } from "./director";
 import { invoke } from "./tauri-core";
-import { DEMO_PROJECT, DEMO_ROOT, seed } from "./seed";
+import { TEXT } from "./scene-text";
+import { DEMO_CHAPTERS, DEMO_PROJECT, DEMO_ROOT, seed } from "./seed";
 import { find, findText, onStage, until } from "./wait";
 
 /** Where the scenes keep the documents they write from scratch. */
-const SCRATCH = `${DEMO_ROOT}/Prove`;
+const SCRATCH = `${DEMO_ROOT}/${TEXT.scratch}`;
+/** The story's chapters, in order, and its notes, in the vault. */
+const [monday, stop, marta, rain, ending] = DEMO_CHAPTERS as [string, string, string, string, string];
+const NOTE = (path: string) => `${DEMO_ROOT}/${path}`;
+
+/** The app's own label for `key`, in the language the demo speaks. */
+const label = (key: string) => i18n.t(key);
+
+/** The status bar's button labelled with `key`. */
+const statusButton = (key: string) =>
+  findText(`[aria-label='${label("statusBar.label")}'] button`, label(key), { exact: true });
 
 const store = () => useAppStore.getState();
 const editor = () => store().editor;
@@ -44,6 +56,11 @@ async function openDocument(path: string, markdown = seed.files[path]): Promise<
   const firstWords = markdown?.split("\n")[0]!.replace(/^[#>\s]+/, "").split(/\s+/).slice(0, 2).join(" ") ?? "";
   const isText = /\.(md|markdown|txt)$/.test(path);
   await until(() => store().currentFile === path && (!isText || Boolean(editor()?.getText().startsWith(firstWords))), 8000);
+  // A freshly mounted editor parses a text once more, and that second parse
+  // puts the cursor back at the start; it ends by caching the tab's document.
+  if (isText && markdown) {
+    await until(() => Boolean(store().tabs.find((t) => t.id === store().activeTabId)?.pmDocJson), 3000);
+  }
   if (markdown === "") editor()?.commands.focus("start");
 }
 
@@ -68,53 +85,38 @@ export async function resetFor(name: SceneName, signal: AbortSignal): Promise<vo
   store().setSidebarOpen(false);
 }
 
-const FORMA_SCRITTA = [
-  "## Il tram delle sette",
-  "",
-  "Alle sette **in punto** il tram partì. «Aspetti!» gridò Marta — e corse.",
-  "",
-  "> [!tip]",
-  "> Nota: controllare l'orario del 1958.",
-  "",
-  "> Certe coincidenze vanno annotate.",
-  "",
-  "- [x] Rileggere il primo capitolo",
-  "- [ ] Cercare una foto del tram",
-  "",
-].join("\n");
-
 const SCENE_DOCUMENTS: Record<SceneName, [string, string?]> = {
-  apertura: [`${SCRATCH}/Una lettera.md`, ""],
-  forma: [`${SCRATCH}/Forma.md`, ""],
-  blocchi: [`${DEMO_PROJECT}/Capitoli/02 La fermata.md`],
-  formule: [`${SCRATCH}/Formule e diagrammi.md`, ""],
-  diviso: [`${DEMO_PROJECT}/Capitoli/01 Lunedì.md`],
-  focus: [`${DEMO_PROJECT}/Capitoli/01 Lunedì.md`],
-  tastiere: [`${DEMO_PROJECT}/Capitoli/04 La pioggia.md`],
-  atmosfera: [`${DEMO_PROJECT}/Capitoli/04 La pioggia.md`],
-  sinonimi: [`${DEMO_PROJECT}/Capitoli/03 Marta.md`],
-  libro: [`${DEMO_PROJECT}/Capitoli/02 La fermata.md`],
-  "ogni-giorno": [`${DEMO_PROJECT}/Capitoli/05 Il ritorno.md`],
-  "vetrina-scrivere": [`${SCRATCH}/Forma.md`, FORMA_SCRITTA],
-  "vetrina-tabelle": [`${DEMO_ROOT}/Appunti/Personaggi.md`],
-  "vetrina-formule": [`${DEMO_ROOT}/Appunti/Struttura.md`],
-  "vetrina-modalita": [`${DEMO_PROJECT}/Capitoli/01 Lunedì.md`],
-  "vetrina-suoni": [`${DEMO_PROJECT}/Capitoli/04 La pioggia.md`],
-  "vetrina-thesaurus": [`${DEMO_PROJECT}/Capitoli/03 Marta.md`],
-  "vetrina-statistiche": [`${DEMO_PROJECT}/Capitoli/05 Il ritorno.md`],
-  "vetrina-progetti": [`${DEMO_PROJECT}/Capitoli/01 Lunedì.md`],
-  "vetrina-compila": [`${DEMO_PROJECT}/Capitoli/02 La fermata.md`],
-  "vetrina-versioni": [`${DEMO_PROJECT}/Capitoli/02 La fermata.md`],
-  "vetrina-aspetto": [`${DEMO_PROJECT}/Capitoli/01 Lunedì.md`],
-  "vetrina-palette": [`${DEMO_PROJECT}/Capitoli/01 Lunedì.md`],
-  "vetrina-codice": [`${DEMO_ROOT}/Appunti/conta_parole.py`],
+  apertura: [`${SCRATCH}/${TEXT.letter}`, ""],
+  forma: [`${SCRATCH}/${TEXT.form}`, ""],
+  blocchi: [stop],
+  formule: [`${SCRATCH}/${TEXT.formulas}`, ""],
+  diviso: [monday],
+  focus: [monday],
+  tastiere: [rain],
+  atmosfera: [rain],
+  sinonimi: [marta],
+  libro: [stop],
+  "ogni-giorno": [ending],
+  "vetrina-scrivere": [`${SCRATCH}/${TEXT.form}`, TEXT.formWritten],
+  "vetrina-tabelle": [NOTE(TEXT.characters)],
+  "vetrina-formule": [NOTE(TEXT.structure)],
+  "vetrina-modalita": [monday],
+  "vetrina-suoni": [rain],
+  "vetrina-thesaurus": [marta],
+  "vetrina-statistiche": [ending],
+  "vetrina-progetti": [monday],
+  "vetrina-compila": [stop],
+  "vetrina-versioni": [stop],
+  "vetrina-aspetto": [monday],
+  "vetrina-palette": [monday],
+  "vetrina-codice": [NOTE(TEXT.code)],
 };
 
-/** The mix of the scenes: each channel, its name in the mixer, its volume. */
+/** The mix of the scenes: each channel and its volume. */
 const MIX = [
-  { id: "rain", name: "Pioggia", volume: 0.75 },
-  { id: "fireplace", name: "Caminetto", volume: 0.45 },
-  { id: "cafe", name: "Caffè", volume: 0.2 },
+  { id: "rain", volume: 0.75 },
+  { id: "fireplace", volume: 0.45 },
+  { id: "cafe", volume: 0.2 },
 ] as const;
 
 /** Opens the story as a project in the sidebar, on the given tab. */
@@ -136,9 +138,9 @@ const vetrine: Partial<Record<SceneName, Scene>> = {
     // lands a frame later and takes the browser's selection with it.
     editor()!.commands.focus();
     await stage.wait(250);
-    const { from, to } = rangeOf("in punto");
+    const { from, to } = rangeOf(TEXT.sharp);
     stage.select(from, to);
-    await find('[role="toolbar"] button[aria-label^="Evidenzia"]').catch(() => null);
+    await find(`[role="toolbar"] button[aria-label^="${label("toolbar.highlight")}"]`).catch(() => null);
     await stage.wait(600);
   },
   "vetrina-tabelle": async (stage) => {
@@ -150,32 +152,32 @@ const vetrine: Partial<Record<SceneName, Scene>> = {
   "vetrina-modalita": async (stage) => {
     store().setFocusModeScope("sentence");
     store().setWritingMode("focus");
-    const { to } = rangeOf("Nessuno alzò gli occhi.");
+    const { to } = rangeOf(TEXT.nobodyLookedUp);
     stage.select(to, to);
     await stage.wait(600);
   },
   "vetrina-suoni": async (stage) => {
-    await stage.click(await findText("[aria-label='Barra di stato'] button", "Suoni", { exact: true }));
+    await stage.click(await statusButton("ambient.statusButton"));
     for (const { id, volume } of MIX) store().setAmbientChannel(id, { on: true, volume });
     await stage.wait(800);
   },
   "vetrina-thesaurus": async (stage) => {
-    const { from, to } = rangeOf("cantavamo");
+    const { from, to } = rangeOf(TEXT.thesaurusWord);
     stage.select(from, to);
     await stage.press(editor()!.view.dom, "T", { shift: true, mod: true });
-    await findText("[role='dialog'] button, [role='listbox'] [role='option']", "canticchiavamo");
+    await findText("[role='dialog'] button, [role='listbox'] [role='option']", TEXT.thesaurusPick);
     await stage.wait(400);
   },
   "vetrina-statistiche": async (stage) => {
     await showProject("stats");
-    await stage.click(await findText("button", "Mese", { exact: true }));
+    await stage.click(await findText("button", label("stats.month"), { exact: true }));
     await stage.wait(800);
   },
   "vetrina-progetti": async (stage) => {
     await showProject("files");
     store().toggleSplit();
     await until(() => document.querySelectorAll(".editor-pane .ProseMirror").length === 2);
-    await store().openFileInPane(`${DEMO_PROJECT}/Capitoli/02 La fermata.md`, 1);
+    await store().openFileInPane(stop, 1);
     await stage.wait(1200);
   },
   "vetrina-compila": async (stage) => {
@@ -204,17 +206,17 @@ const vetrine: Partial<Record<SceneName, Scene>> = {
 
 const apertura: Scene = async (stage) => {
   await stage.wait(600);
-  await stage.type("Cara scrittrice, caro scrittore,\nqui c'è solo la pagina. Il resto ti aspetta al bordo.");
+  await stage.type(TEXT.letterText);
 };
 
 const forma: Scene = async (stage) => {
   await stage.wait(400);
-  await stage.type("## Il tram delle sette\nAlle sette **in punto** il tram partì. <<Aspetti!>> gridò Marta -- e corse.\n");
-  await stage.type("Nota: controllare l'orario del 1958.\n> Certe coincidenze vanno annotate.");
+  await stage.type(TEXT.formTitle);
+  await stage.type(TEXT.formNote);
   await stage.wait(500);
-  await highlightNested(stage, "in punto");
+  await highlightNested(stage, TEXT.sharp);
   await stage.wait(600);
-  const { from } = rangeOf("Nota: controllare");
+  const { from } = rangeOf(TEXT.noteStart);
   await stage.moveTo(blockAt(from));
   stage.select(from, from);
   editor()!.chain().focus().setCalloutType("tip").run();
@@ -224,8 +226,8 @@ const forma: Scene = async (stage) => {
 async function highlightNested(stage: Stage, text: string): Promise<void> {
   const { from, to } = rangeOf(text);
   stage.select(from, to);
-  for (const label of ["Evidenzia", "Corsivo"]) {
-    const button = await find(`[role="toolbar"] button[aria-label^="${label}"]`);
+  for (const key of ["toolbar.highlight", "toolbar.italic"]) {
+    const button = await find(`[role="toolbar"] button[aria-label^="${label(key)}"]`);
     await stage.click(button);
     await stage.wait(350);
   }
@@ -252,33 +254,33 @@ async function hover(stage: Stage, block: HTMLElement): Promise<void> {
 const blocchi: Scene = async (stage) => {
   await stage.wait(500);
   const ed = editor()!;
-  const dialogue = blockAt(rangeOf("Lei suona?").from);
+  const dialogue = blockAt(rangeOf(TEXT.doYouPlay).from);
   await hover(stage, dialogue);
-  const grip = await find(".block-handle-container [title='Trascina per riordinare']");
-  const target = blockAt(rangeOf("Alla fermata di via dei Mille").from).getBoundingClientRect();
+  const grip = await find(`.block-handle-container [title='${label("blockHandle.dragTitle")}']`);
+  const target = blockAt(rangeOf(TEXT.viaDeiMille).from).getBoundingClientRect();
   await stage.drag(grip, { x: target.left + 40, y: target.top + 4 });
   await stage.wait(700);
-  await hover(stage, blockAt(rangeOf("Una volta").from));
-  await stage.click(await find(".block-handle-container button[aria-label='Trasforma in']"));
+  await hover(stage, blockAt(rangeOf(TEXT.iUsedTo).from));
+  await stage.click(await find(`.block-handle-container button[aria-label='${label("turnInto.label")}']`));
   await stage.wait(400);
-  await stage.click(await findText("[role='menu'] [role^='menuitem']", "Citazione", { exact: true }));
+  await stage.click(await findText("[role='menu'] [role^='menuitem']", label("toolbar.blockquote"), { exact: true }));
   await stage.wait(300);
   ed.commands.focus();
 };
 
 const formule: Scene = async (stage) => {
   await stage.wait(400);
-  await stage.type("Il ritardo del tram, se la linea è lunga d e il tram va a velocità v:\n");
+  await stage.type(TEXT.formula);
   editor()!.commands.setMathBlock();
   const formula = await find<HTMLElement>(".lettera-math-block.is-editing .lettera-math-input");
   await stage.typeInField(formula, String.raw`t = \frac{d}{v} + 7\,\text{min}`);
   await stage.press(formula, "Enter");
   await stage.wait(500);
   editor()!.chain().focus("end").createParagraphNear().run();
-  await stage.type("Le fermate del racconto:\n");
+  await stage.type(TEXT.diagramIntro);
   editor()!.commands.setMermaidDiagram();
   const diagram = await find<HTMLElement>(".lettera-mermaid-diagram.is-editing .lettera-mermaid-input");
-  await stage.typeInField(diagram, "graph LR\n  A[Lunedì] --> B[La fermata]\n  B --> C[Marta]\n  C --> D[Il ritorno]");
+  await stage.typeInField(diagram, TEXT.diagram);
   await stage.press(diagram, "Enter");
   await stage.wait(600);
 };
@@ -298,7 +300,7 @@ const diviso: Scene = async (stage) => {
   await stage.click(rightEditor.lastElementChild ?? rightEditor);
   await until(() => store().activePaneIndex === 1);
   editor()!.commands.focus("end");
-  await stage.type(" Il tram ripartì senza di lei, e per la prima volta non le dispiacque.");
+  await stage.type(TEXT.splitLine);
 };
 
 const focus: Scene = async (stage) => {
@@ -306,14 +308,14 @@ const focus: Scene = async (stage) => {
   const s = store();
   s.setFocusModeScope("sentence");
   s.setWritingMode("focus");
-  const { from, to } = rangeOf("Nessuno alzò gli occhi.");
+  const { from, to } = rangeOf(TEXT.nobodyLookedUp);
   stage.select(to, to);
   await stage.moveTo(blockAt(from));
   await stage.wait(1800);
   s.setFocusModeScope("paragraph");
   await stage.wait(1800);
   if (!store().typewriterMode) store().toggleTypewriterMode();
-  await stage.type(" Fuori, la città si svegliava piano.");
+  await stage.type(TEXT.focusLine);
   await stage.wait(1200);
   store().setWritingMode("distraction");
   await stage.wait(1500);
@@ -331,26 +333,27 @@ const tastiere: Scene = async (stage) => {
 
 const atmosfera: Scene = async (stage) => {
   await stage.wait(300);
-  await stage.click(await findText("[aria-label='Barra di stato'] button", "Suoni", { exact: true }));
-  const mixer = await find("[role='dialog'][aria-label='Suoni ambientali']");
-  for (const { id, name, volume } of MIX) {
+  await stage.click(await statusButton("ambient.statusButton"));
+  const mixer = await find(`[role='dialog'][aria-label='${label("ambient.title")}']`);
+  for (const { id, volume } of MIX) {
+    const name = label(AMBIENT_CHANNELS.find((c) => c.id === id)!.labelKey);
     await stage.click(await find(`[role='dialog'] button[data-channel-name='${name}']`));
     store().setAmbientChannel(id, { volume });
     await stage.wait(500);
   }
   await stage.moveTo(mixer);
   await stage.wait(800);
-  store().saveAmbientMix("Notte di pioggia");
+  store().saveAmbientMix(TEXT.mixName);
 };
 
 const sinonimi: Scene = async (stage) => {
   await stage.wait(400);
-  const { from, to } = rangeOf("cantavamo");
+  const { from, to } = rangeOf(TEXT.thesaurusWord);
   await stage.moveTo(blockAt(from));
   stage.select(from, to);
   await stage.wait(400);
   await stage.press(editor()!.view.dom, "T", { shift: true, mod: true });
-  const choice = await findText("[role='dialog'] button, [role='listbox'] [role='option']", "canticchiavamo");
+  const choice = await findText("[role='dialog'] button, [role='listbox'] [role='option']", TEXT.thesaurusPick);
   await stage.wait(1200);
   await stage.click(choice);
 };
@@ -358,7 +361,7 @@ const sinonimi: Scene = async (stage) => {
 const libro: Scene = async (stage) => {
   await showProject("files");
   await stage.wait(1200);
-  await stage.click(await findText("button", "Compila Progetto", { exact: true }));
+  await stage.click(await findText("button", label("compile.title"), { exact: true }));
   await stage.wait(3000);
   store().setCompileDialogOpen(false);
   store().setSidebarActiveTab("versions");
@@ -372,12 +375,12 @@ const ogniGiorno: Scene = async (stage) => {
   s.setSidebarActiveTab("stats");
   s.setSidebarOpen(true);
   await stage.wait(800);
-  await stage.click(await findText("[aria-label='Barra di stato'] button", "Pomodoro", { exact: true }));
-  await stage.click(await findText("button", "Avvia", { exact: true }));
+  await stage.click(await statusButton("status.pomodoro"));
+  await stage.click(await findText("button", label("pomodoro.start"), { exact: true }));
   await stage.wait(600);
   await stage.press(document.body, "Escape");
   editor()!.commands.focus("end");
-  await stage.type(" Il giorno dopo, Marta comprò un quaderno nuovo.");
+  await stage.type(TEXT.everyDayLine);
   await stage.wait(1500);
 };
 

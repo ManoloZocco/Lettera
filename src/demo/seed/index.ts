@@ -2,35 +2,53 @@
  * What the demo starts from: the vault with the sample story «Il tram delle
  * sette» (its chapters, notes, image and the history of one chapter), the
  * settings, a month of writing statistics and the recorded thesaurus answers.
+ * With `?lang=en` (see ../lang.ts) the same vault comes in English, as «The
+ * Seven O'Clock Tram», and the app speaks English.
  */
 import type { WritingStats } from "@/lib/writing-stats";
 import { DEMO_CONFIG_DIR, type DemoSeed } from "../backend";
+import { DEMO_LANG, type DemoLang } from "../lang";
 
-/** The vault. */
-export const DEMO_ROOT = "/Documenti";
-/** The project in the vault. */
-export const DEMO_PROJECT = `${DEMO_ROOT}/Il tram delle sette`;
+/** The names of the vault in each language: the vault, the story's folder, the story and its notes. */
+const PLACES = {
+  it: { root: "/Documenti", folder: "./racconto/", project: "Il tram delle sette", notes: "Appunti" },
+  en: { root: "/Documents", folder: "./racconto-en/", project: "The Seven O'Clock Tram", notes: "Notes" },
+} as const;
 
-const texts = import.meta.glob<string>(["./racconto/**/*.{md,json,py}", "./racconto/.lettera/**/*.md"], {
+const texts = import.meta.glob<string>(["./racconto*/**/*.{md,json,py}", "./racconto*/.lettera/**/*.md"], {
   query: "?raw",
   import: "default",
   eager: true,
 });
-const images = import.meta.glob<string>("./racconto/Immagini/*", { query: "?url", import: "default", eager: true });
+const images = import.meta.glob<string>(["./racconto/Immagini/*", "./racconto-en/Images/*"], {
+  query: "?url",
+  import: "default",
+  eager: true,
+});
 
-/** Where a file of ./racconto lives in the vault: history goes in the vault's own .lettera. */
-function vaultPath(file: string): string {
-  const relative = file.replace(/^\.\/racconto\//, "");
+/** The files of the story in `lang`, by their path in ./racconto(-en). */
+const ofLang = (lang: DemoLang, files: Record<string, string>) =>
+  Object.entries(files).filter(([file]) => file.startsWith(PLACES[lang].folder));
+
+/** The vault. */
+export const DEMO_ROOT = PLACES[DEMO_LANG].root;
+/** The project in the vault. */
+export const DEMO_PROJECT = `${DEMO_ROOT}/${PLACES[DEMO_LANG].project}`;
+
+/** Where a file of the story lives in the vault: history goes in the vault's own .lettera. */
+function vaultPath(lang: DemoLang, file: string): string {
+  const { root, folder, project, notes } = PLACES[lang];
+  const relative = file.slice(folder.length);
   if (relative.startsWith(".lettera/history/")) {
-    return `${DEMO_ROOT}/.lettera/history/Il tram delle sette/${relative.slice(".lettera/history/".length)}`;
+    return `${root}/.lettera/history/${project}/${relative.slice(".lettera/history/".length)}`;
   }
   // The notes sit next to the project, so they stay out of the manuscript.
-  if (relative.startsWith("Appunti/")) return `${DEMO_ROOT}/${relative}`;
-  return `${DEMO_PROJECT}/${relative}`;
+  if (relative.startsWith(`${notes}/`)) return `${root}/${relative}`;
+  return `${root}/${project}/${relative}`;
 }
 
 /** A month of writing that ends today, with a streak of the last twelve days. */
-function writingStats(today = new Date()): WritingStats {
+function writingStats(lastChapter: string, today = new Date()): WritingStats {
   const iso = (d: Date) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const daily = Array.from({ length: 30 }, (_, i) => {
@@ -41,31 +59,41 @@ function writingStats(today = new Date()): WritingStats {
       wordsWritten: words,
       activeSeconds: words * 3,
       pomodorosCompleted: Math.floor(words / 400),
-      filesWorkedOn: words ? [`${DEMO_PROJECT}/Capitoli/05 Il ritorno.md`] : [],
+      filesWorkedOn: words ? [lastChapter] : [],
     };
   });
   return { daily, monthly: [], longestStreak: 12 };
 }
 
-export const seed: DemoSeed = {
-  files: {
-    ...Object.fromEntries(Object.entries(texts).map(([file, text]) => [vaultPath(file), text])),
-    [`${DEMO_CONFIG_DIR}/writing-stats.json`]: JSON.stringify(writingStats()),
-  },
-  settings: {
-    welcomeSeen: true,
-    themeMode: "auto",
-    language: "it",
-    spellcheckLanguage: "it",
-    typingSound: "cherry-mx-brown",
-    vaultFolder: DEMO_ROOT,
-    dailyWordGoal: 500,
-  },
-  // Real answers, recorded with `dump_for_demo` in src-tauri/src/commands/thesaurus/mod.rs.
-  thesaurus: () => import("./thesaurus.json").then((m) => m.default),
-};
+/** The vault, the settings and the thesaurus answers of the demo in `lang`. */
+export function buildSeed(lang: DemoLang): { seed: DemoSeed; assets: Record<string, string>; chapters: string[] } {
+  const { root, project } = PLACES[lang];
+  const story = Object.fromEntries(ofLang(lang, texts).map(([file, text]) => [vaultPath(lang, file), text]));
+  // The chapters, in order, as the project's binder lists them.
+  const manifest = JSON.parse(story[`${root}/${project}/lettera.json`]!) as { tree: { path: string }[] };
+  const chapters = manifest.tree.map((item) => `${root}/${project}/${item.path}`);
+  const seed: DemoSeed = {
+    files: {
+      ...story,
+      [`${DEMO_CONFIG_DIR}/writing-stats.json`]: JSON.stringify(writingStats(chapters[chapters.length - 1]!)),
+    },
+    settings: {
+      welcomeSeen: true,
+      themeMode: "auto",
+      language: lang,
+      spellcheckLanguage: lang,
+      typingSound: "cherry-mx-brown",
+      vaultFolder: root,
+      dailyWordGoal: 500,
+    },
+    // Real answers, recorded with `dump_for_demo` in src-tauri/src/commands/thesaurus/mod.rs.
+    thesaurus: () =>
+      (lang === "en" ? import("./thesaurus.en.json") : import("./thesaurus.json")).then((m) => m.default),
+  };
+  /** Files that are not text, served next to the demo, by their path in the vault. */
+  const assets = Object.fromEntries(ofLang(lang, images).map(([file, url]) => [vaultPath(lang, file), url]));
+  return { seed, assets, chapters };
+}
 
-/** Files that are not text, served next to the demo, by their path in the vault. */
-export const assets: Record<string, string> = Object.fromEntries(
-  Object.entries(images).map(([file, url]) => [vaultPath(file), url]),
-);
+/** The vault of the demo, its assets and the story's chapters in order. */
+export const { seed, assets, chapters: DEMO_CHAPTERS } = buildSeed(DEMO_LANG);

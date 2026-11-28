@@ -1,0 +1,62 @@
+{
+  "binderVersion": "1",
+  "title": "The Seven O'Clock Tram",
+  "tree": [
+    {
+      "id": "cap-1",
+      "type": "file",
+      "path": "Chapters/01 Monday.md",
+      "title": "Monday"
+    },
+    {
+      "id": "cap-2",
+      "type": "file",
+      "path": "Chapters/02 The Stop.md",
+      "title": "The Stop"
+    },
+    {
+      "id": "cap-3",
+      "type": "file",
+      "path": "Chapters/03 Marta.md",
+      "title": "Marta"
+    },
+    {
+      "id": "cap-4",
+      "type": "file",
+      "path": "Chapters/04 The Rain.md",
+      "title": "The Rain"
+    },
+    {
+      "id": "cap-5",
+      "type": "file",
+      "path": "Chapters/05 The Return.md",
+      "title": "The Return"
+    }
+  ],
+  "compileConfig": {
+    "separator": "pageBreak",
+    "autoHeading": false,
+    "headingLevel": 1,
+    "fontFamily": "Literata",
+    "fontSizePt": 11,
+    "lineSpacing": "onePointFive",
+    "margins": "normal",
+    "pageNumbers": true,
+    "pageNumberPosition": "bottomCenter",
+    "selectedDocIds": [
+      "cap-1",
+      "cap-2",
+      "cap-3",
+      "cap-4",
+      "cap-5"
+    ],
+    "docOrder": [
+      "cap-1",
+      "cap-2",
+      "cap-3",
+      "cap-4",
+      "cap-5"
+    ],
+    "variables": {}
+  }
+}
