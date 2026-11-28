@@ -1,6 +1,6 @@
 import { mapCodeToKey } from "./audio-mapping";
 import { createAudioContext } from "./audio-context";
-export type SoundType = "cherrymx" | "topre" | "cherry-mx-brown" | "none";
+export type SoundType = "cherrymx" | "cherry-mx-brown" | "none";
 
 export interface SoundpackManifest {
   id: string;
@@ -9,11 +9,16 @@ export interface SoundpackManifest {
   author?: string;
   keys: Record<string, string>;
   default: string[];
+  /** The release click of each key, played when it comes up; a key without one borrows from `defaultUp`. */
+  keysUp?: Record<string, string>;
+  defaultUp?: string[];
 }
 
 export interface SoundpackBuffers {
   keyMap: Map<string, AudioBuffer>;
   defaultBuffers: AudioBuffer[];
+  /** The release clicks, if the pack has them. */
+  release?: SoundpackBuffers;
 }
 
 export interface ResolvedBuffer {
@@ -70,14 +75,9 @@ export function resolveSoundpackBuffer(
 const SOUNDS = `${import.meta.env.BASE_URL}sounds`;
 
 /** Recorded packs with manifest.json under `public/sounds/`. */
-const MANIFEST_PACKS: Record<string, string> = {
+const MANIFEST_PACKS: Record<Exclude<SoundType, "none">, string> = {
   cherrymx: `${SOUNDS}/cherry-mx-black/manifest.json`,
   "cherry-mx-brown": `${SOUNDS}/cherry-mx-brown/manifest.json`,
-};
-
-/** Legacy recorded packs as flat WAV arrays under `public/`. */
-const SAMPLE_PACKS: Record<"topre", readonly string[]> = {
-  topre: [1, 2, 3, 4, 5, 6].map((i) => `${SOUNDS}/topre-purple-hybrid/key-${i}.wav`),
 };
 
 /**
@@ -162,38 +162,36 @@ export function typingTouch(
 // ── Manager ──────────────────────────────────────────────
 
 /** Every typing sound that has samples. */
-const TYPING_SOUNDS = [...Object.keys(MANIFEST_PACKS), ...Object.keys(SAMPLE_PACKS)] as Exclude<SoundType, "none">[];
+export const TYPING_SOUNDS = Object.keys(MANIFEST_PACKS) as Exclude<SoundType, "none">[];
+
+/** How long a keystroke played without a keyboard holds the key down: about a typist's. */
+const KEY_HOLD_MS = 90;
 
 /** Fetches and decodes the samples of one pack. */
 async function decodePack(ctx: AudioContext, type: Exclude<SoundType, "none">): Promise<SoundpackBuffers> {
-  if (type in MANIFEST_PACKS) {
-    const manifestUrl = MANIFEST_PACKS[type]!;
-    const baseDir = manifestUrl.substring(0, manifestUrl.lastIndexOf("/"));
-    const manifest: SoundpackManifest = await (await fetch(manifestUrl)).json();
+  const manifestUrl = MANIFEST_PACKS[type];
+  const baseDir = manifestUrl.substring(0, manifestUrl.lastIndexOf("/"));
+  const manifest: SoundpackManifest = await (await fetch(manifestUrl)).json();
+  const keysUp = manifest.keysUp ?? {};
+  const defaultUp = manifest.defaultUp ?? [];
 
-    // Each file once, even when several keys share it, decoded in parallel.
-    const wavs = new Set([...Object.values(manifest.keys), ...manifest.default]);
-    const buffers = new Map<string, AudioBuffer>();
-    await Promise.all(
-      Array.from(wavs).map(async (wav) => {
-        const response = await fetch(`${baseDir}/${wav}`);
-        buffers.set(wav, await ctx.decodeAudioData(await response.arrayBuffer()));
-      }),
-    );
-
-    const keyMap = new Map<string, AudioBuffer>();
-    for (const [key, wav] of Object.entries(manifest.keys)) {
-      const buf = buffers.get(wav);
-      if (buf) keyMap.set(key, buf);
-    }
-    const defaultBuffers = manifest.default.flatMap((wav) => buffers.get(wav) ?? []);
-    return { keyMap, defaultBuffers };
-  }
-  const urls = SAMPLE_PACKS[type as keyof typeof SAMPLE_PACKS];
-  const defaultBuffers = await Promise.all(
-    urls.map(async (url) => ctx.decodeAudioData(await (await fetch(url)).arrayBuffer())),
+  // Each file once, even when several keys share it, decoded in parallel.
+  const wavs = new Set([...Object.values(manifest.keys), ...manifest.default, ...Object.values(keysUp), ...defaultUp]);
+  const buffers = new Map<string, AudioBuffer>();
+  await Promise.all(
+    Array.from(wavs).map(async (wav) => {
+      const response = await fetch(`${baseDir}/${wav}`);
+      buffers.set(wav, await ctx.decodeAudioData(await response.arrayBuffer()));
+    }),
   );
-  return { keyMap: new Map(), defaultBuffers };
+
+  const toBuffers = (keys: Record<string, string>, defaults: string[]): SoundpackBuffers => ({
+    keyMap: new Map(Object.entries(keys).map(([key, wav]) => [key, buffers.get(wav)!])),
+    defaultBuffers: defaults.map((wav) => buffers.get(wav)!),
+  });
+  const pack = toBuffers(manifest.keys, manifest.default);
+  const release = toBuffers(keysUp, defaultUp);
+  return release.keyMap.size || release.defaultBuffers.length ? { ...pack, release } : pack;
 }
 
 class AudioExperienceManager {
@@ -201,12 +199,14 @@ class AudioExperienceManager {
   private activeSoundpack: SoundpackBuffers | null = null;
   private currentSoundType: SoundType = "none";
   /**
-   * Every pack decoded so far. A per-key pack is 84 files and takes about a
-   * quarter of a second to fetch and decode; a sound chosen in Settings has
+   * Every pack decoded so far. A per-key pack is about 170 files, presses and
+   * releases, and takes a moment to fetch and decode; a sound chosen in Settings has
    * to play at once, so each pack is decoded once per session (a few MB in all).
    */
   private packs = new Map<Exclude<SoundType, "none">, Promise<SoundpackBuffers | null>>();
   private lastStrike: TypingStrike | null = null;
+  /** The touch of each key whose press sounded and whose release has not: the release keeps it. */
+  private held = new Map<string, TypingTouch>();
 
   private typingVolume = 0.5;
 
@@ -292,6 +292,14 @@ class AudioExperienceManager {
   private triggerTypingSound(resolved: ResolvedBuffer, touch: TypingTouch) {
     const ctx = this.typingAudioContext;
     if (!ctx) return;
+    if (ctx.state === "suspended") {
+      void ctx.resume().then(() => this.startTypingSound(ctx, resolved, touch)).catch(() => {});
+      return;
+    }
+    this.startTypingSound(ctx, resolved, touch);
+  }
+
+  private startTypingSound(ctx: AudioContext, resolved: ResolvedBuffer, touch: TypingTouch) {
     const source = ctx.createBufferSource();
     source.buffer = resolved.buffer;
     source.playbackRate.value = touch.playbackRate;
@@ -315,8 +323,11 @@ class AudioExperienceManager {
     source.start(0);
   }
 
-  /** `key` is the physical key that caused the keystroke (`KeyboardEvent.code`). */
-  playTyping(key: string | null = null) {
+  /**
+   * The press of a key. `key` is the physical key that caused the keystroke
+   * (`KeyboardEvent.code`). Returns the touch it was struck with, if it sounded.
+   */
+  playTyping(key: string | null = null): TypingTouch | undefined {
     if (!this.activeSoundpack || !this.typingAudioContext) return;
     const { keyMap, defaultBuffers } = this.activeSoundpack;
     if (keyMap.size === 0 && defaultBuffers.length === 0) return;
@@ -326,15 +337,32 @@ class AudioExperienceManager {
     const now = performance.now();
     const touch = typingTouch(key, now, this.lastStrike);
     this.lastStrike = { key, at: now, sampleIndex: resolved.sampleIndex };
-
-    if (this.typingAudioContext.state === "suspended") {
-      void this.typingAudioContext.resume().then(() => {
-        this.triggerTypingSound(resolved, touch);
-      }).catch(() => {});
-      return;
-    }
-
+    if (key !== null) this.held.set(key, touch);
     this.triggerTypingSound(resolved, touch);
+    return touch;
+  }
+
+  /**
+   * The key coming up: its release click, once, if its press sounded. It is
+   * struck as hard as the press was (a key hit harder springs back harder)
+   * and at the same pitch.
+   */
+  releaseTyping(key: string) {
+    const touch = this.held.get(key);
+    if (!touch) return;
+    this.held.delete(key);
+    this.playRelease(key, touch);
+  }
+
+  /** A keystroke without a keyboard, for the previews and the demo: the press, and its release a moment later. */
+  strikeTyping(key: string | null) {
+    const touch = this.playTyping(key);
+    if (touch) setTimeout(() => this.playRelease(key, touch), KEY_HOLD_MS);
+  }
+
+  private playRelease(key: string | null, touch: TypingTouch) {
+    const release = this.activeSoundpack?.release;
+    if (release) this.triggerTypingSound(resolveSoundpackBuffer(release, key, -1), touch);
   }
 
   /**

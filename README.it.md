@@ -69,7 +69,7 @@ Scrivi il LaTeX, e la formula si disegna. Scrivi le righe di un diagramma Mermai
 
 ## Suoni veri, e la tua atmosfera
 
-Tre tastiere meccaniche registrate dal vero, Cherry MX Brown, Cherry MX e Topre: le due Cherry hanno un suono per ogni tasto. E sette canali da mescolare, pioggia, temporale, caminetto, ruscello, onde, caffè e un rumore bianco, rosa o marrone. Il mix che ti piace lo salvi con un nome, «Notte di pioggia», e domani lo ritrovi.
+Due tastiere meccaniche registrate dal vero, Cherry MX Brown e Cherry MX Black, con un suono per ogni tasto: il colpo quando scende e lo scatto quando risale. E sette canali da mescolare: pioggia, temporale, caminetto, ruscello, onde, caffè e rumore bianco, rosa o marrone. Il mix che ti piace lo salvi con un nome, «Notte di pioggia», e domani lo ritrovi.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/ambient-dark.webp">

@@ -4,9 +4,9 @@ const audio = vi.hoisted(() => ({
   preloadTypingSounds: vi.fn(() => Promise.resolve()),
   setTypingVolume: vi.fn(),
   loadTypingSound: vi.fn(() => Promise.resolve()),
-  playTyping: vi.fn(),
+  strikeTyping: vi.fn(),
 }));
-vi.mock("@/lib/audio", () => ({ audioManager: audio }));
+vi.mock("@/lib/audio", () => ({ audioManager: audio, TYPING_SOUNDS: ["cherrymx", "cherry-mx-brown"] }));
 
 const events = vi.hoisted(() => ({
   emitTo: vi.fn((..._args: unknown[]) => Promise.resolve()),
@@ -33,15 +33,15 @@ describe("previewTypingSound", () => {
     await previewTypingSound({ sound: "cherry-mx-brown", volume: 0.3 }, "settings");
     expect(events.emitTo).toHaveBeenCalledWith("main", SOUND_PREVIEW_EVENT, { sound: "cherry-mx-brown", volume: 0.3 });
     expect(audio.loadTypingSound).not.toHaveBeenCalled();
-    expect(audio.playTyping).not.toHaveBeenCalled();
+    expect(audio.strikeTyping).not.toHaveBeenCalled();
   });
 
-  it("plays it right away inside the editor window", async () => {
-    await previewTypingSound({ sound: "topre", volume: 0.5 }, "main");
+  it("plays a keystroke right away inside the editor window", async () => {
+    await previewTypingSound({ sound: "cherry-mx-brown", volume: 0.5 }, "main");
     expect(events.emitTo).not.toHaveBeenCalled();
     expect(audio.setTypingVolume).toHaveBeenCalledWith(0.5);
-    expect(audio.loadTypingSound).toHaveBeenCalledWith("topre");
-    expect(audio.playTyping).toHaveBeenCalledWith("Space");
+    expect(audio.loadTypingSound).toHaveBeenCalledWith("cherry-mx-brown");
+    expect(audio.strikeTyping).toHaveBeenCalledWith("Space");
   });
 
   it("never opens audio in the settings window, even when the editor cannot be reached", async () => {
@@ -52,7 +52,7 @@ describe("previewTypingSound", () => {
     await preloadTypingSounds("settings");
     expect(audio.loadTypingSound).not.toHaveBeenCalled();
     expect(audio.preloadTypingSounds).not.toHaveBeenCalled();
-    expect(audio.playTyping).not.toHaveBeenCalled();
+    expect(audio.strikeTyping).not.toHaveBeenCalled();
     events.emitTo.mockReset();
     events.emitTo.mockImplementation(() => Promise.resolve());
   });
@@ -60,7 +60,7 @@ describe("previewTypingSound", () => {
   it("plays nothing for no sound", async () => {
     await previewTypingSound({ sound: "none", volume: 0.4 }, "settings");
     expect(events.emitTo).not.toHaveBeenCalled();
-    expect(audio.playTyping).not.toHaveBeenCalled();
+    expect(audio.strikeTyping).not.toHaveBeenCalled();
   });
 });
 
@@ -73,7 +73,7 @@ describe("listenForSoundPreviews", () => {
     await Promise.resolve();
     expect(audio.setTypingVolume).toHaveBeenCalledWith(0.2);
     expect(audio.loadTypingSound).toHaveBeenCalledWith("cherry-mx-brown");
-    await vi.waitFor(() => expect(audio.playTyping).toHaveBeenCalledWith("Space"));
+    await vi.waitFor(() => expect(audio.strikeTyping).toHaveBeenCalledWith("Space"));
   });
 
   it("ignores a malformed request", async () => {

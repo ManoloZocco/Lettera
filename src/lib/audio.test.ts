@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_TOUCH, pickSampleIndex, resolveSoundpackBuffer, typingTouch, AudioExperienceManager } from "./audio";
 
 describe("pickSampleIndex", () => {
@@ -210,101 +210,147 @@ describe("AudioExperienceManager", () => {
 });
 
 
-describe("AudioExperienceManager pack cache", () => {
-  /** A fake Web Audio and fetch that count what is downloaded. */
-  function setup() {
-    const fetched: string[] = [];
-    const originalFetch = globalThis.fetch;
-    const originalAudioContext = window.AudioContext;
-    globalThis.fetch = vi.fn(async (url: string) => {
-      fetched.push(url);
-      return {
-        json: async () => ({ id: "x", name: "x", keys: { a: "1.wav" }, default: ["2.wav"] }),
-        arrayBuffer: async () => new ArrayBuffer(8),
+/** A pack of two keys, with releases for one of them and for the default key. */
+const PACK = {
+  id: "x", name: "x",
+  keys: { a: "30.wav", space: "57.wav" }, default: ["20.wav"],
+  keysUp: { a: "30-up.wav" }, defaultUp: ["20-up.wav"],
+};
+
+/**
+ * A fake fetch serving `manifest` and files that decode to their own names,
+ * and a fake Web Audio that records the contexts it opens and what they play.
+ */
+function stubAudio(manifest: object = PACK) {
+  const fetched: string[] = [];
+  const played: { buffer: string; rate: number; gain: number }[] = [];
+  const created: { closed: boolean }[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    fetched.push(url);
+    return { json: async () => manifest, arrayBuffer: async () => url.slice(url.lastIndexOf("/") + 1) };
+  }));
+  vi.stubGlobal("AudioContext", class {
+    state = "running";
+    sampleRate = 48000;
+    destination = {};
+    closed = false;
+    constructor() { created.push(this); }
+    decodeAudioData = async (name: string) => ({ name });
+    close() { this.closed = true; return Promise.resolve(); }
+    createGain() { return { connect: vi.fn(), gain: { value: 1 } }; }
+    createBiquadFilter() { return { connect: vi.fn(), frequency: { value: 0 }, Q: { value: 0 }, type: "" }; }
+    createBufferSource() {
+      let gain = -1;
+      const source = {
+        buffer: null as { name: string } | null,
+        playbackRate: { value: 1 },
+        connect: (node: { gain?: { value: number } }) => { if (node.gain) gain = node.gain.value; },
+        start: () => played.push({ buffer: source.buffer!.name, rate: source.playbackRate.value, gain }),
       };
-    }) as unknown as typeof fetch;
-    (window as unknown as { AudioContext: unknown }).AudioContext = class {
-      state = "running";
-      sampleRate = 48000;
-      decodeAudioData = async () => ({}) as AudioBuffer;
-    };
-    const restore = () => {
-      globalThis.fetch = originalFetch;
-      (window as unknown as { AudioContext: unknown }).AudioContext = originalAudioContext;
-    };
-    return { fetched, restore };
-  }
+      return source;
+    }
+  });
+  return { fetched, played, created };
+}
+
+describe("AudioExperienceManager with recorded packs", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
 
   it("keeps every pack it has decoded, so switching back is instant", async () => {
-    const { fetched, restore } = setup();
-    try {
-      const manager = new AudioExperienceManager();
-      await manager.loadTypingSound("cherry-mx-brown");
-      const afterBrown = fetched.length;
-      await manager.loadTypingSound("topre");
-      const afterTopre = fetched.length;
-      await manager.loadTypingSound("cherry-mx-brown");
-      await manager.loadTypingSound("topre");
-      expect(fetched.length).toBe(afterTopre);
-      expect(afterBrown).toBeGreaterThan(0);
-      expect(manager.getDebugState().currentSoundType).toBe("topre");
-      expect(manager.getDebugState().hasActiveSoundpack).toBe(true);
-    } finally {
-      restore();
-    }
+    const { fetched } = stubAudio();
+    const manager = new AudioExperienceManager();
+    await manager.loadTypingSound("cherry-mx-brown");
+    const afterBrown = fetched.length;
+    await manager.loadTypingSound("cherrymx");
+    const afterBlack = fetched.length;
+    await manager.loadTypingSound("cherry-mx-brown");
+    await manager.loadTypingSound("cherrymx");
+    expect(fetched.length).toBe(afterBlack);
+    expect(afterBrown).toBeGreaterThan(0);
+    expect(manager.getDebugState().currentSoundType).toBe("cherrymx");
+    expect(manager.getDebugState().hasActiveSoundpack).toBe(true);
   });
 
   it("preloads every pack, and the last choice wins a race", async () => {
-    const { fetched, restore } = setup();
-    try {
-      const manager = new AudioExperienceManager();
-      await manager.preloadTypingSounds();
-      const preloaded = fetched.length;
-      expect(fetched.some((u) => u.includes("cherry-mx-black"))).toBe(true);
-      expect(fetched.some((u) => u.includes("topre"))).toBe(true);
-      expect(fetched.some((u) => u.includes("cherry-mx-brown"))).toBe(true);
+    const { fetched } = stubAudio();
+    const manager = new AudioExperienceManager();
+    await manager.preloadTypingSounds();
+    const preloaded = fetched.length;
+    expect(fetched.some((u) => u.includes("cherry-mx-black"))).toBe(true);
+    expect(fetched.some((u) => u.includes("cherry-mx-brown"))).toBe(true);
 
-      const first = manager.loadTypingSound("cherrymx");
-      const second = manager.loadTypingSound("cherry-mx-brown");
-      await Promise.all([first, second]);
-      expect(fetched.length).toBe(preloaded);
-      expect(manager.getDebugState().currentSoundType).toBe("cherry-mx-brown");
-    } finally {
-      restore();
-    }
+    const first = manager.loadTypingSound("cherrymx");
+    const second = manager.loadTypingSound("cherry-mx-brown");
+    await Promise.all([first, second]);
+    expect(fetched.length).toBe(preloaded);
+    expect(manager.getDebugState().currentSoundType).toBe("cherry-mx-brown");
   });
-});
 
-describe("AudioExperienceManager output device", () => {
+  it("plays a key's own release once, when it comes up, at the pitch and level of its press", async () => {
+    const { played } = stubAudio();
+    const manager = new AudioExperienceManager();
+    await manager.loadTypingSound("cherrymx");
+    manager.playTyping("KeyA");
+    manager.releaseTyping("KeyA");
+    manager.releaseTyping("KeyA");
+    expect(played.map((p) => p.buffer)).toEqual(["30.wav", "30-up.wav"]);
+    expect(played[1]!.rate).toBe(played[0]!.rate);
+    expect(played[1]!.gain).toBe(played[0]!.gain);
+  });
+
+  it("plays no release for a key whose press did not sound", async () => {
+    const { played } = stubAudio();
+    const manager = new AudioExperienceManager();
+    await manager.loadTypingSound("cherrymx");
+    manager.releaseTyping("KeyA");
+    expect(played).toEqual([]);
+  });
+
+  it("lends a key without a release one of the default keys'", async () => {
+    const { played } = stubAudio();
+    const manager = new AudioExperienceManager();
+    await manager.loadTypingSound("cherrymx");
+    manager.playTyping("Space");
+    manager.releaseTyping("Space");
+    expect(played.map((p) => p.buffer)).toEqual(["57.wav", "20-up.wav"]);
+  });
+
+  it("stays silent on keyup with a pack that has no releases", async () => {
+    const { played } = stubAudio({ id: "x", name: "x", keys: { a: "30.wav" }, default: ["20.wav"] });
+    const manager = new AudioExperienceManager();
+    await manager.loadTypingSound("cherrymx");
+    manager.playTyping("KeyA");
+    manager.releaseTyping("KeyA");
+    expect(played.map((p) => p.buffer)).toEqual(["30.wav"]);
+  });
+
+  it("strikes a key without a keyboard: the press, then its release a moment later", async () => {
+    const { played } = stubAudio();
+    const manager = new AudioExperienceManager();
+    await manager.loadTypingSound("cherrymx");
+    vi.useFakeTimers();
+    manager.strikeTyping(null); // a character with no key of its own: the default key
+    expect(played.map((p) => p.buffer)).toEqual(["20.wav"]);
+    vi.advanceTimersByTime(200);
+    expect(played.map((p) => p.buffer)).toEqual(["20.wav", "20-up.wav"]);
+  });
+
   it("moves typing sounds to a new context when the output device changes", async () => {
-    const created: { closed: boolean }[] = [];
-    const originalAudioContext = window.AudioContext;
-    const originalFetch = globalThis.fetch;
-    globalThis.fetch = vi.fn(async () => ({ arrayBuffer: async () => new ArrayBuffer(8) })) as unknown as typeof fetch;
-    (window as unknown as { AudioContext: unknown }).AudioContext = class {
-      state = "running";
-      sampleRate = 48000;
-      closed = false;
-      constructor() { created.push(this); }
-      decodeAudioData = async () => ({}) as AudioBuffer;
-      close() { this.closed = true; return Promise.resolve(); }
-    };
-    try {
-      const manager = new AudioExperienceManager();
-      manager.resetOutput(); // nothing yet: no context is opened for nothing
-      expect(created).toHaveLength(0);
-      await manager.loadTypingSound("topre");
-      const fetches = vi.mocked(globalThis.fetch).mock.calls.length;
-      manager.resetOutput();
-      expect(created).toHaveLength(2);
-      expect(created[0]!.closed).toBe(true);
-      expect(manager.getDebugState().hasActiveSoundpack).toBe(true);
-      await manager.loadTypingSound("topre");
-      expect(vi.mocked(globalThis.fetch).mock.calls.length).toBe(fetches);
-    } finally {
-      (window as unknown as { AudioContext: unknown }).AudioContext = originalAudioContext;
-      globalThis.fetch = originalFetch;
-    }
+    const { fetched, created } = stubAudio();
+    const manager = new AudioExperienceManager();
+    manager.resetOutput(); // nothing yet: no context is opened for nothing
+    expect(created).toHaveLength(0);
+    await manager.loadTypingSound("cherrymx");
+    const fetches = fetched.length;
+    manager.resetOutput();
+    expect(created).toHaveLength(2);
+    expect(created[0]!.closed).toBe(true);
+    expect(manager.getDebugState().hasActiveSoundpack).toBe(true);
+    await manager.loadTypingSound("cherrymx");
+    expect(fetched.length).toBe(fetches);
   });
 });
 

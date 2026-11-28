@@ -10,9 +10,14 @@ describe("retired typing sounds", () => {
     },
   );
 
+  it("gives a Topre user the other tactile switch, Cherry MX Brown", () => {
+    useAppStore.getState().loadSettings({ typingSound: "topre" as never });
+    expect(useAppStore.getState().settings.typingSound).toBe("cherry-mx-brown");
+  });
+
   it("keeps a pack the user actually chose", () => {
-    useAppStore.getState().loadSettings({ typingSound: "topre" });
-    expect(useAppStore.getState().settings.typingSound).toBe("topre");
+    useAppStore.getState().loadSettings({ typingSound: "cherrymx" });
+    expect(useAppStore.getState().settings.typingSound).toBe("cherrymx");
 
     useAppStore.getState().loadSettings({ typingSound: "cherry-mx-brown" });
     expect(useAppStore.getState().settings.typingSound).toBe("cherry-mx-brown");

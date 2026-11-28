@@ -121,11 +121,11 @@
       "funzioni": [
         {
           "nome": "Tastiere meccaniche registrate",
-          "testo": "<strong>Cherry MX</strong>, <strong>Cherry MX Brown</strong> e <strong>Topre</strong>, registrate dal vero. Nelle Impostazioni basta un clic sul nome per sentirle."
+          "testo": "<strong>Cherry MX Brown</strong> e <strong>Cherry MX Black</strong>, registrate dal vero: il tasto suona quando scende e di nuovo quando lo lasci. Nelle Impostazioni basta un clic sul nome per sentirle."
         },
         {
           "nome": "Ogni tasto il suo suono",
-          "testo": "Con le due Cherry Spazio, Invio, Backspace e le lettere suonano ciascuno a modo suo. Se scrivi veloce il tocco si fa più leggero, e un tasto tenuto premuto suona una volta sola."
+          "testo": "Spazio, Invio, Backspace e le lettere suonano ciascuno a modo suo. Se scrivi veloce il tocco si fa più leggero, e un tasto tenuto premuto suona una volta sola."
         },
         {
           "nome": "Il mixer",

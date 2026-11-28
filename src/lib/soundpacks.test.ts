@@ -1,12 +1,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import type { SoundpackManifest } from "./audio";
 import { mapCodeToKey } from "./audio-mapping";
 
 /** The per-key packs under public/sounds, as audio.ts loads them. */
 const PACKS = ["cherry-mx-black", "cherry-mx-brown"] as const;
 
-function manifest(pack: string): { keys: Record<string, string>; default: string[] } {
+function manifest(pack: string): Required<SoundpackManifest> {
   return JSON.parse(readFileSync(resolve(__dirname, `../../public/sounds/${pack}/manifest.json`), "utf8"));
 }
 
@@ -25,7 +26,7 @@ describe.each(PACKS)("sound pack %s", (pack) => {
   const m = manifest(pack);
 
   it("has every file its manifest names", () => {
-    const files = [...Object.values(m.keys), ...m.default];
+    const files = [...Object.values(m.keys), ...m.default, ...Object.values(m.keysUp), ...m.defaultUp];
     const missing = files.filter((f) => !existsSync(resolve(__dirname, `../../public/sounds/${pack}/${f}`)));
     expect(missing).toEqual([]);
     expect(m.default.length).toBeGreaterThan(0);
@@ -34,6 +35,13 @@ describe.each(PACKS)("sound pack %s", (pack) => {
   it("has a sample for every key a typist presses", () => {
     const unmapped = CODES.filter((code) => !(mapCodeToKey(code)! in m.keys));
     expect(unmapped).toEqual([]);
+  });
+
+  it("has the release of the key's own recording, and default releases to lend", () => {
+    for (const [key, up] of Object.entries(m.keysUp)) expect(up).toBe(m.keys[key]!.replace(".wav", "-up.wav"));
+    expect(m.defaultUp.length).toBeGreaterThan(0);
+    // Only a recording where no release stands out goes without (Brown's F9).
+    expect(Object.keys(m.keys).length - Object.keys(m.keysUp).length).toBeLessThanOrEqual(1);
   });
 });
 

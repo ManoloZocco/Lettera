@@ -2,8 +2,9 @@
 """
 Process and optimize mechanical keyboard soundpacks (Thock / Mechvibes) for Lettera.
 
-Trims initial silence/room tone to transient onset, applies micro-fade-in/out,
-downmixes to mono, normalizes peak amplitude, and generates manifest.json.
+Splits each recording into the press and the release click it holds, trims
+the silence before each, applies micro-fades, downmixes to mono, normalizes
+peak amplitude, and generates manifest.json and CREDITS.md.
 """
 
 import argparse
@@ -77,70 +78,16 @@ def write_mono_float_to_wav(path: str, framerate: int, samples):
         w.writeframes(packed)
 
 
-def trim_and_optimize(
-    samples,
-    framerate: int,
-    pre_roll_ms: float = 2.0,
-    fade_in_ms: float = 0.5,
-    fade_out_ms: float = 8.0,
-    max_duration_ms: float = 200.0,
-    normalize_peak: float = 0.9,
-):
-    """
-    Trims silence before transient onset, applies micro-fades and normalizes.
-    """
-    if not samples:
-        return []
+# The fade at the cut between the press and the release.
+CUT_FADE_MS = 12.0
 
-    # 1. Detect peak
-    abs_samples = [abs(s) for s in samples]
-    peak = max(abs_samples)
-    if peak < 1e-4:
-        return samples[: int(framerate * 0.05)]
 
-    peak_idx = abs_samples.index(peak)
-
-    # 2. Walk backward from peak to 4% threshold
-    threshold = 0.04 * peak
-    onset_idx = peak_idx
-    while onset_idx > 0 and abs_samples[onset_idx] > threshold:
-        onset_idx -= 1
-
-    # 3. Pre-roll
-    pre_roll_samples = int(framerate * (pre_roll_ms / 1000.0))
-    start_idx = max(0, onset_idx - pre_roll_samples)
-
-    trimmed = list(samples[start_idx:])
-
-    # 4. Limit max duration if specified
-    if max_duration_ms > 0:
-        max_len = int(framerate * (max_duration_ms / 1000.0))
-        if len(trimmed) > max_len:
-            trimmed = trimmed[:max_len]
-
-    # 5. Apply fade-in (0.5 ms)
-    fade_in_len = max(1, int(framerate * (fade_in_ms / 1000.0)))
-    fade_in_len = min(fade_in_len, len(trimmed))
-    for i in range(fade_in_len):
-        multiplier = 0.5 * (1.0 - math.cos(math.pi * i / fade_in_len))
-        trimmed[i] *= multiplier
-
-    # 6. Apply fade-out (8.0 ms)
-    fade_out_len = max(1, int(framerate * (fade_out_ms / 1000.0)))
-    fade_out_len = min(fade_out_len, len(trimmed))
-    start_fade_out = len(trimmed) - fade_out_len
-    for i in range(fade_out_len):
-        idx = start_fade_out + i
-        multiplier = 0.5 * (1.0 + math.cos(math.pi * i / fade_out_len))
-        trimmed[idx] *= multiplier
-
-    # 7. Normalization
-    new_peak = max(abs(s) for s in trimmed)
-    if new_peak > 1e-4:
-        scale = normalize_peak / new_peak
-        trimmed = [s * scale for s in trimmed]
-
-    return trimmed
+def _attack(abs_samples, peak: int, start: int = 0) -> int:
+    """Back from a peak to where its sound begins: 4% of the peak, not before `start`."""
+    i = peak
+    while i > start and abs_samples[i] > 0.04 * abs_samples[peak]:
+        i -= 1
+    return i
 
 
 def find_press(samples, framerate: int):
@@ -152,8 +99,19 @@ def find_press(samples, framerate: int):
     by the end of the file. The press is the first 2 ms window within 20 dB of
     the loudest; the release is the loudest window from 60 ms after the press
     on, if it stands 12 dB over the quietest point between them and within
-    26 dB of the loudest. Returns (onset index, press peak, the index of that
-    quietest point, where the press ends, or None).
+    26 dB of the loudest, and if that point leaves the press at least 40 ms
+    (an earlier one means the "press" was a noise before it, and the
+    "release" the press itself: Brown PBT's F9).
+
+    The press then starts at the attack of its last strike. Some keys
+    (Backspace, Enter, the right Shift) were recorded with a click 20 to 40 ms
+    before the strike, as loud or nearly, with a dip between: kept, the two
+    play as the same sound twice. So the press starts at its loudest strike,
+    or at a later one within 6 dB of it that rises 12 dB out of a dip, from
+    that dip on. A click that runs into the strike stays.
+
+    Returns (onset index, the index of that quietest point, where the press
+    ends, or None).
     """
     w = max(1, int(framerate * 0.002))
     abs_samples = [abs(s) for s in samples]
@@ -161,12 +119,9 @@ def find_press(samples, framerate: int):
     loudest = max(env)
     first = next(i for i, e in enumerate(env) if e >= 0.1 * loudest)
     press_w = max(range(first, min(len(env), first + 8)), key=lambda i: env[i])  # its peak, within 15 ms
-    press_peak = env[press_w]
 
     # Onset: back from the press peak to 4% of it (not of the loudest sound).
-    i = press_w * w + max(range(min(w, len(samples) - press_w * w)), key=lambda k: abs_samples[press_w * w + k])
-    while i > 0 and abs_samples[i] > 0.04 * press_peak:
-        i -= 1
+    i = _attack(abs_samples, press_w * w + max(range(min(w, len(samples) - press_w * w)), key=lambda k: abs_samples[press_w * w + k]))
 
     # The release: the loudest event from 60 ms after the press peak on (it
     # comes about 110 ms later; closer than that is the press itself bottoming
@@ -176,46 +131,76 @@ def find_press(samples, framerate: int):
     if search_from < len(env):
         rel_w = max(range(search_from, len(env)), key=lambda j: env[j])
         valley = min(range(press_w + 5, rel_w), key=lambda j: env[j]) if rel_w > press_w + 5 else None
-        if valley is not None and env[rel_w] >= 0.05 * loudest and env[rel_w] >= 4 * env[valley]:
+        if (valley is not None and env[rel_w] >= 0.05 * loudest and env[rel_w] >= 4 * env[valley]
+                and valley * w - i >= int(framerate * 0.040)):
             release = valley * w
-    return i, press_peak, release
+
+    end_w = release // w if release else len(env)
+    strike_w = max(range(first, end_w), key=env.__getitem__)
+    dip_w = 0
+    j = strike_w + 1
+    while j < end_w:
+        dip = min(range(strike_w, j), key=env.__getitem__)
+        if env[j] >= env[strike_w] / 2 and env[dip] <= env[j] / 4:
+            while j + 1 < end_w and env[j + 1] > env[j]:
+                j += 1
+            strike_w, dip_w = j, dip
+        j += 1
+    strike = strike_w * w + max(range(min(w, len(samples) - strike_w * w)), key=lambda k: abs_samples[strike_w * w + k])
+    return _attack(abs_samples, strike, dip_w * w), release
 
 
-def trim_press(
+def _faded(samples, framerate: int, fade_in_ms: float, fade_out_ms: float):
+    """A copy with cosine fades at both ends."""
+    out = list(samples)
+    fade_in = min(len(out), max(1, int(framerate * fade_in_ms / 1000)))
+    for k in range(fade_in):
+        out[k] *= 0.5 * (1 - math.cos(math.pi * k / fade_in))
+    fade_out = min(len(out), max(1, int(framerate * fade_out_ms / 1000)))
+    for k in range(fade_out):
+        out[len(out) - fade_out + k] *= 0.5 * (1 + math.cos(math.pi * k / fade_out))
+    return out
+
+
+def split_press_release(
     samples,
     framerate: int,
     pre_roll_ms: float = 2.0,
     fade_in_ms: float = 0.5,
     fade_out_ms: float = 8.0,
-    release_fade_ms: float = 12.0,
     max_duration_ms: float = 200.0,
     normalize_peak: float = 0.9,
 ):
     """
-    The key-down strike alone, with its whole natural decay: from its attack to
-    just before the release click, which a keydown must not play (and which the
-    recordings cut off). Without a release in the file, it keeps to the end.
+    The press and the release of one recording, apart: the keydown plays the
+    first and the keyup the second, when the key really comes up.
+
+    The press runs from its attack to the quietest point before the release
+    click, with its whole natural decay. The release runs from its own attack
+    to the end of the recording, which often cuts it off a few ms in: its fade
+    takes at most 30% of it, so a short one keeps its click. Both are scaled by the same
+    factor, so their balance stays as recorded. Without a release in the file,
+    the press keeps to the end and the release is None.
     """
-    onset, press_peak, release = find_press(samples, framerate)
-    start = max(0, onset - int(framerate * pre_roll_ms / 1000))
-    end = len(samples)
-    fade_ms = fade_out_ms
-    if release is not None:
-        end = max(start + 1, release)
-        fade_ms = release_fade_ms
-    if max_duration_ms > 0:
-        end = min(end, start + int(framerate * max_duration_ms / 1000))
-    out = list(samples[start:end])
+    pre_roll = int(framerate * pre_roll_ms / 1000)
+    cap = int(framerate * max_duration_ms / 1000) if max_duration_ms > 0 else len(samples)
+    onset, cut = find_press(samples, framerate)
+    start = max(0, onset - pre_roll)
+    press = _faded(samples[start:min(cut or len(samples), start + cap)], framerate,
+                   fade_in_ms, CUT_FADE_MS if cut else fade_out_ms)
 
-    fade_in = min(len(out), max(1, int(framerate * fade_in_ms / 1000)))
-    for k in range(fade_in):
-        out[k] *= 0.5 * (1 - math.cos(math.pi * k / fade_in))
-    fade_out = min(len(out), max(1, int(framerate * fade_ms / 1000)))
-    for k in range(fade_out):
-        out[len(out) - fade_out + k] *= 0.5 * (1 + math.cos(math.pi * k / fade_out))
+    release = None
+    if cut is not None:
+        abs_samples = [abs(x) for x in samples]
+        peak = max(range(cut, len(samples)), key=abs_samples.__getitem__)
+        rel_start = max(cut, _attack(abs_samples, peak, cut) - pre_roll)
+        body = samples[rel_start:rel_start + cap]
+        tail_ms = max(2.0, min(fade_out_ms, 0.3 * len(body) * 1000 / framerate))
+        release = _faded(body, framerate, fade_in_ms, tail_ms)
 
-    peak = max(abs(x) for x in out)
-    return [x * normalize_peak / peak for x in out] if peak > 1e-4 else out
+    peak = max(abs(x) for x in press + (release or []))
+    scale = normalize_peak / peak if peak > 1e-4 else 1.0
+    return [x * scale for x in press], [x * scale for x in release] if release else None
 
 
 def list_thock_packs(thock_dir: str = None):
@@ -262,7 +247,6 @@ def process_soundpack(
     fade_out_ms: float = 8.0,
     max_duration_ms: float = 200.0,
     normalize_peak: float = 0.9,
-    press_only: bool = False,
     swap_z_backslash: bool = False,
 ):
     """Processes a Thock soundpack directory and writes optimized files and manifest.json."""
@@ -324,6 +308,15 @@ def process_soundpack(
     processed_count = 0
     total_orig_bytes = 0
     total_opt_bytes = 0
+    releases = {}  # original file -> its release file
+    release_ms = []
+    options = dict(
+        pre_roll_ms=pre_roll_ms,
+        fade_in_ms=fade_in_ms,
+        fade_out_ms=fade_out_ms,
+        max_duration_ms=max_duration_ms,
+        normalize_peak=normalize_peak,
+    )
 
     for wav_name in sorted(referenced_wavs):
         src_wav = input_path / wav_name
@@ -335,21 +328,17 @@ def process_soundpack(
         total_orig_bytes += orig_size
 
         sr, mono = read_wav_to_mono_float(str(src_wav))
-        optimized = (trim_press if press_only else trim_and_optimize)(
-            mono,
-            sr,
-            pre_roll_ms=pre_roll_ms,
-            fade_in_ms=fade_in_ms,
-            fade_out_ms=fade_out_ms,
-            max_duration_ms=max_duration_ms,
-            normalize_peak=normalize_peak,
-        )
+        optimized, release = split_press_release(mono, sr, **options)
 
-        dst_wav = output_path / wav_name
-        write_mono_float_to_wav(str(dst_wav), sr, optimized)
-
-        opt_size = dst_wav.stat().st_size
-        total_opt_bytes += opt_size
+        written = [(wav_name, optimized)]
+        if release:
+            releases[wav_name] = wav_name.replace(".wav", "-up.wav")
+            release_ms.append(len(release) * 1000 / sr)
+            written.append((releases[wav_name], release))
+        for name, out in written:
+            dst_wav = output_path / name
+            write_mono_float_to_wav(str(dst_wav), sr, out)
+            total_opt_bytes += dst_wav.stat().st_size
         processed_count += 1
 
     # Write manifest.json
@@ -360,6 +349,9 @@ def process_soundpack(
         "author": meta.get("author", "mechvibes"),
         "keys": keys_map,
         "default": default_files,
+        # A key whose recording has no release borrows one from the default keys.
+        "keysUp": {key: releases[wav] for key, wav in keys_map.items() if wav in releases},
+        "defaultUp": [releases[wav] for wav in default_files if wav in releases],
     }
 
     manifest_path = output_path / "manifest.json"
@@ -367,19 +359,23 @@ def process_soundpack(
         json.dump(manifest, f, indent=2)
 
     # Write CREDITS.md
-    if press_only:
-        processing = (
-            "1. **The key-down strike only**: each original holds the press and, about 110 ms later, the release click, "
-            f"cut off by the end of the file. Each sample starts at the press (walking back to 4% of its peak, {pre_roll_ms} ms "
-            "pre-roll), keeps its whole natural decay and ends at the quietest point before the release, with a 12 ms cosine fade "
-            f"({fade_in_ms} ms fade-in; at most {max_duration_ms} ms).\n"
-            "2. **Keys**: as the pack maps them, by PC scancode; the ISO key next to Z sounds like the backslash key."
-        )
-    else:
-        processing = (
-            f"1. **Trimmed to the strike**: Each sample was trimmed to the attack onset (walking back to 4% of peak amplitude with {pre_roll_ms} ms pre-roll), eliminating tens of milliseconds of initial room tone/silence.\n"
-            f"2. **Micro-fade & decay**: Applied {fade_in_ms} ms cosine fade-in and {fade_out_ms} ms fade-out over natural decay (capped at {max_duration_ms} ms)."
-        )
+    missing = sorted(set(keys_map.values()) - set(releases), key=lambda n: int(n[:-4]) if n[:-4].isdigit() else 0)
+    lengths = f"{min(release_ms):.0f} to {max(release_ms):.0f} ms in" if release_ms else "early"
+    processing = (
+        "1. **Press and release apart**: each original holds the press and, about 110 ms later, the release click, "
+        "cut off by the end of the file. Lettera plays the press when a key goes down and the release when it comes up. "
+        f"The press (`N.wav`) starts at the attack of its strike (walking back to 4% of its peak, {pre_roll_ms} ms pre-roll; "
+        "a click recorded 20 to 40 ms before the strike, with a dip between, is left out, or the two would sound as one "
+        "sound twice), keeps its "
+        f"whole natural decay and ends at the quietest point before the release, with a {CUT_FADE_MS:g} ms cosine fade. The release "
+        f"(`N-up.wav`) starts at its own attack, with the same pre-roll, and runs to the end of the recording, which cuts it "
+        f"off {lengths}; its fade takes at most {fade_out_ms} ms or 30% of it "
+        f"({fade_in_ms} ms fade-in; each at most {max_duration_ms} ms). "
+        + (f"No release stands out in {', '.join(f'`{n}`' for n in missing)}: the whole sound is the press, and the key "
+           "borrows a release from the default keys." if missing else "")
+        + "\n2. **Keys**: as the pack maps them, by PC scancode; the ISO key next to Z sounds like the backslash key"
+        + (" (here Z and backslash trade samples: `44.wav` is a faulty recording)." if swap_z_backslash else ".")
+    )
     credits_content = f"""# {pack_brand} {pack_name} — typing samples
 
 Per-key mechanical keyboard recordings, optimized for zero-latency typing in Lettera.
@@ -392,9 +388,9 @@ Per-key mechanical keyboard recordings, optimized for zero-latency typing in Let
 ## Processing applied
 
 {processing}
-3. **Downmixed to mono and normalized to {normalize_peak} peak**.
+3. **Downmixed to mono and normalized to {normalize_peak} peak**, press and release together, so their balance stays as recorded.
 
-Result: {processed_count} samples, total size {total_opt_bytes / 1024:.1f} KB (reduced from {total_orig_bytes / 1024:.1f} KB).
+Result: {processed_count} recordings, {processed_count + len(releases)} samples, total size {total_opt_bytes / 1024:.1f} KB (reduced from {total_orig_bytes / 1024:.1f} KB).
 """
     with open(output_path / "CREDITS.md", "w", encoding="utf-8") as f:
         f.write(credits_content)
@@ -416,8 +412,6 @@ def main():
     parser.add_argument("--fade-out-ms", type=float, default=8.0, help="Fade-out length in ms (default: 8.0)")
     parser.add_argument("--max-duration-ms", type=float, default=200.0, help="Max duration in ms (default: 200.0)")
     parser.add_argument("--normalize-peak", type=float, default=0.9, help="Peak normalization target (default: 0.9)")
-    parser.add_argument("--press-only", action="store_true",
-                        help="Keep the key-down strike and cut before the release click recorded in the same file")
     parser.add_argument("--swap-z-backslash", action="store_true",
                         help="Give Z the backslash's sample (Brown PBT: its 44.wav is a faulty recording)")
 
@@ -443,7 +437,6 @@ def main():
         fade_out_ms=args.fade_out_ms,
         max_duration_ms=args.max_duration_ms,
         normalize_peak=args.normalize_peak,
-        press_only=args.press_only,
         swap_z_backslash=args.swap_z_backslash,
     )
 

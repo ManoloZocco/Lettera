@@ -3,7 +3,7 @@
   "app.version": "Lettera v0.1.0",
   "app.tagline": "A premium markdown editor for those who love to write.",
   "about.license": "© Manolo Zocco · Free software, GNU GPL 3.0 or later",
-  "about.soundCredit": "Cherry MX and Topre typing sounds from the Mechvibes sound packs (MIT License).",
+  "about.soundCredit": "Cherry MX typing sounds from the Mechvibes sound packs (MIT License).",
   "about.thesaurusCredit": "Thesaurus: Italian synonyms from the Italian Wiktionary (CC BY-SA 4.0) and LibreOffice's Italian thesaurus by LibreItalia (GPL 3); inflected forms from Morph-it! by Marco Baroni and Eros Zanchetta (CC BY-SA 2.0) and from the Wiktionary; English synonyms from Open English WordNet (CC BY 4.0), based on Princeton WordNet; order from wordfreq frequencies (CC BY-SA 4.0). The data files remain under these licences.",
   "common.ok": "OK",
   "common.cancel": "Cancel",

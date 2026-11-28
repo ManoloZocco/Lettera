@@ -11,24 +11,23 @@
  */
 
 import type { SoundType } from "@/lib/audio";
-import { audioManager } from "@/lib/audio";
+import { audioManager, TYPING_SOUNDS } from "@/lib/audio";
 import { MAIN_WINDOW_LABEL, isSettingsWindow } from "@/lib/settings-window";
 
 export const SOUND_PREVIEW_EVENT = "sound://preview";
 /** Sent when the sound settings open, so the first preview needs no decoding. */
 export const SOUND_PRELOAD_EVENT = "sound://preload";
-const SOUNDS: readonly SoundType[] = ["cherrymx", "topre", "cherry-mx-brown"];
 
 export interface SoundPreview {
   sound: SoundType;
   volume: number;
 }
 
-/** One keystroke of `sound`, here. */
+/** One keystroke of `sound`, here: the press, and the release a moment later. */
 async function playHere({ sound, volume }: SoundPreview): Promise<void> {
   audioManager.setTypingVolume(volume);
   await audioManager.loadTypingSound(sound);
-  audioManager.playTyping("Space");
+  audioManager.strikeTyping("Space");
 }
 
 /**
@@ -71,7 +70,7 @@ function isPreview(value: unknown): value is SoundPreview {
   const v = value as Partial<SoundPreview> | null;
   return (
     typeof v === "object" && v !== null &&
-    SOUNDS.includes(v.sound as SoundType) &&
+    (TYPING_SOUNDS as readonly SoundType[]).includes(v.sound as SoundType) &&
     typeof v.volume === "number" && v.volume >= 0 && v.volume <= 1
   );
 }

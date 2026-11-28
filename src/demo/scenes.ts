@@ -325,7 +325,7 @@ const tastiere: Scene = async (stage) => {
   store().setSettingsInitialTab("sounds");
   store().setSettingsOpen(true);
   await stage.wait(700);
-  for (const name of ["Cherry MX Brown", "Cherry MX", "Topre", "Cherry MX Brown"]) {
+  for (const name of ["Cherry MX Brown", "Cherry MX Black", "Cherry MX Brown"]) {
     await stage.click(await findText("[role='dialog'] [role='group'] button", name, { exact: true }));
     await stage.wait(900);
   }

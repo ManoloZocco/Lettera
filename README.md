@@ -69,7 +69,7 @@ Type the LaTeX and the formula draws itself. Type the lines of a Mermaid diagram
 
 ## Real sounds, and a place to write in
 
-Three mechanical keyboards recorded for real, Cherry MX Brown, Cherry MX and Topre; the two Cherry boards have a sound for every key. And seven channels to mix: rain, thunderstorm, fireplace, stream, waves, café and a white, pink or brown noise. Save the mix you like under a name, “Rainy night”, and it is there tomorrow.
+Recordings of two real mechanical keyboards, Cherry MX Brown and Cherry MX Black, with a sound for every key: the strike as it goes down and the click as it comes back up. And seven channels to mix: rain, thunderstorm, fireplace, stream, waves, café and white, pink or brown noise. Save a mix as “Rainy night” and it will be there tomorrow.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/ambient-dark.webp">

@@ -3,6 +3,7 @@ import type { Transaction } from "@tiptap/pm/state";
 import { ReplaceAroundStep, ReplaceStep } from "@tiptap/pm/transform";
 import { useAppStore } from "@/stores/app-store";
 import { audioManager } from "@/lib/audio";
+import { mapCodeToKey } from "@/lib/audio-mapping";
 import { ambientEngine } from "@/lib/ambient-engine";
 import { listenForSoundPreviews } from "@/lib/sound-preview";
 import { onOutputDeviceChange } from "@/lib/audio-context";
@@ -114,6 +115,9 @@ export class KeyRepeatTracker {
     if (this.lastKey?.code === code) {
       this.lastKey = null;
     }
+    // A key pressed while ⌘ was down never sends its keyup on macOS: once ⌘
+    // comes up, forget it, or its next press would pass for a held key.
+    if (mapCodeToKey(code) === "command") this.pressedKeys.clear();
 
     // On macOS WebKit, deactivating CapsLock (turning OFF) dispatches ONLY a keyup event;
     // no keydown event is ever emitted on deactivation.
@@ -236,6 +240,10 @@ export function useAudio() {
       const keyUpResult = tracker.onKeyUp(e.code, getModifierState, performance.now());
       if (keyUpResult.playSound && keyUpResult.code) {
         audioManager.playTyping(keyUpResult.code);
+      } else {
+        // The release, if the press sounded. On macOS CapsLock's keyup that
+        // turns it off is a press of its own, so it plays no release.
+        audioManager.releaseTyping(e.code);
       }
     };
 

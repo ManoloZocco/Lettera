@@ -41,8 +41,7 @@ export function SoundsSection() {
 
   const typingSounds: { id: AppSettings["typingSound"]; label: string }[] = [
     { id: "none", label: t("settings.experience.none", "None") },
-    { id: "cherrymx", label: "Cherry MX" },
-    { id: "topre", label: "Topre" },
+    { id: "cherrymx", label: "Cherry MX Black" },
     { id: "cherry-mx-brown", label: "Cherry MX Brown" },
   ];
 

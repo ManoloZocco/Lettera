@@ -11,6 +11,7 @@ import type { KeybindingsMap, ActionId } from "@/lib/keybindings";
 import type { SnippetsList } from "@/lib/snippets";
 import type { WritingStats } from "@/lib/writing-stats";
 import type { ChannelId } from "@/lib/ambient-sounds";
+import { TYPING_SOUNDS, type SoundType } from "@/lib/audio";
 import {
   MAX_SAVED_MIXES,
   applySavedMix,
@@ -139,7 +140,7 @@ export interface AppSettings {
   pomodoroSessionsUntilLongBreak: number;
 
   // Audio Experience
-  typingSound: "cherrymx" | "topre" | "cherry-mx-brown" | "none";
+  typingSound: SoundType;
   /** Every mixer channel, on or off: see ambient-mix.ts. */
   ambientMix: AmbientMix;
   /** Play/pause for the whole mix; pausing keeps the mix. */
@@ -884,16 +885,17 @@ function getMovedTabPath(path: string, oldPath: string, newPath: string): string
 
 /**
  * The synthesized typing sounds ("typewriter", "mechanical", "click") were
- * replaced by recorded packs. A settings file written before that still names
- * one of them, which would otherwise leave the user with a sound that no
- * longer exists — silence, and no button selected in Settings.
+ * replaced by recorded packs, and the Topre pack was dropped later. A settings
+ * file written before that still names one of them, which would otherwise
+ * leave the user with a sound that no longer exists — silence, and no button
+ * selected in Settings. Topre, a tactile switch, becomes the other tactile one.
  */
 function migrateTypingSound(settings: Partial<AppSettings>): Partial<AppSettings> {
   const sound = settings.typingSound as string | undefined;
-  if (sound === undefined || sound === "none" || sound === "cherrymx" || sound === "topre" || sound === "cherry-mx-brown") {
+  if (sound === undefined || sound === "none" || (TYPING_SOUNDS as readonly string[]).includes(sound)) {
     return settings;
   }
-  return { ...settings, typingSound: "cherrymx" };
+  return { ...settings, typingSound: sound === "topre" ? "cherry-mx-brown" : "cherrymx" };
 }
 
 /**

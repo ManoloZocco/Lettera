@@ -55,7 +55,7 @@ export function startDirector(): void {
         reducedMotion,
         ghost,
         getView: () => useAppStore.getState().editor?.view ?? null,
-        onKey: (ch) => soundIsOn() && audioManager.playTyping(codeOf(ch)),
+        onKey: (ch) => soundIsOn() && audioManager.strikeTyping(codeOf(ch)),
       }),
     onSound: setSound,
   });

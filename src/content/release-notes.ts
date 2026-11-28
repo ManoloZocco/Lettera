@@ -49,6 +49,24 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.69",
+    date: "2026-11-28",
+    highlights: [
+      {
+        tag: "improved",
+        title: "I tasti suonano anche quando risalgono",
+        description:
+          "Con Cherry MX Brown e Cherry MX Black ogni tasto fa due suoni, come su una tastiera vera: il colpo quando scende e lo scatto quando lo lasci, nel momento in cui lo lasci. Prima il Brown suonava lo scatto sempre un decimo di secondo dopo il colpo, anche con il tasto ancora giù, e il Black non lo suonava affatto. Con il Black, Backspace, Invio e Maiuscolo destro non suonano più due volte di fila.",
+      },
+      {
+        tag: "improved",
+        title: "Due tastiere, con il loro nome",
+        description:
+          "Fra i suoni di digitazione restano Cherry MX Brown e Cherry MX Black, che nelle Impostazioni si chiamava solo «Cherry MX». La Topre non c'è più: chi la usava ora sente la Brown.",
+      },
+    ],
+  },
+  {
     version: "0.2.68",
     date: "2026-11-28",
     highlights: [

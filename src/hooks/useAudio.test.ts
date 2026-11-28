@@ -96,6 +96,15 @@ describe("KeyRepeatTracker and shouldPlayTypingSound", () => {
     expect(decision.code).toBe("Backspace");
   });
 
+  it("forgets the keys pressed with ⌘ when ⌘ comes up, since macOS never sends their keyup", () => {
+    const tracker = new KeyRepeatTracker();
+    tracker.onKeyDown("MetaLeft", false, 100);
+    tracker.onKeyDown("KeyS", false, 150);
+    tracker.onKeyUp("MetaLeft");
+    // The next S is a new press, not a held key, and sounds.
+    expect(tracker.onKeyDown("KeyS", false, 900).isRepeat).toBe(false);
+  });
+
   it("plays sound for CapsLock both on activation (keydown) and deactivation (keyup on macOS)", () => {
     const tracker = new KeyRepeatTracker();
 
