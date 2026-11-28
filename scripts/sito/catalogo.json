@@ -1,5 +1,5 @@
 {
-  "intro": "Qui c'è quello che Lettera sa fare, diviso per argomento: <strong>{conteggio} funzioni</strong>, tutte gratis, senza account e senza abbonamento. Mancano le cose che fa già qualunque editor, come annullare, incollare o aprire più schede, e quelle che hanno ancora qualche difetto noto: arriveranno qui quando saranno sistemate.",
+  "intro": "Qui c'è quello che Lettera sa fare, diviso per argomento: <strong>{conteggio} funzioni</strong>, tutte gratis, senza account e senza abbonamento. Non ci sono le cose che fa già qualunque editor, come annullare, incollare o aprire più schede, e ci sono solo le funzioni già rifinite: le altre arriveranno qui quando saranno pronte.",
   "gruppi": [
     {
       "id": "scrivere",
@@ -10,7 +10,7 @@
       "funzioni": [
         {
           "nome": "Barra di formattazione",
-          "testo": "Selezioni una parola e sotto compare la barra: grassetto, corsivo, sottolineato, barrato, codice, <mark>evidenziato</mark>, apice e pedice, anche uno dentro l'altro. Dalla tastiera ci arrivi con [[Alt F10]].",
+          "testo": "Selezioni una parola e sotto compare la barra: grassetto, corsivo, sottolineato, barrato, codice, <mark>evidenziato</mark>, apice e pedice, anche uno dentro l'altro. Dalla tastiera ci arrivi con [[⌥ F10]].",
           "dettagli": "Grassetto [[⌘ B]], corsivo [[⌘ I]], sottolineato [[⌘ U]], barrato [[⌘ ⇧ S]], codice [[⌘ E]], evidenziato [[⌘ ⇧ H]]."
         },
         {
@@ -19,7 +19,7 @@
         },
         {
           "nome": "Tipografia da libro",
-          "testo": "Due trattini diventano una lineetta, tre punti i puntini di sospensione, e <code>&lt;&lt; &gt;&gt;</code> le virgolette « ». Se non le volevi, un Backspace subito dopo rimette i caratteri di prima."
+          "testo": "Due trattini diventano una lineetta, tre punti i puntini di sospensione, e <code>&lt;&lt; &gt;&gt;</code> le virgolette «&nbsp;». Se non volevi la sostituzione, un Backspace subito dopo rimette i caratteri di prima."
         },
         {
           "nome": "Blocchi da spostare e trasformare",
@@ -129,7 +129,7 @@
         },
         {
           "nome": "Il mixer",
-          "testo": "Pioggia, temporale, caminetto, ruscello, onde, caffè e rumore: <mark>sette canali da sovrapporre</mark>, ognuno con il suo volume. Dodici registrazioni sul campo, in pubblico dominio, due varianti per suono."
+          "testo": "Pioggia, temporale, caminetto, ruscello, onde, caffè e rumore: <mark>sette canali da sovrapporre</mark>, ognuno con il suo volume. Dodici registrazioni sul campo, in pubblico dominio, due per ciascuno dei primi sei; il rumore bianco, rosa o marrone lo genera Lettera."
         },
         {
           "nome": "Mix con un nome",
@@ -158,11 +158,11 @@
         },
         {
           "nome": "Dizionari dentro l'app",
-          "testo": "Circa 27.700 voci italiane dal Wikizionario, con le forme di Morph-it!, e 98.700 inglesi da Open English WordNet. Funziona senza internet."
+          "testo": "Circa 27.700 voci italiane dal Wikizionario, con le forme di Morph-it!, e 98.700 inglesi da Open English WordNet. Funziona senza connessione."
         },
         {
           "nome": "La lingua la riconosce da sola",
-          "testo": "Italiano, inglese, francese, spagnolo, tedesco o portoghese: Lettera regola su quella lingua il Thesaurus e il Focus sui dialoghi, e la scrive nei file Word e OpenDocument, perché il correttore sia quello giusto."
+          "testo": "Italiano, inglese, francese, spagnolo, tedesco o portoghese: Lettera regola su quella lingua il Focus sui dialoghi e la scrive nei file Word e OpenDocument, perché il correttore sia quello giusto. In italiano e in inglese sceglie anche il Thesaurus."
         }
       ]
     },
@@ -175,7 +175,7 @@
       "funzioni": [
         {
           "nome": "Parole e battute",
-          "testo": "In basso, mentre scrivi, parole e caratteri spazi compresi, cioè <mark>le battute</mark> che chiedono redazioni e concorsi, e i minuti di lettura. Con una selezione contano solo quella."
+          "testo": "In basso, mentre scrivi, parole e caratteri spazi compresi, cioè <mark>le battute</mark> che chiedono redazioni e concorsi, e i minuti di lettura. Se selezioni un passaggio, contano solo quello."
         },
         {
           "nome": "Obiettivo del giorno",
@@ -183,7 +183,7 @@
         },
         {
           "nome": "Oggi, la settimana, il mese",
-          "testo": "Nella barra laterale le parole e il tempo passato davvero a scrivere, le barre degli ultimi sette giorni e trenta quadratini per il mese."
+          "testo": "Nella barra laterale le parole e il tempo passato davvero a scrivere, il grafico degli ultimi sette giorni e trenta quadratini per il mese."
         },
         {
           "nome": "Giorni di fila",
@@ -204,7 +204,7 @@
       "funzioni": [
         {
           "nome": "La cartella del libro",
-          "testo": "[[⌘ ⇧ O]] e la cartella sta nella barra laterale, come albero oppure come schede con il titolo e le prime righe: riconosci un capitolo senza aprirlo."
+          "testo": "[[⌘ ⇧ O]] e la cartella sta nella barra laterale, come albero oppure come card con il titolo e le prime righe: riconosci un capitolo senza aprirlo."
         },
         {
           "nome": "Progetti",
@@ -213,7 +213,7 @@
         {
           "nome": "Il foglio diviso in due",
           "testo": "La scaletta accanto al capitolo, oppure lo stesso capitolo due volte: <mark>rileggi l'inizio mentre scrivi la fine</mark>, e ogni lettera compare anche nell'altro pannello.",
-          "dettagli": "[[⌘ ⇧ \\]]; [[⌘ ⌥ \\]] gira la divisione."
+          "dettagli": "[[⌘ ⇧ \\]]; [[⌘ ⌥ \\]] mette i due fogli uno sopra l'altro, o di nuovo affiancati."
         },
         {
           "nome": "Struttura del documento",
@@ -230,7 +230,7 @@
       "funzioni": [
         {
           "nome": "Compila",
-          "testo": "Scegli quali capitoli entrano nel manoscritto e in che ordine, che cosa li separa, e carattere, margini e numeri di pagina, senza toccare i capitoli."
+          "testo": "Scegli quali capitoli entrano nel manoscritto, in che ordine e che cosa li separa; carattere, margini e numeri di pagina valgono solo per il manoscritto, e i capitoli restano come sono."
         },
         {
           "nome": "Il manoscritto in un file",
@@ -255,15 +255,15 @@
       "funzioni": [
         {
           "nome": "Cronologia delle versioni",
-          "testo": "Se scrivi nel <em>vault</em>, la cartella che scegli per i tuoi testi, ogni documento conserva i suoi stati dell'ultimo mese. Li confronti con il testo di adesso e li ripristini, e <mark>il testo di adesso diventa a sua volta una versione</mark>."
+          "testo": "Se scrivi nel <em>vault</em>, la cartella che scegli per i tuoi testi, ogni documento conserva i suoi stati dell'ultimo mese. Li confronti con il testo di adesso e ne ripristini uno, e <mark>quello che c'era diventa a sua volta una versione</mark>."
         },
         {
           "nome": "A prova di blackout",
-          "testo": "Lettera scrive la versione nuova in un file accanto e poi la sostituisce in un colpo: se manca la corrente, il capitolo resta quello di prima."
+          "testo": "Lettera scrive la versione nuova in un file accanto e poi la mette al posto della vecchia in un colpo: se manca la corrente, il capitolo resta quello di prima."
         },
         {
           "nome": "Modificati da un altro programma",
-          "testo": "Se Dropbox, iCloud, git o un altro editor cambiano un file aperto, Lettera lo ricarica; se avevi modifiche tue, ti chiede quale versione tenere."
+          "testo": "Se Dropbox, iCloud, Git o un altro editor cambiano un file aperto, Lettera lo ricarica; se avevi modifiche tue, ti chiede quale versione tenere."
         },
         {
           "nome": "File Markdown",
@@ -284,7 +284,7 @@
       "funzioni": [
         {
           "nome": "Così com'è sul disco",
-          "testo": "I file di testo e di codice si aprono senza che niente diventi formattazione. Codifica e a capo restano quelli di prima: risalvando, il file cambia solo dove l'hai toccato."
+          "testo": "I file di testo e di codice si aprono senza che niente diventi formattazione. Codifica e fine riga restano quelli di prima: risalvando, il file cambia solo dove l'hai toccato."
         },
         {
           "nome": "Un editor di codice",
@@ -305,7 +305,7 @@
         },
         {
           "nome": "Caratteri",
-          "testo": "Quattro inclusi: <strong>Literata</strong>, un serif da libro, Inter, JetBrains Mono e Special Elite, da macchina da scrivere. Oppure qualunque carattere del computer."
+          "testo": "Quattro inclusi: <strong>Literata</strong> (un serif da libro), Inter, JetBrains Mono e Special Elite (da macchina da scrivere). Oppure qualunque carattere del computer."
         },
         {
           "nome": "La pagina su misura",
@@ -313,8 +313,8 @@
           "dettagli": "Zoom con [[⌘ =]], [[⌘ −]] e [[⌘ 0]]."
         },
         {
-          "nome": "Il primo avvio",
-          "testo": "Sei passi scelgono lingua, tema, carattere e misure accanto a un foglio d'esempio, dove provi anche le modalità prima di scrivere."
+          "nome": "Il benvenuto",
+          "testo": "In sei passi scegli lingua, tema, carattere e misure accanto a un foglio d'esempio, dove provi anche le modalità prima di scrivere."
         }
       ]
     },
@@ -335,7 +335,7 @@
         },
         {
           "nome": "Senza mouse, anche con lo screen reader",
-          "testo": "Albero dei file, schede e pannelli si usano dalla tastiera e il contorno del tasto selezionato si vede in ogni tema. Con lo screen reader ogni pannello ha un nome e ogni pulsante dice la sua scorciatoia."
+          "testo": "Albero dei file, schede e pannelli si usano dalla tastiera e il contorno dell'elemento selezionato si vede in ogni tema. Con lo screen reader ogni pannello ha un nome e ogni pulsante dice la sua scorciatoia."
         }
       ]
     }
