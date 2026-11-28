@@ -5,6 +5,7 @@ import App from "./App";
 import { useAppStore } from "./stores/app-store";
 import { perfMonitor } from "./lib/debug/perf-monitor";
 import { MAIN_WINDOW_LABEL, isSettingsWindow } from "./lib/settings-window";
+import { isTauriDesktop } from "./lib/tauri";
 import "./styles/globals.css";
 
 perfMonitor.mark("lettera:bootstrap-start");
@@ -23,6 +24,12 @@ function Root() {
     let debugBridgeStarted = false;
 
     async function init() {
+      // In a browser (the website's demo, or vite without Tauri) there is no
+      // Tauri window to ask for its label: the store keeps the main window's.
+      if (!isTauriDesktop()) {
+        setInitialized(true);
+        return;
+      }
       try {
         const { getCurrentWindow } = await import("@tauri-apps/api/window");
         if (disposed) return;

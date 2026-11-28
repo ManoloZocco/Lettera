@@ -8,11 +8,12 @@ keeps the licence of the source it was built from (scripts/thesaurus/build.py).
 | it.syn | Italian Wiktionary (dump 20261001), "Sinonimi" sections — https://it.wiktionary.org | CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0/ |
 | it.morph | Morph-it! 0.4.8, Marco Baroni and Eros Zanchetta — https://docs.sslmit.unibo.it/doku.php?id=resources:morph-it ; inflected-form pages of the Italian Wiktionary | CC BY-SA 2.0 (Morph-it!; also LGPL) — https://creativecommons.org/licenses/by-sa/2.0/ ; CC BY-SA 4.0 (Wiktionary) |
 | en.syn, en.morph | Open English WordNet 2025 — https://en-word.net ; based on Princeton WordNet | CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/ ; WordNet License (below) |
+| it-mythes.syn | Italian thesaurus for MyThes 5.1.1 (LibreOffice / LibreItalia), https://github.com/LibreOffice/dictionaries | GPL-3.0-only |
 
 Word order within each sense uses frequencies from wordfreq 3.1.1 by Robyn Speer
 (https://github.com/rspeer/wordfreq), whose data is CC BY-SA 4.0.
 
-it.syn, it.morph are adaptations of share-alike material and are
+it.syn, it.morph, it-mythes.syn are adaptations of share-alike material and are
 distributed under the same licences.
 
 ## Open English WordNet and Princeton WordNet licence

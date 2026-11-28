@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Records the real thesaurus answers for the words of the demo's story, into
-# src/demo/seed/thesaurus.json. Run it again after changing the chapters.
+# src/demo/seed/thesaurus.json. Run it again after changing the chapters or
+# the thesaurus data (src-tauri/resources/thesaurus).
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 tmp="$(mktemp -d)"

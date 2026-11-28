@@ -1,6 +1,6 @@
-//! Italian: synonyms from the Wiktionary (it.syn, and MyThes in it-mythes.syn
-//! when the build includes it), forms from Morph-it! and the Wiktionary's
-//! inflected-form pages (it.morph).
+//! Italian: synonyms from the Wiktionary (it.syn) and from LibreOffice's MyThes
+//! thesaurus (it-mythes.syn, a separate file for its GPL licence), forms from
+//! Morph-it! and the Wiktionary's inflected-form pages (it.morph).
 //!
 //! Morph-it! tags read "VER:ind+impf+1+p" (verb, indicative imperfect, first
 //! plural), "NOUN-F:p" (feminine noun, plural), "ADJ:sup+f+p" (superlative
@@ -42,7 +42,8 @@ const ADVERB_HEADS: &[&str] = &[
 
 pub struct Italian {
     synonyms: Lines,
-    /// The MyThes thesaurus, when the build included it (build.py --with-mythes).
+    /// The MyThes thesaurus; absent only from a resources folder built
+    /// without it (as before 0.2.66).
     mythes: Option<Lines>,
     morph: Morphology,
 }

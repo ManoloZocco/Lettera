@@ -49,6 +49,18 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.66",
+    date: "2026-11-28",
+    highlights: [
+      {
+        tag: "improved",
+        title: "Più sinonimi in italiano",
+        description:
+          "Il thesaurus unisce ai sinonimi del Wikizionario quelli del thesaurus italiano di LibreOffice, curato da LibreItalia: circa 7.000 parole che non ne avevano ora ne hanno, e altre 18.000 ne guadagnano. Finora restava fuori perché la sua licenza, la GPL 3, chiede che anche il codice di Lettera sia pubblico.",
+      },
+    ],
+  },
+  {
     version: "0.2.65",
     date: "2026-11-28",
     highlights: [

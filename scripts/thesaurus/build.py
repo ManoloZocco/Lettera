@@ -18,9 +18,8 @@ Sources (each verified against its SHA-256 before use):
   - English: Open English WordNet 2025, CC BY 4.0, derived from Princeton
     WordNet (WordNet License).
   - Ordering only: word frequencies from wordfreq (data CC BY-SA 4.0).
-  - Optional, --with-mythes: the Italian MyThes thesaurus of LibreOffice,
-    GPL-3.0-or-later. Off by default: it stays out of published builds until
-    Lettera's own source is public under the GPL.
+  - More Italian synonyms: the Italian thesaurus for MyThes of LibreOffice
+    (LibreItalia), GPL-3.0-only, kept in a file of its own.
 
 The derived files keep the licences of their sources: it.syn, it.morph and
 it-mythes.syn are share-alike data, distributed as separate files next to the
@@ -49,7 +48,7 @@ lines are sorted by the bytes of their first field, so the app can bisect them.
 
 Usage:
   python3 -m venv .venv && .venv/bin/pip install wordfreq==3.1.1 brotli
-  .venv/bin/python scripts/thesaurus/build.py [--with-mythes] [--cache DIR]
+  .venv/bin/python scripts/thesaurus/build.py [--cache DIR]
 """
 
 import argparse
@@ -85,14 +84,13 @@ SOURCES = {
         "https://github.com/globalwordnet/english-wordnet/releases/download/2025-edition/english-wordnet-2025.zip",
         "73355e48f8117a24ca9ebc23ed75b35434e6cd21cc9dd3984e80aff5a5f63636",
     ),
-    # LibreOffice/dictionaries at a fixed commit, so the file cannot change under us.
+    # LibreOffice/dictionaries at a fixed commit (2022-11-07, version 5.1.1).
     "mythes": (
-        "https://raw.githubusercontent.com/LibreOffice/dictionaries/{commit}/it_IT/th_it_IT_v2.dat",
-        None,
+        "https://raw.githubusercontent.com/LibreOffice/dictionaries/"
+        "2ee18117fc1d481e7cc58ebf0d498d761357be82/it_IT/th_it_IT_v2.dat",
+        "96af44562d73ec56dbaacce04588f6a3b7569d581542d9518f64b7c5b1926bcf",
     ),
 }
-MYTHES_COMMIT = "2ee18117fc1d481e7cc58ebf0d498d761357be82"  # 2022-11-07, version 5.1.1
-
 WORDFREQ_VERSION = "3.1.1"
 
 HEADER = "lettera-thesaurus\t1\t{kind}\t{lang}"
@@ -117,11 +115,9 @@ MAX_PHRASE_WORDS = 4
 # ── Helpers ───────────────────────────────────────────────────────────────
 
 
-def fetch(name, cache, url=None, sha=None):
+def fetch(name, cache):
     """Downloads a source once into the cache and checks its SHA-256."""
-    default_url, default_sha = SOURCES[name]
-    url = url or default_url
-    sha = sha if sha is not None else default_sha
+    url, sha = SOURCES[name]
     path = cache / (name + "-" + url.rsplit("/", 1)[-1].split("=")[-1].replace(":", "_"))
     if not path.exists():
         print(f"  downloading {url}", file=sys.stderr)
@@ -131,7 +127,7 @@ def fetch(name, cache, url=None, sha=None):
                 f.write(chunk)
         path.with_suffix(".part").rename(path)
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
-    if sha and digest != sha:
+    if digest != sha:
         sys.exit(f"{path.name}: SHA-256 {digest} does not match the pinned {sha}")
     return path
 
@@ -685,11 +681,12 @@ keeps the licence of the source it was built from (scripts/thesaurus/build.py).
 | it.syn | Italian Wiktionary (dump {wikt_date}), "Sinonimi" sections — https://it.wiktionary.org | CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0/ |
 | it.morph | Morph-it! 0.4.8, Marco Baroni and Eros Zanchetta — https://docs.sslmit.unibo.it/doku.php?id=resources:morph-it ; inflected-form pages of the Italian Wiktionary | CC BY-SA 2.0 (Morph-it!; also LGPL) — https://creativecommons.org/licenses/by-sa/2.0/ ; CC BY-SA 4.0 (Wiktionary) |
 | en.syn, en.morph | Open English WordNet 2025 — https://en-word.net ; based on Princeton WordNet | CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/ ; WordNet License (below) |
-{mythes_row}
+| it-mythes.syn | Italian thesaurus for MyThes 5.1.1 (LibreOffice / LibreItalia), https://github.com/LibreOffice/dictionaries | GPL-3.0-only |
+
 Word order within each sense uses frequencies from wordfreq {wordfreq} by Robyn Speer
 (https://github.com/rspeer/wordfreq), whose data is CC BY-SA 4.0.
 
-it.syn, it.morph{mythes_files} are adaptations of share-alike material and are
+it.syn, it.morph, it-mythes.syn are adaptations of share-alike material and are
 distributed under the same licences.
 
 ## Open English WordNet and Princeton WordNet licence
@@ -701,9 +698,6 @@ distributed under the same licences.
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--cache", type=Path, default=HERE / "cache", help="where the sources are downloaded")
-    ap.add_argument("--with-mythes", action="store_true",
-                    help="also build it-mythes.syn (GPL-3.0-or-later; only once Lettera's source is public)")
-    ap.add_argument("--mythes-sha256", help="SHA-256 of th_it_IT_v2.dat at MYTHES_COMMIT")
     args = ap.parse_args()
     import importlib.metadata
     if importlib.metadata.version("wordfreq") != WORDFREQ_VERSION:
@@ -743,21 +737,11 @@ def main():
     write("en.syn", "syn", "en", english_lines(synsets, index))
     write("en.morph", "morph", "en", exceptions)
 
-    mythes_row, mythes_files = "", ""
-    mythes_out = OUT / "it-mythes.syn"
-    if args.with_mythes:
-        if not args.mythes_sha256:
-            sys.exit("--with-mythes needs --mythes-sha256 (pin the file before shipping it)")
-        url = SOURCES["mythes"][0].format(commit=MYTHES_COMMIT)
-        write("it-mythes.syn", "syn", "it", mythes_lines(fetch("mythes", args.cache, url, args.mythes_sha256)))
-        mythes_row = ("| it-mythes.syn | Italian thesaurus for MyThes 5.1.1 (LibreOffice / LibreItalia), "
-                      "https://github.com/LibreOffice/dictionaries | GPL-3.0-or-later |\n")
-        mythes_files = ", it-mythes.syn"
-    elif mythes_out.exists():
-        mythes_out.unlink()
+    print("MyThes…", file=sys.stderr)
+    write("it-mythes.syn", "syn", "it", mythes_lines(fetch("mythes", args.cache)))
     (OUT / "NOTICE.md").write_text(NOTICE.format(
         wikt_date=SOURCES["wiktionary"][0].split("/")[-2], wordfreq=WORDFREQ_VERSION,
-        mythes_row=mythes_row, mythes_files=mythes_files, wordnet_license=wordnet_license))
+        wordnet_license=wordnet_license))
 
 
 if __name__ == "__main__":
