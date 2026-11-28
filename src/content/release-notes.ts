@@ -49,6 +49,18 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.68",
+    date: "2026-11-28",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Il primo mezzo secondo di un documento appena aperto",
+        description:
+          "All'avvio, alla prima apertura dopo aver chiuso tutte le schede e nel secondo riquadro della vista divisa, Lettera leggeva il documento due volte: quello che scrivevi nel primo mezzo secondo spariva, il cursore tornava all'inizio e un clic in quel momento andava perso. Ora il documento si legge una volta sola.",
+      },
+    ],
+  },
+  {
     version: "0.2.67",
     date: "2026-11-28",
     highlights: [

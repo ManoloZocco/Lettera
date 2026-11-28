@@ -1,6 +1,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TextSelection } from "@tiptap/pm/state";
 import { useAppStore, type Tab, type PaneState } from "@/stores/app-store";
 import { flushEditorContent } from "@/lib/editor-content-flush";
 import { TipTapEditor } from "./TipTapEditor";
@@ -23,15 +24,6 @@ function storeTab(paneIndex: 0 | 1, id: string): Tab {
 }
 
 describe("TipTapEditor deferred content sync", () => {
-  // ProseMirror measures the selection to scroll it into view; jsdom has no
-  // layout, so give ranges an empty measurement instead of an unhandled error.
-  beforeAll(() => {
-    const emptyRects = () => [] as unknown as DOMRectList;
-    const emptyRect = () => new DOMRect();
-    Range.prototype.getClientRects ??= emptyRects;
-    Range.prototype.getBoundingClientRect ??= emptyRect;
-  });
-
   let root: Root | null = null;
   let container: HTMLDivElement | null = null;
 
@@ -43,9 +35,7 @@ describe("TipTapEditor deferred content sync", () => {
     await act(async () => {
       root!.render(<TipTapEditor content={panes[0].tabs[0]!.content} paneIndex={0} />);
     });
-    // The first open parses the tab's HTML on a timer scheduled by an effect
-    // that only runs once the render above has committed: let it land before
-    // typing, or it would replace what the test types.
+    // TipTap's autofocus puts the cursor at the start on a 0 ms timer: let it land before typing.
     await act(async () => {
       await sleep(20);
     });
@@ -169,6 +159,47 @@ describe("TipTapEditor deferred content sync", () => {
         await sleep(120);
       });
       expect(left.getHTML()).toBe("<p>uno ab</p>");
+    });
+  });
+
+  // A freshly mounted editor already holds the text it was created with: it
+  // must not parse it again, which put the cursor back at the start and wiped
+  // what was typed meanwhile (launch with a restored tab, first open after
+  // closing the last tab, the second pane of a split).
+  describe("on the first open of a tab", () => {
+    // As in a browser: the idle callback comes well after the 0 ms timer of
+    // TipTap's autofocus, so a second parse would land after the test acts.
+    const IDLE_MS = 60;
+    beforeEach(() => {
+      vi.stubGlobal("requestIdleCallback", (cb: () => void) => setTimeout(cb, IDLE_MS));
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it("keeps a cursor placed right after mounting, and caches the parsed tab", async () => {
+      const a = tab("a", "/doc/a.md", "<h1>Lunedì</h1><p>Il tram delle sette arrivò in ritardo.</p>");
+      const editor = await mount([{ tabs: [a], activeTabId: "a" }, { tabs: [], activeTabId: null }]);
+      await act(async () => {
+        editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 20)));
+        await sleep(IDLE_MS * 2);
+      });
+      expect(editor.state.selection.from).toBe(20);
+      expect(storeTab(0, "a").pmDocJson).toBeDefined();
+    });
+
+    it("keeps what is typed in the first moments, with its undo history", async () => {
+      const a = tab("a", "/doc/a.md", "<p>uno</p>");
+      const editor = await mount([{ tabs: [a], activeTabId: "a" }, { tabs: [], activeTabId: null }]);
+      await type(" due");
+      await act(async () => {
+        await sleep(IDLE_MS * 2);
+      });
+      expect(editor.getText()).toBe("uno due");
+      await act(async () => {
+        editor.commands.undo();
+      });
+      expect(editor.getText()).toBe("uno");
     });
   });
 });

@@ -464,11 +464,27 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       ? store.panes[paneIndex].tabs.find((t) => t.id === activeTabId)
       : store.tabs.find((t) => t.id === activeTabId);
     const tabContent = currentTab?.content ?? "";
+    // The HTML the view shows: until this first run, the text useEditor was created with.
+    const shownHtml = lastSavedContentRef.current;
 
     prevTabIdRef.current = activeTabId;
     lastSavedContentRef.current = tabContent;
 
-    // 3a. Cache hit: restore full EditorState (instant, includes undo history & selection)
+    // Keeps the parsed tab, so the next time it is opened 3c can skip the DOMParser.
+    const cacheDocJson = (doc: ProseMirrorNode) => {
+      const s = useAppStore.getState();
+      s.updateActiveTabInPane(paneIndex ?? s.activePaneIndex, { pmDocJson: doc.toJSON() as Record<string, unknown> });
+    };
+
+    // 3a. First run after mounting, on the text the editor was created with:
+    // the view already holds it. Parsing it again (3e) would reset the cursor
+    // and the undo history.
+    if (prevTabId === null && tabContent === shownHtml && !isBlankHtml(tabContent)) {
+      cacheDocJson(editor.state.doc);
+      return;
+    }
+
+    // 3b. Cache hit: restore full EditorState (instant, includes undo history & selection)
     const cached = tabCacheRef.current[activeTabId];
     if (cached && cached.content === tabContent) {
       const scrollTop = cached.scrollTop;
@@ -486,7 +502,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       return;
     }
 
-    // 3b. JSON fast path: tab was parsed earlier this session — Node.fromJSON is ~10x faster than DOMParser
+    // 3c. JSON fast path: tab was parsed earlier this session — Node.fromJSON is ~10x faster than DOMParser
     if (currentTab?.pmDocJson) {
       const pmDocJson = currentTab.pmDocJson;
       setTimeout(() => {
@@ -504,7 +520,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       return;
     }
 
-    // 3c. Nothing to parse, but the view still has to be reset: it is showing
+    // 3d. Nothing to parse, but the view still has to be reset: it is showing
     // the tab we just switched away from. Doing it synchronously is what
     // matters — the deferred path below leaves a window of up to 500 ms in
     // which the first characters typed into a brand-new sheet are wiped by
@@ -533,7 +549,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       return;
     }
 
-    // 3d. Full DOMParser needed (first open): show HTML preview immediately, parse async
+    // 3e. Full DOMParser needed (tab not parsed yet in this editor): show HTML preview immediately, parse async
     const gen = ++parseGenRef.current;
     setHtmlPreview(tabContent);
 
@@ -566,11 +582,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       }
 
       setHtmlPreview(null);
-
-      // Store doc JSON so future re-opens (after tab close) use the fast path
-      const docJson = newDoc.toJSON() as Record<string, unknown>;
-      const targetPane = paneIndex ?? s.activePaneIndex;
-      s.updateActiveTabInPane(targetPane, { pmDocJson: docJson });
+      cacheDocJson(newDoc);
     };
 
     if (typeof requestIdleCallback !== "undefined") {
