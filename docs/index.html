@@ -1,0 +1,1089 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; frame-src 'self'; connect-src https://api.github.com; base-uri 'self'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Lettera — un editor per chi scrive</title>
+  <meta name="description" content="Lettera è un editor Markdown gratuito per macOS, Windows e Linux. Lascia che sul foglio resti l'unica cosa che conta: il tuo testo.">
+  <link rel="canonical" href="https://manolozocco.github.io/lettera/">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f7f2ea" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1c1b1a" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Lettera">
+  <meta property="og:locale" content="it_IT">
+  <meta property="og:title" content="Lettera — un editor per chi scrive">
+  <meta property="og:description" content="Lascia che sul foglio resti l'unica cosa che conta: il tuo testo. Gratis, per macOS, Windows e Linux.">
+  <meta property="og:url" content="https://manolozocco.github.io/lettera/">
+  <meta property="og:image" content="https://manolozocco.github.io/lettera/assets/og-lettera.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="La finestra di Lettera con un racconto in scrittura.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <link rel="preload" href="assets/fonts/Literata-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/style.css?v=15">
+  <script src="assets/app.js?v=8" defer></script>
+  <script src="assets/racconto.js?v=7" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenuto">Vai al contenuto</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./">
+        <img src="assets/icon-192.png" alt="" width="36" height="36">
+        Lettera
+      </a>
+      <button type="button" class="menu-indice" id="menu-indice" aria-expanded="false" aria-controls="site-nav">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3.5 6h13M3.5 10h13M3.5 14h13"/></svg>
+        <span>Indice</span>
+      </button>
+      <nav class="site-nav" id="site-nav" aria-label="Sezioni">
+        <ul class="menu" role="list">
+        <li class="menu-voce"><a href="#racconto">Il racconto</a></li>
+        <li class="menu-voce ha-sottomenu">
+          <a href="#funzioni">Funzioni</a>
+          <button type="button" class="menu-apri" aria-expanded="false" aria-controls="menu-funzioni" aria-label="Gruppi di funzioni"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg></button>
+          <ul class="sottomenu" id="menu-funzioni" role="list" hidden>
+            <li><a href="#funzioni-scrivere">Scrivere</a></li>
+            <li><a href="#funzioni-elementi">Tabelle, immagini e note</a></li>
+            <li><a href="#funzioni-formule">Formule e diagrammi</a></li>
+            <li><a href="#funzioni-modalita">Modalità di scrittura</a></li>
+            <li><a href="#funzioni-suoni">Suoni</a></li>
+            <li><a href="#funzioni-lingua">Parole e lingua</a></li>
+            <li><a href="#funzioni-statistiche">Obiettivi e statistiche</a></li>
+            <li><a href="#funzioni-progetti">Cartelle, schede e progetti</a></li>
+            <li><a href="#funzioni-esportare">Compila, esporta, stampa</a></li>
+            <li><a href="#funzioni-sicuro">Testi al sicuro</a></li>
+            <li><a href="#funzioni-codice">File di codice</a></li>
+            <li><a href="#funzioni-aspetto">Aspetto</a></li>
+            <li><a href="#funzioni-comandi">Comandi e tastiera</a></li>
+          </ul>
+        </li>
+        <li class="menu-voce"><a href="#confronto">Perché è gratis</a></li>
+        <li class="menu-voce"><a href="#scarica">Scarica</a></li>
+        <li class="menu-voce ha-sottomenu">
+          <a href="#primo-avvio">Primo avvio</a>
+          <button type="button" class="menu-apri" aria-expanded="false" aria-controls="menu-primo-avvio" aria-label="Primo avvio per sistema"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg></button>
+          <ul class="sottomenu" id="menu-primo-avvio" role="list" hidden>
+            <li><a href="#primo-avvio-mac">macOS</a></li>
+            <li><a href="#primo-avvio-windows">Windows</a></li>
+            <li><a href="#primo-avvio-linux">Linux</a></li>
+          </ul>
+        </li>
+        </ul>
+      </nav>
+      <a class="button button-primary menu-scarica" id="menu-scarica" href="#scarica" hidden>
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10m0 0 4-4m-4 4-4-4M4 16h12"/></svg>
+        <span id="menu-scarica-label">Scarica Lettera</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Gli annunci brevi per i lettori di schermo: download avviato, comando copiato. -->
+  <p class="visually-hidden" id="annunci" role="status" aria-live="polite"></p>
+
+  <main id="contenuto">
+    <section class="racconto" id="racconto" aria-label="Lettera al lavoro">
+      <div class="wrap racconto-griglia">
+        <div class="racconto-testo">
+          <div class="capitolo apertura" data-scena="apertura">
+            <h1 id="titolo">Un editor per chi&nbsp;scrive. <span class="titolo-seconda">Senza niente in&nbsp;mezzo.</span></h1>
+            <p class="lead">Lascia che sul foglio resti l'unica cosa che conta: <mark>il tuo testo</mark>. Il resto ti aspetta al bordo, e i tuoi testi restano semplici file Markdown sul tuo computer. Lettera è gratis e lo resterà, per macOS, Windows e Linux, e il codice sarà aperto, con licenza GPL 3.</p>
+
+            <div class="cta" data-after-download-scope>
+              <div class="cta-row">
+                <!-- Senza JavaScript, o se GitHub non risponde, porta alla scelta del sistema qui sotto. -->
+                <a class="button button-primary button-large" id="hero-download" href="#scarica">
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10m0 0 4-4m-4 4-4-4M4 16h12"/></svg>
+                  <span id="hero-download-label">Scarica Lettera</span>
+                </a>
+                <button type="button" class="button button-primary button-large" id="hero-share" hidden>
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13V3m0 0L6 7m4-4 4 4M4 11v5h12v-5"/></svg>
+                  <span>Manda il link al computer</span>
+                </button>
+                <p class="cta-meta" id="hero-meta" hidden></p>
+              </div>
+              <p class="cta-note" id="hero-alt" hidden>Mac con processore Intel? <a id="hero-alt-link" href="#mac-intel">Scarica questa versione</a></p>
+              <p class="share-fallback" id="share-fallback" hidden>Copia questo indirizzo e aprilo dal computer: <span class="share-url" id="share-url"></span></p>
+
+              <p class="cta-note" data-hero-for="mac" hidden>
+                <span data-mac-flow="firmata">La prima volta macOS chiede una conferma in più, perché Lettera non ha il certificato a pagamento di Apple. Si dà una volta sola, dalle Impostazioni: <a href="#primo-avvio-mac">ecco come</a>.</span>
+                <span data-mac-flow="vecchia" hidden>La prima volta macOS non la apre, perché a questa versione manca un pezzo della firma. Basta una riga da copiare e incollare, una volta sola: <a href="#primo-avvio-mac">ecco come</a>.</span>
+              </p>
+              <p class="cta-note" data-hero-for="win" hidden>La prima volta Windows chiede una conferma in più, perché Lettera non ha un certificato a pagamento. Bastano due clic: <a href="#primo-avvio-windows">ecco come</a>.</p>
+              <p class="cta-note" data-hero-for="linux" hidden>Serve Ubuntu 24.04, Debian 13, Fedora 40 o versioni successive. Ci sono anche i pacchetti .deb e .rpm: <a href="#scarica">tutti i formati</a>.</p>
+              <p class="cta-note" data-hero-for="mobile" hidden>Lettera è un'app per computer: mandati il link e aprilo dal Mac o dal PC.</p>
+              <p class="cta-note" data-hero-for="other" hidden>Lettera c'è per macOS, Windows e Linux: <a href="#scarica">scegli il tuo sistema</a>.</p>
+              <p class="notice" data-hero-for="mac-intel" hidden>Sembra un Mac con processore Intel: <a href="#mac-intel">come controllarlo, e cosa c'è per ora</a>.</p>
+
+              <div class="after-download" data-after-download hidden></div>
+            </div>
+
+            <p class="invito">La finestra <span class="solo-computer">qui accanto</span><span class="solo-telefono">qui sopra</span> è <strong>Lettera vera</strong>, non un video. Scorri, e ti fa vedere quello che sa fare<span class="solo-mouse">; fai clic dentro, e <mark>tocca a te</mark></span><span class="senza-mouse">; con <strong>Prova tu</strong> la apri a tutto schermo, e <mark>tocca a te</mark></span>.</p>
+          </div>
+
+          <article class="capitolo" data-scena="forma" aria-labelledby="cap-forma">
+            <h2 id="cap-forma">Scrivi, e la <strong>forma</strong> arriva <mark>da sola</mark>.</h2>
+            <p>Due cancelletti e uno spazio, ed è un titolo. Due asterischi intorno a una parola, ed è <strong>grassetto</strong>. Il segno <code>&gt;</code> all'inizio della riga apre una citazione, due trattini diventano una lineetta, e le virgolette diventano «basse», come nei libri.</p>
+            <p>Selezioni una parola e compare la barra: <mark>evidenziato</mark>, <em>corsivo</em>, <u>sottolineato</u>, uno <strong>dentro <em>l'altro <mark>dentro l'altro</mark></em></strong>. E quando un appunto merita un riquadro, ce ne sono otto: nota, informazione, consiglio, riuscito, importante, avviso, cautela, errore.</p>
+            <p>Sotto non c'è un formato chiuso: resta un semplice file Markdown, nelle tue cartelle. Lo apri insieme a Obsidian, o fra vent'anni con qualunque altro programma.</p>
+            <p class="prova">Prova tu: scrivi <kbd>##</kbd> e uno spazio all'inizio di una riga.</p>
+          </article>
+
+          <article class="capitolo" data-scena="blocchi" aria-labelledby="cap-blocchi">
+            <h2 id="cap-blocchi">I blocchi si <em>spostano</em>.</h2>
+            <p>Avvicini il mouse a un paragrafo e a sinistra compare una maniglia. La prendi, e il paragrafo va dove serve: due righe più su, in fondo, prima del titolo. Da tastiera, <kbd>⌘</kbd><kbd>⌥</kbd><kbd>↑</kbd> e <kbd>⌘</kbd><kbd>⌥</kbd><kbd>↓</kbd>.</p>
+            <p>L'icona accanto alla maniglia dice che cos'è quel blocco, e con un clic lo <strong>trasforma</strong>: un paragrafo diventa titolo, elenco, citazione o blocco di codice, e il testo resta com'era. Se cambi idea, <kbd>⌘</kbd><kbd>Z</kbd>.</p>
+          </article>
+
+          <article class="capitolo" data-scena="focus" aria-labelledby="cap-focus">
+            <h2 id="cap-focus">Resta acceso solo <mark>quello che scrivi</mark>.</h2>
+            <p>Con il <strong>Focus</strong> resta accesa la frase su cui sei, o il paragrafo, o la riga, se scrivi versi: il resto si abbassa, <span class="come-focus">come sta facendo questa pagina</span>.</p>
+            <p>La <strong>Macchina da scrivere</strong> tiene la riga ferma a metà schermo, come il rullo. <strong>Senza distrazioni</strong> toglie barre e menu, che tornano quando porti il mouse al bordo. <strong>Focus sui dialoghi</strong> lascia accese solo le battute, con le virgolette e le lineette di sei lingue.</p>
+          </article>
+
+          <article class="capitolo" data-scena="sinonimi" aria-labelledby="cap-sinonimi">
+            <h2 id="cap-sinonimi">Parole <em>nella forma giusta</em>.</h2>
+            <p>Il Thesaurus risale alla parola base, da «cantavamo» a «cantare», e ti propone i sinonimi già coniugati: <mark>«canticchiavamo»</mark>, non «canticchiare». Tempo, persona, genere e numero, in italiano e in inglese, senza connessione.</p>
+            <p class="nota-prova">Qui il dizionario conosce le parole del racconto; nell'app sul computer le conosce tutte, anche senza rete.</p>
+          </article>
+
+          <article class="capitolo" data-scena="diviso" aria-labelledby="cap-diviso">
+            <h2 id="cap-diviso">Il foglio diviso <strong>in due</strong>.</h2>
+            <p>Lo stesso racconto a sinistra dall'inizio e a destra dalla fine: scrivi da una parte, e la frase compare anche dall'altra, perché il documento è uno solo.</p>
+            <p>Oppure due documenti diversi, ognuno con le sue schede: la scaletta accanto al capitolo, gli appunti accanto alla bozza.</p>
+          </article>
+
+          <article class="capitolo" data-scena="libro" aria-labelledby="cap-libro">
+            <h2 id="cap-libro">Dalla bozza <strong>al libro</strong>.</h2>
+            <p>Un progetto è una cartella di capitoli. Li metti in ordine, scegli quali entrano, e il <strong>Compila</strong> li unisce in un manoscritto: Word, OpenDocument o PDF, con i numeri di pagina, l'impaginazione che scegli e le variabili del progetto.</p>
+            <p>Se scrivi nel <em>vault</em>, la cartella che scegli per i tuoi testi, ogni capitolo tiene la sua <strong>cronologia</strong>: le versioni dell'ultimo mese, da confrontare con il testo di adesso e da ripristinare, senza perdere quello che c'era.</p>
+            <p class="nota-prova">Qui l'anteprima del PDF è fissa; nell'app si ridisegna a ogni cambio di impostazione.</p>
+          </article>
+
+          <article class="capitolo" data-scena="formule" aria-labelledby="cap-formule">
+            <h2 id="cap-formule">Formule e diagrammi <em>mentre li scrivi</em>.</h2>
+            <p>Scrivi il LaTeX, <code>t = \frac{d}{v}</code>, e la formula si disegna. Scrivi le righe di un diagramma Mermaid, e il diagramma compare. Una formula copiata da ChatGPT o da NotebookLM, incollata, diventa subito formula.</p>
+            <p>Nel file restano il codice LaTeX e il codice Mermaid, leggibili da qualunque editor. Ci sono anche le tabelle, con le maniglie per righe e colonne, e le note a piè di pagina.</p>
+          </article>
+
+          <article class="capitolo" data-scena="tastiere" aria-labelledby="cap-tastiere">
+            <h2 id="cap-tastiere">Suoni <strong>veri</strong> sotto le dita.</h2>
+            <p>Tre tastiere meccaniche registrate dal vero: Cherry MX Brown, Cherry MX e Topre. Le due Cherry hanno un suono per ogni tasto, e un tasto tenuto premuto non mitraglia: suona la prima pressione, come sotto le dita.</p>
+            <p>Nelle Impostazioni basta un clic sul nome per sentirle. <span class="se-muto">Accendi il suono sotto la finestra, e senti anche quelle del cursore.</span></p>
+          </article>
+
+          <article class="capitolo" data-scena="atmosfera" aria-labelledby="cap-atmosfera">
+            <h2 id="cap-atmosfera">La tua <em>atmosfera</em>.</h2>
+            <p>Sette canali da mescolare: pioggia, temporale, caminetto, ruscello, onde, caffè, e un rumore bianco, rosa o marrone. Sono dodici registrazioni vere, due per suono, con il volume di ciascuna e uno generale.</p>
+            <p>Il mix che ti piace lo salvi con un nome, <mark>«Notte di pioggia»</mark>, e domani lo ritrovi. Le registrazioni si scaricano la prima volta che le accendi, poi suonano anche senza rete.</p>
+          </article>
+
+          <article class="capitolo" data-scena="ogni-giorno" aria-labelledby="cap-ogni-giorno">
+            <h2 id="cap-ogni-giorno">Ogni giorno <mark>un po'</mark>.</h2>
+            <p>Un obiettivo di parole per la giornata e la barra che si riempie mentre scrivi; la serie di giorni consecutivi e la mappa dell'ultimo mese. Il <strong>Pomodoro</strong> sta nella barra di stato: venticinque minuti di scrittura, cinque di pausa, e un avviso quando è ora.</p>
+            <p class="dopo-racconto">E questo è solo il racconto. Se ti basta, <a href="#scarica">scarica Lettera</a> e apri un foglio nuovo; se vuoi ogni dettaglio, qui sotto ci sono <a href="#funzioni">tutte le 53 funzioni</a>, divise per argomento.</p>
+          </article>
+        </div>
+
+        <div class="finestra" aria-label="Lettera, la versione di prova">
+          <div class="finestra-cornice">
+            <picture class="finestra-poster">
+              <source media="(max-width: 631px) and (prefers-color-scheme: dark)" srcset="assets/img/prova-stretta-scuro.jpg">
+              <source media="(max-width: 631px)" srcset="assets/img/prova-stretta-chiaro.jpg">
+              <source media="(prefers-color-scheme: dark)" srcset="assets/img/prova-scuro.jpg">
+              <img src="assets/img/prova-chiaro.jpg" width="920" height="660" alt="Lettera con un foglio appena cominciato: «Cara scrittrice, caro scrittore, qui c'è solo la pagina».">
+            </picture>
+          </div>
+          <div class="finestra-comandi" hidden>
+            <button type="button" class="comando" id="torna">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5 6.5 10l5.5 5.5"/></svg>
+              <span>Torna al racconto</span>
+            </button>
+            <button type="button" class="comando comando-forte" id="prova-tu">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V4h4M12 4h4v4M16 12v4h-4M8 16H4v-4"/></svg>
+              <span>Prova tu</span>
+            </button>
+            <button type="button" class="comando" id="suono" aria-pressed="false">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8v4h3l4 3V5L6 8H3z"/><path class="onde" d="M13.5 7.5a3.5 3.5 0 0 1 0 5M15.5 5.5a6.5 6.5 0 0 1 0 9"/></svg>
+              <span>Suono</span>
+            </button>
+            <button type="button" class="comando" id="rivedi">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a6 6 0 1 0 1.8-4.3M4 4v3.5h3.5"/></svg>
+              <span>Rivedi</span>
+            </button>
+            <p class="stato-finestra" id="stato-finestra" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- catalogo:inizio -->
+    <section class="section catalogo" id="funzioni" aria-labelledby="funzioni-titolo">
+      <div class="wrap">
+        <h2 id="funzioni-titolo" class="section-title">Che cosa sa fare Lettera.</h2>
+        <div class="section-intro">
+          <p>Qui c'è quello che Lettera sa fare, diviso per argomento: <strong>53 funzioni</strong>, tutte gratis, senza account e senza abbonamento. Non ci sono le cose che fa già qualunque editor, come annullare, incollare o aprire più schede, e ci sono solo le funzioni già rifinite: le altre arriveranno qui quando saranno pronte.</p>
+        </div>
+        <nav class="catalogo-indice" aria-label="Gruppi di funzioni">
+          <ul role="list">
+            <li><a href="#funzioni-scrivere">Scrivere</a></li>
+            <li><a href="#funzioni-elementi">Tabelle, immagini e note</a></li>
+            <li><a href="#funzioni-formule">Formule e diagrammi</a></li>
+            <li><a href="#funzioni-modalita">Modalità di scrittura</a></li>
+            <li><a href="#funzioni-suoni">Suoni</a></li>
+            <li><a href="#funzioni-lingua">Parole e lingua</a></li>
+            <li><a href="#funzioni-statistiche">Obiettivi e statistiche</a></li>
+            <li><a href="#funzioni-progetti">Cartelle, schede e progetti</a></li>
+            <li><a href="#funzioni-esportare">Compila, esporta, stampa</a></li>
+            <li><a href="#funzioni-sicuro">Testi al sicuro</a></li>
+            <li><a href="#funzioni-codice">File di codice</a></li>
+            <li><a href="#funzioni-aspetto">Aspetto</a></li>
+            <li><a href="#funzioni-comandi">Comandi e tastiera</a></li>
+          </ul>
+        </nav>
+
+        <section class="gruppo" id="funzioni-scrivere" aria-labelledby="funzioni-scrivere-titolo">
+          <div class="gruppo-testa">
+            <h3 id="funzioni-scrivere-titolo">Scrivere</h3>
+            <p>Il foglio resta pulito: i comandi arrivano quando li cerchi, e sotto c'è sempre un file Markdown.</p>
+          </div>
+          <figure class="gruppo-foto">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="assets/img/funzioni/scrivere-scuro.jpg">
+              <img src="assets/img/funzioni/scrivere-chiaro.jpg" width="1600" height="1000" loading="lazy" alt="Lettera con un breve testo: sotto le parole selezionate «in punto» c'è la barra di formattazione; più giù un riquadro verde, una citazione e due attività, una spuntata.">
+            </picture>
+          </figure>
+          <dl class="funzioni">
+            <div class="funzione">
+              <dt>Barra di formattazione</dt>
+              <dd>Selezioni una parola e sotto compare la barra: grassetto, corsivo, sottolineato, barrato, codice, <mark>evidenziato</mark>, apice e pedice, anche uno dentro l'altro. Dalla tastiera ci arrivi con <kbd>Alt</kbd><kbd>F10</kbd>.
+                <span class="funzione-dettagli">Grassetto <kbd>⌘</kbd><kbd>B</kbd>, corsivo <kbd>⌘</kbd><kbd>I</kbd>, sottolineato <kbd>⌘</kbd><kbd>U</kbd>, barrato <kbd>⌘</kbd><kbd>⇧</kbd><kbd>S</kbd>, codice <kbd>⌘</kbd><kbd>E</kbd>, evidenziato <kbd>⌘</kbd><kbd>⇧</kbd><kbd>H</kbd>.</span></dd>
+            </div>
+            <div class="funzione">
+              <dt>Markdown mentre scrivi</dt>
+              <dd>Scrivi <code>##</code> e uno spazio, ed è un titolo; <code>**parola**</code>, ed è grassetto; un trattino, ed è un elenco. Chi non conosce il Markdown non lo vede mai.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Tipografia da libro</dt>
+              <dd>Due trattini diventano una lineetta, tre punti i puntini di sospensione, e <code>&lt;&lt; &gt;&gt;</code> le virgolette «&nbsp;». Se non le volevi, un Backspace subito dopo rimette i caratteri di prima.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Blocchi da spostare e trasformare</dt>
+              <dd>A sinistra di ogni paragrafo compare una <strong>maniglia</strong>: lo prendi e lo porti dove serve. L'icona accanto lo trasforma in titolo, elenco, attività, citazione o codice, senza riscrivere una parola.
+                <span class="funzione-dettagli">Dalla tastiera <kbd>⌘</kbd><kbd>⌥</kbd><kbd>↑</kbd> e <kbd>⌘</kbd><kbd>⌥</kbd><kbd>↓</kbd>.</span></dd>
+            </div>
+            <div class="funzione">
+              <dt>Riquadri colorati</dt>
+              <dd>Otto tipi di <strong>callout</strong>: nota, informazione, consiglio, riuscito, importante, avviso, cautela, errore. Nel file sono <code>&gt; [!note]</code>, la stessa sintassi di Obsidian e GitHub.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Frontmatter rispettato</dt>
+              <dd>Il blocco fra i due <code>---</code> in cima al file, con titolo, tag e data come in Obsidian, Hugo o Jekyll, resta intatto a ogni salvataggio.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Copia pulita del Markdown</dt>
+              <dd>Un file pieno di <code>\#</code> e <code>\*\*</code>, come quelli esportati da Perplexity? Lettera se ne accorge e propone una copia ripulita, senza toccare l'originale.</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="gruppo" id="funzioni-elementi" aria-labelledby="funzioni-elementi-titolo">
+          <div class="gruppo-testa">
+            <h3 id="funzioni-elementi-titolo">Tabelle, immagini e note</h3>
+            <p>Quello che serve a un testo vero, e che nel file resta Markdown leggibile ovunque.</p>
+          </div>
+          <figure class="gruppo-foto">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="assets/img/funzioni/tabelle-scuro.jpg">
+              <img src="assets/img/funzioni/tabelle-chiaro.jpg" width="1600" height="1000" loading="lazy" alt="La scheda «Personaggi»: un riquadro viola «Da ricordare», un elenco di personaggi con i nomi in grassetto e una tabella a tre colonne, Personaggio, Fermata e Capitolo.">
+            </picture>
+          </figure>
+          <dl class="funzioni">
+            <div class="funzione">
+              <dt>Tabelle</dt>
+              <dd>Righe e colonne si scelgono su una griglia, si aggiungono con i pulsanti <strong>+</strong> e si percorrono con <kbd>Tab</kbd>. Copiate in Excel, Numbers o Fogli Google, <mark>ogni valore arriva nella sua cella</mark>.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Note a piè di pagina</dt>
+              <dd><kbd>⌘</kbd><kbd>⇧</kbd><kbd>F</kbd> mette il numero nel testo e la nota in fondo; spostando un richiamo, le note si rinumerano da sole. In Word e OpenDocument diventano note vere.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Immagini</dt>
+              <dd>Uno screenshot incollato diventa un file nella cartella <code>assets/</code>, accanto al testo, e di un'immagine dal web Lettera può scaricare una copia. La larghezza si cambia trascinando le maniglie ai lati; didascalia e testo alternativo arrivano fino in Word.</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="gruppo" id="funzioni-formule" aria-labelledby="funzioni-formule-titolo">
+          <div class="gruppo-testa">
+            <h3 id="funzioni-formule-titolo">Formule e diagrammi</h3>
+            <p>Scrivi il codice e compare il disegno; nel file resta il codice, che qualunque editor sa leggere.</p>
+          </div>
+          <figure class="gruppo-foto">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="assets/img/funzioni/formule-scuro.jpg">
+              <img src="assets/img/funzioni/formule-chiaro.jpg" width="1600" height="1000" loading="lazy" alt="Il documento «Struttura»: un diagramma di flusso con cinque riquadri, da Lunedì a Il ritorno, e sotto la formula t uguale d fratto v più 7 minuti, composta come in un libro.">
+            </picture>
+          </figure>
+          <dl class="funzioni">
+            <div class="funzione">
+              <dt>Formule LaTeX</dt>
+              <dd>Dentro la frase o centrate su una riga loro, <mark>composte come in un articolo scientifico</mark>. Un clic sulla formula apre il suo LaTeX; Invio la ricompone.
+                <span class="funzione-dettagli"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>M</kbd> trasforma il paragrafo in formula.</span></dd>
+            </div>
+            <div class="funzione">
+              <dt>Formule da ChatGPT e NotebookLM</dt>
+              <dd>Incolli una risposta piena di LaTeX e le formule si compongono da sole, anche quando hanno perso i simboli del dollaro. Un prezzo come «5$» resta testo.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Diagrammi Mermaid</dt>
+              <dd>Diagrammi di flusso, di sequenza, Gantt, mappe mentali: poche righe di testo e il disegno compare nel documento. In stampa e nel PDF escono disegnati anche loro, come le formule.</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="gruppo" id="funzioni-modalita" aria-labelledby="funzioni-modalita-titolo">
+          <div class="gruppo-testa">
+            <h3 id="funzioni-modalita-titolo">Modalità di scrittura</h3>
+            <p>Modi diversi di guardare il foglio, da accendere con un tasto e da combinare.</p>
+          </div>
+          <figure class="gruppo-foto">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="assets/img/funzioni/modalita-scuro.jpg">
+              <img src="assets/img/funzioni/modalita-chiaro.jpg" width="1600" height="1000" loading="lazy" alt="Il capitolo «Lunedì» in modalità Focus: tutta la pagina è sbiadita tranne la frase «Nessuno alzò gli occhi.»">
+            </picture>
+          </figure>
+          <dl class="funzioni">
+            <div class="funzione">
+              <dt>Focus</dt>
+              <dd>Resta acceso il paragrafo su cui sei, o <mark>solo la frase</mark>, o la riga se scrivi versi. Il resto si abbassa quanto decidi tu, da appena attenuato a invisibile.
+                <span class="funzione-dettagli"><kbd>⌘</kbd><kbd>⌥</kbd><kbd>F</kbd>, o dal menu delle modalità nella barra di stato.</span></dd>
+            </div>
+            <div class="funzione">
+              <dt>Focus sui dialoghi</dt>
+              <dd>Lascia accese solo le battute: rileggi il dialogo come un copione e senti se sta in piedi. Riconosce virgolette e lineette di sei lingue, e lascia spento l'inciso del narratore.
+                <span class="funzione-dettagli"><kbd>⌘</kbd><kbd>⌥</kbd><kbd>D</kbd>.</span></dd>
+            </div>
+            <div class="funzione">
+              <dt>Macchina da scrivere</dt>
+              <dd>La riga su cui scrivi resta ferma, in alto, al centro o in basso, e il foglio sale come nel rullo. Si somma alle altre modalità.
+                <span class="funzione-dettagli"><kbd>⌘</kbd><kbd>⌥</kbd><kbd>T</kbd>.</span></dd>
+            </div>
+            <div class="funzione">
+              <dt>Senza distrazioni</dt>
+              <dd>Via barre, schede e menu: resta il foglio, con la sua dimensione del testo e la sua larghezza di colonna. I comandi tornano quando porti il mouse al bordo, ed Esc ti riporta indietro.
+                <span class="funzione-dettagli"><kbd>⌘</kbd><kbd>⌥</kbd><kbd>↩</kbd>.</span></dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="gruppo" id="funzioni-suoni" aria-labelledby="funzioni-suoni-titolo">
+          <div class="gruppo-testa">
+            <h3 id="funzioni-suoni-titolo">Suoni</h3>
+            <p>Registrazioni vere, per i tasti e per l'atmosfera, che restano zitte finché non le accendi.</p>
+          </div>
+          <figure class="gruppo-foto">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="assets/img/funzioni/suoni-scuro.jpg">
+              <img src="assets/img/funzioni/suoni-chiaro.jpg" width="1600" height="1000" loading="lazy" alt="Il mixer dei suoni ambientali aperto sopra il capitolo «La pioggia»: i canali Pioggia, Temporale, Caminetto, Ruscello e Onde, ciascuno con due varianti e il suo volume.">
+            </picture>
+          </figure>
+          <dl class="funzioni">
+            <div class="funzione">
+              <dt>Tastiere meccaniche registrate</dt>
+              <dd><strong>Cherry MX</strong>, <strong>Cherry MX Brown</strong> e <strong>Topre</strong>, registrate dal vero. Nelle Impostazioni basta un clic sul nome per sentirle.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Ogni tasto il suo suono</dt>
+              <dd>Con le due Cherry Spazio, Invio, Backspace e le lettere suonano ciascuno a modo suo. Se scrivi veloce il tocco si fa più leggero, e un tasto tenuto premuto suona una volta sola.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Il mixer</dt>
+              <dd>Pioggia, temporale, caminetto, ruscello, onde, caffè e rumore: <mark>sette canali da sovrapporre</mark>, ognuno con il suo volume. Dodici registrazioni sul campo, in pubblico dominio, due varianti per suono.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Mix con un nome</dt>
+              <dd>Salvi un'atmosfera come «Notte di pioggia» e la richiami con un clic. Riaprendo Lettera ritrovi tastiera, volumi e mix com'erano.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Poi anche senza rete</dt>
+              <dd>Ogni registrazione si scarica la prima volta che la accendi, da 0,8 a 3,1 MB, e da lì suona anche offline.</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="gruppo" id="funzioni-lingua" aria-labelledby="funzioni-lingua-titolo">
+          <div class="gruppo-testa">
+            <h3 id="funzioni-lingua-titolo">Parole e lingua</h3>
+            <p>Un dizionario dei sinonimi che conosce la grammatica, e che non manda in rete nemmeno una parola.</p>
+          </div>
+          <figure class="gruppo-foto">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="assets/img/funzioni/thesaurus-scuro.jpg">
+              <img src="assets/img/funzioni/thesaurus-chiaro.jpg" width="1600" height="1000" loading="lazy" alt="Il Thesaurus aperto sulla parola «cantavamo»: i sinonimi già coniugati, eseguivamo, interpretavamo, recitavamo, canticchiavamo, con il selettore Italiano e Inglese.">
+            </picture>
+          </figure>
+          <dl class="funzioni">
+            <div class="funzione">
+              <dt>Thesaurus</dt>
+              <dd><kbd>⌘</kbd><kbd>⇧</kbd><kbd>T</kbd> sulla parola e accanto compaiono i sinonimi, divisi per significato, in italiano e in inglese. Dal contesto capisce se «calcio» è un nome o un verbo.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Sinonimi nella forma giusta</dt>
+              <dd>Per «cantavamo» propone <mark>«canticchiavamo», non «canticchiare»</mark>, e tiene maiuscole e grassetto. Un solo <kbd>⌘</kbd><kbd>Z</kbd> torna alla parola di prima.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Dizionari dentro l'app</dt>
+              <dd>Circa 27.700 voci italiane dal Wikizionario, con le forme di Morph-it!, e 98.700 inglesi da Open English WordNet. Funziona senza internet.</dd>
+            </div>
+            <div class="funzione">
+              <dt>La lingua la riconosce da sola</dt>
+              <dd>Italiano, inglese, francese, spagnolo, tedesco o portoghese: Lettera regola su quella lingua il Thesaurus e il Focus sui dialoghi, e la scrive nei file Word e OpenDocument, perché il correttore sia quello giusto.</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="gruppo" id="funzioni-statistiche" aria-labelledby="funzioni-statistiche-titolo">
+          <div class="gruppo-testa">
+            <h3 id="funzioni-statistiche-titolo">Obiettivi e statistiche</h3>
+            <p>I numeri che aiutano a scrivere ogni giorno, senza fogli di calcolo.</p>
+          </div>
+          <figure class="gruppo-foto">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="assets/img/funzioni/statistiche-scuro.jpg">
+              <img src="assets/img/funzioni/statistiche-chiaro.jpg" width="1600" height="1000" loading="lazy" alt="La barra laterale delle statistiche, scheda Mese: trenta quadratini più o meno scuri per le parole di ogni giorno, 12.110 parole in tutto, una serie di 10 giorni e la più lunga di 12.">
+            </picture>
+          </figure>
+          <dl class="funzioni">
+            <div class="funzione">
+              <dt>Parole e battute</dt>
+              <dd>In basso, mentre scrivi, parole e caratteri spazi compresi, cioè <mark>le battute</mark> che chiedono redazioni e concorsi, e i minuti di lettura. Con una selezione contano solo quella.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Obiettivo del giorno</dt>
+              <dd>300, 500, 1.000 parole o quante vuoi: la barretta si riempie mentre scrivi e diventa verde al traguardo.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Oggi, la settimana, il mese</dt>
+              <dd>Nella barra laterale le parole e il tempo passato davvero a scrivere, le barre degli ultimi sette giorni e trenta quadratini per il mese.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Giorni di fila</dt>
+              <dd>Da quanti giorni di fila raggiungi l'obiettivo, e la tua serie più lunga.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Pomodoro</dt>
+              <dd>Venticinque minuti di scrittura e cinque di pausa, con il conto alla rovescia nella barra di stato e una notifica a fine sessione. Le durate le scegli tu.</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="gruppo" id="funzioni-progetti" aria-labelledby="funzioni-progetti-titolo">
+          <div class="gruppo-testa">
+            <h3 id="funzioni-progetti-titolo">Cartelle, schede e progetti</h3>
+            <p>La cartella del libro accanto al foglio, i capitoli in schede, due documenti fianco a fianco.</p>
+          </div>
+          <figure class="gruppo-foto">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="assets/img/funzioni/progetti-scuro.jpg">
+              <img src="assets/img/funzioni/progetti-chiaro.jpg" width="1600" height="1000" loading="lazy" alt="Lettera con la barra laterale sul progetto «Il tram delle sette», cinque capitoli in una cartella, e la vista divisa: «Lunedì» a sinistra, «La fermata» a destra.">
+            </picture>
+          </figure>
+          <dl class="funzioni">
+            <div class="funzione">
+              <dt>La cartella del libro</dt>
+              <dd><kbd>⌘</kbd><kbd>⇧</kbd><kbd>O</kbd> e la cartella sta nella barra laterale, come albero oppure come schede con il titolo e le prime righe: riconosci un capitolo senza aprirlo.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Progetti</dt>
+              <dd>«Crea progetto» trasforma la cartella in un libro: Lettera raccoglie i capitoli e li tiene in ordine in un file <code>lettera.json</code>, leggibile da chiunque.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Il foglio diviso in due</dt>
+              <dd>La scaletta accanto al capitolo, oppure lo stesso capitolo due volte: <mark>rileggi l'inizio mentre scrivi la fine</mark>, e ogni lettera compare anche nell'altro pannello.
+                <span class="funzione-dettagli"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>\</kbd>; <kbd>⌘</kbd><kbd>⌥</kbd><kbd>\</kbd> gira la divisione.</span></dd>
+            </div>
+            <div class="funzione">
+              <dt>Struttura del documento</dt>
+              <dd>I titoli del documento come un indice, con le parole di ogni sezione; un clic e ci sei.</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="gruppo" id="funzioni-esportare" aria-labelledby="funzioni-esportare-titolo">
+          <div class="gruppo-testa">
+            <h3 id="funzioni-esportare-titolo">Compila, esporta, stampa</h3>
+            <p>Dal capitolo al manoscritto, nel formato che ti chiedono.</p>
+          </div>
+          <figure class="gruppo-foto">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="assets/img/funzioni/compila-scuro.jpg">
+              <img src="assets/img/funzioni/compila-chiaro.jpg" width="1600" height="1000" loading="lazy" alt="La finestra Compila del progetto «Il tram delle sette»: a sinistra i cinque capitoli spuntati, al centro l'anteprima del PDF, a destra separatori, carattere, interlinea, margini e numeri di pagina.">
+            </picture>
+          </figure>
+          <dl class="funzioni">
+            <div class="funzione">
+              <dt>Compila</dt>
+              <dd>Scegli quali capitoli entrano nel manoscritto e in che ordine, che cosa li separa, e carattere, margini e numeri di pagina, senza toccare i capitoli.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Il manoscritto in un file</dt>
+              <dd>Word, OpenDocument o PDF: tutti i capitoli in un solo file, con <mark>le note numerate di seguito</mark> e i titoli navigabili, pronto per un editor, un'agenzia o un concorso.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Word e OpenDocument</dt>
+              <dd>Note a piè di pagina vere, immagini con la didascalia, tabelle con l'intestazione ripetuta a ogni pagina, in stile Classico o Moderno: un file che non va sistemato a mano.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Stampa e PDF</dt>
+              <dd><kbd>⌘</kbd><kbd>P</kbd> stampa il documento com'è nell'editor, con formule, diagrammi e immagini; dalla stessa finestra lo salvi in PDF.</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="gruppo" id="funzioni-sicuro" aria-labelledby="funzioni-sicuro-titolo">
+          <div class="gruppo-testa">
+            <h3 id="funzioni-sicuro-titolo">Testi al sicuro</h3>
+            <p>Quello che scrivi resta tuo: file normali, sul tuo disco, scritti in modo che un blackout non li rovini.</p>
+          </div>
+          <figure class="gruppo-foto">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="assets/img/funzioni/versioni-scuro.jpg">
+              <img src="assets/img/funzioni/versioni-chiaro.jpg" width="1600" height="1000" loading="lazy" alt="La scheda Versioni accanto al capitolo «La fermata»: tre versioni con data e ora, e il confronto con il testo di adesso, in rosso le righe tolte e in verde quelle nuove.">
+            </picture>
+          </figure>
+          <dl class="funzioni">
+            <div class="funzione">
+              <dt>Cronologia delle versioni</dt>
+              <dd>Se scrivi nel <em>vault</em>, la cartella che scegli per i tuoi testi, ogni documento conserva i suoi stati dell'ultimo mese. Li confronti con il testo di adesso e li ripristini, e <mark>il testo di adesso diventa a sua volta una versione</mark>.</dd>
+            </div>
+            <div class="funzione">
+              <dt>A prova di blackout</dt>
+              <dd>Lettera scrive la versione nuova in un file accanto e poi la sostituisce in un colpo: se manca la corrente, il capitolo resta quello di prima.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Modificati da un altro programma</dt>
+              <dd>Se Dropbox, iCloud, git o un altro editor cambiano un file aperto, Lettera lo ricarica; se avevi modifiche tue, ti chiede quale versione tenere.</dd>
+            </div>
+            <div class="funzione">
+              <dt>File Markdown</dt>
+              <dd>I tuoi testi sono file <code>.md</code>: li apre qualunque programma, oggi e fra vent'anni.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Niente telemetria</dt>
+              <dd>Nessun account e nessuna statistica d'uso: Lettera va in rete solo per cercare aggiornamenti e per scaricare i suoni che accendi.</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="gruppo" id="funzioni-codice" aria-labelledby="funzioni-codice-titolo">
+          <div class="gruppo-testa">
+            <h3 id="funzioni-codice-titolo">File di codice</h3>
+            <p>Per lo script che conta le parole o un file di configurazione: una vista da editor di codice, accanto ai capitoli.</p>
+          </div>
+          <figure class="gruppo-foto">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="assets/img/funzioni/codice-scuro.jpg">
+              <img src="assets/img/funzioni/codice-chiaro.jpg" width="1600" height="1000" loading="lazy" alt="Il file Python conta_parole.py aperto in Lettera, con i numeri di riga e la sintassi colorata.">
+            </picture>
+          </figure>
+          <dl class="funzioni">
+            <div class="funzione">
+              <dt>Così com'è sul disco</dt>
+              <dd>I file di testo e di codice si aprono senza che niente diventi formattazione. Codifica e a capo restano quelli di prima: risalvando, il file cambia solo dove l'hai toccato.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Un editor di codice</dt>
+              <dd>Diciannove linguaggi con i colori del tema, numeri di riga, cerca e sostituisci con le espressioni regolari, più cursori insieme.</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="gruppo" id="funzioni-aspetto" aria-labelledby="funzioni-aspetto-titolo">
+          <div class="gruppo-testa">
+            <h3 id="funzioni-aspetto-titolo">Aspetto</h3>
+            <p>Il foglio come lo vuoi: colori, caratteri e misure della pagina.</p>
+          </div>
+          <figure class="gruppo-foto">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="assets/img/funzioni/aspetto-scuro.jpg">
+              <img src="assets/img/funzioni/aspetto-chiaro.jpg" width="1600" height="1000" loading="lazy" alt="Le Impostazioni, sezione Aspetto: dieci scelte di tema, da Automatico a Contrasto scuro, sei colori d'accento e l'interruttore della modalità scura a orario.">
+            </picture>
+          </figure>
+          <dl class="funzioni">
+            <div class="funzione">
+              <dt>Temi</dt>
+              <dd>Nove temi, fra cui Seppia, Nord, Dracula e due ad alto contrasto, oppure Automatico, che segue il sistema. Il tema scuro può arrivare da solo fra due orari, e il colore d'accento lo scegli tu.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Caratteri</dt>
+              <dd>Quattro inclusi: <strong>Literata</strong>, un serif da libro, Inter, JetBrains Mono e Special Elite, da macchina da scrivere. Oppure qualunque carattere del computer.</dd>
+            </div>
+            <div class="funzione">
+              <dt>La pagina su misura</dt>
+              <dd>Dimensione del testo, colonna da 55, 65 o 80 caratteri, interlinea, spazi fra i paragrafi e rientro della prima riga, come nei romanzi.
+                <span class="funzione-dettagli">Zoom con <kbd>⌘</kbd><kbd>=</kbd>, <kbd>⌘</kbd><kbd>−</kbd> e <kbd>⌘</kbd><kbd>0</kbd>.</span></dd>
+            </div>
+            <div class="funzione">
+              <dt>Il primo avvio</dt>
+              <dd>Sei passi scelgono lingua, tema, carattere e misure accanto a un foglio d'esempio, dove provi anche le modalità prima di scrivere.</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="gruppo" id="funzioni-comandi" aria-labelledby="funzioni-comandi-titolo">
+          <div class="gruppo-testa">
+            <h3 id="funzioni-comandi-titolo">Comandi e tastiera</h3>
+            <p>Tutto si trova scrivendo, e quasi tutto si fa senza mouse.</p>
+          </div>
+          <figure class="gruppo-foto">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="assets/img/funzioni/palette-scuro.jpg">
+              <img src="assets/img/funzioni/palette-chiaro.jpg" width="1600" height="1000" loading="lazy" alt="La palette dei comandi aperta con la ricerca «callout»: Callout e i suoi tipi, nota, informazione, consiglio, riuscito, importante, avviso, cautela.">
+            </picture>
+          </figure>
+          <dl class="funzioni">
+            <div class="funzione">
+              <dt>Palette dei comandi</dt>
+              <dd><kbd>⌘</kbd><kbd>K</kbd> e scrivi cosa vuoi fare: Lettera trova il comando, un documento aperto o un file recente. Con «:42» vai alla riga 42.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Tutte le scorciatoie</dt>
+              <dd><kbd>⌘</kbd><kbd>/</kbd> le mostra in un pannello; un clic su una combinazione e la cambi.</dd>
+            </div>
+            <div class="funzione">
+              <dt>Senza mouse, anche con lo screen reader</dt>
+              <dd>Albero dei file, schede e pannelli si usano dalla tastiera e il contorno del tasto selezionato si vede in ogni tema. Con lo screen reader ogni pannello ha un nome e ogni pulsante dice la sua scorciatoia.</dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+    </section>
+    <!-- catalogo:fine -->
+
+    <section class="section confronto" id="confronto" aria-labelledby="confronto-titolo">
+      <div class="wrap">
+        <h2 id="confronto-titolo" class="section-title">Gratis, anche quello che altrove <mark>si paga</mark>.</h2>
+        <div class="section-intro">
+          <p>Molte cose che Lettera fa di serie, altrove sono il motivo per cui si compra un'app, o si paga ogni mese. Per averle tutte con le app qui sotto, su un Mac, il primo anno si spendono <strong>più di 260 €</strong>. Lettera costa zero, e resta zero.</p>
+        </div>
+
+        <table class="confronto-tabella">
+          <caption class="visually-hidden">Funzioni di Lettera e quanto costano in altre app</caption>
+          <thead>
+            <tr>
+              <th scope="col">In Lettera, gratis</th>
+              <th scope="col">Altrove, a pagamento</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Focus sulla frase, Macchina da scrivere, Senza distrazioni</th>
+              <td><ul role="list"><li><strong>iA Writer</strong>: 49,99 € sul Mac, e 29,99 $ a parte per Windows</li></ul></td>
+            </tr>
+            <tr>
+              <th scope="row">Progetti con capitoli e Compila del manoscritto</th>
+              <td><ul role="list"><li><strong>Scrivener 3</strong>: 69,99 € per ogni sistema</li><li><strong>Atticus</strong>: 147 $</li><li><strong>Dabble</strong>: da 15 $ al mese</li></ul></td>
+            </tr>
+            <tr>
+              <th scope="row">Cronologia delle versioni e obiettivi di parole</th>
+              <td><ul role="list"><li><strong>Ulysses</strong>: 39,99 € l'anno, o 5,99 € al mese</li></ul></td>
+            </tr>
+            <tr>
+              <th scope="row">Formule LaTeX, diagrammi Mermaid e tabelle</th>
+              <td><ul role="list"><li><strong>Typora</strong>: 14,99 $ più le tasse</li></ul></td>
+            </tr>
+            <tr>
+              <th scope="row">Esportazione in Word</th>
+              <td><ul role="list"><li><strong>Bear Pro</strong>: 34,99 € l'anno</li></ul></td>
+            </tr>
+            <tr>
+              <th scope="row">Suoni di tastiere meccaniche registrate</th>
+              <td><ul role="list"><li><strong>Klack</strong>: 5,99 €, solo per Mac</li><li><strong>Thock</strong> dal Mac App Store: 5,99 €</li></ul></td>
+            </tr>
+            <tr>
+              <th scope="row">Suoni ambientali da mescolare, anche senza rete</th>
+              <td><ul role="list"><li><strong>Noisli Pro</strong>: 8 € al mese pagando l'anno, o 10 € al mese</li></ul></td>
+            </tr>
+            <tr>
+              <th scope="row">Timer Pomodoro con le durate che vuoi</th>
+              <td><ul role="list"><li><strong>Session Pro</strong>: 44,99 € l'anno</li><li><strong>Flow Pro</strong>: 17,99 € l'anno</li></ul></td>
+            </tr>
+            <tr>
+              <th scope="row">Sinonimi in italiano, già nella forma della frase</th>
+              <td><ul role="list"><li>Nessuno, fra quelli che abbiamo provato: Treccani e Hoepli danno i sinonimi nella forma base, mentre <strong>Power Thesaurus</strong> (3,99 € al mese) e <strong>Antidote</strong> (59 € l'anno) l'italiano non ce l'hanno.</li></ul></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p class="confronto-nota">Prezzi controllati il 25 ottobre 2026 sulle pagine dei produttori e sull'App Store italiano, IVA inclusa dove indicata; in dollari quando il produttore non mostra gli euro. Il conto del primo anno somma iA Writer, Scrivener, Klack, Noisli Pro e Session Pro. Per qualcuna di queste cose ci sono anche programmi liberi e gratuiti, come Zettlr, FocusWriter o Mechvibes: Lettera le mette tutte nello stesso posto, accanto al foglio.</p>
+        <p class="confronto-nota">Fonti:
+          <a href="https://ia.net/writer/pricing">iA Writer</a>,
+          <a href="https://www.literatureandlatte.com/store/scrivener">Scrivener</a>,
+          <a href="https://www.atticus.io/">Atticus</a>,
+          <a href="https://www.dabblewriter.com/pricing">Dabble</a>,
+          <a href="https://ulysses.app/pricing/">Ulysses</a>,
+          <a href="https://store.typora.io/">Typora</a>,
+          <a href="https://bear.app/faq/features-and-price-of-bear-pro/">Bear</a>,
+          <a href="https://apps.apple.com/it/app/klack/id6446206067">Klack</a>,
+          <a href="https://apps.apple.com/it/app/thock-mechanical-keyboard/id6757373836?mt=12">Thock</a>,
+          <a href="https://www.noisli.com/pricing">Noisli</a>,
+          <a href="https://apps.apple.com/it/app/session-focus-timer/id1521432881">Session</a>,
+          <a href="https://apps.apple.com/it/app/flow-focus-pomodoro-timer/id1423210932">Flow</a>,
+          <a href="https://apps.apple.com/it/app/power-thesaurus/id967211375">Power Thesaurus</a>,
+          <a href="https://www.antidote.info/fr/boutique/nouvel-achat">Antidote</a>,
+          <a href="https://www.treccani.it/vocabolario/correre_(Sinonimi-e-Contrari)/">Treccani</a>,
+          <a href="https://dizionari.corriere.it/dizionario_sinonimi_contrari/">Hoepli</a>.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="scarica" aria-labelledby="scarica-titolo">
+      <div class="wrap">
+        <h2 id="scarica-titolo" class="section-title">Scarica Lettera.</h2>
+        <p class="section-intro" data-release-meta hidden>Ultima versione: <span data-version></span>, del <span data-release-date></span>. Quando ne esce una nuova, te la propone Lettera stessa.</p>
+
+        <div class="platforms">
+          <div class="platform-block" data-after-download-scope>
+            <div class="platform" data-platform-card="mac">
+              <div class="platform-info">
+                <h3>macOS <span class="current-badge">Il tuo sistema</span></h3>
+                <p class="req">macOS 13.3 Ventura o più recente, su un Mac con chip Apple o con processore Intel.</p>
+                <p class="fallback-hint">Si apre la pagina di GitHub: scarica il file che finisce in <code>_aarch64.dmg</code> per il chip Apple, in <code>_x64.dmg</code> per Intel.</p>
+              </div>
+              <div class="platform-actions">
+                <a class="button button-primary" data-asset="mac" href="https://github.com/ManoloZocco/Lettera/releases/latest">Scarica per chip Apple <span class="size" data-size="mac" hidden></span></a>
+                <span class="alt-formats" data-needs-asset="macintel">oppure <a class="text-link" data-asset="macintel" href="https://github.com/ManoloZocco/Lettera/releases/latest">per processore Intel <span class="size" data-size="macintel" hidden></span></a></span>
+                <a class="text-link" href="#primo-avvio-mac">Come aprirla la prima volta</a>
+              </div>
+            </div>
+            <div class="after-download" data-after-download hidden></div>
+          </div>
+
+          <div class="platform-block" data-after-download-scope>
+            <div class="platform" data-platform-card="win">
+              <div class="platform-info">
+                <h3>Windows <span class="current-badge">Il tuo sistema</span></h3>
+                <p class="req">Windows 10 (versione 1803 o successiva) e Windows 11, 64 bit, processore Intel o AMD.</p>
+                <p class="fallback-hint">Si apre la pagina di GitHub: scarica il file che finisce in <code>_x64-setup.exe</code>.</p>
+              </div>
+              <div class="platform-actions">
+                <a class="button button-primary" data-asset="win" href="https://github.com/ManoloZocco/Lettera/releases/latest">Scarica per Windows <span class="size" data-size="win" hidden></span></a>
+                <a class="text-link" href="#primo-avvio-windows">Come aprirla la prima volta</a>
+              </div>
+            </div>
+            <div class="after-download" data-after-download hidden></div>
+          </div>
+
+          <div class="platform-block" data-after-download-scope>
+            <div class="platform" data-platform-card="linux">
+              <div class="platform-info">
+                <h3>Linux <span class="current-badge">Il tuo sistema</span></h3>
+                <p class="req">64 bit, processore Intel o AMD, con Ubuntu 24.04, Debian 13, Fedora 40 o versioni successive.</p>
+                <p class="fallback-hint">Si apre la pagina di GitHub: scarica il file che finisce in <code>.AppImage</code>, <code>.deb</code> o <code>.rpm</code>.</p>
+              </div>
+              <div class="platform-actions">
+                <a class="button button-primary" data-asset="appimage" href="https://github.com/ManoloZocco/Lettera/releases/latest">Scarica l'AppImage <span class="size" data-size="appimage" hidden></span></a>
+                <span class="alt-formats">oppure <a class="text-link" data-asset="deb" href="https://github.com/ManoloZocco/Lettera/releases/latest">.deb <span class="size" data-size="deb" hidden></span></a> · <a class="text-link" data-asset="rpm" href="https://github.com/ManoloZocco/Lettera/releases/latest">.rpm <span class="size" data-size="rpm" hidden></span></a></span>
+                <a class="text-link" href="#primo-avvio-linux">Come installarla</a>
+              </div>
+            </div>
+            <div class="after-download" data-after-download hidden></div>
+          </div>
+        </div>
+
+        <div class="faq faq-scarica">
+          <details id="mac-intel">
+            <summary>Chip Apple o processore Intel: quale scarico?</summary>
+            <div class="answer">
+              <p>Apri il menu Apple (la mela in alto a sinistra) e scegli <strong>Informazioni su questo Mac</strong>. Se c'è la voce <strong>Chip</strong>, per esempio «Apple M1», scarica la versione per chip Apple. Se c'è la voce <strong>Processore</strong>, con un nome Intel, ti serve la versione per processore Intel.</p>
+              <p data-without-asset="macintel" hidden>Dell'ultima versione per ora c'è solo il file per i Mac con chip Apple: quello per processore Intel non è ancora pronto.</p>
+              <p data-needs-asset="macintel">Se macOS dice «Non puoi aprire “Lettera” perché l’applicazione non è supportata sul Mac», hai la versione per chip Apple su un Mac Intel: <a data-asset="macintel" href="https://github.com/ManoloZocco/Lettera/releases/latest">scarica quella per processore Intel</a>. All'inverso, la versione Intel su un Mac con chip Apple chiede di installare Rosetta: anche lì conviene prendere quella giusta.</p>
+            </div>
+          </details>
+        </div>
+
+        <p class="all-versions">Le versioni precedenti e le note di rilascio sono <a href="https://github.com/ManoloZocco/Lettera/releases">su GitHub</a>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="primo-avvio" aria-labelledby="primo-avvio-titolo">
+      <div class="wrap">
+        <h2 id="primo-avvio-titolo" class="section-title">Aprire Lettera la prima volta.</h2>
+        <div class="section-intro">
+          <p>Lettera è un progetto indipendente e non passa da un app store. Per aprire un'app senza domande, macOS e Windows vogliono che sia firmata con un certificato a pagamento, e Lettera non lo è. Per questo, la prima volta, la bloccano con un avviso e ti chiedono di confermare che ti fidi. Lo fai una volta sola: dopo, si apre come tutte le altre app.</p>
+          <p class="author">Lettera la sviluppa <strong>Manolo Zocco</strong>. È gratis e lo resterà, e il codice è open source, con licenza GPL 3: <a href="https://github.com/ManoloZocco/Lettera">lo trovi su GitHub</a>. Se ti blocchi in uno di questi passaggi, scrivimi a <a class="email" href="mailto:zoccomanolo@gmail.com">zoccomanolo@gmail.com</a> o <a href="https://github.com/ManoloZocco/Lettera/issues/new">apri una segnalazione su GitHub</a>.</p>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Sistema operativo">
+          <button type="button" role="tab" id="tab-mac" aria-controls="primo-avvio-mac" aria-selected="true" data-platform="mac">macOS</button>
+          <button type="button" role="tab" id="tab-win" aria-controls="primo-avvio-windows" aria-selected="false" tabindex="-1" data-platform="win">Windows</button>
+          <button type="button" role="tab" id="tab-linux" aria-controls="primo-avvio-linux" aria-selected="false" tabindex="-1" data-platform="linux">Linux</button>
+        </div>
+
+        <!-- macOS. Ruolo e attributi delle schede li aggiunge lo script. -->
+        <div class="panel" id="primo-avvio-mac">
+          <h3 class="panel-title">macOS</h3>
+
+          <div data-mac-flow="firmata">
+            <p class="panel-intro">Questi passaggi valgono da macOS 15 Sequoia in poi. Su macOS 14 e precedenti basta fare clic con il tasto destro su Lettera, scegliere Apri e confermare.</p>
+            <!-- Sparisce quando si sa qual è l'ultima versione. -->
+            <p class="notice panel-note" data-versione-ignota>Se al passaggio 2 macOS dice invece che Lettera «è danneggiato e non può essere aperto», hai una versione con la firma incompleta: <a href="#danneggiata">ecco come aprirla</a>.</p>
+            <ol class="steps" role="list">
+              <li>
+                <p>Apri il file <strong>.dmg</strong> dalla cartella <strong>Download</strong> e trascina <strong>Lettera</strong> sulla cartella <strong>Applicazioni</strong> (nella finestra del .dmg si chiama «Applications»). Da qui in poi aprila dalla cartella Applicazioni, non dalla finestra del .dmg.</p>
+              </li>
+              <li>
+                <p>Fai doppio clic su Lettera nella cartella Applicazioni. macOS non la apre e mostra questo messaggio:</p>
+                <div class="mock mock-mac" role="img" aria-label="Il messaggio di macOS: Lettera non è stata aperta. Pulsanti: Fine, da premere, e Sposta nel Cestino, in blu.">
+                  <img class="mock-icon" src="assets/icon-192.png" alt="" width="48" height="48">
+                  <p class="mock-title">Lettera non è stata aperta</p>
+                  <p class="mock-text">Apple non è in grado di verificare che Lettera non contenga malware che potrebbero danneggiare il Mac o compromettere la tua privacy.</p>
+                  <div class="mock-buttons">
+                    <span class="mock-btn is-target">Fine</span>
+                    <span class="mock-btn is-default">Sposta nel Cestino</span>
+                  </div>
+                </div>
+                <p>Fai clic su <span class="ui">Fine</span>.</p>
+                <p class="warn"><strong>Non fare clic su «Sposta nel Cestino» e non premere Invio:</strong> il pulsante blu sposta Lettera nel Cestino. Se è già successo, <a href="#cestino">ecco come recuperarla</a>.</p>
+              </li>
+              <li>
+                <p>Apri il menu Apple (la mela in alto a sinistra) e scegli <span class="path">Impostazioni di Sistema…</span>; nella barra laterale fai clic su <span class="path">Privacy e sicurezza</span> (potrebbe servire scorrere).</p>
+              </li>
+              <li>
+                <p>Scendi fino alla sezione <strong>Sicurezza</strong> e fai clic su <span class="ui">Apri comunque</span>.</p>
+                <div class="mock mock-settings" role="img" aria-label="Impostazioni di Sistema, Privacy e sicurezza, sezione Sicurezza: la riga Il Mac ha bloccato Lettera per garantire la sicurezza, con il pulsante Apri comunque.">
+                  <p class="mock-pane">Privacy e sicurezza</p>
+                  <p class="mock-heading">Sicurezza</p>
+                  <div class="mock-row">
+                    <span>Consenti applicazioni da</span>
+                    <span class="mock-select">App Store e aziende di sviluppo note</span>
+                  </div>
+                  <div class="mock-row">
+                    <span>Il Mac ha bloccato Lettera per garantire la sicurezza.</span>
+                    <span class="mock-btn is-target">Apri comunque</span>
+                  </div>
+                </div>
+                <p>Il pulsante resta lì per circa un'ora dopo il passaggio 2. Se non lo vedi, <a href="#apri-comunque">ecco perché</a>.</p>
+              </li>
+              <li>
+                <p>macOS chiede di nuovo conferma:</p>
+                <div class="mock mock-mac" role="img" aria-label="Il messaggio di macOS: Vuoi aprire Lettera? Pulsanti, dall'alto: Sposta nel Cestino, in blu; Apri comunque, da premere; Fine.">
+                  <img class="mock-icon" src="assets/icon-192.png" alt="" width="48" height="48">
+                  <p class="mock-title">Vuoi aprire Lettera?</p>
+                  <p class="mock-text">Apple non è in grado di verificare che l’elemento non contenga malware che potrebbero danneggiare il Mac o compromettere la tua privacy. Non aprirlo se non hai la certezza che provenga da una fonte affidabile.</p>
+                  <div class="mock-buttons mock-buttons-stacked">
+                    <span class="mock-btn is-default">Sposta nel Cestino</span>
+                    <span class="mock-btn is-target">Apri comunque</span>
+                    <span class="mock-btn">Fine</span>
+                  </div>
+                </div>
+                <p>Fai clic su <span class="ui">Apri comunque</span>, non sul pulsante blu, e conferma con Touch ID o con la password del Mac.</p>
+                <p>È l'ultimo avviso, e c'è solo perché Lettera non ha il certificato a pagamento di Apple. Se l'hai scaricata da questa pagina, viene da me.</p>
+              </li>
+            </ol>
+            <p class="after-steps">Fatto: Lettera si apre. Da qui in poi basta un doppio clic, e quando esce una versione nuova Lettera te la propone e la installa.</p>
+          </div>
+
+          <!-- Per le versioni scaricate dal browser prima della firma completa: macOS le dice «danneggiate». -->
+          <div data-mac-flow="vecchia" hidden>
+            <p class="panel-intro">Scaricata dal browser, la versione di adesso non si apre con un doppio clic: macOS dice che Lettera «è danneggiato e non può essere aperto» e non offre «Apri comunque». Il file non è rovinato: a questa versione manca un pezzo della firma. Per aprirla bisogna togliere a Lettera l'etichetta di quarantena che macOS mette ai file scaricati: fallo solo se l'hai scaricata da questa pagina.</p>
+            <ol class="steps" role="list">
+              <li>
+                <p>Apri il file <strong>.dmg</strong> dalla cartella <strong>Download</strong> e trascina <strong>Lettera</strong> sulla cartella <strong>Applicazioni</strong> (nella finestra del .dmg si chiama «Applications»).</p>
+              </li>
+              <li>
+                <p>Apri il <strong>Terminale</strong> (lo trovi in <span class="path">Applicazioni › Utility</span>), incolla questo comando e premi Invio:</p>
+                <div class="code">
+                  <pre><code>xattr -dr com.apple.quarantine /Applications/Lettera.app</code></pre>
+                  <button type="button" class="copy" aria-label="Copia il comando" hidden>Copia</button>
+                </div>
+                <p>Se il Terminale va a capo senza scrivere niente, ha funzionato. Se scrive «xattr: No such file», Lettera non è nella cartella Applicazioni: torna al passaggio 1.</p>
+                <p>Il comando toglie a Lettera, e solo a lei, l'etichetta di quarantena: così macOS non la controlla più all'apertura. Non scarica e non installa nulla. Se il Terminale blocca l'incollaggio, è macOS che ti protegge dai comandi copiati dai siti: in quel caso fermati e scrivimi.</p>
+              </li>
+              <li>
+                <p>Apri Lettera dalla cartella Applicazioni.</p>
+              </li>
+            </ol>
+          </div>
+
+          <div class="faq">
+            <details id="cestino">
+              <summary>Ho fatto clic su «Sposta nel Cestino»</summary>
+              <div class="answer">
+                <p>Se non hai svuotato il Cestino, Lettera è lì. Apri il <strong>Cestino</strong> dal Dock, fai clic con il tasto destro (o tenendo premuto Ctrl) su Lettera e scegli <span class="ui">Ripristina</span>: torna nella cartella Applicazioni. Poi riparti dal passaggio 2.</p>
+              </div>
+            </details>
+            <details id="non-supportata">
+              <summary>macOS dice che Lettera «non è supportata sul Mac»</summary>
+              <div class="answer">
+                <p>Hai la versione per chip Apple su un Mac con processore Intel. Torna a <a href="#scarica">Scarica</a> e prendi quella per processore Intel; se non sai quale Mac hai, <a href="#mac-intel">ecco come controllarlo</a>.</p>
+              </div>
+            </details>
+            <details id="apri-comunque" data-mac-flow="firmata">
+              <summary>In Privacy e sicurezza non c'è «Apri comunque»</summary>
+              <div class="answer">
+                <p>Il pulsante compare solo dopo che hai provato ad aprire Lettera, e resta per circa un'ora. Apri di nuovo Lettera dalla cartella Applicazioni, fai clic su <span class="ui">Fine</span> e torna subito in Privacy e sicurezza.</p>
+              </div>
+            </details>
+            <details id="danneggiata" data-mac-flow="firmata">
+              <summary>macOS dice che Lettera «è danneggiato e non può essere aperto»</summary>
+              <div class="answer">
+                <p>Succede con le versioni fino alla 0.2.47 scaricate dal browser: il file non è rovinato, ma la sua firma è incompleta e macOS non offre «Apri comunque». Scarica la versione più recente da questa pagina. Se vuoi tenere quella che hai, apri il <strong>Terminale</strong>, incolla questo comando e premi Invio:</p>
+                <div class="code">
+                  <pre><code>xattr -dr com.apple.quarantine /Applications/Lettera.app</code></pre>
+                  <button type="button" class="copy" aria-label="Copia il comando" hidden>Copia</button>
+                </div>
+                <p>Toglie a Lettera, e solo a lei, l'etichetta di quarantena dei file scaricati. Poi aprila come al solito.</p>
+              </div>
+            </details>
+          </div>
+
+          <div class="faq faq-altro">
+            <details id="terminale">
+              <summary>Per chi usa già il Terminale</summary>
+              <div class="answer">
+                <p>Questo comando scarica l'ultima versione adatta al tuo Mac, la copia nella cartella Applicazioni e la apre senza l'avviso di macOS. Non installa nient'altro e non cambia le impostazioni di sicurezza del Mac.</p>
+                <div class="code">
+                  <pre><code>curl -fsSL https://github.com/ManoloZocco/Lettera/releases/latest/download/install-macos-aarch64.sh | bash</code></pre>
+                  <button type="button" class="copy" aria-label="Copia il comando" hidden>Copia</button>
+                </div>
+                <p>Prima di eseguirlo puoi <a href="https://github.com/ManoloZocco/Lettera/releases/latest/download/install-macos-aarch64.sh">scaricare lo script</a> e leggerlo con un editor di testo. Se il Terminale blocca l'incollaggio, usa il .dmg: è la strada pensata per tutti.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <!-- Windows -->
+        <div class="panel" id="primo-avvio-windows">
+          <h3 class="panel-title">Windows</h3>
+          <ol class="steps" role="list">
+            <li>
+              <p>Se il browser dice che il file non viene scaricato spesso, apri l'elenco dei download e scegli di tenerlo. In Edge la scelta è nel menu «…» accanto al file.</p>
+            </li>
+            <li>
+              <p>Apri il file <strong>Lettera_…_x64-setup.exe</strong> dalla cartella <strong>Download</strong>. Windows lo ferma con una finestra blu:</p>
+              <div class="mock mock-win" role="img" aria-label="La finestra di Windows: PC protetto da Windows. Collegamento Ulteriori informazioni, da premere; pulsante Non eseguire.">
+                <p class="mock-title">PC protetto da Windows</p>
+                <p class="mock-text">Microsoft Defender SmartScreen ha impedito l'avvio di un'app non riconosciuta. L'esecuzione di tale app potrebbe costituire un rischio per il PC.</p>
+                <p class="mock-text"><span class="mock-link is-target">Ulteriori informazioni</span></p>
+                <div class="mock-buttons">
+                  <span class="mock-btn">Non eseguire</span>
+                </div>
+              </div>
+            </li>
+            <li>
+              <p>Fai clic su <span class="ui">Ulteriori informazioni</span>. La finestra si allarga:</p>
+              <div class="mock mock-win" role="img" aria-label="La finestra di Windows dopo Ulteriori informazioni: la riga App con il nome del file di Lettera, e i pulsanti Esegui comunque, da premere, e Non eseguire.">
+                <p class="mock-title">PC protetto da Windows</p>
+                <p class="mock-text">Microsoft Defender SmartScreen ha impedito l'avvio di un'app non riconosciuta. L'esecuzione di tale app potrebbe costituire un rischio per il PC.</p>
+                <p class="mock-text">App: <span data-filename="win">Lettera_…_x64-setup.exe</span></p>
+                <div class="mock-buttons">
+                  <span class="mock-btn is-target">Esegui comunque</span>
+                  <span class="mock-btn">Non eseguire</span>
+                </div>
+              </div>
+              <p>Controlla che accanto ad «App:» ci sia il nome del file di Lettera, poi fai clic su <span class="ui">Esegui comunque</span>. Accanto ad «Autore» Windows dice che è sconosciuto: è normale, vuol dire che manca il certificato a pagamento.</p>
+            </li>
+            <li>
+              <p>Si apre l'installazione di Lettera: vai avanti con il pulsante in basso a destra fino alla fine. Poi trovi Lettera nel menu Start.</p>
+            </li>
+          </ol>
+          <p class="after-steps">Quando esce una versione nuova, Lettera te la propone e la installa.</p>
+          <div class="faq">
+            <details id="esegui-comunque">
+              <summary>Non c'è «Esegui comunque»</summary>
+              <div class="answer">
+                <p>Su alcuni PC il pulsante può mancare, per esempio su quelli di un'azienda o di una scuola con regole più strette. In quel caso Windows non permette di installare app che non conosce: chiedi a chi gestisce il PC.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <!-- Linux -->
+        <div class="panel" id="primo-avvio-linux">
+          <h3 class="panel-title">Linux</h3>
+          <p class="panel-intro">Scegli il formato che preferisci e lancia i comandi dal terminale. Servono Ubuntu 24.04, Debian 13, Fedora 40 o versioni successive, e le distribuzioni basate su queste, come Linux Mint 22. Su Ubuntu 22.04 e Debian 12 il pacchetto si installa, ma Lettera non parte.</p>
+          <ul class="steps steps-plain" role="list">
+            <li>
+              <p><strong>AppImage</strong>: un file solo, che si avvia senza installare nulla su tutte le distribuzioni indicate sopra.</p>
+              <div class="code">
+                <pre><code>cd "$(xdg-user-dir DOWNLOAD)"
+chmod +x <span data-filename="appimage">Lettera_*_amd64.AppImage</span>
+./<span data-filename="appimage">Lettera_*_amd64.AppImage</span></code></pre>
+                <button type="button" class="copy" aria-label="Copia i comandi per l'AppImage" hidden>Copia</button>
+              </div>
+              <p>Se non parte e il terminale scrive «Cannot mount AppImage, please check your FUSE setup», installa FUSE 3 (<code>sudo apt install fuse3</code> su Ubuntu e Debian, <code>sudo dnf install fuse3</code> su Fedora), oppure avviala aggiungendo <code>--appimage-extract-and-run</code> in fondo al comando.</p>
+            </li>
+            <li>
+              <p><strong>.deb</strong>, per Debian, Ubuntu e derivate.</p>
+              <div class="code">
+                <pre><code>cd "$(xdg-user-dir DOWNLOAD)"
+sudo apt install ./<span data-filename="deb">Lettera_*_amd64.deb</span></code></pre>
+                <button type="button" class="copy" aria-label="Copia i comandi per il pacchetto .deb" hidden>Copia</button>
+              </div>
+            </li>
+            <li>
+              <p><strong>.rpm</strong>, per Fedora e derivate. Su openSUSE Tumbleweed usa <code>sudo zypper install</code> al posto di <code>sudo dnf install</code>.</p>
+              <div class="code">
+                <pre><code>cd "$(xdg-user-dir DOWNLOAD)"
+sudo dnf install ./<span data-filename="rpm">Lettera-*.x86_64.rpm</span></code></pre>
+                <button type="button" class="copy" aria-label="Copia i comandi per il pacchetto .rpm" hidden>Copia</button>
+              </div>
+            </li>
+          </ul>
+          <p class="after-steps">Se nella cartella Download ci sono più versioni di Lettera, tieni solo la più recente prima di lanciare i comandi.</p>
+          <p class="after-steps">Quando esce una versione nuova, Lettera te la propone e la installa, con tutti e tre i formati; con .deb e .rpm ti chiede la password.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Lettera è sviluppata da Manolo Zocco · <a href="mailto:zoccomanolo@gmail.com">Scrivimi</a> · <a href="https://github.com/ManoloZocco/Lettera/issues/new">Segnala un problema</a> · <a href="https://github.com/ManoloZocco/Lettera/releases">Tutte le versioni</a> · <a href="https://github.com/ManoloZocco/Lettera">Codice sorgente</a></p>
+      <p>Questa pagina non usa cookie né statistiche: chiede a GitHub soltanto qual è l'ultima versione.</p>
+      <p>Caratteri: <a href="assets/fonts/Literata-OFL.txt">Literata</a> e <a href="assets/fonts/Inter-OFL.txt">Inter</a>, con licenza SIL Open Font License.</p>
+    </div>
+  </footer>
+
+  <!-- I promemoria che compaiono sotto il pulsante quando parte il download. -->
+  <template id="after-mac">
+    <p class="after-title">Tieni aperta questa pagina: tra un minuto ti serve.</p>
+    <ol data-mac-flow="firmata">
+      <li>Apri il .dmg dalla cartella Download e trascina Lettera in Applicazioni.</li>
+      <li>Apri Lettera dalla cartella Applicazioni: al messaggio «Lettera non è stata aperta» fai clic su <strong>Fine</strong>, non su «Sposta nel Cestino».</li>
+      <li>In <span class="path">Impostazioni di Sistema › Privacy e sicurezza</span> fai clic su <strong>Apri comunque</strong>. Alla domanda «Vuoi aprire Lettera?» fai di nuovo clic su <strong>Apri comunque</strong>, non sul pulsante blu, e conferma con Touch ID o con la password.</li>
+    </ol>
+    <ol data-mac-flow="vecchia" hidden>
+      <li>Apri il .dmg dalla cartella Download e trascina Lettera in Applicazioni.</li>
+      <li>Nel Terminale incolla <code>xattr -dr com.apple.quarantine /Applications/Lettera.app</code> e premi Invio. Se non scrive niente, è andato bene.</li>
+      <li>Apri Lettera dalla cartella Applicazioni.</li>
+    </ol>
+    <p><a href="#primo-avvio-mac">I passaggi uno per uno, con i messaggi che vedrai</a></p>
+  </template>
+  <template id="after-win">
+    <p class="after-title">Tieni aperta questa pagina: tra un minuto ti serve.</p>
+    <ol>
+      <li>Se il browser dice che il file non viene scaricato spesso, apri l'elenco dei download e scegli di tenerlo.</li>
+      <li>Apri l'installer dalla cartella Download.</li>
+      <li>Alla finestra blu «PC protetto da Windows» fai clic su <strong>Ulteriori informazioni</strong>, controlla che accanto ad «App:» ci sia il file di Lettera, poi fai clic su <strong>Esegui comunque</strong>.</li>
+    </ol>
+    <p><a href="#primo-avvio-windows">I passaggi uno per uno</a></p>
+  </template>
+  <template id="after-linux">
+    <p class="after-title">Quando il download è finito, segui i comandi per il formato che hai scelto.</p>
+    <p><a href="#primo-avvio-linux">Come installarla</a></p>
+  </template>
+  <template id="after-mobile">
+    <p class="after-title">Questo file serve al computer, non al telefono.</p>
+    <p>Apri questa pagina dal Mac o dal PC per scaricare Lettera: il pulsante in cima ti manda il link.</p>
+  </template>
+</body>
+</html>

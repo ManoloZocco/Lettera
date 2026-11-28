@@ -1,0 +1,1788 @@
+/* Lettera — pagina di download.
+   Carta e inchiostro: il colore della carta e il blu del pennino vengono
+   dall'icona dell'app; il resto segue la palette «Warm Canvas» di Lettera.
+   La prosa è in Literata, come nell'editor; Inter resta all'interfaccia. */
+
+@font-face {
+  font-family: "Literata";
+  src: url("fonts/Literata-Variable.woff2") format("woff2");
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/Inter-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+  --paper: #f7f2ea;
+  --paper-raised: #fffcf7;
+  --paper-sunk: #efe8dc;
+  --ink: #1d3461;
+  --ink-hover: #142546;
+  --ink-soft: #dfe5f0;
+  --on-ink: #fffcf7;
+  --text: #2a2520;
+  --text-muted: #615a52;
+  --rule: #e2d8c8;
+  --rule-strong: #cbbfac;
+  --code-bg: #efe8dc;
+  --code-shade: rgba(42, 37, 32, 0.14);
+  --focus: #0075de;
+  --mark: #f3dfa6;
+  --warn-text: #7a3b04;
+  --notice-bg: #fbf0dc;
+  --notice-text: #7a4304;
+  /* L'anello verde segna il pulsante da premere negli schemi: non può essere
+     blu, perché il pulsante blu di macOS è proprio quello da evitare. */
+  --target: #0e6930;
+  /* Colori dei sistemi negli schemi dei messaggi: sono quelli di Apple e di
+     Windows, non della pagina, e restano uguali nei due temi. */
+  --mac-blue: #0064d1;
+  --win-blue: #0063b1;
+  --shadow: 0 1px 2px rgba(42, 37, 32, 0.05), 0 8px 24px rgba(42, 37, 32, 0.08), 0 32px 64px rgba(42, 37, 32, 0.08);
+  --shadow-small: 0 1px 2px rgba(42, 37, 32, 0.06), 0 6px 16px rgba(42, 37, 32, 0.08);
+  --radius: 14px;
+  --serif: "Literata", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1c1b1a;
+    --paper-raised: #252422;
+    --paper-sunk: #161514;
+    --ink: #a9c1ee;
+    --ink-hover: #c6d6f4;
+    --ink-soft: #283244;
+    --on-ink: #14161a;
+    --text: rgba(255, 255, 245, 0.92);
+    --text-muted: #b0aaa2;
+    --rule: #34322f;
+    --rule-strong: #4a4743;
+    --code-bg: #2a2927;
+    --code-shade: rgba(0, 0, 0, 0.45);
+    --focus: #4da6ff;
+    --mark: #5b4a1c;
+    --warn-text: #f5b77a;
+    --notice-bg: #3a2a12;
+    --notice-text: #f5c98a;
+    --target: #1bc95b;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px rgba(0, 0, 0, 0.35), 0 40px 80px rgba(0, 0, 0, 0.3);
+    --shadow-small: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 20px rgba(0, 0, 0, 0.3);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  /* Il menu resta in alto: i salti alle sezioni si fermano sotto di lui. */
+  --h-testata: 69px;
+  scroll-padding-top: calc(var(--h-testata) + 16px);
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--text);
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--ink-soft);
+  color: var(--text);
+}
+
+p,
+li {
+  text-wrap: pretty;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: var(--ink);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+a:hover {
+  color: var(--ink-hover);
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 0.85em;
+}
+p code,
+li code {
+  padding: 0.1em 0.35em;
+  border-radius: 5px;
+  background: var(--code-bg);
+  overflow-wrap: anywhere;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -100px;
+  padding: 10px 14px;
+  background: var(--paper-raised);
+  border: 1px solid var(--rule-strong);
+  border-radius: 8px;
+  font-family: var(--sans);
+  z-index: 10;
+}
+.skip-link:focus {
+  top: 12px;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+@media (min-width: 720px) {
+  .wrap {
+    padding: 0 32px;
+  }
+}
+
+/* ── Testata ── */
+
+.site-header {
+  padding: 12px 0;
+  font-family: var(--sans);
+}
+.site-header .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--text);
+  text-decoration: none;
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.brand:hover {
+  color: var(--text);
+}
+.brand img {
+  width: 36px;
+  height: 36px;
+}
+/* Il menu: resta in alto mentre si scorre, segna la sezione in cui sei e, quando
+   il pulsante dell'apertura non si vede più, tiene a destra la strada per il file. */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  background: var(--paper);
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s ease;
+}
+.site-header.is-scesa {
+  border-bottom-color: var(--rule);
+}
+.site-header .wrap {
+  flex-wrap: nowrap;
+}
+.site-nav {
+  font-size: 0.9375rem;
+}
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.menu-voce {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  color: var(--text-muted);
+  text-decoration: none;
+  border-radius: 8px;
+}
+.site-nav a:hover {
+  color: var(--text);
+  background: var(--paper-sunk);
+}
+.menu-voce > a[aria-current="true"] {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.45em;
+  text-decoration-color: var(--ink);
+}
+.ha-sottomenu > a {
+  padding-right: 2px;
+}
+.menu-apri {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.menu-apri:hover {
+  color: var(--text);
+  background: var(--paper-sunk);
+}
+.menu-apri svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.15s ease;
+}
+.menu-apri[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.sottomenu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 16;
+  min-width: 15rem;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--paper-raised);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  box-shadow: var(--shadow-small);
+}
+.sottomenu[hidden] {
+  display: none;
+}
+.sottomenu a {
+  display: flex;
+  width: 100%;
+  min-height: 40px;
+  white-space: nowrap;
+}
+#menu-funzioni {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 0 4px;
+}
+#menu-funzioni[hidden] {
+  display: none;
+}
+.menu-indice {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+.menu-indice svg {
+  width: 18px;
+  height: 18px;
+}
+.site-header .menu-scarica {
+  flex: none;
+  min-height: 0;
+  height: 44px;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding: 0 18px;
+  font-size: 0.9375rem;
+}
+.site-header .menu-scarica svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+/* Sugli schermi stretti le voci stanno dietro «Indice», in un pannello a tutta
+   larghezza con i sottomenu aperti. Senza script il menu resta com'è. */
+@media (max-width: 1023px) {
+  .js .menu-indice {
+    display: inline-flex;
+    order: 3;
+  }
+  .js .site-header .brand {
+    margin-right: auto;
+  }
+  .js .site-nav {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    max-height: calc(100vh - 76px);
+    overflow-y: auto;
+    padding: 8px 16px 16px;
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+    box-shadow: var(--shadow-small);
+  }
+  .js .site-nav:not(.is-aperto) {
+    display: none;
+  }
+  .js .menu {
+    display: block;
+    max-width: 40rem;
+    margin: 0 auto;
+  }
+  .js .menu-voce {
+    display: block;
+    border-top: 1px solid var(--rule);
+  }
+  .js .menu-voce:first-child {
+    border-top: 0;
+  }
+  .js .menu-voce > a {
+    display: flex;
+    font-size: 1.0625rem;
+    color: var(--text);
+  }
+  .js .menu-apri {
+    display: none;
+  }
+  .js .sottomenu,
+  .js .sottomenu[hidden],
+  .js #menu-funzioni[hidden] {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    min-width: 0;
+    padding: 0 0 8px 10px;
+    border: 0;
+    box-shadow: none;
+    background: none;
+  }
+  .js .sottomenu a {
+    white-space: normal;
+  }
+  .site-header .wrap {
+    gap: 8px;
+  }
+}
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  .js .site-nav.is-aperto {
+    animation: menu-apre 0.18s ease-out;
+  }
+}
+@keyframes menu-apre {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@media (max-width: 479px) {
+  .menu-indice span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .menu-indice {
+    padding: 0 12px;
+  }
+  .site-header .menu-scarica {
+    padding: 0 14px;
+    font-size: 0.875rem;
+  }
+}
+
+/* ── Apertura ── */
+
+.cta {
+  margin-top: 32px;
+  max-width: 40rem;
+}
+.cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+.cta-meta {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+.cta-note {
+  margin: 16px 0 0;
+  max-width: 36rem;
+  font-size: 1rem;
+  color: var(--text);
+}
+.share-fallback {
+  margin: 12px 0 0;
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+}
+.share-url {
+  display: block;
+  margin-top: 6px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--code-bg);
+  font-family: var(--mono);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+  -webkit-user-select: all;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 12px 24px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-family: var(--sans);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.button[hidden] {
+  display: none;
+}
+.button-primary {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.button-primary:hover {
+  background: var(--ink-hover);
+  color: var(--on-ink);
+}
+.button-large {
+  min-height: 56px;
+  padding: 14px 30px;
+  font-size: 1.0625rem;
+}
+.button svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.button .size {
+  font-weight: 400;
+  opacity: 0.8;
+}
+.button.is-unavailable {
+  background: var(--paper-sunk);
+  color: var(--text);
+  border-color: var(--rule-strong);
+}
+.button.is-unavailable svg {
+  display: none;
+}
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  min-height: 44px;
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+}
+
+.notice {
+  margin: 16px 0 0;
+  max-width: 36rem;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  font-size: 1rem;
+}
+.notice a {
+  color: inherit;
+}
+
+/* ── Promemoria dopo il download ── */
+
+.after-download {
+  margin-top: 20px;
+  max-width: 36rem;
+  padding: 20px 24px;
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  border: 1px solid var(--rule-strong);
+  box-shadow: var(--shadow-small);
+  scroll-margin: 24px;
+  animation: after-in 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.platform-block .after-download {
+  margin: 0 0 24px;
+}
+.after-download p {
+  margin: 0;
+}
+.after-download > * + * {
+  margin-top: 12px;
+}
+.after-download .after-title {
+  font-weight: 600;
+}
+.after-download ol {
+  padding-left: 1.4em;
+}
+.after-download li + li {
+  margin-top: 6px;
+}
+.after-download a {
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+}
+@keyframes after-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .after-download {
+    animation: none;
+  }
+}
+
+/* ── Sezioni ── */
+
+.section {
+  padding: 64px 0;
+  border-top: 1px solid var(--rule);
+}
+@media (min-width: 720px) {
+  .section {
+    padding: 104px 0;
+  }
+}
+.section-title {
+  margin: 0;
+  max-width: 22ch;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: clamp(2rem, 4.5vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.section-intro {
+  margin: 20px 0 0;
+  max-width: 40rem;
+  color: var(--text-muted);
+  font-size: 1.125rem;
+}
+.section-intro p {
+  margin: 0;
+}
+.section-intro p + p {
+  margin-top: 14px;
+}
+.section-intro .author {
+  color: var(--text);
+}
+.email {
+  overflow-wrap: anywhere;
+}
+.section h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 1.3125rem;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+/* ── Download ── */
+
+.platforms {
+  margin-top: 40px;
+  border-top: 1px solid var(--rule);
+}
+.platform-block {
+  border-bottom: 1px solid var(--rule);
+}
+.platform {
+  display: grid;
+  gap: 16px 40px;
+  padding: 28px 0;
+}
+@media (min-width: 860px) {
+  .platform {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+}
+.platform.is-current {
+  margin: 12px -16px;
+  padding: 24px 16px;
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  box-shadow: 0 0 0 1px var(--rule-strong);
+}
+@media (max-width: 719px) {
+  .platform.is-current {
+    margin: 12px -8px;
+    padding: 20px 8px;
+  }
+}
+.platform h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.current-badge {
+  display: none;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.platform.is-current .current-badge {
+  display: inline-block;
+}
+.platform .req {
+  margin: 6px 0 0;
+  color: var(--text-muted);
+}
+.fallback-hint {
+  margin: 8px 0 0;
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+.has-direct .fallback-hint {
+  display: none;
+}
+.platform-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
+.alt-formats {
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+}
+/* In riga, non in flex: lo spazio fra formato e peso resta sottolineato. */
+.alt-formats .text-link {
+  display: inline-block;
+  line-height: 44px;
+  padding: 0 4px;
+}
+/* Con il sistema riconosciuto, i pulsanti degli altri passano in secondo piano. */
+.platforms:has(.is-current) .platform:not(.is-current) .button-primary {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--rule-strong);
+}
+.platforms:has(.is-current) .platform:not(.is-current) .button-primary:hover {
+  background: var(--paper-sunk);
+}
+.all-versions {
+  margin-top: 24px;
+  color: var(--text-muted);
+}
+
+/* ── Primo avvio ── */
+
+.tabs {
+  display: none;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 40px 0 32px;
+  padding: 4px;
+  border-radius: 28px;
+  background: var(--paper-sunk);
+  border: 1px solid var(--rule);
+}
+.js .tabs {
+  display: inline-flex;
+}
+.tabs [role="tab"] {
+  min-height: 44px;
+  padding: 8px 20px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font: 600 0.9375rem/1.2 var(--sans);
+  cursor: pointer;
+}
+.tabs [role="tab"]:hover {
+  color: var(--text);
+}
+.tabs [role="tab"][aria-selected="true"] {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+/* Senza JavaScript i tre pannelli restano tutti visibili, uno sotto l'altro. */
+.panel {
+  margin-top: 56px;
+}
+.js .panel {
+  margin-top: 0;
+  /* Arrivando da un link diretto restano in vista anche le schede. */
+  scroll-margin-top: 112px;
+}
+.js .panel {
+  /* Larga quanto i passaggi: l'anello del focus, arrivando da un link, li abbraccia. */
+  max-width: 46rem;
+}
+.panel:focus-visible {
+  outline-offset: 8px;
+}
+.panel > h3.panel-title {
+  margin-bottom: 20px;
+}
+.js .panel > h3.panel-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.panel-note {
+  max-width: 44rem;
+  margin: -8px 0 28px;
+}
+.panel-intro {
+  max-width: 44rem;
+  margin: 0 0 28px;
+  color: var(--text-muted);
+  font-size: 1.125rem;
+}
+
+.steps {
+  counter-reset: step;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-width: 46rem;
+}
+.steps > li {
+  counter-increment: step;
+  position: relative;
+  min-width: 0;
+  padding: 22px 22px 22px 68px;
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  border: 1px solid var(--rule);
+}
+.steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 22px;
+  top: 21px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--on-ink);
+  font: 700 0.875rem/1 var(--sans);
+}
+@media (max-width: 400px) {
+  .steps > li {
+    padding: 64px 16px 18px;
+  }
+  .steps > li::before {
+    left: 16px;
+    top: 18px;
+  }
+}
+.steps p {
+  margin: 0;
+}
+.steps > li > * + * {
+  margin-top: 14px;
+}
+.steps-plain > li {
+  padding: 22px;
+}
+.steps-plain > li::before {
+  content: none;
+}
+@media (max-width: 400px) {
+  .steps-plain > li {
+    padding: 18px 16px;
+  }
+}
+
+.ui {
+  display: inline-block;
+  padding: 0 8px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 6px;
+  background: var(--paper);
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 0.875em;
+  line-height: 1.6;
+}
+.path {
+  font-weight: 600;
+}
+.warn {
+  color: var(--warn-text);
+}
+.warn strong {
+  font-weight: 600;
+}
+
+.after-steps {
+  max-width: 38rem;
+  margin: 24px 0 0;
+  color: var(--text-muted);
+}
+
+/* ── Schemi dei messaggi di sistema ──
+   Disegnati in HTML, non fotografati: si leggono con le dimensioni del testo
+   scelte da chi legge e seguono il tema. Il pulsante da premere ha l'anello. */
+
+.mock {
+  max-width: 19rem;
+  padding: 20px 18px 16px;
+  border-radius: 14px;
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.mock p {
+  margin: 0;
+}
+.mock .is-target {
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--target);
+}
+
+.mock-mac {
+  text-align: center;
+  background: var(--paper);
+  border: 1px solid var(--rule-strong);
+  box-shadow: var(--shadow-small);
+}
+.mock-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 10px;
+}
+.mock-mac .mock-title {
+  font-weight: 700;
+  font-size: 0.875rem;
+  color: var(--text);
+}
+.mock-mac .mock-text {
+  margin-top: 6px;
+  color: var(--text-muted);
+}
+.mock-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.mock-buttons-stacked {
+  flex-direction: column;
+}
+.mock-btn {
+  flex: 1 1 auto;
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: var(--paper-sunk);
+  border: 1px solid var(--rule-strong);
+  color: var(--text);
+  font-weight: 500;
+}
+.mock-btn.is-default {
+  background: var(--mac-blue);
+  border-color: var(--mac-blue);
+  color: #fff;
+}
+
+.mock-settings {
+  max-width: 26rem;
+  background: var(--paper);
+  border: 1px solid var(--rule-strong);
+  box-shadow: var(--shadow-small);
+}
+.mock-pane {
+  font-weight: 700;
+  font-size: 0.9375rem;
+  color: var(--text);
+}
+.mock .mock-heading {
+  margin-top: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+.mock-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--paper-raised);
+  border: 1px solid var(--rule);
+  color: var(--text);
+}
+.mock-row .mock-btn {
+  flex: none;
+}
+.mock-row .is-target {
+  box-shadow: 0 0 0 2px var(--paper-raised), 0 0 0 4px var(--target);
+}
+.mock-select {
+  color: var(--text-muted);
+}
+
+.mock-win {
+  max-width: 22rem;
+  border-radius: 4px;
+  background: var(--win-blue);
+  color: #fff;
+  text-align: left;
+}
+.mock-win .mock-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.mock-win .mock-text {
+  margin-top: 8px;
+}
+.mock-win .mock-buttons {
+  justify-content: flex-end;
+}
+.mock-win .mock-btn {
+  flex: none;
+  border-radius: 0;
+  background: transparent;
+  border: 1px solid #fff;
+  color: #fff;
+}
+.mock-link {
+  text-decoration: underline;
+  border-radius: 2px;
+}
+/* Lo stesso segno verde dei disegni del Mac, schiarito per la finestra blu: il bianco
+   si confondeva con il bordo di «Non eseguire». */
+.mock-win .is-target {
+  box-shadow: 0 0 0 2px var(--win-blue), 0 0 0 4px #7be8a0;
+}
+
+/* ── Domande ── */
+
+.faq {
+  max-width: 46rem;
+  margin-top: 40px;
+  border-top: 1px solid var(--rule);
+}
+/* Continua l'elenco dei sistemi, che ha già il suo filetto in fondo. */
+.faq-scarica {
+  margin-top: 0;
+  border-top: 0;
+}
+/* La strada alternativa, staccata dai problemi: niente secondo filetto sopra. */
+.faq-altro {
+  margin-top: 24px;
+  border-top: 0;
+}
+.faq-altro summary {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.faq details {
+  border-bottom: 1px solid var(--rule);
+  scroll-margin-top: 24px;
+}
+.faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding: 14px 0;
+  cursor: pointer;
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 1rem;
+  text-wrap: balance;
+  list-style: none;
+}
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+.faq summary::after {
+  content: "+" / "";
+  flex: none;
+  font-weight: 400;
+  font-size: 1.375rem;
+  line-height: 1;
+  color: var(--text-muted);
+}
+.faq details[open] summary::after {
+  content: "−" / "";
+}
+.faq .answer {
+  padding: 0 0 22px;
+  color: var(--text-muted);
+}
+.faq .answer > * {
+  margin: 0;
+}
+.faq .answer > p {
+  max-width: 38rem;
+}
+.faq .answer > * + * {
+  margin-top: 12px;
+}
+
+/* ── Codice ── */
+
+.code {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 10px 10px 16px;
+  border-radius: 10px;
+  background: var(--code-bg);
+  border: 1px solid var(--rule);
+}
+/* I comandi non vanno a capo, così non si spezzano a metà parola: quando
+   non ci stanno si scorrono di lato, e l'ombra sul bordo dice che c'è altro. */
+.code pre {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 0;
+  overflow-x: auto;
+  white-space: pre;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--text);
+  background:
+    linear-gradient(to right, var(--code-bg) 30%, transparent) left center / 32px 100% no-repeat local,
+    linear-gradient(to left, var(--code-bg) 30%, transparent) right center / 32px 100% no-repeat local,
+    linear-gradient(to right, var(--code-shade), transparent) left center / 12px 100% no-repeat scroll,
+    linear-gradient(to left, var(--code-shade), transparent) right center / 12px 100% no-repeat scroll;
+}
+.code pre code {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-size: inherit;
+  overflow-wrap: normal;
+}
+.copy {
+  flex: none;
+  min-height: 40px;
+  min-width: 72px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--rule-strong);
+  background: var(--paper-raised);
+  color: var(--text);
+  font: 600 0.875rem/1.2 var(--sans);
+  cursor: pointer;
+}
+.copy:hover {
+  border-color: var(--text-muted);
+}
+
+/* ── Piede ── */
+
+.site-footer {
+  padding: 48px 0 64px;
+  border-top: 1px solid var(--rule);
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+}
+.site-footer p {
+  margin: 0;
+  max-width: 46rem;
+}
+.site-footer p + p {
+  margin-top: 8px;
+}
+.site-footer a {
+  display: inline-block;
+  padding: 6px 0;
+}
+
+/* ── Colori forzati (contrasto elevato di Windows) ── */
+
+@media (forced-colors: active) {
+  .tabs [role="tab"][aria-selected="true"] {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+  }
+  .mock .is-target,
+  .mock-row .is-target,
+  .mock-win .is-target {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+  .mock-btn.is-default {
+    border: 2px solid CanvasText;
+  }
+}
+
+/* ── Il racconto ─────────────────────────────────────────────────────────
+   I capitoli scorrono a sinistra, la finestra di Lettera resta ferma a destra
+   e recita il capitolo che sta a metà schermo (racconto.js). Il testo usa le
+   formattazioni che Lettera disegna: grassetto, evidenziato, uno dentro
+   l'altro. Sul telefono la finestra sta in alto e si guarda soltanto. */
+
+.racconto {
+  --cursore: var(--ink);
+}
+.racconto-griglia {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+mark {
+  background: var(--mark);
+  color: var(--text);
+  padding: 0 0.12em;
+  border-radius: 3px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+/* Nei titoli l'interlinea è più stretta del carattere: lo sfondo dell'evidenziato
+   salirebbe sulla riga di sopra e la coprirebbe. Va dietro al testo, e parte un po'
+   più in basso. */
+:is(h1, h2, h3) {
+  isolation: isolate;
+}
+:is(h1, h2, h3) mark {
+  position: relative;
+  z-index: -1;
+  background: linear-gradient(transparent 0.12em, var(--mark) 0.12em);
+}
+.racconto kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  margin: 0 0.08em;
+  padding: 0.05em 0.4em;
+  border: 1px solid var(--rule-strong);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--paper-raised);
+  font-family: var(--sans);
+  font-size: 0.78em;
+  line-height: 1.5;
+  text-align: center;
+  vertical-align: 0.08em;
+}
+
+.capitolo {
+  padding: 12vh 0;
+  transition: opacity 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.capitolo h2 {
+  margin: 0 0 20px;
+  max-width: 18ch;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: clamp(1.75rem, 3.4vw, 2.5rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.capitolo h2 strong {
+  font-weight: 750;
+}
+.capitolo p {
+  margin: 0 0 14px;
+  max-width: 34rem;
+}
+.capitolo .prova,
+.capitolo .nota-prova,
+.capitolo .dopo-racconto {
+  margin-top: 22px;
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+.capitolo .dopo-racconto {
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  color: var(--text);
+}
+
+.apertura {
+  padding-top: 40px;
+}
+.apertura h1 {
+  margin: 0;
+  max-width: 11ch;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: clamp(2.75rem, 4.8vw, 4.5rem);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+/* La seconda frase del titolo è la sua eco: più piccola, su una riga sua. */
+.apertura h1 .titolo-seconda {
+  display: block;
+  margin-top: 0.3em;
+  font-size: 0.58em;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.apertura .lead {
+  margin: 24px 0 0;
+  max-width: 30rem;
+  font-size: clamp(1.1875rem, 2vw, 1.3125rem);
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+.apertura .lead mark {
+  color: var(--text);
+}
+.apertura .invito {
+  margin-top: 28px;
+  max-width: 30rem;
+}
+
+/* Quando il capitolo del Focus è a metà schermo, la pagina fa come Lettera. */
+.pagina-in-focus .capitolo:not(.attivo),
+.pagina-in-focus .site-header {
+  opacity: 0.22;
+}
+.pagina-in-focus .capitolo.attivo p:not(:has(.come-focus)) {
+  opacity: 0.45;
+  transition: opacity 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.suono-acceso .se-muto {
+  display: none;
+}
+
+/* La finestra. */
+.finestra {
+  order: -1;
+  position: sticky;
+  top: var(--h-testata);
+  z-index: 2;
+  margin: 0 -16px;
+  padding: 10px 16px 12px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+}
+.finestra-cornice {
+  --scala: 0.5;
+  position: relative;
+  /* Tutta la larghezza sempre: quando racconto.js ne fissa l'altezza, la
+     proporzione non deve restringerla. */
+  width: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--paper-raised);
+  box-shadow: var(--shadow);
+  aspect-ratio: 920 / 660;
+}
+.finestra-cornice iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 0;
+  transform: scale(var(--scala));
+  transform-origin: 0 0;
+  opacity: 0;
+  transition: opacity 500ms ease-out;
+  /* Sul telefono si guarda soltanto: maniglie e trascinamenti con il dito non
+     hanno senso per un'app da computer, e il dito deve scorrere la pagina. */
+  pointer-events: none;
+}
+.finestra-cornice.viva iframe {
+  opacity: 1;
+}
+.finestra-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.finestra-comandi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 10px;
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+}
+.finestra-comandi[hidden] {
+  display: none;
+}
+.comando {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  background: var(--paper-raised);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.comando:hover {
+  border-color: var(--ink);
+}
+.comando svg {
+  width: 16px;
+  height: 16px;
+}
+.comando .onde {
+  opacity: 0.25;
+}
+.comando[aria-pressed="true"],
+.comando-forte {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.comando[aria-pressed="true"] .onde {
+  opacity: 1;
+}
+.stato-finestra {
+  margin: 0 0 0 4px;
+  color: var(--text-muted);
+}
+.solo-computer {
+  display: none;
+}
+.solo-mouse {
+  display: none;
+}
+#torna {
+  display: none;
+}
+
+/* Sul telefono la finestra è più stretta, e Lettera si dispone da sola
+   (racconto.js): anche l'immagine che la precede ha quella misura. */
+@media (max-width: 631px) {
+  .finestra-cornice {
+    aspect-ratio: 480 / 520;
+  }
+}
+
+/* «Prova tu»: la finestra copre lo schermo e il dito la comanda; la pagina
+   dietro resta ferma dov'era. L'altezza la segue racconto.js, perché con la
+   tastiera del telefono aperta la finestra finisca sopra la tastiera. */
+.finestra-intera,
+.finestra-intera body {
+  overflow: hidden;
+}
+.finestra-intera .finestra {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: max(8px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  border: 0;
+  background: var(--paper);
+}
+.finestra-intera .finestra-comandi {
+  order: -1;
+  justify-content: space-between;
+  margin: 0 0 8px;
+}
+.finestra-intera #torna {
+  display: inline-flex;
+}
+.finestra-intera #prova-tu,
+.finestra-intera #rivedi,
+.finestra-intera .stato-finestra {
+  display: none;
+}
+.finestra-intera .finestra-cornice {
+  flex: 1 1 auto;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+.finestra-intera .finestra-cornice iframe {
+  pointer-events: auto;
+}
+
+@media (min-width: 900px) {
+  .racconto .wrap {
+    max-width: 1400px;
+  }
+  .racconto-griglia {
+    grid-template-columns: minmax(0, 0.74fr) minmax(0, 1.26fr);
+    gap: 56px;
+  }
+  .finestra {
+    grid-column: 2;
+    grid-row: 1;
+    top: max(calc(var(--h-testata) + 24px), calc(50vh - 250px));
+    align-self: start;
+    margin: 64px 0 0;
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+  .racconto-testo {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .solo-computer {
+    display: inline;
+  }
+  .solo-telefono {
+    display: none;
+  }
+  .capitolo {
+    min-height: 78vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .apertura {
+    min-height: calc(100vh - 80px);
+    padding-top: 56px;
+    justify-content: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .capitolo,
+  .finestra-cornice iframe,
+  .pagina-in-focus .capitolo.attivo p {
+    transition: none;
+  }
+}
+
+/* ── Il catalogo ─────────────────────────────────────────────────────────
+   Ogni gruppo: un titolo con una frase, una schermata precisa della prova,
+   e le funzioni come un elenco da leggere, nome e riga. */
+
+.catalogo-indice ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--sans);
+  font-size: 0.875rem;
+}
+.catalogo-indice a {
+  display: inline-block;
+  padding: 6px 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  color: var(--text);
+  text-decoration: none;
+}
+.catalogo-indice a:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.gruppo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px 56px;
+  margin-top: 72px;
+  scroll-margin-top: 24px;
+}
+.gruppo-testa h3 {
+  margin: 0 0 8px;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+.gruppo-testa p {
+  margin: 0;
+  max-width: 34rem;
+  color: var(--text-muted);
+}
+.gruppo-foto {
+  margin: 0;
+}
+.gruppo-foto img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: var(--shadow-small);
+}
+.funzioni {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px 40px;
+  margin: 8px 0 0;
+}
+.funzione dt {
+  font-weight: 650;
+  line-height: 1.35;
+}
+.funzione dd {
+  text-wrap: pretty;
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+.funzione kbd {
+  display: inline-block;
+  padding: 0 0.35em;
+  border: 1px solid var(--rule-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--paper-raised);
+  font-family: var(--sans);
+  font-size: 0.8em;
+  line-height: 1.45;
+}
+.funzione code {
+  font-family: var(--mono);
+  font-size: 0.85em;
+}
+.funzione-dettagli {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+}
+
+@media (min-width: 900px) {
+  .gruppo {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: start;
+  }
+  .gruppo-testa {
+    grid-column: 1;
+  }
+  .gruppo-foto {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    position: sticky;
+    top: calc(var(--h-testata) + 24px);
+  }
+  .funzioni {
+    grid-column: 1;
+  }
+  /* A gruppi alterni la schermata passa a sinistra: la pagina respira. */
+  .gruppo:nth-of-type(even) {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  }
+  .gruppo:nth-of-type(even) .gruppo-testa,
+  .gruppo:nth-of-type(even) .funzioni {
+    grid-column: 2;
+  }
+  .gruppo:nth-of-type(even) .gruppo-foto {
+    grid-column: 1;
+  }
+}
+@media (min-width: 1200px) {
+  .funzioni {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* ── Il confronto ──────────────────────────────────────────────────────── */
+
+.confronto-tabella {
+  width: 100%;
+  max-width: 64rem;
+  margin-top: 40px;
+  border-collapse: collapse;
+}
+.confronto-tabella th,
+.confronto-tabella td {
+  padding: 16px 0;
+  border-top: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+.confronto-tabella thead th {
+  padding-top: 0;
+  border-top: 0;
+  color: var(--text-muted);
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.confronto-tabella tbody th {
+  padding-right: 32px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.confronto-tabella ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.confronto-tabella li + li {
+  margin-top: 4px;
+}
+.confronto-tabella li strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.confronto-nota {
+  max-width: 44rem;
+  margin: 24px 0 0;
+  color: var(--text-muted);
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+.confronto-nota + .confronto-nota {
+  margin-top: 8px;
+}
+@media (min-width: 720px) {
+  .confronto-tabella tbody th {
+    width: 42%;
+  }
+}
+/* Sul telefono ogni riga diventa un blocco: la funzione, sotto i prezzi. */
+@media (max-width: 719px) {
+  .confronto-tabella thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .confronto-tabella tr,
+  .confronto-tabella th,
+  .confronto-tabella td {
+    display: block;
+  }
+  .confronto-tabella tbody th {
+    padding: 16px 0 4px;
+  }
+  .confronto-tabella td {
+    padding: 0 0 16px;
+    border-top: 0;
+  }
+}
+
+/* Con un mouse la finestra è del visitatore; sul tablet, come sul telefono,
+   il dito scorre la pagina, e la finestra si prende con «Prova tu». */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .finestra-cornice iframe {
+    pointer-events: auto;
+  }
+  .solo-mouse {
+    display: inline;
+  }
+  .senza-mouse,
+  #prova-tu {
+    display: none;
+  }
+}
