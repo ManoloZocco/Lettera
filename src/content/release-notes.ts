@@ -49,6 +49,54 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.70",
+    date: "2026-11-29",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Nel foglio diviso non sparisce più uno spazio",
+        description:
+          "Con lo stesso documento aperto nei due riquadri, scrivendo in uno dei due a volte spariva uno spazio («On theleft»), o l'ultima lettera battuta. Il salvataggio automatico dell'altro riquadro salvava la sua copia, rimasta indietro di un attimo, e la rimetteva in quello dove stavi scrivendo. Ora salva solo il riquadro in cui scrivi.",
+      },
+      {
+        tag: "fixed",
+        title: "Il Focus sulla frase non spegne quella appena finita",
+        description:
+          "Con il Focus sulla frase, se il cursore stava subito dopo il punto finale di un paragrafo, la frase appena scritta si spegneva insieme al resto. Ora resta accesa finché non scrivi lo spazio che apre la frase dopo.",
+      },
+      {
+        tag: "improved",
+        title: "Il Focus resta acceso anche fuori dal testo",
+        description:
+          "Con il Focus, aprire un menu della barra di stato, la barra laterale o le Impostazioni spegneva tutto il foglio, finché non cliccavi di nuovo nella pagina. Ora resta acceso il pezzo dove hai lasciato il cursore.",
+      },
+      {
+        tag: "fixed",
+        title: "Senza distrazioni, anche dal menu della barra di stato",
+        description:
+          "Scegliendo Senza distrazioni dalla barra di stato, la barra restava visibile finché non cliccavi nella pagina. Ora, dopo aver scelto una modalità, il cursore torna nel testo e la barra si nasconde.",
+      },
+      {
+        tag: "new",
+        title: "Formula e diagramma dalla tavolozza dei comandi",
+        description:
+          "Nella tavolozza dei comandi (⌘K) ci sono ora «Formula» e «Diagramma Mermaid», come nel menu Inserisci.",
+      },
+      {
+        tag: "fixed",
+        title: "Le parole di oggi crescono anche nella barra laterale",
+        description:
+          "Nelle statistiche della barra laterale le parole di oggi si aggiornavano solo una volta al minuto, mentre la barra di stato le contava subito. Ora le due cifre vanno insieme.",
+      },
+      {
+        tag: "fixed",
+        title: "Scorciatoie da Mac nella tavolozza",
+        description:
+          "Su Mac la tavolozza dei comandi mostrava le scorciatoie con Ctrl e Shift. Ora le scrive come le vedi sulla tastiera, per esempio ⇧⌘M.",
+      },
+    ],
+  },
+  {
     version: "0.2.69",
     date: "2026-11-28",
     highlights: [

@@ -60,7 +60,10 @@ function computeSentenceRange(
   let match: RegExpExecArray | null;
   while ((match = SENTENCE_BOUNDARY.exec(text)) !== null) {
     const end = match.index + match[0].length;
-    if (end <= caretOffset) {
+    // A sentence ends before the caret once the caret is past the space that
+    // follows it. Right after a final full stop, with no space yet, the caret
+    // still belongs to the sentence it just finished.
+    if (end < caretOffset || (end === caretOffset && match[1] !== "")) {
       prevEnd = end;
     } else {
       nextEnd = end;

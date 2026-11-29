@@ -1,4 +1,5 @@
 import { useAppStore, type AppSettings } from "@/stores/app-store";
+import { isTauriDesktop } from "@/lib/tauri";
 import type { WindowOptions } from "@tauri-apps/api/window";
 import {
   SETTINGS_TAB_IDS,
@@ -154,7 +155,15 @@ export function prewarmSettingsWindow(): void {
   })();
 }
 
+/** The settings as a dialog inside the editor window, on `initialTab` when given. */
+function openSettingsDialog(initialTab?: SettingsTabId): void {
+  if (initialTab) useAppStore.getState().setSettingsInitialTab(initialTab);
+  useAppStore.getState().setSettingsOpen(true);
+}
+
 export async function openSettingsWindow(initialTab?: SettingsTabId): Promise<void> {
+  // In a plain browser, the website's demo, there is no window to open: the dialog is the settings.
+  if (!isTauriDesktop()) return openSettingsDialog(initialTab);
   if (openingSettingsWindow) {
     await openingSettingsWindow;
     if (initialTab) {
@@ -221,10 +230,7 @@ export async function openSettingsWindow(initialTab?: SettingsTabId): Promise<vo
       }
 
       console.error("Failed to open settings window, falling back to dialog:", err);
-      if (initialTab) {
-        useAppStore.getState().setSettingsInitialTab(initialTab);
-      }
-      useAppStore.getState().setSettingsOpen(true);
+      openSettingsDialog(initialTab);
     }
   })();
 

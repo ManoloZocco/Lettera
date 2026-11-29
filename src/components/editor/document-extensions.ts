@@ -33,7 +33,7 @@ import { LayoutRow } from "./extensions/LayoutRow";
 import { LayoutColumn } from "./extensions/LayoutColumn";
 import { DialogueFocus } from "./extensions/DialogueFocus";
 import { FocusScope } from "./extensions/FocusScope";
-import Focus from "@tiptap/extension-focus";
+import { FocusedBlock } from "./extensions/FocusedBlock";
 import { useAppStore } from "@/stores/app-store";
 
 /**
@@ -176,7 +176,7 @@ export function createDocumentExtensions(options: {
             return s.focusMode ? s.settings.focusModeScope : "off";
           },
         }),
-        Focus,
+        FocusedBlock,
       ]
     : []),
 

@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { Transaction } from "@tiptap/pm/state";
 import { useAppStore } from "@/stores/app-store";
-import { upsertDailyRecord, todayKey, calculateLongestStreak } from "@/lib/writing-stats";
+import { upsertDailyRecord, todayKey, calculateLongestStreak, getTodayRecord, type WritingStats } from "@/lib/writing-stats";
 import { NEW_FILE } from "@/lib/path-utils";
 import { countWords } from "@/lib/doc-stats";
 
@@ -116,6 +116,11 @@ export function getSessionStats(now = Date.now()) {
  */
 export function getUnflushedSessionWords(): number {
   return Math.max(0, sessionStats.wordsWritten - lastFlushedWords);
+}
+
+/** Today's words: those the store holds plus the session's still unflushed. */
+export function getWordsToday(stats: WritingStats): number {
+  return (getTodayRecord(stats)?.wordsWritten ?? 0) + getUnflushedSessionWords();
 }
 
 export function flushToStore() {

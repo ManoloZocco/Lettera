@@ -295,7 +295,7 @@ export function CompileDialog() {
         </div>
         <DialogClose
           className="p-1 rounded-md hover:bg-foreground/5 transition-colors text-muted-foreground hover:text-foreground"
-          aria-label={t("settings.close", "Close")}
+          aria-label={t("common.close", "Close")}
         >
           <X aria-hidden="true" size={16} />
         </DialogClose>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useCallback } from "react";
-import { useAppStore } from "@/stores/app-store";
+import { sharesFileWith, useAppStore } from "@/stores/app-store";
 import { saveDocumentHtml, saveCodeFile, reportSaveError, getFileMtime } from "@/lib/tauri";
 import { NEW_FILE } from "@/lib/path-utils";
 import i18n from "@/i18n";
@@ -22,6 +22,14 @@ export function useAutoSave(getContent: () => string, paneIndex?: 0 | 1) {
     const pane = state.panes[activePaneIndex];
     const tab = pane.tabs.find((t) => t.id === pane.activeTabId);
     const currentFile = tab?.path ?? state.currentFile;
+    // The same document open in both panes is saved by the pane it is written
+    // in. The other pane only mirrors it, a step behind, without the trailing
+    // space just typed: saving its copy put that copy back in the pane being
+    // written in, and the space or the last keystrokes were lost.
+    if (paneIndex !== undefined && paneIndex !== state.activePaneIndex && tab) {
+      const twin = state.panes[paneIndex === 0 ? 1 : 0].tabs.some((t) => sharesFileWith(t, tab));
+      if (twin) return;
+    }
     const unsaved = tab?.isUnsaved ?? state.isUnsaved;
     if (!currentFile || currentFile === NEW_FILE || !unsaved || tab?.isCardMode) return;
 

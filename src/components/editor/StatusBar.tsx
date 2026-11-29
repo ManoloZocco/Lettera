@@ -151,6 +151,14 @@ export const StatusBar = memo(function StatusBar({ editor, paneIndex }: StatusBa
               side="top"
               sideOffset={6}
               className="z-(--z-popover) min-w-[190px] rounded-lg border border-border bg-popover py-1 shadow-lg"
+              // Once a mode is chosen the next thing is writing: the caret goes back
+              // to the text. Left on the menu button, it kept the status bar shown
+              // in Distraction-free.
+              onCloseAutoFocus={(e) => {
+                if (editor.isDestroyed) return;
+                e.preventDefault();
+                editor.view.focus();
+              }}
             >
               <DropdownMenu.RadioGroup
                 value={writingMode}

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { ACTIONS, eventToKeyCombo, isHandledByNativeMenu } from "./keybindings";
+import { ACTIONS, displayShortcut, eventToKeyCombo, isHandledByNativeMenu } from "./keybindings";
 
 function key(init: KeyboardEventInit): KeyboardEvent {
   return new KeyboardEvent("keydown", init);
@@ -68,5 +68,18 @@ describe("toAriaKeyShortcuts", () => {
     expect(toAriaKeyShortcuts("⌘N")).toBe("Meta+N");
     expect(toAriaKeyShortcuts("⌘⇧O")).toBe("Meta+Shift+O");
     expect(toAriaKeyShortcuts("Ctrl+Shift+O")).toBe("Control+Shift+O");
+  });
+});
+
+describe("displayShortcut", () => {
+  it("draws the palette's shortcuts with Apple's marks on macOS", () => {
+    expect(displayShortcut("Ctrl+Shift+M", "macos")).toBe("⇧⌘M");
+    expect(displayShortcut("Ctrl+Alt+1", "macos")).toBe("⌥⌘1");
+    expect(displayShortcut("Ctrl+/", "macos")).toBe("⌘/");
+  });
+
+  it("leaves them as written elsewhere", () => {
+    expect(displayShortcut("Ctrl+Shift+M", "windows")).toBe("Ctrl+Shift+M");
+    expect(displayShortcut("Ctrl+B", "linux")).toBe("Ctrl+B");
   });
 });

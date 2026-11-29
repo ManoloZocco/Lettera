@@ -85,6 +85,8 @@
   "command.callout.warning": "Callout: avviso",
   "command.callout.caution": "Callout: cautela",
   "command.callout.error": "Callout: errore",
+  "command.mathBlock": "Formula",
+  "command.mermaidDiagram": "Diagramma Mermaid",
   "toolbar.horizontalRule": "Riga orizzontale",
   "toolbar.codeBlock": "Blocco codice",
   "toolbar.table": "Tabella",

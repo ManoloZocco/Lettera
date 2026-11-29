@@ -6,7 +6,10 @@
  * which make the photos of the catalog, keep the sample story. The app's own
  * labels come from its translations instead (i18n).
  */
+import { shortcut } from "./keys";
 import { DEMO_LANG } from "./lang";
+
+const PALETTE = shortcut("Ctrl+K");
 
 const IT = {
   /** The documents the scenes write from scratch, in the scenes' folder. */
@@ -27,7 +30,7 @@ const IT = {
 
   /** What the scenes look for in their documents. */
   formSelect: "queste parole",
-  formNoteStart: "Nota: un clic",
+  formNoteStart: "Nota:",
   blockMoved: "Prendo questo paragrafo",
   blockTarget: "Ogni paragrafo è un blocco",
   blockToQuote: "Con l'icona accanto",
@@ -44,9 +47,9 @@ const IT = {
   /** What the scenes type. */
   letterText: "Cara scrittrice, caro scrittore,\nqui c'è solo la pagina. Il resto ti aspetta al bordo.",
   formTitle: "## Due cancelletti fanno un titolo\nDue asterischi, ed è **grassetto**; due trattini -- una lineetta; <<così>> le virgolette basse.\n",
-  formNote: "Ora seleziono **queste parole** e aggiungo evidenziato e corsivo.\nNota: un clic, e il paragrafo diventa un riquadro.\n> E il segno > all'inizio della riga apre una citazione.",
-  formula: "Scrivo il LaTeX, premo Invio, e la formula si compone:\n",
-  diagramIntro: "Poche righe di Mermaid, e il diagramma compare:\n",
+  formNote: `Ora seleziono **queste parole** e aggiungo evidenziato e corsivo.\nNota: con ${PALETTE} cerco «callout», e il paragrafo diventa un riquadro.\n> E il segno > all'inizio della riga apre una citazione.`,
+  formula: `Con ${PALETTE} e «formula» apro una formula: scrivo il LaTeX e premo Invio.\n`,
+  diagramIntro: `Con ${PALETTE} e «Mermaid» arriva un diagramma, e bastano poche righe:\n`,
   diagram: "graph LR\n  A[Idea] --> B[Scaletta]\n  B --> C[Bozza]\n  C --> D[Revisione]",
   splitLine: " questa frase. A sinistra, intanto, resta l'inizio.",
   focusLine: " Ora è acceso tutto il paragrafo, e la riga resta ferma a metà schermo.",
@@ -85,7 +88,7 @@ const EN: typeof IT = {
   code: "Notes/word_count.py",
 
   formSelect: "these words",
-  formNoteStart: "Note: one click",
+  formNoteStart: "Note:",
   blockMoved: "I grab this paragraph",
   blockTarget: "Every paragraph is a block",
   blockToQuote: "With the icon next",
@@ -99,9 +102,9 @@ const EN: typeof IT = {
 
   letterText: "Dear writer,\nthere is only the page here. Everything else waits at the edges.",
   formTitle: "## Two hashes make a heading\nTwo asterisks, and it's **bold**; two hyphens -- a dash; \"this\" gets curly quotes.\n",
-  formNote: "Now I select **these words** and add highlight and italic.\nNote: one click, and the paragraph becomes a callout.\n> And a > at the start of a line opens a quote.",
-  formula: "I type the LaTeX, press Enter, and the formula sets itself:\n",
-  diagramIntro: "A few lines of Mermaid, and the diagram appears:\n",
+  formNote: `Now I select **these words** and add highlight and italic.\nNote: ${PALETTE} and “callout” turn the paragraph into a box.\n> And a > at the start of a line opens a quote.`,
+  formula: `${PALETTE} and “formula” open a formula: I type the LaTeX and press Enter.\n`,
+  diagramIntro: `${PALETTE} and “Mermaid” bring a diagram, and a few lines are enough:\n`,
   diagram: "graph LR\n  A[Idea] --> B[Outline]\n  B --> C[Draft]\n  C --> D[Revision]",
   splitLine: " this sentence. On the left, the beginning stays in view.",
   focusLine: " Now the whole paragraph is lit, and the line stays in the middle of the screen.",

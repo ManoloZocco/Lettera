@@ -43,17 +43,19 @@ const COPY = {
  * where the scene clicks; it plays faster than the website's scenes, which
  * keep the pace of someone typing.
  */
-const film = (scene, h) => ({ scene, frame: { w: 920, h, pad: "40px", zoom: 1.5 }, play: { hold: [900, 2500], speed: 1.5 } });
+const film = (scene, h, w = 920) => ({ scene, frame: { w, h, pad: "40px", zoom: 1.5 }, play: { hold: [900, 2500], speed: 1.5 } });
 const PICTURES = {
   hero: { scene: "apertura", frame: { w: 888, h: 340, pad: "36px 56px 48px", zoom: 1.6, hero: true }, play: { hold: [700, 3500] } },
   format: film("forma", 470),
-  focus: film("focus", 600),
+  // Taller: in Distraction-free the size panel sits in the corner, clear of the last lines.
+  focus: film("focus", 700),
   thesaurus: film("sinonimi", 560),
   split: film("diviso", 600),
   history: film("libro", 660),
   formulas: film("formule", 560),
   ambient: film("atmosfera", 660),
-  goals: film("ogni-giorno", 560),
+  // Wider: with the sidebar open, the goal sits at the far end of the status bar.
+  goals: film("ogni-giorno", 560, 1010),
 };
 
 /**

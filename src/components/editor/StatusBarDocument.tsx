@@ -4,9 +4,8 @@ import { X } from "lucide-react";
 import { motion, AnimatePresence } from "@/lib/motion";
 import { useAppStore } from "@/stores/app-store";
 import { useCursorStore } from "@/stores/cursor-store";
-import { getUnflushedSessionWords } from "@/hooks/useSessionStats";
+import { getWordsToday } from "@/hooks/useSessionStats";
 import { countCharacters, countWords } from "@/lib/doc-stats";
-import { getTodayRecord } from "@/lib/writing-stats";
 import { Button } from "@/components/ui/Button";
 
 // The parts of the status bar that follow the document or the cursor (see
@@ -95,8 +94,7 @@ export function DailyGoalProgress({ editor }: { editor: Editor }) {
   // after the editor's "update" that records them (useSessionStats).
   useEditorState({ editor, selector: () => (hasGoal ? countWords(editor.state.doc) : 0) });
 
-  const todayRecord = getTodayRecord(writingStats);
-  const wordsToday = (todayRecord?.wordsWritten ?? 0) + getUnflushedSessionWords();
+  const wordsToday = getWordsToday(writingStats);
   const progress = hasGoal ? Math.min(1, wordsToday / dailyWordGoal) : 0;
   const progressPercent = Math.round(progress * 100);
   const goalReached = hasGoal && wordsToday >= dailyWordGoal;

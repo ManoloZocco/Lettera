@@ -21,11 +21,16 @@ export async function getDesktopPlatform(): Promise<Platform> {
     const { platform } = await import("@tauri-apps/plugin-os");
     return platformFromFamily(platform());
   } catch {
-    const ua = navigator.userAgent.toLowerCase();
-    if (ua.includes("mac")) return "macos";
-    if (ua.includes("win")) return "windows";
-    return "linux";
+    return browserPlatform();
   }
+}
+
+/** The platform a plain browser reports, as in the website's demo. */
+export function browserPlatform(): Platform {
+  const ua = navigator.userAgent.toLowerCase();
+  if (ua.includes("mac")) return "macos";
+  if (ua.includes("win")) return "windows";
+  return "linux";
 }
 
 export async function getDesktopSystemInfo(): Promise<string> {

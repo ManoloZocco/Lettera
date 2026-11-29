@@ -17,7 +17,7 @@ Underneath, each document is a Markdown file in your own folders. Obsidian opens
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/format-dark.webp">
-  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/format-light.webp" alt="Lettera writing a page that explains itself: two hashes turn into a heading, two asterisks into bold, two hyphens into a dash; the words “these words” get highlight and italic from the formatting bar, a note becomes a green callout and a line becomes a quote.">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/format-light.webp" alt="Lettera writing a page that explains itself: two hashes turn into a heading, two asterisks into bold, two hyphens into a dash; the words “these words” get highlight and italic from the formatting bar, a note becomes a green callout from the command palette and a line becomes a quote.">
 </picture>
 
 ## Only what you are writing stays lit
@@ -82,7 +82,7 @@ You set a word goal for the day and a bar fills up as you write; the sidebar kee
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/goals-dark.webp">
-  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/goals-light.webp" alt="A page about daily goals: the statistics open in the sidebar with today's words and the streak, the Pomodoro timer starts in the status bar, and a new sentence is typed.">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/goals-light.webp" alt="A page about daily goals, with the statistics in the sidebar: today's words and the streak. The Pomodoro timer starts from the status bar, then a new sentence takes the day past its goal of 500 words and the bar turns green.">
 </picture>
 
 The [Lettera page](https://manolozocco.github.io/lettera/#funzioni) lists every feature, grouped by topic, next to a live window to try (the page is in Italian for now).

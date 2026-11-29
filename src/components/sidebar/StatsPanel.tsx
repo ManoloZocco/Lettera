@@ -1,8 +1,11 @@
 import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { useEditorState } from "@tiptap/react";
+import { countWords } from "@/lib/doc-stats";
 import { motion, useReducedMotion } from "@/lib/motion";
 import { useAppStore } from "@/stores/app-store";
 import { useEditorDocVersion } from "@/hooks/useEditorDocVersion";
+import { getWordsToday } from "@/hooks/useSessionStats";
 import {
   getLastNDays,
   getAllTimeWords,
@@ -110,6 +113,15 @@ export function StatsPanel() {
   const editor = useAppStore((s) => s.editor);
   const language = useAppStore((s) => s.settings.language);
   const docVersion = useEditorDocVersion(editor, viewMode === "frequency");
+  // Today's words count the session's too, which reach the store once a
+  // minute: the status bar adds them the same way. The panel re-renders when
+  // the document's word count changes, and only while its day view shows.
+  const sidebarOpen = useAppStore((s) => s.sidebarOpen);
+  useEditorState({
+    editor,
+    selector: ({ editor: e }) => (e && sidebarOpen && viewMode === "daily" ? countWords(e.state.doc) : 0),
+  });
+  const wordsToday = getWordsToday(writingStats);
 
   const wordFrequency = useMemo(() => {
     if (viewMode !== "frequency" || !editor) return null;
@@ -171,7 +183,7 @@ export function StatsPanel() {
                   {t("stats.wordsToday")}
                 </span>
                 <span className="text-sm font-medium text-foreground tabular-nums">
-                  {(todayRecord?.wordsWritten ?? 0).toLocaleString(language)}
+                  {wordsToday.toLocaleString(language)}
                 </span>
               </div>
 
@@ -182,14 +194,14 @@ export function StatsPanel() {
                     aria-label={t("stats.goalProgress")}
                     aria-valuemin={0}
                     aria-valuemax={dailyWordGoal}
-                    aria-valuenow={Math.min(todayRecord?.wordsWritten ?? 0, dailyWordGoal)}
+                    aria-valuenow={Math.min(wordsToday, dailyWordGoal)}
                     className="w-full h-1.5 rounded-full bg-foreground/10 overflow-hidden"
                   >
                     <motion.div
                       className="h-full rounded-full bg-primary"
                       initial={{ width: 0 }}
                       animate={{
-                        width: `${Math.min(100, Math.round(((todayRecord?.wordsWritten ?? 0) / dailyWordGoal) * 100))}%`,
+                        width: `${Math.min(100, Math.round((wordsToday / dailyWordGoal) * 100))}%`,
                       }}
                       transition={spring}
                     />
@@ -197,7 +209,7 @@ export function StatsPanel() {
                   <div className="flex justify-between text-caption text-muted-foreground">
                     <span>0</span>
                     <span>
-                      {(todayRecord?.wordsWritten ?? 0) >= dailyWordGoal && (
+                      {wordsToday >= dailyWordGoal && (
                         <span className="text-foreground">{t("stats.goalReached")} </span>
                       )}
                       {t("stats.goalLabel", { count: dailyWordGoal.toLocaleString(language) })}

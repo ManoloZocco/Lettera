@@ -5,6 +5,8 @@ import { MarkdownIcon } from "@/components/icons/MarkdownIcon";
 import { useAppStore, isCodeTab, type Tab } from "@/stores/app-store";
 import { getCodeView, setPendingReveal } from "@/lib/code-view-registry";
 import { markdownPreviewStatus, toggleMarkdownPreview } from "@/lib/markdown-preview";
+import { displayShortcut } from "@/lib/keybindings";
+import { usePlatform } from "@/hooks/usePlatform";
 import {
   Bold, Italic, Underline, Strikethrough, Code, Highlighter,
   Heading1, Heading2, Heading3, List, ListOrdered, Quote,
@@ -12,6 +14,7 @@ import {
   FileText, Search, Replace, Minus, Download, Keyboard, LayoutTemplate, Layers,
   Bug, Printer, Table2, Pilcrow, MessageSquareQuote, FolderOpen, Hash, Clipboard, BookOpen,
   PlayCircle, Sparkles, Compass, CheckSquare, ImageIcon, Link, Square, AudioLines, BookA, Link2, ArrowLeftRight,
+  Sigma, Workflow,
 } from "lucide-react";
 import { turnInto as turnIntoBlock } from "@/lib/turn-into";
 import { CALLOUT_TYPES } from "./extensions/Callout";
@@ -85,6 +88,9 @@ const COMMANDS_DEF = [
   ...CALLOUT_TYPES.map((type) => ({ id: `callout-${type}`, labelKey: `command.callout.${type}`, icon: <MessageSquareQuote size={14} aria-hidden="true" />, categoryKey: "command.category.block", keywords: ["callout", "riquadro", "box", type], requiresEditor: true, action: (e: Editor) => e.chain().focus().setCalloutType(type).run() })),
   { id: "hr", labelKey: "toolbar.horizontalRule", icon: <Minus size={14} aria-hidden="true" />, categoryKey: "command.category.block", requiresEditor: true, action: (e: Editor) => e.chain().focus().setHorizontalRule().run() },
   { id: "code-block", labelKey: "toolbar.codeBlock", icon: <Code size={14} aria-hidden="true" />, categoryKey: "command.category.block", keywords: ["turn into", "trasforma"], requiresEditor: true, action: (e: Editor) => { e.commands.focus(); turnIntoBlock(e, { kind: "codeBlock" }); } },
+  // The Insert menu's formula and diagram, for where there is no menu bar (the website's demo) and for the keyboard.
+  { id: "math-block", labelKey: "command.mathBlock", shortcut: "Ctrl+Shift+M", icon: <Sigma size={14} aria-hidden="true" />, categoryKey: "command.category.block", keywords: ["latex", "math", "formula", "equazione", "equation"], requiresEditor: true, action: (e: Editor) => e.chain().focus().setMathBlock().run() },
+  { id: "mermaid-diagram", labelKey: "command.mermaidDiagram", icon: <Workflow size={14} aria-hidden="true" />, categoryKey: "command.category.block", keywords: ["mermaid", "diagramma", "diagram", "flowchart", "schema"], requiresEditor: true, action: (e: Editor) => e.chain().focus().setMermaidDiagram().run() },
   { id: "insert-table", labelKey: "toolbar.table", icon: <Table2 size={14} aria-hidden="true" />, categoryKey: "command.category.block", keywords: ["tabella", "table", "columns", "rows", "grid"], requiresEditor: true, action: (e: Editor, payload?: Record<string, unknown>) => {
     const rowsRaw = payload?.rows;
     const colsRaw = payload?.cols;
@@ -331,6 +337,7 @@ export function CommandPalette({
   initialQuery = "",
 }: CommandPaletteProps) {
   const { t } = useTranslation();
+  const platform = usePlatform();
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [showTablePicker, setShowTablePicker] = useState(false);
@@ -697,7 +704,7 @@ export function CommandPalette({
                     <span className="text-caption text-muted-foreground">{cmd.category}</span>
                     {cmd.shortcut && (
                       <kbd className="text-caption text-muted-foreground bg-foreground/5 px-1.5 py-0.5 rounded-sm border border-border">
-                        {cmd.shortcut}
+                        {displayShortcut(cmd.shortcut, platform)}
                       </kbd>
                     )}
                   </div>

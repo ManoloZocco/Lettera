@@ -17,7 +17,7 @@ const EDITING_ONLY = [
   "blockExit",
   "dialogueFocus",
   "focusScope",
-  "focus",
+  "focusedBlock",
 ];
 
 describe("createDocumentExtensions", () => {

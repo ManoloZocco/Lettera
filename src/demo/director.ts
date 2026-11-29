@@ -13,6 +13,7 @@
 import { TextSelection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import type { Ghost } from "./ghost";
+import { keyCaps } from "./keys";
 import { sleep } from "./wait";
 
 export const SCENES = [
@@ -54,8 +55,11 @@ export type DemoMessage =
 export interface Stage {
   /** Types `text` as the keyboard would: Markdown rules and smart typography apply; "\n" is Enter. */
   type(text: string): Promise<void>;
-  /** Types into the source field of a formula or a diagram. */
-  typeInField(field: HTMLElement, text: string): Promise<void>;
+  /**
+   * Types into a text box, or the source field of a formula or a diagram;
+   * with `replace`, what the box held goes first, as when it is selected.
+   */
+  typeInField(field: HTMLElement, text: string, options?: { replace?: boolean }): Promise<void>;
   /** Brings `target` into sight first, when it is an element. */
   moveTo(target: Element | { x: number; y: number }): Promise<void>;
   /**
@@ -67,7 +71,10 @@ export interface Stage {
   reveal(target: Element): Promise<void>;
   /** Moves to `target` and clicks it. */
   click(target: Element): Promise<void>;
-  /** Presses `key` on `target`, with the platform's command key when `mod`. */
+  /**
+   * Presses `key` on `target`, with the platform's command key when `mod`. A
+   * shortcut shows its keys on screen: nothing else tells what happened.
+   */
   press(target: Element, key: string, modifiers?: { mod?: boolean; shift?: boolean }): Promise<void>;
   /** Drags `source` with the mouse to the point `to`. */
   drag(source: Element, to: { x: number; y: number }): Promise<void>;
@@ -128,12 +135,26 @@ export function createStage({ signal, getView, reducedMotion, ghost, onKey }: St
     await wait(250);
   };
 
-  const moveTo = async (target: Element | { x: number; y: number }) => {
+  const moveTo = async (target: Element | { x: number; y: number }, ms = 650) => {
     check();
     if (target instanceof Element) await reveal(target);
     if (!ghost || reducedMotion) return;
     const { x, y } = centerOf(target);
-    await ghost.moveTo(x, y, 650, signal);
+    await ghost.moveTo(x, y, ms, signal);
+  };
+
+  /**
+   * Moves the pointer off the column of text before typing, to the margin
+   * beside the caret: over the column it sits on the lines and distracts.
+   */
+  const clearCaret = async (view: EditorView) => {
+    // Where the previous scene may have left it, too.
+    const pointer = ghost?.position();
+    if (!pointer) return;
+    const caret = view.coordsAtPos(view.state.selection.head);
+    const column = (view.dom.firstElementChild ?? view.dom).getBoundingClientRect();
+    if (pointer.x < column.left - 24 || pointer.x > column.right + 24) return;
+    await moveTo({ x: Math.min(window.innerWidth - 36, column.right + 48), y: caret.bottom + 18 }, 400);
   };
 
   return {
@@ -141,6 +162,8 @@ export function createStage({ signal, getView, reducedMotion, ghost, onKey }: St
     moveTo,
     reveal,
     async type(text) {
+      const view = getView();
+      if (view) await clearCaret(view);
       let i = 0;
       for (const ch of text) {
         check();
@@ -150,12 +173,28 @@ export function createStage({ signal, getView, reducedMotion, ghost, onKey }: St
         await wait(pause(ch, i++));
       }
     },
-    async typeInField(field, text) {
+    async typeInField(field, text, { replace = false } = {}) {
+      // A React text box keeps its own value: it is set the way the browser sets it.
+      const box = field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement ? field : null;
+      const setValue = box && Object.getOwnPropertyDescriptor(Object.getPrototypeOf(box), "value")?.set;
+      const write = (value: string) => {
+        if (box) setValue?.call(box, value);
+        else field.textContent = value;
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      if (replace) write("");
       let i = 0;
       for (const ch of text) {
         check();
-        field.textContent = (field.textContent ?? "") + ch;
-        field.dispatchEvent(new Event("input", { bubbles: true }));
+        write((box ? box.value : (field.textContent ?? "")) + ch);
+        if (!box) {
+          // The caret follows the text, as it does when the keys type it.
+          const selection = field.ownerDocument.getSelection();
+          if (selection && field.contains(selection.anchorNode)) {
+            selection.selectAllChildren(field);
+            selection.collapseToEnd();
+          }
+        }
         onKey?.(ch);
         await wait(pause(ch, i++));
       }
@@ -171,6 +210,10 @@ export function createStage({ signal, getView, reducedMotion, ghost, onKey }: St
     },
     async press(target, key, { mod = false, shift = false } = {}) {
       check();
+      if ((mod || shift) && ghost && !reducedMotion) {
+        const combo = [mod && "Ctrl", shift && "Shift", key.length === 1 ? key.toUpperCase() : key].filter(Boolean).join("+");
+        ghost.keys(keyCaps(combo));
+      }
       const code = key.length === 1 ? `Key${key.toUpperCase()}` : key;
       // Both command keys: the app reads ⌘ on macOS and Ctrl elsewhere.
       const init = { key, code, metaKey: mod, ctrlKey: mod, shiftKey: shift, bubbles: true, cancelable: true };

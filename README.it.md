@@ -17,7 +17,7 @@ Sotto non c'è un formato chiuso: resta un file Markdown nelle tue cartelle, che
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/format-dark.webp">
-  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/format-light.webp" alt="Lettera scrive una pagina che si spiega da sola: due cancelletti diventano un titolo, due asterischi il grassetto, due trattini una lineetta; le parole «queste parole» prendono evidenziato e corsivo dalla barra, una nota diventa un riquadro verde e una riga una citazione.">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/format-light.webp" alt="Lettera scrive una pagina che si spiega da sola: due cancelletti diventano un titolo, due asterischi il grassetto, due trattini una lineetta; le parole «queste parole» prendono evidenziato e corsivo dalla barra, una nota diventa un riquadro verde dalla tavolozza dei comandi e una riga una citazione.">
 </picture>
 
 ## Resta acceso solo quello che scrivi
@@ -82,7 +82,7 @@ Ti dai un obiettivo di parole per la giornata e una barretta si riempie mentre s
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/goals-dark.webp">
-  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/goals-light.webp" alt="Una pagina sugli obiettivi: le statistiche si aprono nella barra laterale con le parole di oggi e la serie, il Pomodoro parte nella barra di stato e si scrive una frase nuova.">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/goals-light.webp" alt="Una pagina sugli obiettivi, con le statistiche nella barra laterale: le parole di oggi e la serie. Il Pomodoro parte dalla barra di stato, poi una frase nuova porta le parole oltre l'obiettivo di 500 e la barretta diventa verde.">
 </picture>
 
 Sulla [pagina di Lettera](https://manolozocco.github.io/lettera/#funzioni) ci sono tutte le funzioni, divise per argomento, e la finestra vera da provare.

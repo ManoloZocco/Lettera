@@ -4,9 +4,11 @@
  * do: typing, clicking, the app's own commands.
  */
 import i18n from "@/i18n";
+import { resetSession } from "@/hooks/useSessionStats";
 import { AMBIENT_CHANNEL_IDS, AMBIENT_CHANNELS } from "@/lib/ambient-sounds";
 import { loadProjectManifest } from "@/lib/binder";
 import { readDirectory } from "@/lib/tauri";
+import { getTodayRecord, todayKey, upsertDailyRecord } from "@/lib/writing-stats";
 import { useAppStore } from "@/stores/app-store";
 import type { Scene, SceneName, Stage } from "./director";
 import { invoke } from "./tauri-core";
@@ -79,11 +81,63 @@ export async function resetFor(name: SceneName, signal: AbortSignal): Promise<vo
   s.setAmbientPlaying(false);
   // The mixer clicks switch channels on: they start off, or a replay would switch them off.
   for (const id of AMBIENT_CHANNEL_IDS) s.setAmbientChannel(id, { on: false });
+  // The mix the scene saves: a replay saves it again, so its name must be free.
+  for (const mix of s.settings.ambientMixes) if (mix.name === TEXT.mixName) s.deleteAmbientMix(mix.id);
   for (const tab of [...store().panes[0].tabs, ...store().panes[1].tabs]) store().closeTab(tab.id);
   await openDocument(...SCENE_DOCUMENTS[name]);
   // Opening a chapter of the project shows the project in the sidebar: the
   // window on the page is small, and only the scenes about the project want it.
   store().setSidebarOpen(false);
+  // The day's words start where the scene wants them, not where the scenes
+  // before it left them: otherwise the goal is long past by the first one.
+  setWordsToday(name === "ogni-giorno" ? GOAL_WITHIN_REACH : 0);
+  await PREPARE[name]?.();
+}
+
+/** Words written today before the daily-goal scene: its typing crosses the goal of 500. */
+const GOAL_WITHIN_REACH = 493;
+
+/** Sets today's words to `words`, with nothing typed in this session yet. */
+function setWordsToday(words: number): void {
+  resetSession();
+  store().updateWritingStats((stats) =>
+    upsertDailyRecord(stats, todayKey(), words - (getTodayRecord(stats)?.wordsWritten ?? 0), 0, []),
+  );
+}
+
+/**
+ * What a scene finds already on screen when it starts, before the film rolls:
+ * a sidebar that opened during the scene would slide in half drawn.
+ */
+const PREPARE: Partial<Record<SceneName, () => Promise<void>>> = {
+  libro: async () => {
+    await showProject("files");
+    await sidebarSettled();
+  },
+  "ogni-giorno": async () => {
+    store().setSidebarActiveTab("stats");
+    store().setSidebarOpen(true);
+    await sidebarSettled();
+  },
+  focus: async () => store().setFocusModeScope("sentence"),
+};
+
+/**
+ * Waits until the sidebar has stopped sliding, with the status bar in place:
+ * its width the same for a few frames. Reset closes it first, so it may be
+ * turning back halfway.
+ */
+async function sidebarSettled(): Promise<void> {
+  let last = -1;
+  let still = 0;
+  await until(() => {
+    const bar = document.querySelector<HTMLElement>(`[aria-label='${label("sidebar.landmark")}']`);
+    const width = bar?.getBoundingClientRect().width ?? 0;
+    const statusBar = document.querySelector(`[aria-label='${label("statusBar.label")}']`);
+    still = width > 200 && statusBar && Math.abs(width - last) < 0.5 ? still + 1 : 0;
+    last = width;
+    return still >= 6;
+  });
 }
 
 const SCENE_DOCUMENTS: Record<SceneName, [string, string?]> = {
@@ -218,11 +272,36 @@ const forma: Scene = async (stage) => {
   await stage.wait(500);
   await highlightNested(stage, TEXT.formSelect);
   await stage.wait(600);
-  const { from } = rangeOf(TEXT.formNoteStart);
-  await stage.moveTo(blockAt(from));
-  stage.select(from, from);
-  editor()!.chain().focus().setCalloutType("tip").run();
+  await clickInText(stage, rangeOf(TEXT.formNoteStart).from);
+  await stage.wait(400);
+  await runCommand(stage, "callout", label("command.callout.tip"));
+  await stage.wait(900);
 };
+
+/** Clicks the text at document position `pos`, which puts the caret there and the focus in the editor. */
+async function clickInText(stage: Stage, pos: number): Promise<void> {
+  await stage.click(blockAt(pos));
+  stage.select(pos, pos);
+  editor()!.view.focus();
+}
+
+/** Picks the item labelled `key` from the writing-mode menu of the status bar: a mode, or the typewriter. */
+async function writingMode(stage: Stage, key: string): Promise<void> {
+  await stage.click(await find(`[aria-label='${label("statusBar.label")}'] button[title='${label("status.writingMode")}']`));
+  await stage.wait(350);
+  await stage.click(await findText("[role='menu'] [role^='menuitem']", label(key), { exact: true }));
+}
+
+/** Opens the command palette with its shortcut, looks for `query` and runs the command named `name`. */
+async function runCommand(stage: Stage, query: string, name: string): Promise<void> {
+  await stage.press(document.body, "k", { mod: true });
+  const input = await find<HTMLInputElement>("[role='dialog'] input[role='combobox']");
+  await stage.wait(300);
+  await stage.typeInField(input, query);
+  await stage.wait(400);
+  // An option reads its name and then its group.
+  await stage.click(await findText("[role='listbox'] [role='option']", name));
+}
 
 /** Selects `text` and adds highlight and italic from the formatting bar. */
 async function highlightNested(stage: Stage, text: string): Promise<void> {
@@ -273,14 +352,16 @@ const blocchi: Scene = async (stage) => {
 const formule: Scene = async (stage) => {
   await stage.wait(400);
   await stage.type(TEXT.formula);
-  editor()!.commands.setMathBlock();
+  await stage.wait(300);
+  await runCommand(stage, "formula", label("command.mathBlock"));
   const formula = await find<HTMLElement>(".lettera-math-block.is-editing .lettera-math-input");
   await stage.typeInField(formula, String.raw`t = \frac{d}{v}`);
   await stage.press(formula, "Enter");
   await stage.wait(500);
   editor()!.chain().focus("end").createParagraphNear().run();
   await stage.type(TEXT.diagramIntro);
-  editor()!.commands.setMermaidDiagram();
+  await stage.wait(300);
+  await runCommand(stage, "mermaid", label("command.mermaidDiagram"));
   const diagram = await find<HTMLElement>(".lettera-mermaid-diagram.is-editing .lettera-mermaid-input");
   await stage.typeInField(diagram, TEXT.diagram);
   await stage.press(diagram, "Enter");
@@ -289,14 +370,21 @@ const formule: Scene = async (stage) => {
 
 const diviso: Scene = async (stage) => {
   await stage.wait(400);
-  store().toggleSplit();
+  await stage.click(await find(`button[aria-label='${label("keybindings.action.view.splitToggle")}']`));
   await until(() => document.querySelectorAll(".editor-pane .ProseMirror").length === 2);
   await stage.wait(500);
   const right = document.querySelectorAll<HTMLElement>(".editor-pane")[1];
   if (!right) throw new Error("Nella scena manca il secondo riquadro");
   const scroller = right.querySelector<HTMLElement>(".overflow-y-auto") ?? right;
   await stage.moveTo(scroller);
-  scroller.scrollTo({ top: scroller.scrollHeight, behavior: "smooth" });
+  // The last heading that can reach the top of the pane, with the block above
+  // it just out of sight: the end of the document may stop the scroll short of it.
+  const offset = (el: Element) => scroller.scrollTop + el.getBoundingClientRect().bottom - scroller.getBoundingClientRect().top;
+  const maxTop = scroller.scrollHeight - scroller.clientHeight;
+  const headings = [...right.querySelectorAll<HTMLElement>(".ProseMirror > h2, .ProseMirror > h3")].reverse();
+  const above = headings.map((h) => h.previousElementSibling).find((el) => el && offset(el) <= maxTop);
+  const top = above ? offset(above) : maxTop;
+  scroller.scrollTo({ top, behavior: "smooth" });
   await stage.wait(900);
   const rightEditor = right.querySelector<HTMLElement>(".ProseMirror")!;
   await stage.click(rightEditor.lastElementChild ?? rightEditor);
@@ -307,20 +395,28 @@ const diviso: Scene = async (stage) => {
 
 const focus: Scene = async (stage) => {
   await stage.wait(300);
-  const s = store();
-  s.setFocusModeScope("sentence");
-  s.setWritingMode("focus");
-  const { from, to } = rangeOf(TEXT.focusSentence);
-  stage.select(to, to);
-  await stage.moveTo(blockAt(from));
+  const { to } = rangeOf(TEXT.focusSentence);
+  await clickInText(stage, to);
+  await stage.wait(300);
+  await writingMode(stage, "status.focus");
   await stage.wait(1800);
-  s.setFocusModeScope("paragraph");
+  // The scope of Focus lives in the settings.
+  await stage.click(await find(`button[aria-label='${label("settings.title")}']`));
+  await stage.click(await findText("[role='dialog'] [role='tab']", label("settings.tabs.writingModes"), { exact: true }));
+  await stage.wait(400);
+  await stage.click(await findText("[role='dialog'] button, [role='dialog'] [role='radio']", label("settings.editor.focusScope.paragraph"), { exact: true }));
+  await stage.wait(500);
+  await stage.click(await find(`[role='dialog'] button[aria-label='${label("settings.close")}']`));
   await stage.wait(1800);
-  if (!store().typewriterMode) store().toggleTypewriterMode();
+  await writingMode(stage, "status.typewriter");
+  await stage.wait(300);
+  await stage.press(document.body, "Escape");
   await stage.type(TEXT.focusLine);
   await stage.wait(1200);
-  store().setWritingMode("distraction");
-  await stage.wait(1500);
+  await writingMode(stage, "status.distractionFree");
+  // Away from the edges, where the bars would come back; the size panel shows for its first three seconds.
+  await stage.moveTo({ x: window.innerWidth * 0.55, y: window.innerHeight * 0.45 });
+  await stage.wait(3800);
 };
 
 const tastiere: Scene = async (stage) => {
@@ -343,9 +439,18 @@ const atmosfera: Scene = async (stage) => {
     store().setAmbientChannel(id, { volume });
     await stage.wait(500);
   }
+  await stage.wait(300);
+  await stage.click(await find("[role='dialog'] button[aria-haspopup='menu']"));
+  await stage.wait(350);
+  await stage.click(await findText("[role='menu'] [role^='menuitem']", label("ambient.saveMix"), { exact: true }));
+  const name = await find<HTMLInputElement>("form input");
+  await stage.wait(300);
+  // The box suggests a name: the scene's replaces it.
+  await stage.typeInField(name, TEXT.mixName, { replace: true });
+  await stage.wait(300);
+  await stage.click(await findText("form button", label("common.save"), { exact: true }));
   await stage.moveTo(mixer);
-  await stage.wait(800);
-  store().saveAmbientMix(TEXT.mixName);
+  await stage.wait(1200);
 };
 
 const sinonimi: Scene = async (stage) => {
@@ -356,26 +461,26 @@ const sinonimi: Scene = async (stage) => {
   await stage.wait(400);
   await stage.press(editor()!.view.dom, "T", { shift: true, mod: true });
   const choice = await findText("[role='dialog'] button, [role='listbox'] [role='option']", TEXT.synonymPick);
-  await stage.wait(1200);
+  await stage.wait(1400);
+  // The pointer rests on the synonym a moment before choosing it.
+  await stage.moveTo(choice);
+  await stage.wait(400);
   await stage.click(choice);
 };
 
 const libro: Scene = async (stage) => {
-  await showProject("files");
   await stage.wait(1200);
   await stage.click(await findText("button", label("compile.title"), { exact: true }));
   await stage.wait(3000);
-  store().setCompileDialogOpen(false);
-  store().setSidebarActiveTab("versions");
-  await stage.wait(1200);
+  await stage.click(await find(`[role='dialog'] button[aria-label='${label("common.close")}']`));
+  await stage.wait(500);
+  await stage.click(await findText("[role='tab']", label("sidebar.versions"), { exact: true }));
+  await stage.wait(1000);
   await stage.click(await find("ul li button[aria-expanded]"));
   await stage.wait(1500);
 };
 
 const ogniGiorno: Scene = async (stage) => {
-  const s = store();
-  s.setSidebarActiveTab("stats");
-  s.setSidebarOpen(true);
   await stage.wait(800);
   await stage.click(await statusButton("status.pomodoro"));
   await stage.click(await findText("button", label("pomodoro.start"), { exact: true }));

@@ -25,8 +25,8 @@ for (const [name, shot] of Object.entries(SHOTS).filter(([n]) => !asked.length |
   for (const [scheme, suffix] of [["light", "chiaro"], ["dark", "scuro"]]) {
     const { browser, page, play } = await openDemo(PROVA, { width: shot.width, height: shot.height, scale: 2, colorScheme: scheme, waitUntil: "load" });
     if (!(await play(shot.scene))) throw new Error(`La scena ${shot.scene} non è finita`);
-    // The fake pointer has done its job: it stays out of the picture.
-    await page.evaluate(() => document.querySelector("[data-demo-ghost]")?.remove());
+    // The fake pointer and the keys on screen have done their job: they stay out of the picture.
+    await page.evaluate(() => document.querySelectorAll("[data-demo-ghost]").forEach((el) => el.remove()));
     await page.waitForTimeout(400);
     const png = path.join(docs, "assets/img", `${name}-${suffix}.png`);
     mkdirSync(path.dirname(png), { recursive: true });
