@@ -1,0 +1,203 @@
+# Avvio: diario delle prestazioni
+
+Obiettivo: dal clic sull'icona al momento in cui si può scrivere, Lettera deve
+essere la prima, sul Mac, fra gli editor di testo. Qui finiscono le misure, le
+modifiche provate (anche quelle scartate) e il loro effetto.
+
+## Come si misura
+
+Macchina: MacBook Air M1, 8 GB, macOS 27.2, alimentazione collegata, con le
+app di tutti i giorni aperte (browser, terminale). Lettera è una build release
+(`lto`, `codegen-units = 1`) installata in `/Applications`.
+
+Strumenti (fuori dalla repo, in `~/dev/lettera-launch-bench/`):
+
+- `launch.swift` apre l'app come un clic nel Dock (`NSWorkspace`), registra
+  quando compare la finestra (`CGWindowList`) e la cattura con ScreenCaptureKit
+  circa 15 volte al secondo.
+- `benchhook.dylib` è una libreria che il lanciatore inietta con
+  `DYLD_INSERT_LIBRARIES`. Funziona solo con Lettera, che non ha l'hardened
+  runtime, e l'app non va modificata. Registra i momenti dell'avvio dentro il
+  processo: AppKit, finestra, WKWebView, richieste agli schemi `tauri://` e
+  `ipc://`, risposte IPC, e dalla pagina primo fotogramma, nodo dell'editor,
+  fuoco e mark di `perf-monitor`. Su richiesta preme anche dei tasti
+  dall'interno del processo, come se arrivassero dalla tastiera.
+- `misura.sh <app> <etichetta> <modalità>` applica sempre lo stesso protocollo,
+  `analizza.py` allinea tutto su un'unica linea del tempo.
+
+Definizioni:
+
+- **Finestra**: la finestra dell'app compare sullo schermo.
+- **Pronta (fotogrammi)**: il contenuto della finestra smette di cambiare
+  (soglia dell'1% dei pixel, riferimento il fotogramma a 3 s). È la colonna
+  della tabella di partenza.
+- **Tasto accettato**: l'app riceve un tasto ogni 50 ms; è il primo tasto da
+  cui in poi tutti finiscono nel documento, nell'ordine giusto. Solo per
+  Lettera: le altre app hanno l'hardened runtime, e per mandare tasti
+  dall'esterno il terminale avrebbe bisogno del permesso di Accessibilità.
+
+A caldo: sei lanci di fila a 3 s di distanza, il primo scartato, mediana di
+cinque. A freddo: `sudo purge` prima di ogni lancio, mediana di tre. Tutti i
+tempi sono in secondi dal clic.
+
+Limiti noti dello strumento:
+
+- La cattura dei fotogrammi parte circa 200 ms dopo la comparsa della
+  finestra, perché `SCShareableContent` è lento: le fasi «finestra grigia» e
+  «lampo bianco» si vedono nei tempi interni, non nei fotogrammi.
+- WebKit non mette nelle Resource Timing le risorse servite da `tauri://`:
+  le richieste le registra la libreria, lato nativo.
+- La libreria non sposta le mediane: 0,770 con la libreria e 0,786 senza
+  sulla 0.2.68, 0,788 e 0,775 sulla build di controllo. Una prima versione,
+  che enumerava tutte le classi Objective-C, aggiungeva 50 ms alla creazione
+  della webview ed è stata tolta.
+
+## 29/11/2026, sera: punto di partenza
+
+A caldo, mediana di 5 (fra parentesi minimo e massimo):
+
+| App | Finestra | Pronta (fotogrammi) | Tasto accettato |
+|---|---|---|---|
+| Lettera 0.2.68 (CI), foglio bianco | 0,351 | 0,786 (0,730–0,819) | 0,775 (0,759–0,834) |
+| Lettera, build locale di main (0.2.70) | 0,364 | 0,775 (0,768–0,851) | – |
+| Note (ultima nota) | 0,853 | 1,211 (1,184–1,231) | – |
+| Obsidian (ultimo vault) | 0,456 | 0,713 (0,693–0,722) | – |
+
+La build locale si comporta come quella della CI, quindi fa da «prima» per le
+modifiche. Stasera Obsidian è più rapido che nella misura del pomeriggio
+(0,82 → 0,71) e batte Lettera di 70 ms: i confronti vanno fatti nella stessa
+sessione. A freddo resta per ora la misura del pomeriggio (Lettera 1,65,
+Note 2,14, Obsidian 1,63): le serie a freddo con `sudo purge` chiedono Touch
+ID e si faranno con le modifiche.
+
+### Il tasto e i fotogrammi dicono la stessa cosa
+
+Con un tasto ogni 50 ms, il primo tasto accettato arriva subito dopo il fuoco
+nell'editor (fuoco a 0,74–0,80, tasto a 0,76–0,83). I tasti premuti prima
+vanno persi, compresi quelli premuti con la finestra già visibile: WebKit li
+consegna al `body` e nessuno li raccoglie. La stabilità visiva (0,786) cade
+entro 50 ms dal tasto accettato. «Pronta» dei fotogrammi è quindi una buona
+misura per Lettera; per Note e Obsidian resta una misura visiva.
+
+A raffica (un tasto ogni 20 ms) una parte dei tasti premuti durante il
+caricamento non si perde. Quando il processo della pagina è occupato, WebKit
+li tiene in coda e li consegna dopo, all'editor se nel frattempo ha preso il
+fuoco. Non si può contare su questo: dipende da cosa sta facendo la pagina in
+quel momento.
+
+## Scomposizione dell'avvio
+
+Build di controllo (main, 0.2.70), foglio bianco, a caldo, mediane di 5
+(`runs/base3-fasi.jsonl`).
+
+| Fase | Fino a | Durata |
+|---|---|---|
+| launchd crea il processo | 0,018 | 18 ms |
+| dyld carica il binario (24 MB) e i framework | 0,055 | 37 ms |
+| `main` Rust fino al ciclo degli eventi (`NSApplication sharedApplication`) | 0,069 | 14 ms |
+| creazione di `NSApplication` (WindowServer, LaunchServices) | 0,133 | 64 ms |
+| `Builder::build` di Tauri: menu, plugin, stato | 0,195 | 62 ms |
+| `finishLaunching` di AppKit fino a `didFinishLaunching` | 0,247 | 52 ms |
+| Tauri crea la finestra (tao) | 0,282 | 35 ms |
+| WKWebView creata, richiesta la pagina | 0,300 | 18 ms |
+| setup di Lettera (log, vibrancy) e `window.show()` | 0,340 | 40 ms |
+| **finestra visibile** (grigia: è trasparente con vibrancy) | 0,371 | |
+| processo WebContent pronto, inizia la navigazione | 0,425 | 125 ms dalla richiesta |
+| HTML servito da `tauri://` | 0,429 | 4 ms |
+| JS iniziale scaricato, analizzato ed eseguito (`bootstrap-start`) | 0,576 | 147 ms |
+| primo render di React (`app-mount-end`); primo disegno a 0,610 | 0,614 | 38 ms |
+| configurazione via IPC, documento nuovo, TipTap: nodo dell'editor nel DOM | 0,688 | 74 ms |
+| `editor-ready` e fuoco nell'editor | 0,734 | 46 ms |
+| **pronta** (barra di stato e ultimi ritocchi) | 0,788 | 54 ms |
+
+Prima della pagina ci sono circa 0,3 s di lavoro nativo, e fino alla
+creazione della webview è tutto in serie sul thread principale.
+
+### Il lato nativo
+
+Profili Time Profiler di un binario con i simboli (stesso codice,
+`CARGO_PROFILE_RELEASE_STRIP=none`), tre lanci:
+
+- `Builder::build` usa circa 20 ms di CPU, di cui 6 per `menu::build_menu`.
+  Il resto dei 62 ms è attesa. Varia da un lancio all'altro: in un lancio su
+  cinque il tratto menu→ciclo degli eventi dura 3–10 ms, ma `finishLaunching`
+  si allunga di altrettanto. Sembra un'attesa su un servizio di sistema che
+  prima o poi va pagata. Il menu Servizi (`setServicesMenu`) e
+  `setActivationPolicy` sono stati misurati e sono istantanei.
+- In `finishLaunching`, AppKit aggiunge al menu Modifica le voci di sistema e
+  per farlo chiede `+[NSWritingToolsCoordinator isWritingToolsAvailable]`, che
+  carica i framework di Writing Tools: 6–8 ms a caldo, 54 ms al primo lancio
+  dopo l'installazione.
+- Nella creazione della webview, `WebProcessPool::registerUserInstalledFonts`
+  costa circa 20 ms: WebKit elenca i font installati dall'utente.
+- Al primo fuoco nell'editor, WebKit chiede al sistema i candidati di testo
+  (`requestCandidatesForSelectionIfNeeded`, `TISCreatePropertyInputSourceLanguages`,
+  di nuovo Writing Tools): circa 15 ms sul thread principale, proprio quando
+  arrivano i primi tasti.
+
+### La pagina
+
+Fra la fine del montaggio e il fuoco nell'editor la pagina fa molto lavoro che
+non serve per scrivere la prima parola:
+
+- **35 chunk JS** dopo il montaggio: i dialoghi chiusi (Impostazioni, Compila,
+  Novità, banner degli aggiornamenti, tavolozza dei comandi, inserimento
+  immagine, scorciatoie) si montano subito dopo il primo render, e con loro
+  si caricano i loro chunk.
+- **167 file audio** della tastiera (`sounds/cherry-mx-black/*.wav`) fra 0,65
+  e 0,71, proprio mentre si crea l'editor.
+- **4 font**: Inter, Literata, JetBrains Mono, Literata Italic. Per il foglio
+  bianco basterebbero i primi due.
+- **IPC**: la configurazione si legge con una catena di `invoke` in serie
+  (`get_config_dir` → `load_settings` → quattro file JSON →
+  `get_pending_open_files`). Solo dopo si crea il documento e si monta
+  l'editor. In 3,7 s arrivano circa 40 risposte IPC.
+- **IPC bloccato dalla CSP**: la prima `invoke` via `ipc://` fallisce («Load
+  failed»), perché `connect-src` non contiene `ipc: http://ipc.localhost`.
+  Tauri allora passa per tutta la sessione al canale di riserva
+  `postMessage`, con le risposte rimandate come codice da eseguire
+  (`window.__TAURI_INTERNALS__.runCallback(...)`).
+- Due errori innocui nelle risposte: `plugin:log|log not allowed by ACL` e la
+  cartella `locales` che non esiste.
+- JS iniziale: `index` 877 KB, `vendor-tiptap` 617 KB, `vendor-react` e il CSS
+  da 156 KB, tutti prima di `bootstrap-start`.
+
+### Il lampo bianco
+
+`index.html` dichiara `data-theme="light"` e il CSS di base è quello del tema
+chiaro. Il tema dell'utente arriva da `useTheme`, cioè solo dopo che React ha
+montato l'app. Su un Mac in modalità scura la finestra passa da grigio
+(luminosità media 0,19) a bianco (0,88) a scuro (0,10). Aprendo un `.md` dal
+Finder la finestra compare più tardi, quando la pagina è già bianca, e il
+lampo è il primo fotogramma che si vede.
+
+## Altri percorsi (0.2.68, a caldo, mediane di 5)
+
+| Percorso | Finestra | Pronta | Note |
+|---|---|---|---|
+| Doppio clic su un `.md` (1 300 parole) | 0,442 | 0,955 | finestra 90 ms più tardi, già bianca; editor col fuoco a 0,904 |
+| Doppio clic su un `.py` (445 righe) | 0,444 | 0,953 | **la vista codice non prende il fuoco**: per scrivere serve un clic |
+| Avvio con la schermata iniziale | 0,366 | 1,344 | contenuto a 0,79, poi un'animazione d'entrata a scaglioni fino a 1,34 |
+| Chiudere la finestra e riaprire dal Dock (3 lanci) | 0,320 | 0,705 | chiudere la finestra chiude l'app (`exit(0)` su `Destroyed`): la riapertura è un avvio nuovo |
+
+## Piano
+
+Una modifica alla volta, misurata con lo stesso protocollo (caldo e freddo),
+tenuta solo se il guadagno supera il rumore (±30 ms fra una sessione e
+l'altra, ±15 ms dentro una serie).
+
+1. Tema giusto nel primo disegno: niente lampo bianco.
+2. `ipc:` nella CSP: niente richiesta fallita, IPC sul canale veloce.
+3. Rimandare a dopo il fuoco ciò che non serve per scrivere: dialoghi
+   chiusi, campioni audio, servizi differiti, font del codice.
+4. Configurazione in un colpo solo, disponibile prima del primo render di
+   React: editor nel primo commit.
+5. Un guscio statico in `index.html` che accetta i tasti prima di TipTap e
+   glieli passa senza perdere caratteri né posizione del cursore.
+6. Meno JS prima di `bootstrap-start`.
+7. Lato nativo: confronto con un'app Tauri minima per sapere qual è il
+   pavimento, poi interventi mirati.
+
+## Registro dei tentativi
+
+(Ogni voce: data, modifica, build, misure prima/dopo, decisione.)
