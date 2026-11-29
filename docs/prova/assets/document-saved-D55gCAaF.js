@@ -1,0 +1,1 @@
+import{pushSavedFile as i}from"./vault-sync-bridge-DdlXnOj9.js";import{r as m}from"./history-store-CyK5-dVV.js";import"./index-Crerh34t.js";import"./vendor-react-BzReI8AZ.js";import"./vendor-tiptap-DAvp5vM7.js";function n(o,r){i(o,r),m(o,r)}export{n as noteDocumentSaved};
