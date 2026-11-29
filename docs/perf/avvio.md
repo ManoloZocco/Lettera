@@ -200,4 +200,47 @@ l'altra, ±15 ms dentro una serie).
 
 ## Registro dei tentativi
 
-(Ogni voce: data, modifica, build, misure prima/dopo, decisione.)
+Ogni voce: data, modifica, build, misure prima/dopo, decisione. Le build sono
+in `~/dev/lettera-launch-bench/builds/`, le serie in `runs/`.
+
+### 29/11/2026 sera, serie `s1` (a caldo, mediane di 5)
+
+| Build | Modifica | Pronta (fotogrammi) | Tasto accettato | Note |
+|---|---|---|---|---|
+| `base` | main (0.2.70), build locale | 0,788 (0,743–0,890) | 0,815 (0,751–0,871) | un fotogramma bianco (0,88) in ogni lancio |
+| `tema` | tema dell'ultima sessione nel primo disegno (`public/boot.js`), tema applicato solo dopo la configurazione | 0,752 (0,715–0,782) | 0,811 (0,756–0,827) | tutti i fotogrammi scuri (0,09): niente lampo |
+
+Decisione: `tema` si tiene (toglie il lampo, non peggiora). Manca la misura a
+freddo.
+
+La serie si è interrotta alla build `csp`: alle 22:55 lo schermo si è spento
+e il Mac si è bloccato, la cattura dei fotogrammi è fallita e il lanciatore è
+andato in crash. I numeri di `csp` presi mentre lo schermo si spegneva
+(0,87–1,25) non valgono. Ora le serie girano con `caffeinate -d`, e il
+lanciatore si ferma con un errore chiaro se non riceve fotogrammi.
+
+Da misurare: `csp` (ipc nella CSP), `differiti` (dialoghi chiusi, suoni,
+backup, aggiornamenti e sincronizzazione dopo il fuoco), `anticipati` (tasti
+premuti prima dell'editor conservati da `boot.js` e consegnati all'editor;
+vista codice col fuoco all'apertura), `finale` (in più: su Mac chiudere la
+finestra la nasconde e ricarica la pagina, il Dock la rimostra).
+
+### Strumento, tentativi scartati
+
+- Libreria di misura che enumerava tutte le classi Objective-C per trovare il
+  gestore IPC: +50 ms nella creazione della webview, tolta.
+- System Trace di xctrace con `--launch`: registra solo una parte del lancio,
+  inutile per le attese del thread principale.
+- `sudo purge` non funziona dai comandi lanciati dall'assistente (niente Touch
+  ID senza terminale): la serie a freddo va lanciata dal terminale
+  dell'utente.
+
+### Lato nativo, ipotesi verificate
+
+Misurate con la libreria e risultate istantanee: `setServicesMenu`,
+`setActivationPolicy`, `activateIgnoringOtherApps`. L'attesa variabile prima
+di `didFinishLaunching` resta da spiegare. Per il confronto ci sono quattro
+app Tauri minime con le stesse versioni (V0 finestra di default, V1 finestra
+di Lettera, V2 più i plugin, V3 più il menu) in
+`/Volumes/XcodeDev/dev/lettera-tauri-minimo`, copiate in
+`~/Applications/LetteraMinimo/`.
