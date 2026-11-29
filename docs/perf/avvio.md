@@ -177,7 +177,7 @@ lampo è il primo fotogramma che si vede.
 |---|---|---|---|
 | Doppio clic su un `.md` (1 300 parole) | 0,442 | 0,955 | finestra 90 ms più tardi, già bianca; editor col fuoco a 0,904 |
 | Doppio clic su un `.py` (445 righe) | 0,444 | 0,953 | **la vista codice non prende il fuoco**: per scrivere serve un clic |
-| Avvio con la schermata iniziale | 0,366 | 1,344 | contenuto a 0,79, poi un'animazione d'entrata a scaglioni fino a 1,34 |
+| Avvio con la schermata iniziale | 0,366 | 1,344 | il contenuto comincia a comparire a 0,76, con un'animazione d'entrata a scaglioni che dura fino a 1,34 |
 | Chiudere la finestra e riaprire dal Dock (3 lanci) | 0,320 | 0,705 | chiudere la finestra chiude l'app (`exit(0)` su `Destroyed`): la riapertura è un avvio nuovo |
 
 ## Piano
