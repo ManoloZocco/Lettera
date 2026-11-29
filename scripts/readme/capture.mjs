@@ -27,7 +27,7 @@ const COPY = {
   en: {
     title: "A text editor for people who&nbsp;write.",
     second: "Nothing in the way.",
-    lead: "Let only one thing stay on the page: <mark>your&nbsp;text</mark>.",
+    lead: "Leave only what matters on the page: <mark>your&nbsp;text</mark>.",
   },
   it: {
     title: "Un editor per chi&nbsp;scrive.",

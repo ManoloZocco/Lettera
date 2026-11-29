@@ -1,17 +1,17 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/hero-dark.webp">
-  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/hero-light.webp" alt="Lettera. A text editor for people who write. Nothing in the way. Let only one thing stay on the page: your text. The Lettera window: a letter writes itself on a blank page, “Dear writer, there is only the page here. Everything else waits at the edges.”">
+  <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/hero-light.webp" alt="Lettera. A text editor for people who write. Nothing in the way. Leave only what matters on the page: your text. The Lettera window: a letter writes itself on a blank page, “Dear writer, there is only the page here. Everything else waits at the edges.”">
 </picture>
 
 Lettera is a text editor for macOS, Windows and Linux. Its tools turn up when you look for them, and what you write stays in plain Markdown files on your own computer. It is free and will stay free, with no account and no subscription, and its code is right here, under the GPL 3.
 
-**[Download Lettera](https://manolozocco.github.io/lettera/#scarica)** · [Try it in your browser](https://manolozocco.github.io/lettera/prova/?lang=en) · [All releases](https://github.com/ManoloZocco/lettera/releases)
+**[Download Lettera](#install)** · [Try it in your browser](https://manolozocco.github.io/lettera/prova/?lang=en) · [All releases](https://github.com/ManoloZocco/lettera/releases)
 
 **English** · [Italiano](README.it.md)
 
 ## Write, and the formatting follows
 
-Two hashes and a space make a heading. Two asterisks around a word make it bold. Select a word and a bar appears below it: highlight, italic, underline, even one inside the other. When a note deserves a box of its own there are eight kinds, from note to warning.
+Two hashes and a space make a heading. Two asterisks around a word make it bold. Select a word and a bar appears below it: highlight, italic, underline, even one inside the other. When a passage deserves a box of its own, there are eight kinds of callout, from note to warning.
 
 Underneath, each document is a Markdown file in your own folders. Obsidian opens it today, and so will any editor twenty years from now.
 
@@ -22,7 +22,7 @@ Underneath, each document is a Markdown file in your own folders. Obsidian opens
 
 ## Only what you are writing stays lit
 
-Focus keeps your current sentence lit, or the paragraph, or the line if you write verse, and lets the rest fade. Typewriter keeps the line still in the middle of the screen, like the platen. Distraction-free hides the bars and menus until you move the mouse to the edge, and Dialogue focus lights up only the lines people speak.
+Focus keeps your current sentence lit, or the paragraph, or the line if you write verse, and lets the rest fade. Typewriter keeps the line still in the middle of the screen, like the platen of a real typewriter. Distraction-free hides the bars and menus until you move the mouse to the edge, and Dialogue focus lights up only the lines people speak.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/focus-dark.webp">
@@ -51,7 +51,7 @@ The same chapter from the beginning on the left and from the end on the right, o
 
 A project is a folder of chapters. Put them in order, choose which ones go in, and Compile joins them into one manuscript, as Word, OpenDocument or PDF, with page numbers and the layout you pick.
 
-If you write in the vault, the folder you choose for your writing, every chapter keeps its own history: the versions of the last month, to compare with the text as it is now and to restore without losing what was there.
+If you write in the vault (the folder you choose for your writing), every chapter keeps its own history: the versions of the last month, to compare with the text as it is now and to restore without losing what was there.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/history-dark.webp">
@@ -60,7 +60,7 @@ If you write in the vault, the folder you choose for your writing, every chapter
 
 ## Formulas and diagrams as you type them
 
-Type the LaTeX and the formula draws itself. Type the lines of a Mermaid diagram and the diagram appears. A formula copied from ChatGPT or NotebookLM turns into a formula as soon as you paste it. The file keeps the LaTeX and the Mermaid code, readable in any editor, and there are tables and footnotes too.
+Type the LaTeX and the formula draws itself. Type the lines of a Mermaid diagram and the diagram appears. A formula copied from ChatGPT or NotebookLM renders as soon as you paste it. The file keeps the LaTeX and the Mermaid code, readable in any editor, and there are tables and footnotes too.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/formulas-dark.webp">
@@ -78,7 +78,7 @@ Recordings of two real mechanical keyboards, Cherry MX Brown and Cherry MX Black
 
 ## A little every day
 
-You set a word goal for the day and a bar fills up as you write; the sidebar keeps your streak of days in a row and a map of the last month. The Pomodoro timer sits in the status bar, with twenty-five minutes of writing and five of rest.
+You set a word goal for the day and a bar fills up as you write; the sidebar keeps your writing streak and a map of the last month. The Pomodoro timer sits in the status bar, with twenty-five minutes of writing and five of rest.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/goals-dark.webp">
@@ -95,9 +95,9 @@ The [Lettera page](https://manolozocco.github.io/lettera/#funzioni) lists every 
 | Windows | 10 (version 1803 or later) or 11, 64-bit | `_x64-setup.exe` |
 | Linux | 64-bit: Ubuntu 24.04, Debian 13, Fedora 40 or later | `.AppImage`, `.deb` or `.rpm` |
 
-The files are in the [latest release](https://github.com/ManoloZocco/lettera/releases/latest). Lettera doesn't come from an app store and isn't signed with Apple's or Microsoft's paid certificate, so the first time macOS and Windows ask you to confirm once more:
+The files are in the [latest release](https://github.com/ManoloZocco/lettera/releases/latest). Lettera doesn't come from an app store and isn't signed with Apple's or Microsoft's paid certificate, so the first time you open it, macOS and Windows ask for an extra confirmation:
 
-- macOS 15 and later: open Lettera from Applications and, at “Lettera Not Opened”, click *Done*. Then in *System Settings › Privacy & Security* click *Open Anyway*, and when macOS asks again click *Open Anyway* once more (not the blue button), confirming with Touch ID or your password. On macOS 14 and earlier, right-click Lettera, choose *Open* and confirm.
+- macOS 15 and later: open Lettera from Applications and, at “Lettera Not Opened”, click *Done*. Then in *System Settings › Privacy & Security* click *Open Anyway*, and when macOS asks again click *Open Anyway* once more (not the blue *Move to Trash* button), confirming with Touch ID or your password. On macOS 14 and earlier, right-click Lettera, choose *Open* and confirm.
 - Windows: if the browser says the file isn't commonly downloaded, choose to keep it. At the blue “Windows protected your PC” window, click *More info*, then *Run anyway*.
 
 From then on Lettera updates itself.
@@ -105,7 +105,7 @@ From then on Lettera updates itself.
 <details>
 <summary>macOS from the Terminal</summary>
 
-The script downloads the right `.dmg` for your Mac, copies Lettera to Applications, removes the quarantine flag and opens it, so macOS shows no warning. It installs nothing else and doesn't change your Mac's security settings.
+Despite its name, the script works on Intel Macs too: it downloads the right `.dmg` for your Mac, copies Lettera to Applications, removes the quarantine flag and opens it, so macOS shows no warning. It installs nothing else and doesn't change your Mac's security settings.
 
 ```bash
 curl -fsSL https://github.com/ManoloZocco/lettera/releases/latest/download/install-macos-aarch64.sh | bash
@@ -170,11 +170,11 @@ To build the installers without the key that signs the official updates:
 bun tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'
 ```
 
-The files end up in `src-tauri/target/release/bundle/`. A copy built this way still looks for official updates and, at the first new version, replaces itself with it. The official releases are built by GitHub Actions on every push to `main`: see [docs/RELEASING.md](docs/RELEASING.md).
+The files end up in `src-tauri/target/release/bundle/`. A copy built this way still looks for official updates and, when a new version comes out, replaces itself with the official release. The official releases are built by GitHub Actions on every push to `main`: see [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Report a problem
 
-Open an [issue](https://github.com/ManoloZocco/lettera/issues) with the version (Settings › About), your operating system and the steps that lead to the problem. Security vulnerabilities should be reported privately instead: see [SECURITY.md](SECURITY.md).
+Open an [issue](https://github.com/ManoloZocco/lettera/issues) with the version (Settings › About), your operating system and the steps to reproduce it. Security vulnerabilities should be reported privately instead: see [SECURITY.md](SECURITY.md).
 
 ## License and thanks
 

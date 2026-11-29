@@ -11,7 +11,7 @@ Lettera è un editor di testo per macOS, Windows e Linux. I comandi arrivano qua
 
 ## Scrivi, e la forma arriva da sola
 
-Due cancelletti e uno spazio, ed è un titolo. Due asterischi intorno a una parola, ed è grassetto. Selezioni una parola e compare la barra: evidenziato, corsivo, sottolineato, anche uno dentro l'altro. Per un appunto che merita un riquadro ce ne sono otto, dalla nota all'avviso.
+Due cancelletti e uno spazio, ed è un titolo. Due asterischi intorno a una parola, ed è grassetto. Selezioni una parola e compare la barra: evidenziato, corsivo, sottolineato, anche uno dentro l'altro. Per un appunto che merita un riquadro ci sono otto tipi, dalla nota all'avviso.
 
 Sotto non c'è un formato chiuso: resta un file Markdown nelle tue cartelle, che apri anche con Obsidian, o fra vent'anni con qualunque altro programma.
 
@@ -49,9 +49,9 @@ Lo stesso capitolo a sinistra dall'inizio e a destra dalla fine, oppure due docu
 
 ## Dalla bozza al libro
 
-Un progetto è una cartella di capitoli. Li metti in ordine, scegli quali entrano, e il Compila li unisce in un manoscritto Word, OpenDocument o PDF, con i numeri di pagina e l'impaginazione che scegli.
+Un progetto è una cartella di capitoli. Li metti in ordine, scegli quali entrano, e Compila li unisce in un manoscritto Word, OpenDocument o PDF, con i numeri di pagina e l'impaginazione che scegli.
 
-Se scrivi nel vault, la cartella che scegli per i tuoi testi, ogni capitolo tiene la sua cronologia: le versioni dell'ultimo mese, da confrontare con il testo di adesso e da ripristinare senza perdere quello che c'era.
+Se scrivi nel vault (la cartella che scegli per i tuoi testi), ogni capitolo tiene la sua cronologia: le versioni dell'ultimo mese, da confrontare con il testo di adesso e da ripristinare senza perdere quello che c'era.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/history-dark.webp">
@@ -60,7 +60,7 @@ Se scrivi nel vault, la cartella che scegli per i tuoi testi, ogni capitolo tien
 
 ## Formule e diagrammi mentre li scrivi
 
-Scrivi il LaTeX, e la formula si disegna. Scrivi le righe di un diagramma Mermaid, e il diagramma compare. Una formula copiata da ChatGPT o da NotebookLM, incollata, diventa subito formula. Nel file restano il codice LaTeX e il codice Mermaid, leggibili da qualunque editor; ci sono anche le tabelle e le note a piè di pagina.
+Scrivi il LaTeX, e la formula si disegna. Scrivi le righe di un diagramma Mermaid, e il diagramma compare. Una formula copiata da ChatGPT o da NotebookLM si compone appena la incolli. Nel file restano il codice LaTeX e il codice Mermaid, leggibili da qualunque editor; ci sono anche le tabelle e le note a piè di pagina.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/formulas-dark.webp">
@@ -78,7 +78,7 @@ Due tastiere meccaniche registrate dal vero, Cherry MX Brown e Cherry MX Black, 
 
 ## Ogni giorno un po'
 
-Un obiettivo di parole per la giornata e la barra che si riempie mentre scrivi, la serie di giorni consecutivi e la mappa dell'ultimo mese. Il Pomodoro sta nella barra di stato: venticinque minuti di scrittura, cinque di pausa.
+Ti dai un obiettivo di parole per la giornata e una barretta si riempie mentre scrivi; nella barra laterale ci sono la serie dei giorni consecutivi e la mappa dell'ultimo mese. Il Pomodoro sta nella barra di stato: venticinque minuti di scrittura, cinque di pausa.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/goals-dark.webp">
@@ -97,7 +97,7 @@ Sulla [pagina di Lettera](https://manolozocco.github.io/lettera/#funzioni) ci so
 
 I file sono nell'[ultima versione](https://github.com/ManoloZocco/lettera/releases/latest). Lettera non passa da un app store e non ha il certificato a pagamento di Apple e Microsoft, quindi la prima volta macOS e Windows chiedono una conferma in più:
 
-- macOS 15 e successivi: apri Lettera dalla cartella Applicazioni e, al messaggio «Lettera non è stata aperta», fai clic su *Fine*. Poi in *Impostazioni di Sistema › Privacy e sicurezza* fai clic su *Apri comunque*, e alla domanda «Vuoi aprire Lettera?» di nuovo su *Apri comunque* (non sul pulsante blu), confermando con Touch ID o con la password. Su macOS 14 e precedenti basta fare clic con il tasto destro su Lettera, scegliere *Apri* e confermare.
+- macOS 15 e successivi: apri Lettera dalla cartella Applicazioni e, al messaggio «Lettera non è stata aperta», fai clic su *Fine*. Poi in *Impostazioni di Sistema › Privacy e sicurezza* fai clic su *Apri comunque*, e alla domanda «Vuoi aprire Lettera?» di nuovo su *Apri comunque* (non su *Sposta nel Cestino*, il pulsante blu), confermando con Touch ID o con la password. Su macOS 14 e precedenti basta fare clic con il tasto destro su Lettera, scegliere *Apri* e confermare.
 - Windows: se il browser dice che il file non viene scaricato spesso, scegli di tenerlo. Alla finestra blu «PC protetto da Windows» fai clic su *Ulteriori informazioni* e poi su *Esegui comunque*.
 
 La [pagina di download](https://manolozocco.github.io/lettera/#primo-avvio) mostra ogni passaggio con i messaggi che vedrai. Da lì in poi Lettera si aggiorna da sola.
@@ -105,7 +105,7 @@ La [pagina di download](https://manolozocco.github.io/lettera/#primo-avvio) most
 <details>
 <summary>macOS dal Terminale</summary>
 
-Lo script scarica il `.dmg` adatto al tuo Mac, copia Lettera nella cartella Applicazioni, le toglie l'etichetta di quarantena e la apre, senza l'avviso di macOS. Non installa nient'altro e non cambia le impostazioni di sicurezza del Mac.
+Nonostante il nome, lo script va bene anche sui Mac Intel: scarica il `.dmg` adatto al tuo Mac, copia Lettera nella cartella Applicazioni, le toglie l'etichetta di quarantena e la apre, senza l'avviso di macOS. Non installa nient'altro e non cambia le impostazioni di sicurezza del Mac.
 
 ```bash
 curl -fsSL https://github.com/ManoloZocco/lettera/releases/latest/download/install-macos-aarch64.sh | bash
@@ -184,7 +184,7 @@ Lettera è software libero: puoi ridistribuirlo e modificarlo secondo i termini 
 
 Lettera si regge sul lavoro di altri, che ringrazio. I dati e le risorse che l'app include o scarica restano sotto le loro licenze:
 
-- Thesaurus: i sinonimi italiani del Wikizionario (CC BY-SA 4.0) e del thesaurus italiano di LibreOffice, curato da LibreItalia (GPL 3); le forme flesse di Morph-it! di Marco Baroni ed Eros Zanchetta (CC BY-SA 2.0); i sinonimi inglesi di Open English WordNet (CC BY 4.0), basato su Princeton WordNet; l'ordine con le frequenze di wordfreq di Robyn Speer. Dettagli in [NOTICE.md](src-tauri/resources/thesaurus/NOTICE.md).
+- Thesaurus: i sinonimi italiani del Wikizionario (CC BY-SA 4.0) e del thesaurus italiano di LibreOffice, curato da LibreItalia (GPL 3); le forme flesse di Morph-it! di Marco Baroni ed Eros Zanchetta (CC BY-SA 2.0); i sinonimi inglesi di Open English WordNet (CC BY 4.0), basato su Princeton WordNet; l'ordinamento secondo le frequenze di wordfreq di Robyn Speer. Dettagli in [NOTICE.md](src-tauri/resources/thesaurus/NOTICE.md).
 - Suoni delle tastiere: i pacchetti di [Mechvibes](https://github.com/hainguyents13/mechvibes) distribuiti da [thock-soundpacks](https://github.com/kamillobinski/thock-soundpacks) (MIT), in `public/sounds/*/CREDITS.md`.
 - Suoni d'ambiente: registrazioni di [Freesound](https://freesound.org) in pubblico dominio (CC0), con i nomi degli autori in [scripts/ambient/CREDITS.md](scripts/ambient/CREDITS.md).
 - Caratteri: Literata, Inter e JetBrains Mono (SIL Open Font License 1.1) e Special Elite (Apache 2.0), con le licenze accanto ai file in `public/fonts/`.
