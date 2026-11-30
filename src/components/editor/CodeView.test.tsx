@@ -217,4 +217,30 @@ describe("CodeView", () => {
     const view = mount();
     expect(view.state.doc.lineAt(view.state.selection.main.head).number).toBe(2);
   });
+
+  // A file opened from the Finder: what the user types goes into it, as in
+  // the Markdown editor, without a click first.
+  it("takes the caret at the start of the file when it opens", () => {
+    const view = mount();
+    expect(document.activeElement).toBe(container.querySelector(".cm-content"));
+    expect(view.state.selection.main.head).toBe(0);
+  });
+
+  it("leaves the caret where it is when its pane is not the active one", () => {
+    useAppStore.setState({ activePaneIndex: 1 });
+    mount();
+    expect(document.activeElement).not.toBe(container.querySelector(".cm-content"));
+  });
+
+  it("does not take the caret from a field the user is typing in", () => {
+    const field = document.createElement("input");
+    document.body.appendChild(field);
+    field.focus();
+    try {
+      mount();
+      expect(document.activeElement).toBe(field);
+    } finally {
+      field.remove();
+    }
+  });
 });

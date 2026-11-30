@@ -117,6 +117,16 @@ export function CodeView({ tabId, paneIndex, path, content, language }: CodeView
       }),
     });
     viewRef.current = view;
+    // Like the Markdown editor, the view takes the caret when it opens, so a
+    // file opened from the Finder can be typed in straight away. Not in the
+    // other pane, and not away from a field the user is typing in.
+    const focused = document.activeElement;
+    if (
+      useAppStore.getState().activePaneIndex === paneIndex &&
+      (!focused || focused === document.body)
+    ) {
+      view.focus();
+    }
     markWriteReadyAfterPaint();
 
     let cancelled = false;
