@@ -21,6 +21,7 @@ import { isTauriDesktop, saveOrSaveAs } from "@/lib/tauri";
 import { registerContentFlusher } from "@/lib/editor-content-flush";
 import { detectLineSeparator } from "@/lib/line-separator";
 import { codeViewHighlightStyle, codeViewTheme } from "./code-view-theme";
+import { markWriteReadyAfterPaint } from "@/lib/write-ready";
 
 interface CodeViewProps {
   tabId: string;
@@ -116,6 +117,7 @@ export function CodeView({ tabId, paneIndex, path, content, language }: CodeView
       }),
     });
     viewRef.current = view;
+    markWriteReadyAfterPaint();
 
     let cancelled = false;
     void loadCodeLanguage(language).then((ext) => {

@@ -52,6 +52,8 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Toaster } from "sonner";
 import { useTranslation } from "react-i18next";
 import { perfMonitor } from "@/lib/debug/perf-monitor";
+import { markWriteReady } from "@/lib/write-ready";
+import { AfterWriteReady } from "@/components/AfterWriteReady";
 
 // Install crash reporting handlers once at module load (before React renders)
 installGlobalErrorHandlers();
@@ -80,9 +82,7 @@ export default function App() {
 function MainApp({ configLoaded }: { configLoaded: boolean }) {
   const { t } = useTranslation();
   perfMonitor.mark("lettera:app-mount-start");
-  const [isMounted, setIsMounted] = useState(false);
   useEffect(() => {
-    setIsMounted(true);
     perfMonitor.mark("lettera:app-mount-end");
     perfMonitor.measure("lettera:app-mount-duration", "lettera:app-mount-start", "lettera:app-mount-end");
   }, []);
@@ -119,32 +119,6 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
     return () => {
       cancelled = true;
       if (unlisten) unlisten();
-    };
-  }, [configLoaded]);
-
-  // Wire up P2P sync: backend event listeners, status polling, and resuming a
-  // previously joined space.
-  useEffect(() => {
-    if (!configLoaded) return;
-
-    let cleanup: (() => void) | undefined;
-    let cancelled = false;
-
-    void useSyncStore
-      .getState()
-      .initSync()
-      .then((teardown) => {
-        if (cancelled) {
-          teardown();
-        } else {
-          cleanup = teardown;
-        }
-      })
-      .catch((err) => console.error("Failed to initialize sync:", err));
-
-    return () => {
-      cancelled = true;
-      if (cleanup) cleanup();
     };
   }, [configLoaded]);
 
@@ -403,7 +377,9 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
         </main>
       </div>
 
-      {isMounted && (
+      {/* Closed dialogs load their code once the user can type: until then
+          the page works on the editor alone. */}
+      <AfterWriteReady>
         <Suspense fallback={null}>
           <ShortcutsPanel />
           <SettingsDialog />
@@ -421,10 +397,14 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
             }}
           />
           <ImageInsertDialog editor={activeEditor} />
-          {/* Gated on configLoaded so we only decide AFTER persisted settings
-              have hydrated — avoids a one-frame flash of the welcome window for
-              returning users whose `welcomeSeen` is true on disk. */}
-          {configLoaded && !welcomeSeen && <WelcomeWindow />}
+        </Suspense>
+      </AfterWriteReady>
+      {/* Gated on configLoaded so we only decide AFTER persisted settings
+          have hydrated — avoids a one-frame flash of the welcome window for
+          returning users whose `welcomeSeen` is true on disk. */}
+      {configLoaded && !welcomeSeen && (
+        <Suspense fallback={null}>
+          <WelcomeWindow />
         </Suspense>
       )}
       <DeferredServices configLoaded={configLoaded} />
@@ -439,9 +419,6 @@ function DeferredServices({ configLoaded }: { configLoaded: boolean }) {
     perfMonitor.measure("lettera:deferred-services-mount", "lettera:app-mount-start", "lettera:deferred-services-ready");
   }, []);
 
-  // Initialize audio experience
-  useAudio();
-
   // Guard against closing with unsaved changes
   useCloseGuard();
 
@@ -450,6 +427,26 @@ function DeferredServices({ configLoaded }: { configLoaded: boolean }) {
 
   // Detect files changed outside Lettera (cloud sync, git, other editors)
   useExternalChanges();
+
+  // A first view marks the moment the user can type. An image tab or Card
+  // Mode does not: the rest starts anyway a little after the configuration.
+  useEffect(() => {
+    if (!configLoaded) return;
+    const id = setTimeout(markWriteReady, 1500);
+    return () => clearTimeout(id);
+  }, [configLoaded]);
+
+  return (
+    <AfterWriteReady>
+      <LateServices configLoaded={configLoaded} />
+    </AfterWriteReady>
+  );
+}
+
+/** What is not needed to write the first word: it starts once the user can type. */
+function LateServices({ configLoaded }: { configLoaded: boolean }) {
+  // Initialize audio experience
+  useAudio();
 
   // Periodic backup to user-configured folder
   useBackup();
@@ -462,6 +459,32 @@ function DeferredServices({ configLoaded }: { configLoaded: boolean }) {
 
   // Sync config to/from cloud folder (depends on configLoaded state to re-trigger after local load)
   useSync(configLoaded);
+
+  // Wire up P2P sync: backend event listeners, status polling, and resuming a
+  // previously joined space.
+  useEffect(() => {
+    if (!configLoaded) return;
+
+    let cleanup: (() => void) | undefined;
+    let cancelled = false;
+
+    void useSyncStore
+      .getState()
+      .initSync()
+      .then((teardown) => {
+        if (cancelled) {
+          teardown();
+        } else {
+          cleanup = teardown;
+        }
+      })
+      .catch((err) => console.error("Failed to initialize sync:", err));
+
+    return () => {
+      cancelled = true;
+      if (cleanup) cleanup();
+    };
+  }, [configLoaded]);
 
   // Pre-create settings window hidden 2s after config loads so first open is instant.
   useEffect(() => {

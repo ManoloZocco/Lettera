@@ -46,6 +46,7 @@ import { DistractionFreeControls } from "./DistractionFreeControls";
 import { TableSelectionLayer } from "./table/TableSelectionLayer";
 import { useTableSelectionController } from "./table/useTableSelectionController";
 import { perfMonitor } from "@/lib/debug/perf-monitor";
+import { markWriteReadyAfterPaint } from "@/lib/write-ready";
 
 /** Pause in typing after which the editor's HTML is written into the store. */
 const CONTENT_SETTLE_MS = 300;
@@ -336,6 +337,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     if (viewReady) {
       perfMonitor.mark("lettera:editor-ready");
       perfMonitor.measure("lettera:editor-load-duration", "lettera:bootstrap-start", "lettera:editor-ready");
+      markWriteReadyAfterPaint();
       
       if (import.meta.env.DEV) {
         import("@/lib/debug/debug-bridge").then((bridge) => {

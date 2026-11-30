@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { openSettingsWindow } from "@/lib/settings-window";
 import { getDesktopPlatform } from "@/lib/platform";
 import { toAriaKeyShortcuts } from "@/lib/keybindings";
+import { markWriteReadyAfterPaint } from "@/lib/write-ready";
 
 /* ── Morphing title animation system ──────────────────────────── */
 /*
@@ -266,6 +267,9 @@ export function StartScreen() {
   useEffect(() => {
     void getDesktopPlatform().then((platform) => setIsMac(platform === "macos"));
   }, []);
+
+  // The start screen is a first view too: what waits for the editor may start.
+  useEffect(() => markWriteReadyAfterPaint(), []);
 
   const modKey = isMac ? "⌘" : "Ctrl+";
   const shiftKey = isMac ? "⇧" : "Shift+";
