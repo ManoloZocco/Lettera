@@ -120,19 +120,21 @@ function subscribeAutoSaveJson<T>(
 }
 
 export function useAppConfiguration(): boolean {
-  // Initialize theme system.
-  useTheme();
+  const [configLoaded, setConfigLoaded] = useState(false);
+
+  // Theme system. Both wait for the configuration: until then the store holds
+  // the defaults, and the theme on screen is the one public/boot.js restored.
+  useTheme(configLoaded);
 
   // Auto dark-mode schedule — must run AFTER useTheme() so it wins the last
   // write to `data-theme` when enabled, and restores the user's themeMode
   // choice when disabled.
-  useThemeScheduler();
+  useThemeScheduler(configLoaded);
 
   const configLoadedRef = useRef(false);
   // Settings received from the other windows are applied but never sent back.
   const settingsSyncRef = useRef(createSettingsSync());
   const windowLabelRef = useRef(useAppStore.getState().windowLabel);
-  const [configLoaded, setConfigLoaded] = useState(false);
 
   useEffect(() => {
     return useAppStore.subscribe(

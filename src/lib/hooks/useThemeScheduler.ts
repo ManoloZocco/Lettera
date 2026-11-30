@@ -63,15 +63,17 @@ export function darkCounterpart(theme: ResolvedTheme): ResolvedTheme {
  *
  * The hook ticks every 30 s and on visibility-change to correct for sleep.
  */
-export function useThemeScheduler(): void {
+export function useThemeScheduler(enabled = true): void {
   const schedule = useAppStore((s) => s.settings.themeSchedule);
   const themeMode = useAppStore((s) => s.settings.themeMode);
   const accentColor = useAppStore((s) => s.settings.accentColor);
 
   useEffect(() => {
+    // Until the configuration is read the store holds the defaults (see useTheme).
+    if (!enabled) return;
     const own = resolveUserTheme(themeMode);
     if (!schedule?.enabled) {
-      applyTheme(own, accentColor);
+      applyTheme(own, accentColor, themeMode === "auto");
       return;
     }
 
@@ -98,5 +100,5 @@ export function useThemeScheduler(): void {
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [schedule?.enabled, schedule?.darkFrom, schedule?.darkTo, themeMode, accentColor]);
+  }, [enabled, schedule?.enabled, schedule?.darkFrom, schedule?.darkTo, themeMode, accentColor]);
 }

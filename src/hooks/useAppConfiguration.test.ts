@@ -73,4 +73,29 @@ describe("useAppConfiguration at startup", () => {
 
     expect(useAppStore.getState().settings.language).toBe("en");
   });
+
+  // public/boot.js has already painted the theme of the last session: the
+  // defaults the store starts with must not show for the moment it takes to
+  // read the configuration.
+  it("does not switch to the default theme before the configuration is read", async () => {
+    const html = document.documentElement;
+    html.setAttribute("data-theme", "sepia");
+    saved.settings = { ...saved.settings, themeMode: "sepia" };
+    const seen: (string | null)[] = [];
+    const observer = new MutationObserver((records) => {
+      for (const r of records) seen.push(r.oldValue, html.getAttribute("data-theme"));
+    });
+    observer.observe(html, { attributes: true, attributeFilter: ["data-theme"], attributeOldValue: true });
+    try {
+      await startApp();
+      await act(async () => {});
+      observer.takeRecords().forEach((r) => seen.push(r.oldValue, html.getAttribute("data-theme")));
+      expect(new Set(seen)).toEqual(new Set(seen.length ? ["sepia"] : []));
+      expect(html.getAttribute("data-theme")).toBe("sepia");
+    } finally {
+      observer.disconnect();
+      delete saved.settings.themeMode;
+      useAppStore.setState((s) => ({ settings: { ...s.settings, themeMode: "auto" } }));
+    }
+  });
 });
