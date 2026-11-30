@@ -3,7 +3,8 @@
   <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/hero-light.webp" alt="Lettera. A text editor for people who write. Nothing in the way. Leave only what matters on the page: your text. The Lettera window: a letter writes itself on a blank page, “Dear writer, there is only the page here. Everything else waits at the edges.”">
 </picture>
 
-Lettera is a text editor for macOS, Windows and Linux. Its tools turn up when you look for them, and what you write stays in plain Markdown files on your own computer. It is free and will stay free, with no account and no subscription, and its code is right here, under the GPL 3.
+## A fast, free and open Markdown editor for macOS, Windows and Linux.
+Its tools turn up when you look for them, and what you write stays in plain Markdown files on your own computer. It is free and will stay free, with no account and no subscription, and its code is right here, under the GPL 3.
 
 **[Download Lettera](#install)** · [Try it in your browser](https://manolozocco.github.io/lettera/prova/?lang=en) · [All releases](https://github.com/ManoloZocco/lettera/releases)
 
@@ -22,7 +23,7 @@ Underneath, each document is a Markdown file in your own folders. Obsidian opens
 
 ## Only what you are writing stays lit
 
-Focus keeps your current sentence lit, or the paragraph, or the line if you write verse, and lets the rest fade. Typewriter keeps the line still in the middle of the screen, like the platen of a real typewriter. Distraction-free hides the bars and menus until you move the mouse to the edge, and Dialogue focus lights up only the lines people speak.
+• **Focus** keeps your current sentence lit, or the paragraph, or the line if you write verse, and lets the rest fade.<br>• **Typewriter** keeps the line still in the middle of the screen, like the platen of a real typewriter. Distraction-free hides the bars and menus until you move the mouse to the edge, and Dialogue focus lights up only the lines people speak.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/focus-dark.webp">
