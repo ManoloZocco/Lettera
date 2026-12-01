@@ -1211,6 +1211,8 @@
   "shortcuts.fixed.print": "Print the document",
   "shortcuts.fixed.openLink": "Open the link under the cursor",
   "shortcuts.fixed.exitBlock": "Leave the callout or quote and write below it",
+  "shortcuts.fixed.tab": "Type a tab (Shift+Tab removes it)",
+  "shortcuts.fixed.leaveText": "Leave the text and move to the buttons",
   "shortcuts.fixed.editLink": "Edit or insert a link",
   "keybindings.group.fixedEditor": "Editor",
   "command.title": "Command palette",

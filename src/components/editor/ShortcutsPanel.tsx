@@ -214,6 +214,8 @@ export function ShortcutsPanel() {
             ["shortcuts.fixed.editLink", "Mod+Shift+K"],
             ["shortcuts.fixed.openLink", "Mod+Enter"],
             ["shortcuts.fixed.exitBlock", "Mod+Enter"],
+            ["shortcuts.fixed.tab", "Tab"],
+            ["shortcuts.fixed.leaveText", "Esc, Tab"],
           ] as const
         ).map(([labelKey, combo]) => (
           <div key={labelKey} className="flex items-center justify-between py-1.5 px-2">

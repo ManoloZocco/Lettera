@@ -1,5 +1,7 @@
+import type { Node } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Highlight from "@tiptap/extension-highlight";
+import { keepTabsWhenRendered } from "./TabKey";
 
 /**
  * How inline marks nest. ProseMirror wraps marks in schema order, outermost
@@ -19,10 +21,15 @@ export const LetteraHighlight = Highlight.extend({ priority: 101 });
  */
 const CODE_EXCLUDES = "bold italic strike underline highlight superscript subscript textStyle";
 
+/** Paragraphs and headings keep their tab characters in their HTML. */
+const KEEPS_TABS = new Set(["paragraph", "heading"]);
+
 export const LetteraStarterKit = StarterKit.extend({
   addExtensions() {
-    return (this.parent?.() ?? []).map((extension) =>
-      extension.name === "code" ? extension.extend({ excludes: CODE_EXCLUDES }) : extension,
-    );
+    return (this.parent?.() ?? []).map((extension) => {
+      if (extension.name === "code") return extension.extend({ excludes: CODE_EXCLUDES });
+      if (KEEPS_TABS.has(extension.name)) return keepTabsWhenRendered(extension as Node);
+      return extension;
+    });
   },
 });

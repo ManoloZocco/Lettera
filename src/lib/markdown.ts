@@ -3,6 +3,7 @@ import { marked } from "marked";
 import type { TokenizerThis, RendererThis, Tokens, Token } from "marked";
 import { toLocalFileUrl } from "@/lib/local-file-url";
 import { sanitizeHtml } from "./sanitize";
+import { keepTabsInHtml, protectTabs, restoreTabs } from "./tab-characters";
 import { escapeHtml } from "@/lib/html-content";
 import { getFolderPath } from "@/lib/path-utils";
 import { CALLOUT_TYPES } from "@/components/editor/extensions/Callout";
@@ -338,7 +339,7 @@ turndown.addRule("imageWithMetadata", {
 
 export function htmlToMarkdown(html: string): string {
   if (!html || html === "<p></p>") return "";
-  return turndown.turndown(prepareForTurndown(html));
+  return restoreTabs(turndown.turndown(protectTabs(prepareForTurndown(html))));
 }
 
 /**
@@ -788,7 +789,7 @@ export function markdownToHtml(md: string): string {
   // Must run before sanitizeHtml: DOMPurify strips HTML comments unconditionally,
   // so the <!-- img:{...} --> metadata comment has to be consumed into data-*
   // attributes (which the sanitizer's allow-list preserves) before that happens.
-  return sanitizeHtml(mergeImageMetadataComments(rawHtml));
+  return keepTabsInHtml(sanitizeHtml(mergeImageMetadataComments(rawHtml)));
 }
 
 /**

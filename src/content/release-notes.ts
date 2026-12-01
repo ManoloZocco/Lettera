@@ -49,6 +49,18 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.74",
+    date: "2026-12-01",
+    highlights: [
+      {
+        tag: "fixed",
+        title: "Tab scrive una tabulazione",
+        description:
+          "Nel testo il tasto Tab non scriveva niente: spostava il cursore sui pulsanti dell'interfaccia. Ora scrive una tabulazione, come in ogni editor di testo, e Maiusc+Tab la toglie. La tabulazione resta nel file e c'è ancora quando lo riapri. Negli elenchi Tab sposta la voce più in dentro, nelle tabelle passa alla cella dopo e nei blocchi di codice fa rientrare la riga. Per uscire dal testo con la tastiera premi Esc e poi Tab.",
+      },
+    ],
+  },
+  {
     version: "0.2.70",
     date: "2026-11-29",
     highlights: [

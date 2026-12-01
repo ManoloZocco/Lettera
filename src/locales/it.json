@@ -1211,6 +1211,8 @@
   "shortcuts.fixed.print": "Stampa il documento",
   "shortcuts.fixed.openLink": "Apri il collegamento sotto il cursore",
   "shortcuts.fixed.exitBlock": "Esci dal riquadro o dalla citazione e scrivi sotto",
+  "shortcuts.fixed.tab": "Scrivi una tabulazione (Maiusc+Tab la toglie)",
+  "shortcuts.fixed.leaveText": "Esci dal testo e passa ai pulsanti",
   "shortcuts.fixed.editLink": "Modifica o inserisci un collegamento",
   "keybindings.group.fixedEditor": "Editor",
   "command.title": "Palette dei comandi",

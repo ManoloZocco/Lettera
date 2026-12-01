@@ -28,6 +28,7 @@ import { BlockExit, DEFAULT_EXIT_HINTS } from "./extensions/BlockExit";
 import { FootnoteRef, FootnoteContent, FootnoteRenumber } from "./extensions/Footnote";
 import { ImageDrop } from "./extensions/ImageDrop";
 import { SnippetExpander } from "./extensions/SnippetExpander";
+import { TabKey } from "./extensions/TabKey";
 import { Variable } from "./extensions/Variable";
 import { LayoutRow } from "./extensions/LayoutRow";
 import { LayoutColumn } from "./extensions/LayoutColumn";
@@ -144,6 +145,8 @@ export function createDocumentExtensions(options: {
   TableCell,
   TableHeader,
   CodeBlockWithCopy.configure({
+    // Tab indents the line with spaces, Shift-Tab takes them back.
+    enableTabIndentation: true,
     HTMLAttributes: {
       class: "lettera-code-block",
     },
@@ -160,7 +163,7 @@ export function createDocumentExtensions(options: {
   FootnoteContent,
   FootnoteRenumber,
   ...(editing
-    ? [ImageDrop, SnippetExpander, BlockExit.configure({ hints: options.exitHints ?? DEFAULT_EXIT_HINTS })]
+    ? [ImageDrop, SnippetExpander, TabKey, BlockExit.configure({ hints: options.exitHints ?? DEFAULT_EXIT_HINTS })]
     : []),
   Variable,
   LayoutRow,
