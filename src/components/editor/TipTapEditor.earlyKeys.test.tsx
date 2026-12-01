@@ -74,6 +74,20 @@ describe("TipTapEditor at startup", () => {
     expect(textWhenReady).toBe("Ciao");
   });
 
+  // Keys typed after the kept ones are taken must reach the editor itself:
+  // TipTap would put the caret in only one frame later, and in between they
+  // went to the page and were lost.
+  it("has the caret already when it takes the kept keys", async () => {
+    let focusedWhenTaken: Element | null = null;
+    window.__letteraTakeEarlyKeys = () => {
+      window.__letteraTakeEarlyKeys = undefined;
+      focusedWhenTaken = document.activeElement;
+      return ["a"];
+    };
+    const editor = await mount("nuovo");
+    expect(focusedWhenTaken).toBe(editor.view.dom);
+  });
+
   // The sheet can become the active tab after the editor has already taken
   // the caret and the first keys: the view holds that same empty sheet, so
   // there is nothing to reset.

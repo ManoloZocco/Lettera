@@ -605,7 +605,16 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     if (!viewReady || !editor) return;
     const ready = () => {
       if (editor.isDestroyed) return;
-      if (useAppStore.getState().activePaneIndex === (paneIndex ?? 0)) {
+      // The caret goes in at once, not one frame later as TipTap does, so
+      // that the keys typed from here on reach the editor and not the page.
+      // As in the code view: not in the other pane, nor away from a field
+      // the user is typing in.
+      const focused = document.activeElement;
+      if (
+        useAppStore.getState().activePaneIndex === (paneIndex ?? 0) &&
+        (!focused || focused === document.body)
+      ) {
+        editor.view.focus();
         deliverEarlyKeys(proseMirrorKeySink(editor.view));
       }
       markWriteReadyAfterPaint();
