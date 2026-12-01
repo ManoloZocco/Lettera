@@ -338,7 +338,6 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
     if (viewReady) {
       perfMonitor.mark("lettera:editor-ready");
       perfMonitor.measure("lettera:editor-load-duration", "lettera:bootstrap-start", "lettera:editor-ready");
-      markWriteReadyAfterPaint();
       
       if (import.meta.env.DEV) {
         import("@/lib/debug/debug-bridge").then((bridge) => {
@@ -347,24 +346,6 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       }
     }
   }, [viewReady]);
-
-  // Keys typed before this editor existed (src/lib/early-keys.ts) go in where
-  // the caret lands: TipTap puts it there just before "create".
-  useEffect(() => {
-    if (!viewReady || !editor) return;
-    if (useAppStore.getState().activePaneIndex !== (paneIndex ?? 0)) return;
-    const replay = () => {
-      if (!editor.isDestroyed) deliverEarlyKeys(proseMirrorKeySink(editor.view));
-    };
-    if (editor.isInitialized) {
-      replay();
-      return;
-    }
-    editor.once("create", replay);
-    return () => {
-      editor.off("create", replay);
-    };
-  }, [viewReady, editor, paneIndex]);
 
   // Keep editorRef current so editorProps closures always have latest instance.
   useEffect(() => {
@@ -499,9 +480,11 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
 
     // 3a. First run after mounting, on the text the editor was created with:
     // the view already holds it. Parsing it again (3e) would reset the cursor
-    // and the undo history.
-    if (prevTabId === null && tabContent === shownHtml && !isBlankHtml(tabContent)) {
-      cacheDocJson(editor.state.doc);
+    // and the undo history, and resetting a blank sheet (3d) would wipe what
+    // was typed since the editor took the caret, the keys kept from before
+    // it existed included: on a launch this run can come after both.
+    if (prevTabId === null && tabContent === shownHtml) {
+      if (!isBlankHtml(tabContent)) cacheDocJson(editor.state.doc);
       return;
     }
 
@@ -612,6 +595,30 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       setTimeout(doParse, 0);
     }
   }, [editor, viewReady, activeTabId, paneIndex, flushPendingContent]);
+
+  // Keys typed before this editor existed (src/lib/early-keys.ts) go in where
+  // the caret lands: TipTap puts it there just before "create". From then on
+  // the user can type, and what waits for that may start (write-ready): not
+  // before, or the kept keys would be dropped on the way. After the tab
+  // effect above, so that its first run cannot undo them.
+  useEffect(() => {
+    if (!viewReady || !editor) return;
+    const ready = () => {
+      if (editor.isDestroyed) return;
+      if (useAppStore.getState().activePaneIndex === (paneIndex ?? 0)) {
+        deliverEarlyKeys(proseMirrorKeySink(editor.view));
+      }
+      markWriteReadyAfterPaint();
+    };
+    if (editor.isInitialized) {
+      ready();
+      return;
+    }
+    editor.once("create", ready);
+    return () => {
+      editor.off("create", ready);
+    };
+  }, [viewReady, editor, paneIndex]);
 
   // Garbage Collection: clean up cache entries for tabs that are no longer open
   useEffect(() => {
