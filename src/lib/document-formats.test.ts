@@ -61,6 +61,31 @@ describe("the Markdown file association", () => {
   });
 });
 
+describe("the Linux desktop entry", () => {
+  const linux = (tauriConf.bundle as { linux?: Record<string, { desktopTemplate?: string }> }).linux;
+  const entry = readFileSync(resolve(__dirname, "../../src-tauri/linux/lettera.desktop"), "utf8");
+  const mimeTypes = entry.match(/^MimeType=(.*)$/m)?.[1]?.split(";").filter(Boolean) ?? [];
+
+  it("is the template of both the .deb and the .rpm", () => {
+    expect(linux?.deb?.desktopTemplate).toBe("linux/lettera.desktop");
+    expect(linux?.rpm?.desktopTemplate).toBe("linux/lettera.desktop");
+  });
+
+  // Without %F a file manager has no way to hand the double-clicked file over.
+  it("passes the opened files to Lettera", () => {
+    expect(entry).toMatch(/^Exec=\{\{exec\}\} %F$/m);
+  });
+
+  it("offers Lettera for Markdown, plain text and code, not for office documents", () => {
+    for (const type of ["text/markdown", "text/plain", "text/x-python", "text/rust", "application/json"]) {
+      expect(mimeTypes).toContain(type);
+    }
+    for (const type of ["text/html", "image/svg+xml", "text/csv", "application/rtf"]) {
+      expect(mimeTypes).not.toContain(type);
+    }
+  });
+});
+
 describe("the Rust side", () => {
   const rust = readFileSync(resolve(__dirname, "../../src-tauri/src/document_formats.rs"), "utf8");
   /** The strings of `const <name>: &[&str] = &[…]` in document_formats.rs. */

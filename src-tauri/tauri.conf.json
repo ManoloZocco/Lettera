@@ -52,6 +52,14 @@
       "signingIdentity": "-",
       "hardenedRuntime": false
     },
+    "linux": {
+      "deb": {
+        "desktopTemplate": "linux/lettera.desktop"
+      },
+      "rpm": {
+        "desktopTemplate": "linux/lettera.desktop"
+      }
+    },
     "resources": {
       "resources/thesaurus/": "thesaurus/"
     },

@@ -1,0 +1,29 @@
+{{!--
+  Desktop entry for the .deb and the .rpm (the AppImage reuses the .deb's).
+  Tauri's default entry has no MimeType, because the file associations in
+  tauri.conf.json carry no mimeType, and runs Exec without %F, so a file
+  manager could neither offer Lettera for a file nor pass the file to it.
+
+  MimeType lists Markdown, plain text and source code, the files Lettera is
+  meant to own. It leaves out the types that belong to another app on most
+  desktops (HTML, SVG, CSV and TSV, RTF, Word and OpenDocument): with no rank
+  on Linux, declaring them could take a double click away from the browser,
+  the image viewer or the office suite. Lettera still opens them from
+  "Open With", and text/plain makes it a fallback for every text type.
+  The types are the canonical names in shared-mime-info.
+--}}
+[Desktop Entry]
+Type=Application
+Name={{name}}
+GenericName=Text Editor
+GenericName[it]=Editor di testo
+Comment=A text editor for people who write
+Comment[it]=Un editor di testo per chi scrive
+Keywords=markdown;text;writing;editor;code;
+Keywords[it]=markdown;testo;scrittura;editor;codice;
+Exec={{exec}} %F
+StartupWMClass={{exec}}
+Icon={{icon}}
+Terminal=false
+Categories=Utility;TextEditor;
+MimeType=text/markdown;text/plain;text/x-log;text/x-shellscript;application/x-fishscript;application/x-bat;application/x-powershell;text/x-python;text/x-python3;text/x-csrc;text/x-chdr;text/x-c++src;text/x-c++hdr;text/rust;text/x-go;text/x-java;text/x-kotlin;text/x-swift;text/javascript;text/jsx;application/typescript;text/tsx;application/json;application/yaml;application/toml;application/xml;text/css;text/x-scss;application/sql;application/x-php;application/x-ruby;text/x-lua;text/x-r;application/x-perl;

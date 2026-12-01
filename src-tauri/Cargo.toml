@@ -1,7 +1,7 @@
 [package]
 name = "lettera"
 version = "0.2.8"
-description = "A premium markdown editor for those who love to write"
+description = "A text editor for people who write"
 authors = ["Lettera"]
 license = "GPL-3.0-or-later"
 repository = "https://github.com/ManoloZocco/Lettera"
