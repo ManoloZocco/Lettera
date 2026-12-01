@@ -298,6 +298,38 @@ Correzioni (con test che falliscono prima):
   consegnano dopo quel giro, al `create` di TipTap, e solo allora si segna
   `write-ready`.
 
+### 01/12/2026 notte, serie `s3` e `s4`: tasti anticipati riparati
+
+`corretta` è `finale` con le correzioni dei tasti anticipati. `corretta3` è il
+branch riportato su `main` (0.2.74), con in più la correzione del cursore
+(sotto). A caldo, mediane di 5.
+
+| Build | Serie | Pronta (fotogrammi) | Tasti nel documento | Primo tasto accettato |
+|---|---|---|---|---|
+| `base` | s3 | 0,797 | 44–45 su 60 | 0,822 |
+| `finale` | s3 | 0,791 | 45–46 su 60 | 0,828 |
+| `corretta` | s3 | 0,820 | 54–55 su 60 in 3 lanci, 46 in 2 | 0,387 |
+| `base` | s4 | 0,821 | 45–46 su 60 | 0,814 (0,758–0,825) |
+| `corretta3` | s4 | 0,817 | **53–54 su 60, sempre nell'ordine giusto** | **0,389 (0,380–0,432)** |
+| Obsidian | s3 | 0,851 | – | – |
+
+- **Si può scrivere da quando compare la finestra**: i tasti premuti da 0,38 s
+  in poi (finestra a 0,39) finiscono tutti nel documento, nell'ordine giusto.
+  Prima si perdevano fino a 0,81 s. I tasti premuti prima che la finestra
+  esista restano persi: la pagina non c'è ancora.
+- «Pronta» dei fotogrammi non cambia: il testo compare quando c'è l'editor.
+- Nei due lanci falliti di `corretta` TipTap aveva già messo il cursore
+  nell'editor prima della consegna, e la condizione «nessuno ha il fuoco»
+  la saltava. Ora la vista che ha già il cursore prende i tasti
+  (`mayTakeCaret` in `src/lib/early-keys.ts`), e il cursore entra subito, non
+  al fotogramma dopo, così non si perde il tasto premuto in quei 15–30 ms.
+- Stessa sessione, `base` contro `corretta3`: file di codice dal Finder 0,991
+  contro 0,930, col cursore nel testo; `.md` dal Finder 1,164 contro 1,134
+  (al limite del rumore). Riapertura dal Dock (s3): 0,273.
+
+Da fare: la serie a freddo (`freddo.sh`, serve Touch ID), con `base` e
+`corretta3`; build e test in CI per Windows e Linux per il cambio della CSP.
+
 ### Strumento, tentativi scartati
 
 - Libreria di misura che enumerava tutte le classi Objective-C per trovare il
