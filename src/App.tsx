@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { Titlebar } from "@/components/titlebar/Titlebar";
 import { Sidebar } from "@/components/sidebar/Sidebar";
 import { StartScreen } from "@/components/start-screen/StartScreen";
+import { mainView } from "@/lib/main-view";
 import { SplitContainer } from "@/components/editor/SplitContainer";
 const SettingsDialog = lazy(() =>
   import("@/components/settings/SettingsDialog").then((m) => ({ default: m.SettingsDialog }))
@@ -293,6 +294,7 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
   // (Removed skipStartScreen async tab creation as tabs are pre-populated synchronously in store initialization)
 
   const showEditor = tabCount > 0;
+  const view = mainView({ showEditor, sessionRestoring, configLoaded });
   const activeTabTitle = useAppStore(
     (s) => s.tabs.find((tab) => tab.id === s.activeTabId)?.title ?? null,
   );
@@ -370,9 +372,10 @@ function MainApp({ configLoaded }: { configLoaded: boolean }) {
           {/* A document need not start with a heading; the page still gets a level one. */}
           {showEditor && <h1 className="sr-only">{activeTabTitle ?? "Lettera"}</h1>}
           <ErrorBoundary>
-            {/* While the previous session is loading, render nothing instead of
-                flashing the Start Screen for users who will land in the editor. */}
-            {showEditor ? <SplitContainer /> : sessionRestoring ? null : <StartScreen />}
+            {/* Nothing before the configuration or while the previous session
+                is loading: no Start Screen flashing for users who will land in
+                the editor (src/lib/main-view.ts). */}
+            {view === "editor" ? <SplitContainer /> : view === "start" ? <StartScreen /> : null}
           </ErrorBoundary>
         </main>
       </div>
