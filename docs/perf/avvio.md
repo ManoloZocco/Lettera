@@ -327,8 +327,33 @@ branch riportato su `main` (0.2.74), con in più la correzione del cursore
   contro 0,930, col cursore nel testo; `.md` dal Finder 1,164 contro 1,134
   (al limite del rumore). Riapertura dal Dock (s3): 0,273.
 
-Da fare: la serie a freddo (`freddo.sh`, serve Touch ID), con `base` e
-`corretta3`; build e test in CI per Windows e Linux per il cambio della CSP.
+### 02/12/2026 notte, serie a freddo `s2`
+
+Lanciata dall'utente dal suo terminale (`freddo.sh`): `sudo purge` prima di
+ogni lancio, mediana di tre, stessa sessione per tutte le app.
+
+| App | Finestra | Pronta (fotogrammi) |
+|---|---|---|
+| `base` (0.2.70) | 1,143 (1,064–1,210) | 1,925 (1,844–2,277) |
+| `corretta3` | 1,174 (1,042–1,435) | 1,856 (1,700–2,112) |
+| Note | 1,799 (1,697–1,825) | 2,163 (2,062–2,234) |
+| Obsidian | 1,412 (1,215–1,493) | 1,796 (1,707–1,865) |
+
+- Fra `base` e `corretta3` non c'è differenza: i 70 ms su «pronta» stanno
+  dentro la dispersione di tre lanci. Le modifiche non peggiorano l'avvio a
+  freddo.
+- Il lampo bianco c'è in tutti e tre i lanci a freddo di `base` (un
+  fotogramma a luminosità 0,89 fra 1,51 e 1,76 s), in nessuno di `corretta3`.
+- Nella stessa sessione Lettera e Obsidian sono pari (1,86 contro 1,80, dentro
+  la dispersione), Note arriva 0,3 s dopo.
+- Rispetto al 29/11 pomeriggio (0.2.68 1,65, Note 2,14, Obsidian 1,63) stanotte
+  Lettera e Obsidian sono più lenti di 0,15–0,25 s e Note no: a freddo la
+  variazione fra sessioni è grande, e i confronti valgono solo dentro la
+  stessa sessione. Il distacco da Note a freddo scende da 0,5 a 0,3 s.
+- La modalità a freddo non manda tasti: il primo tasto accettato a freddo non
+  è misurato.
+
+Da fare: build e test in CI per Windows e Linux per il cambio della CSP.
 
 ### Strumento, tentativi scartati
 
