@@ -13,6 +13,17 @@ Its tools turn up when you look for them, and what you write stays in plain Mark
 
 ---
 
+## Why Lettera
+
+- **It opens faster than Apple Notes.** On a MacBook Air M1 it is ready to type in 0.85 seconds, while Notes takes 1.2; from a cold start with the cache cleared, 1.6 seconds against 2.1.[^launch] In Settings you can have it start straight on a blank page.
+- Your texts stay **Markdown files on your own disk**, in your own folders, and any other program can open them. Lettera collects **no usage statistics** and goes online only to check for updates and to download the sounds you switch on.
+- It opens **any text file**, from a Python or Rust script to a `.txt`, an `.env` or an `.rtf`, and leaves code as it is, with the same line endings and the same encoding even when the file comes from Windows. Make it the default app once and [a double click is enough](#any-text-file-with-a-double-click).
+- What other apps sell separately is already inside: focus modes, projects compiled into a manuscript, a thesaurus, ambient sounds, daily goals. On a Mac, the apps that do the same things cost **more than €260** in the first year ([the comparison, with prices](https://manolozocco.github.io/lettera/#confronto), in Italian).
+
+[^launch]: Measured on 29 November 2026 on a MacBook Air M1 with 8 GB of memory and macOS 27.2, with Lettera 0.2.68: the time from launching the app to the moment its window stops changing. Median of five consecutive launches, and of three after clearing the cache with `sudo purge`. Lettera started on a blank page, Notes on the last open note.
+
+---
+
 ## Write, and the formatting follows
 
 - Two hashes and a space make a **heading**.
@@ -74,7 +85,11 @@ The book's folder sits in the sidebar.
 
 A **project** is a folder of chapters. Put them in order, choose which ones go in, and **Compile** joins them into one manuscript, as **Word**, **OpenDocument** or **PDF**, with page numbers and the layout you pick.
 
+A single document exports to **Word** or **OpenDocument** too, with real footnotes and image captions, or you can print it or save it as **PDF** exactly as it looks in the editor, formulas and diagrams included.
+
 If you write in the **vault** (the folder you choose for your writing), every chapter keeps its own **history**: the versions of the last month, to compare with the text as it is now and to restore without losing what was there.
+
+If the power goes out while you save, the chapter **stays as it was**, because Lettera writes the new version to a file next to it and then swaps it in at once. And when Dropbox, iCloud, Git or another program changes a file you have open, Lettera reloads it; if you had changes of your own, it asks which version to keep.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/history-dark.webp">
@@ -117,10 +132,51 @@ You set a **word goal** for the day and a bar fills up as you write; the sidebar
 
 The **Pomodoro timer** sits in the status bar, with twenty-five minutes of writing and five of rest.
 
+At the bottom, as you write, you see the words, the **characters including spaces** (the count publishers and writing contests ask for) and the reading time. Select a passage and only that is counted.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/goals-dark.webp">
   <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/en/goals-light.webp" alt="A page about daily goals, with the statistics in the sidebar: today's words and the streak. The Pomodoro timer starts from the status bar, then a new sentence takes the day past its goal of 500 words and the bar turns green.">
 </picture>
+
+---
+
+## The page the way you like it
+
+- **Nine themes**, including Sepia, Nord, Dracula and two high-contrast ones, or **Auto**, which follows the system; the dark theme can also switch on by itself between two times you choose.
+- **Four typefaces** included, from Literata, a serif made for books, to Special Elite, which looks typewritten, or any typeface on your computer.
+- The page to your measure: a column of 55, 65 or 80 characters, line spacing, space between paragraphs and a first-line indent, as in novels.
+
+Type the name of any command in the **command palette** and it's there; the **shortcuts** panel shows them all, and a click changes one. The file tree, tabs and panels work from the keyboard alone, and with a **screen reader** every panel has a name and every button says its shortcut.
+
+---
+
+## Any text file, with a double click
+
+A Python or Rust script, a `.txt`, a log, a `.csv`, a `.json`, an `.env`: Lettera opens them all, each in the right place.
+
+- **Markdown** opens in the editor, with headings and bold already on the page.
+- **Text and code** open in the code view exactly as they are on disk, with line numbers, syntax highlighting for nineteen languages, find and replace with regular expressions, and multiple cursors. When you save, the file changes only where you touched it.
+- **`.rtf`, `.docx` and `.odt`** become a new Markdown tab, with their formatting and images. The original file is never overwritten: you save the text as Markdown or export it again to Word or OpenDocument.
+
+For a double click to open Lettera, choose it once for each type of file:
+
+- **macOS:** select the file, choose **File › Get Info**, pick Lettera under **Open with**, click <kbd>Change All…</kbd> and confirm.
+- **Windows:** right-click the file, choose **Open with › Choose another app**, select Lettera and choose to always use it.
+- **Linux**, with the `.deb` or the `.rpm`: right-click the file, choose **Open With…**, pick Lettera and make it the default for that type. The AppImage doesn't install itself in the system, so the file manager doesn't know about it.
+
+<details>
+<summary><strong>Every extension Lettera recognizes</strong></summary>
+
+- **Markdown:** `.md` `.markdown` `.mdx` `.mdown` `.mkd`
+- **Text and data:** `.txt` `.text` `.log` `.csv` `.tsv` `.json` `.jsonc` `.yaml` `.yml` `.toml` `.xml` `.svg` `.plist`
+- **Configuration:** `.ini` `.conf` `.cfg` `.env` `.properties`
+- **Scripts:** `.sh` `.bash` `.zsh` `.fish` `.bat` `.cmd` `.ps1`
+- **Code:** `.py` `.rs` `.go` `.c` `.h` `.cpp` `.cc` `.cxx` `.hpp` `.hh` `.java` `.kt` `.swift` `.js` `.mjs` `.cjs` `.jsx` `.ts` `.tsx` `.php` `.rb` `.lua` `.r` `.pl` `.sql`
+- **Web:** `.html` `.htm` `.css` `.scss` `.less`
+- **Documents to convert:** `.rtf` `.docx` `.odt`
+
+</details>
 
 > The [Lettera page](https://manolozocco.github.io/lettera/#funzioni) lists every feature, grouped by topic, next to a live window to try (the page is in Italian for now).
 

@@ -3,11 +3,20 @@
   <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/hero-light.webp" alt="Lettera. Un editor per chi scrive. Senza niente in mezzo. Lascia che sul foglio resti l'unica cosa che conta: il tuo testo. La finestra di Lettera: sul foglio bianco si scrive una lettera, «Cara scrittrice, caro scrittore, qui c'è solo la pagina. Il resto ti aspetta al bordo.»">
 </picture>
 
-Lettera è un editor di testo per macOS, Windows e Linux. I comandi arrivano quando li cerchi, e i tuoi testi restano semplici file Markdown sul tuo computer. È gratis e lo resterà, senza account e senza abbonamento, e il codice è qui, con licenza GPL 3.
+Lettera è un editor Markdown per macOS, Windows e Linux, fatto per essere la prima cosa che apri quando c'è da scrivere qualcosa: un capitolo, un appunto, uno script, un file di configurazione. Il Markdown non serve conoscerlo, perché sulla pagina vedi già i titoli e il grassetto al posto dei simboli. È gratis e lo resterà, senza account e senza abbonamento, e il codice è qui, con licenza GPL 3.
 
 **[Scarica Lettera](https://manolozocco.github.io/lettera/#scarica)** · [Provala nel browser](https://manolozocco.github.io/lettera/prova/) · [Tutte le versioni](https://github.com/ManoloZocco/lettera/releases)
 
 [English](README.md) · **Italiano**
+
+## Perché Lettera
+
+- Si apre prima di Note. Su un MacBook Air M1 è pronta per scrivere in 0,85 secondi, mentre Note ne impiega 1,2; all'avvio a freddo, con la cache svuotata, 1,6 secondi contro 2,1.[^avvio] Nelle Impostazioni puoi farla partire direttamente da un foglio bianco.
+- I testi restano file Markdown sul tuo disco, nelle tue cartelle, e li apri anche con qualsiasi altro programma. Lettera non raccoglie statistiche d'uso e va in rete solo per cercare gli aggiornamenti e per scaricare i suoni che accendi.
+- Apre qualunque file di testo, da uno script Python o Rust a un `.txt`, un `.env` o un `.rtf`, e il codice lo lascia com'è, con gli stessi a capo e la stessa codifica anche se il file viene da Windows. Scelta una volta come app predefinita, [basta un doppio clic](#qualunque-file-di-testo-con-un-doppio-clic).
+- Quello che altrove si compra a parte qui è già dentro: modalità di concentrazione, progetti da compilare in un manoscritto, thesaurus, suoni d'ambiente, obiettivi giornalieri. Su un Mac, le app che fanno le stesse cose costano più di 260 € il primo anno ([il confronto, con i prezzi](https://manolozocco.github.io/lettera/#confronto)).
+
+[^avvio]: Misurato il 29 novembre 2026 su un MacBook Air M1 con 8 GB di memoria e macOS 27.2, con Lettera 0.2.68: il tempo dal lancio dell'app a quando la sua finestra smette di cambiare. È la mediana di cinque avvii consecutivi, e di tre dopo aver svuotato la cache con `sudo purge`. Lettera partiva dal foglio bianco, Note dall'ultima nota aperta.
 
 ## Scrivi, e la forma arriva da sola
 
@@ -49,9 +58,11 @@ Lo stesso capitolo a sinistra dall'inizio e a destra dalla fine, oppure due docu
 
 ## Dalla bozza al libro
 
-Un progetto è una cartella di capitoli. Li metti in ordine, scegli quali entrano, e Compila li unisce in un manoscritto Word, OpenDocument o PDF, con i numeri di pagina e l'impaginazione che scegli.
+Un progetto è una cartella di capitoli. Li metti in ordine, scegli quali entrano, e Compila li unisce in un manoscritto Word, OpenDocument o PDF, con i numeri di pagina e l'impaginazione che scegli. Anche un documento da solo si esporta in Word o in OpenDocument, con le note a piè di pagina vere e le didascalie delle immagini, oppure lo stampi o lo salvi in PDF così com'è nell'editor, formule e diagrammi compresi.
 
 Se scrivi nel vault (la cartella che scegli per i tuoi testi), ogni capitolo tiene la sua cronologia: le versioni dell'ultimo mese, da confrontare con il testo di adesso e da ripristinare senza perdere quello che c'era.
+
+Se manca la corrente mentre salvi, il capitolo resta quello di prima, perché Lettera scrive la versione nuova in un file accanto e poi, in un colpo solo, la mette al posto della vecchia. E quando Dropbox, iCloud, Git o un altro programma cambiano un file che hai aperto, Lettera lo ricarica; se avevi modifiche tue, ti chiede quale versione tenere.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/history-dark.webp">
@@ -80,10 +91,41 @@ Due tastiere meccaniche registrate dal vero, Cherry MX Brown e Cherry MX Black, 
 
 Ti dai un obiettivo di parole per la giornata e una barretta si riempie mentre scrivi; nella barra laterale ci sono la serie dei giorni consecutivi e la mappa dell'ultimo mese. Il Pomodoro sta nella barra di stato: venticinque minuti di scrittura, cinque di pausa.
 
+In basso, mentre scrivi, ci sono le parole, le battute (i caratteri spazi compresi, quelli che chiedono redazioni e concorsi) e i minuti di lettura. Se selezioni un passaggio, contano solo quello.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/goals-dark.webp">
   <img src="https://raw.githubusercontent.com/ManoloZocco/lettera/main/.github/readme/it/goals-light.webp" alt="Una pagina sugli obiettivi, con le statistiche nella barra laterale: le parole di oggi e la serie. Il Pomodoro parte dalla barra di stato, poi una frase nuova porta le parole oltre l'obiettivo di 500 e la barretta diventa verde.">
 </picture>
+
+## Il foglio come lo vuoi
+
+Nove temi, fra cui Seppia, Nord, Dracula e due ad alto contrasto, oppure Automatico, che segue il sistema, e il tema scuro può accendersi da solo fra due orari che scegli. Per il testo ci sono quattro caratteri inclusi, dal serif da libro Literata a Special Elite, che sembra battuto a macchina, oppure qualunque carattere del tuo computer, e la pagina la regoli tu: colonna da 55, 65 o 80 caratteri, interlinea, spazio fra i paragrafi e rientro della prima riga, come nei romanzi.
+
+I comandi li trovi scrivendone il nome nella palette dei comandi, e nel pannello delle scorciatoie le vedi tutte e le cambi con un clic. Albero dei file, schede e pannelli si usano anche solo dalla tastiera, e con lo screen reader ogni pannello ha un nome e ogni pulsante dice la sua scorciatoia.
+
+## Qualunque file di testo, con un doppio clic
+
+Uno script Python o Rust, un `.txt`, un log, un `.csv`, un `.json`, un `.env`: Lettera li apre tutti, ognuno nel posto giusto. Il Markdown va nell'editor, con i titoli e il grassetto già sulla pagina. Testo e codice vanno nella vista per il codice così come sono sul disco, con i numeri di riga, la sintassi colorata per diciannove linguaggi, il cerca e sostituisci con le espressioni regolari e più cursori insieme; quando salvi, il file cambia solo dove l'hai toccato. Un `.rtf`, un `.docx` o un `.odt` diventa una scheda Markdown nuova, con la formattazione e le immagini, e l'originale non viene mai sovrascritto: il testo lo salvi in Markdown o lo riesporti in Word o in OpenDocument.
+
+Perché il doppio clic apra Lettera, la scegli una volta per ogni tipo di file:
+
+- macOS: seleziona il file e apri *Archivio › Ottieni informazioni*, in *Apri con* scegli Lettera, fai clic su *Modifica tutto…* e conferma.
+- Windows: fai clic con il tasto destro sul file, poi su *Apri con › Scegli un'altra app*, seleziona Lettera e scegli di usarla sempre.
+- Linux, con il `.deb` o l'`.rpm`: fai clic con il tasto destro sul file, poi su *Apri con…*, scegli Lettera e impostala come predefinita per quel tipo di file. L'AppImage non si installa nel sistema, quindi il file manager non la conosce.
+
+<details>
+<summary>Le estensioni che Lettera riconosce</summary>
+
+- Markdown: `.md` `.markdown` `.mdx` `.mdown` `.mkd`
+- Testo e dati: `.txt` `.text` `.log` `.csv` `.tsv` `.json` `.jsonc` `.yaml` `.yml` `.toml` `.xml` `.svg` `.plist`
+- Configurazione: `.ini` `.conf` `.cfg` `.env` `.properties`
+- Script: `.sh` `.bash` `.zsh` `.fish` `.bat` `.cmd` `.ps1`
+- Codice: `.py` `.rs` `.go` `.c` `.h` `.cpp` `.cc` `.cxx` `.hpp` `.hh` `.java` `.kt` `.swift` `.js` `.mjs` `.cjs` `.jsx` `.ts` `.tsx` `.php` `.rb` `.lua` `.r` `.pl` `.sql`
+- Web: `.html` `.htm` `.css` `.scss` `.less`
+- Documenti da convertire: `.rtf` `.docx` `.odt`
+
+</details>
 
 Sulla [pagina di Lettera](https://manolozocco.github.io/lettera/#funzioni) ci sono tutte le funzioni, divise per argomento, e la finestra vera da provare.
 
