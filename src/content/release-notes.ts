@@ -49,6 +49,35 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.2.75",
+    date: "2026-12-01",
+    highlights: [
+      {
+        tag: "improved",
+        title: "Puoi scrivere appena compare la finestra",
+        description:
+          "Le lettere che premi mentre Lettera si sta ancora aprendo non vanno più perse: compaiono nel foglio, nell'ordine in cui le hai digitate, appena l'editor è pronto. Prima, sul foglio bianco, si perdevano i tasti premuti nel primo mezzo secondo, a volte anche quelli subito dopo la comparsa del cursore.",
+      },
+      {
+        tag: "fixed",
+        title: "Niente lampo bianco all'apertura",
+        description:
+          "Con il tema scuro la finestra mostrava per un istante uno sfondo bianco prima dei colori giusti. Ora ha il tema dell'ultima sessione fin dal primo fotogramma.",
+      },
+      {
+        tag: "fixed",
+        title: "I file di codice si aprono con il cursore nel testo",
+        description: "Aprendo un file di codice dal Finder serviva un clic prima di poter scrivere. Ora il cursore è già nel testo.",
+      },
+      {
+        tag: "new",
+        title: "Chiudere la finestra lascia Lettera nel Dock",
+        description:
+          "Sul Mac, come nelle altre app, chiudere la finestra non chiude più Lettera. Un clic sull'icona nel Dock la riapre quasi subito, nello stato di un avvio nuovo. Per uscire premi ⌘Q.",
+      },
+    ],
+  },
+  {
     version: "0.2.74",
     date: "2026-12-01",
     highlights: [
