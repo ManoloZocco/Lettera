@@ -225,6 +225,79 @@ premuti prima dell'editor conservati da `boot.js` e consegnati all'editor;
 vista codice col fuoco all'apertura), `finale` (in più: su Mac chiudere la
 finestra la nasconde e ricarica la pagina, il Dock la rimostra).
 
+### 01/12/2026 sera, serie `s2` (a caldo, mediane di 5)
+
+Stesso protocollo, configurazione del 29/11 (`config.py restore`), Mac libero
+(World of Warcraft e Battle.net chiusi prima della serie). La build `finale` è
+il codice del commit wip, ricompilato.
+
+| Build | Modifica | Pronta (fotogrammi) | Tasto accettato |
+|---|---|---|---|
+| `base` | main (0.2.70), build locale | 0,801 (0,788–0,819) | 0,869 |
+| `tema` | tema nel primo disegno | 0,813 (0,799–0,865) | 0,825 |
+| `csp` | in più `ipc:` nella CSP | 0,816 (0,796–0,828) | 0,830 |
+| `differiti` | in più dialoghi e servizi dopo il fuoco | 0,808 (0,797–0,815) | 0,870 |
+| `anticipati` | in più tasti anticipati, fuoco nella vista codice | 0,801 (0,779–0,810) | 0,821 |
+| `finale` | in più finestra nascosta su Mac, pulizie | 0,809 (0,799–0,815) | 0,827 |
+| Note | | 1,352 (1,257–1,363) | – |
+| Obsidian | | 0,819 (0,771–0,837) | – |
+| app Tauri minime V0–V3 | | 0,608–0,617 | – |
+
+Il tasto accettato si muove a passi di 50 ms (un tasto ogni 50 ms): le
+differenze fra le build sono di un tasto e non contano.
+
+Percorsi, `base` contro `finale`:
+
+| Percorso | `base` | `finale` |
+|---|---|---|
+| `.md` dal Finder | 1,213 | 1,221 |
+| file di codice dal Finder | 0,986, senza fuoco | 0,995, cursore nella vista codice a 0,83–0,86 |
+| riapertura dal Dock dopo aver chiuso la finestra | 0,738 (finestra 0,335) | **0,282** (finestra 0,117) |
+| avvio con la schermata iniziale | 1,355 | 1,339 |
+
+Cosa dicono i numeri:
+
+- **A caldo nessuna modifica sposta «pronta»**: tutte le build stanno fra 0,80
+  e 0,82, dentro il rumore. Stasera Lettera e Obsidian sono pari (0,80 e
+  0,82), Note resta a 1,35.
+- **Tema:** in `base` ogni lancio ha un fotogramma bianco (0,89) prima del
+  tema scuro, in `finale` nessuno. Si tiene.
+- **CSP:** in `base` la prima `invoke` fallisce («Load failed») e tutto passa
+  al canale di riserva; con `ipc:` nella CSP le 46–47 chiamate dell'avvio
+  vanno su `ipc://` con esito 200. Non cambia «pronta», si tiene perché
+  toglie l'errore e il canale lento.
+- **Vista codice:** in `finale` prende il cursore, in `base` no. Si tiene.
+- **Riapertura:** da 0,74 a 0,28 s, il guadagno più grande della serie.
+- **App minime:** 0,61 s con la finestra di Lettera, i plugin e il menu (V3)
+  come con la finestra di default (V0). Il lato nativo di Lettera costa quanto
+  quello di un'app Tauri vuota; i 0,19 s in più sono tutti nella pagina.
+
+### Tasti anticipati: non funzionavano, due cause
+
+Nella serie i tasti premuti prima del fuoco andavano persi anche con
+`anticipati` e `finale` (44–46 tasti su 60, come `base`). Con lo strumento
+che registra anche gli eventi della pagina (tasti in cattura e in bolla, la
+consegna di `__letteraTakeEarlyKeys`, ogni `updateState` dell'editor con lo
+stack) si vede questo:
+
+1. `boot.js` raccoglie i tasti (6–7 fra 0,43 e 0,69 s), ma a 0,68 s li
+   prende e li butta `markWriteReady`. Lo chiama la schermata iniziale, che
+   `App` disegna per un istante prima che arrivi la configurazione, quando
+   non ci sono ancora schede anche per chi parte dal foglio bianco.
+2. Verso 0,82 s, dopo che l'editor ha già preso il fuoco (0,80), il primo giro
+   dell'effetto che cambia scheda azzera il foglio bianco (ramo 3d,
+   `updateState` con uno stato vuoto). Cancella anche i tasti premuti nei
+   primi 20–50 ms dopo il fuoco: succede anche in `main`.
+
+Correzioni (con test che falliscono prima):
+
+- `src/lib/main-view.ts`: prima della configurazione l'area principale resta
+  vuota, niente schermata iniziale di passaggio.
+- `TipTapEditor`: il primo giro non tocca una vista che mostra già il testo
+  con cui è stata creata, anche se è un foglio bianco; i tasti anticipati si
+  consegnano dopo quel giro, al `create` di TipTap, e solo allora si segna
+  `write-ready`.
+
 ### Strumento, tentativi scartati
 
 - Libreria di misura che enumerava tutte le classi Objective-C per trovare il
