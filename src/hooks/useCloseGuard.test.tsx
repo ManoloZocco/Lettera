@@ -12,6 +12,7 @@ type CloseHandler = (event: CloseEvent) => Promise<void>;
 const appWindow = vi.hoisted(() => ({
   handler: null as CloseHandler | null,
   destroy: vi.fn(async () => {}),
+  hide: vi.fn(async () => {}),
   async requestClose() {
     let prevented = false;
     await appWindow.handler!({ preventDefault: () => (prevented = true) });
@@ -26,8 +27,16 @@ vi.mock("@tauri-apps/api/window", () => ({
       return () => {};
     },
     destroy: appWindow.destroy,
+    hide: appWindow.hide,
   }),
 }));
+// The platform the guard runs on: on a Mac closing the window keeps the app.
+const platform = vi.hoisted(() => ({ value: "linux" as string }));
+vi.mock("@/lib/platform", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/platform")>()),
+  getDesktopPlatform: async () => platform.value,
+}));
+vi.mock("@/lib/reload-page", () => ({ reloadPage: vi.fn() }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ message: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ Channel: class {}, invoke: vi.fn() }));
 vi.mock("@/lib/document-saved", () => ({ noteDocumentSaved: vi.fn() }));
@@ -40,6 +49,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { invoke } from "@tauri-apps/api/core";
 import { message } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
+import { reloadPage } from "@/lib/reload-page";
 import "@/i18n";
 import { NEW_FILE } from "@/lib/path-utils";
 import { useAppStore, type Tab } from "@/stores/app-store";
@@ -111,6 +121,7 @@ const toastTexts = () => vi.mocked(toast.error).mock.calls.map(([text]) => Strin
 
 beforeEach(() => {
   vi.clearAllMocks();
+  platform.value = "linux";
   appWindow.handler = null;
   vi.mocked(invoke).mockImplementation(async (cmd) => (cmd === "get_config_dir" ? "/config" : undefined));
 });
@@ -255,5 +266,48 @@ describe("useCloseGuard", () => {
 
     expect(message).not.toHaveBeenCalled();
     expect(appWindow.destroy).toHaveBeenCalledOnce();
+  });
+});
+
+describe("useCloseGuard on a Mac", () => {
+  beforeEach(() => {
+    platform.value = "macos";
+  });
+
+  // As in the other Mac apps, closing the window leaves Lettera in the Dock:
+  // the page starts over out of sight, so a click on the icon shows a window
+  // that is ready at once, in the state a new launch would give.
+  it("hides the window and starts the page over, without closing the app", async () => {
+    showTabs([{ ...doc, isUnsaved: false }], doc.id, true);
+    await mountGuard();
+
+    await requestClose();
+
+    expect(appWindow.destroy).not.toHaveBeenCalled();
+    expect(appWindow.hide).toHaveBeenCalledOnce();
+    expect(reloadPage).toHaveBeenCalledOnce();
+  });
+
+  it("does the same after the changes are discarded, which the new page does not keep", async () => {
+    showTabs([doc], doc.id, true);
+    answer("no");
+    await mountGuard();
+
+    await requestClose();
+
+    expect(appWindow.destroy).not.toHaveBeenCalled();
+    expect(appWindow.hide).toHaveBeenCalledOnce();
+    expect(reloadPage).toHaveBeenCalledOnce();
+  });
+
+  it("leaves the window as it is when the user cancels", async () => {
+    showTabs([doc], doc.id, true);
+    answer("cancel");
+    await mountGuard();
+
+    await requestClose();
+
+    expect(appWindow.hide).not.toHaveBeenCalled();
+    expect(reloadPage).not.toHaveBeenCalled();
   });
 });

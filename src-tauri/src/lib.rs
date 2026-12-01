@@ -138,6 +138,17 @@ pub fn handle_localfile_request(request: &tauri::http::Request<Vec<u8>>) -> Resp
     }
 }
 
+/// Shows the main window if it is hidden, and brings it to the front.
+#[cfg(target_os = "macos")]
+fn show_main_window(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        if !window.is_visible().unwrap_or(true) {
+            let _ = window.show();
+        }
+        let _ = window.set_focus();
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Panic hook: log panic info before crashing
@@ -386,7 +397,15 @@ pub fn run() {
                 if let Ok(mut pending) = PENDING_OPEN_FILES.lock() {
                     pending.extend(paths);
                 }
+
+                // A file opened while the window is closed (hidden, see below).
+                #[cfg(target_os = "macos")]
+                show_main_window(app_handle);
             }
+            // On a Mac closing the window only hides it (useCloseGuard): a
+            // click on the Dock icon shows it again, ready.
+            #[cfg(target_os = "macos")]
+            tauri::RunEvent::Reopen { .. } => show_main_window(app_handle),
             _ => {}
         }
     });

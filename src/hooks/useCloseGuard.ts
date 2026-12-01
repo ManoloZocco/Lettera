@@ -5,11 +5,18 @@ import { useAppStore } from "@/stores/app-store";
 import { reportSaveError, saveAllDocuments } from "@/lib/tauri";
 import { unsavedWorkBeforeRestart } from "@/lib/updater";
 import { persistSessionNow } from "@/lib/session";
+import { getDesktopPlatform } from "@/lib/platform";
+import { reloadPage } from "@/lib/reload-page";
 
 /**
  * Intercepts the window close event. If there are unsaved changes in any
  * tab, asks whether to save them, and closes only once nothing that exists
  * only in memory would be lost.
+ *
+ * On a Mac, as in the other Mac apps, closing the window does not quit
+ * Lettera: the window hides and the page starts over out of sight, in the
+ * state a new launch would give, so a click on the Dock icon shows it at
+ * once (RunEvent::Reopen in src-tauri/src/lib.rs). Quitting is Lettera › Quit.
  */
 export function useCloseGuard() {
   const { t } = useTranslation();
@@ -19,24 +26,29 @@ export function useCloseGuard() {
 
     async function setup() {
       try {
-        const { getCurrentWindow } = await import("@tauri-apps/api/window");
-        const { message } = await import("@tauri-apps/plugin-dialog");
+        const [{ getCurrentWindow }, { message }, platform] = await Promise.all([
+          import("@tauri-apps/api/window"),
+          import("@tauri-apps/plugin-dialog"),
+          getDesktopPlatform(),
+        ]);
         const appWindow = getCurrentWindow();
+        const close = async () => {
+          await persistSessionNow(useAppStore.getState()).catch(() => {});
+          if (platform !== "macos") return appWindow.destroy();
+          await appWindow.hide();
+          reloadPage();
+        };
 
         unlisten = await appWindow.onCloseRequested(async (event) => {
+          // The guard decides when and how the window goes, through close().
+          event.preventDefault();
           // Any tab counts, whatever the panes show: with a code view or an
           // image in front there is no TipTap editor, and the other tabs'
           // changes are still only in memory.
           const hasUnsaved = useAppStore.getState().panes.some((pane) => pane.tabs.some((t) => t.isUnsaved));
 
-          if (!hasUnsaved) {
-            // Nothing to lose: flush the session snapshot, and Tauri closes
-            // the window once this returns.
-            await persistSessionNow(useAppStore.getState()).catch(() => {});
-            return;
-          }
-
-          event.preventDefault();
+          // Nothing to lose: the window goes straight away.
+          if (!hasUnsaved) return close();
 
           const saveLabel = t("closeGuard.saveAndClose");
           const discardLabel = t("closeGuard.discard");
@@ -75,8 +87,7 @@ export function useCloseGuard() {
           }
 
           // Everything saved, or the user chose to discard it.
-          await persistSessionNow(useAppStore.getState()).catch(() => {});
-          await appWindow.destroy();
+          await close();
         });
       } catch {
         // Dev mode without Tauri — no-op
