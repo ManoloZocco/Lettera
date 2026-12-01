@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { perfMonitor } from "@/lib/debug/perf-monitor";
+import { takeEarlyKeys } from "@/lib/early-keys";
 
 /**
  * The moment of startup from which the user can type: the first view (the
@@ -20,6 +21,9 @@ export function markWriteReady(): void {
   if (ready) return;
   ready = true;
   perfMonitor.mark("lettera:write-ready");
+  // A first view that takes no text (the start screen, an image) leaves the
+  // early keys where they are: they are dropped, and keys reach the page again.
+  takeEarlyKeys();
   const pending = [...waiters];
   waiters.clear();
   pending.forEach((run) => run());

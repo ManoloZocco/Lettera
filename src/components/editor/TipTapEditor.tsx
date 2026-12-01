@@ -47,6 +47,7 @@ import { TableSelectionLayer } from "./table/TableSelectionLayer";
 import { useTableSelectionController } from "./table/useTableSelectionController";
 import { perfMonitor } from "@/lib/debug/perf-monitor";
 import { markWriteReadyAfterPaint } from "@/lib/write-ready";
+import { deliverEarlyKeys, proseMirrorKeySink } from "@/lib/early-keys";
 
 /** Pause in typing after which the editor's HTML is written into the store. */
 const CONTENT_SETTLE_MS = 300;
@@ -346,6 +347,24 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       }
     }
   }, [viewReady]);
+
+  // Keys typed before this editor existed (src/lib/early-keys.ts) go in where
+  // the caret lands: TipTap puts it there just before "create".
+  useEffect(() => {
+    if (!viewReady || !editor) return;
+    if (useAppStore.getState().activePaneIndex !== (paneIndex ?? 0)) return;
+    const replay = () => {
+      if (!editor.isDestroyed) deliverEarlyKeys(proseMirrorKeySink(editor.view));
+    };
+    if (editor.isInitialized) {
+      replay();
+      return;
+    }
+    editor.once("create", replay);
+    return () => {
+      editor.off("create", replay);
+    };
+  }, [viewReady, editor, paneIndex]);
 
   // Keep editorRef current so editorProps closures always have latest instance.
   useEffect(() => {

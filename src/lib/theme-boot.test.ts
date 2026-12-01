@@ -24,7 +24,11 @@ function memoryStorage(): Storage {
 }
 
 beforeEach(() => vi.stubGlobal("localStorage", memoryStorage()));
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  window.__letteraTakeEarlyKeys?.();
+  window.__letteraTakeEarlyKeys = undefined;
+  vi.unstubAllGlobals();
+});
 
 function runBootScript() {
   new Function(bootScript)();

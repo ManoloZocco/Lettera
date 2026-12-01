@@ -22,6 +22,7 @@ import { registerContentFlusher } from "@/lib/editor-content-flush";
 import { detectLineSeparator } from "@/lib/line-separator";
 import { codeViewHighlightStyle, codeViewTheme } from "./code-view-theme";
 import { markWriteReadyAfterPaint } from "@/lib/write-ready";
+import { codeMirrorKeySink, deliverEarlyKeys } from "@/lib/early-keys";
 
 interface CodeViewProps {
   tabId: string;
@@ -126,6 +127,8 @@ export function CodeView({ tabId, paneIndex, path, content, language }: CodeView
       (!focused || focused === document.body)
     ) {
       view.focus();
+      // Keys typed before the view existed (src/lib/early-keys.ts).
+      deliverEarlyKeys(codeMirrorKeySink(view));
     }
     markWriteReadyAfterPaint();
 
