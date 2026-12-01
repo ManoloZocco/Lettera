@@ -5,7 +5,7 @@ import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { EditorState } from "@codemirror/state";
 import { EditorView as CodeMirrorView } from "@codemirror/view";
-import { codeMirrorKeySink, proseMirrorKeySink, replayEarlyKeys, takeEarlyKeys } from "./early-keys";
+import { codeMirrorKeySink, mayTakeCaret, proseMirrorKeySink, replayEarlyKeys, takeEarlyKeys } from "./early-keys";
 
 // public/boot.js starts keeping keys as soon as the page exists; the editor
 // takes them when it is ready.
@@ -89,5 +89,41 @@ describe("replaying them", () => {
     } finally {
       view.destroy();
     }
+  });
+});
+
+// A view that just opened takes the caret, and with it the kept keys, unless
+// the user is typing somewhere else. TipTap may have put the caret in first:
+// that view still gets the keys.
+describe("mayTakeCaret", () => {
+  let view: HTMLDivElement;
+  let field: HTMLInputElement;
+
+  beforeEach(() => {
+    view = document.createElement("div");
+    view.contentEditable = "true";
+    view.appendChild(document.createElement("p"));
+    field = document.createElement("input");
+    document.body.append(view, field);
+  });
+
+  afterEach(() => {
+    view.remove();
+    field.remove();
+  });
+
+  it("when nothing has the caret", () => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    expect(mayTakeCaret(view)).toBe(true);
+  });
+
+  it("when the view has it already", () => {
+    view.focus();
+    expect(mayTakeCaret(view)).toBe(true);
+  });
+
+  it("not away from a field the user is typing in", () => {
+    field.focus();
+    expect(mayTakeCaret(view)).toBe(false);
   });
 });

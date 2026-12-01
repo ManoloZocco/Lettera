@@ -47,7 +47,7 @@ import { TableSelectionLayer } from "./table/TableSelectionLayer";
 import { useTableSelectionController } from "./table/useTableSelectionController";
 import { perfMonitor } from "@/lib/debug/perf-monitor";
 import { markWriteReadyAfterPaint } from "@/lib/write-ready";
-import { deliverEarlyKeys, proseMirrorKeySink } from "@/lib/early-keys";
+import { deliverEarlyKeys, mayTakeCaret, proseMirrorKeySink } from "@/lib/early-keys";
 
 /** Pause in typing after which the editor's HTML is written into the store. */
 const CONTENT_SETTLE_MS = 300;
@@ -609,11 +609,7 @@ export function TipTapEditor({ content = "", onUpdate, paneIndex }: TipTapEditor
       // that the keys typed from here on reach the editor and not the page.
       // As in the code view: not in the other pane, nor away from a field
       // the user is typing in.
-      const focused = document.activeElement;
-      if (
-        useAppStore.getState().activePaneIndex === (paneIndex ?? 0) &&
-        (!focused || focused === document.body)
-      ) {
+      if (useAppStore.getState().activePaneIndex === (paneIndex ?? 0) && mayTakeCaret(editor.view.dom)) {
         editor.view.focus();
         deliverEarlyKeys(proseMirrorKeySink(editor.view));
       }

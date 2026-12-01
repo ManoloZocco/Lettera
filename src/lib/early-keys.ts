@@ -24,6 +24,16 @@ export function takeEarlyKeys(): string[] {
   return take();
 }
 
+/**
+ * Whether a view that just opened may take the caret and the kept keys:
+ * nothing else has the caret, or the view has it already (TipTap may have put
+ * it in first). Never away from a field the user is typing in.
+ */
+export function mayTakeCaret(view: Element): boolean {
+  const focused = document.activeElement;
+  return !focused || focused === document.body || view.contains(focused);
+}
+
 export interface KeySink {
   text(ch: string): void;
   enter(): void;

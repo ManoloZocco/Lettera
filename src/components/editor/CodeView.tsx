@@ -22,7 +22,7 @@ import { registerContentFlusher } from "@/lib/editor-content-flush";
 import { detectLineSeparator } from "@/lib/line-separator";
 import { codeViewHighlightStyle, codeViewTheme } from "./code-view-theme";
 import { markWriteReadyAfterPaint } from "@/lib/write-ready";
-import { codeMirrorKeySink, deliverEarlyKeys } from "@/lib/early-keys";
+import { codeMirrorKeySink, deliverEarlyKeys, mayTakeCaret } from "@/lib/early-keys";
 
 interface CodeViewProps {
   tabId: string;
@@ -121,11 +121,7 @@ export function CodeView({ tabId, paneIndex, path, content, language }: CodeView
     // Like the Markdown editor, the view takes the caret when it opens, so a
     // file opened from the Finder can be typed in straight away. Not in the
     // other pane, and not away from a field the user is typing in.
-    const focused = document.activeElement;
-    if (
-      useAppStore.getState().activePaneIndex === paneIndex &&
-      (!focused || focused === document.body)
-    ) {
+    if (useAppStore.getState().activePaneIndex === paneIndex && mayTakeCaret(view.dom)) {
       view.focus();
       // Keys typed before the view existed (src/lib/early-keys.ts).
       deliverEarlyKeys(codeMirrorKeySink(view));
