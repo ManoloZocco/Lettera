@@ -50,7 +50,7 @@ export function releaseNotesUpTo(notes: ReleaseNote[], version: string): Release
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
     version: "0.2.75",
-    date: "2026-12-01",
+    date: "2026-12-02",
     highlights: [
       {
         tag: "improved",
